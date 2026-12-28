@@ -1,0 +1,372 @@
+{
+ "wave": 35,
+ "area": "A18-4 realtime 4K60",
+ "criterion": "e2e render+convert+encode wall fps at native 3840x2160, >=60 median to flip; headline crf28 configs only; segment concat included; tradeoff diagnostics never counted",
+ "scene": {
+  "objects": 655,
+  "tris_total": 10576,
+  "upscaling": false,
+  "frame_repeat": false,
+  "half_res": false,
+  "convert": "fused per-face RGB->YUV420p in Rust render",
+  "same_scene_as_wave33_34": true
+ },
+ "machine": {
+  "cpu_count": 4,
+  "loadavg_end": [
+   0.91,
+   3.12,
+   2.66
+  ],
+  "ffmpeg": "ffmpeg version 9.1 Copyright (c) 2000-2026 the FFmpeg developers",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compile_s": 17.18,
+  "note": "shared CPU-quota cell, no /dev/dri, no HW encoder (nvenc/vaapi/qsv probed wave33); absolute wall fps swings ~2x within a session, paired ratios + CPU-seconds are the honest gain figures"
+ },
+ "hw_encoder": {
+  "dev_dri_exists": false
+ },
+ "optimization": {
+  "bug_fixed": "wave33/34 params had deblock=0, which x264 parses as alpha=0 and re-enables deblocking (deblock=1:0:0) that ultrafast had off; wave35 uses no-deblock=1 (deblock=0:0:0)",
+  "added": "chroma-me=0 (skip chroma motion search)",
+  "productised": "encoder_pipe.REALTIME_X264_PARAMS + realtime_encode_kwargs() + encode_frames_parallel() segment-parallel; x264-params allowlist extended (realtime params previously rejected by easy API)",
+  "realtime_x264_params": "rc-lookahead=0:bframes=0:subme=0:ref=1:me=dia:merange=4:trellis=0:aq-mode=0:mbtree=0:sync-lookahead=0:scenecut=0:keyint=600:cabac=0:no-deblock=1:partitions=none:8x8dct=0:weightp=0:psy=0:thread-input=1:lookahead-threads=1:fast-pskip=1:mixed-refs=0:aud=0:ssim=0:direct=spatial:chroma-me=0",
+  "control_x264_params": "rc-lookahead=0:bframes=0:subme=0:ref=1:me=dia:trellis=0:aq-mode=0:mbtree=0:sync-lookahead=0:scenecut=0:keyint=600:cabac=0:deblock=0:partitions=none:8x8dct=0:weightp=0:psy=0:merange=4:thread-input=1:lookahead-threads=1:fast-pskip=1:mixed-refs=0:aud=0:ssim=0:direct=spatial"
+ },
+ "render_plus_pipe_devnull_fps": 131.22,
+ "encode_only_profile_60f": {
+  "control_wave34extra_t4": {
+   "runs": [
+    {
+     "wall_fps": 17.62,
+     "cpu_s": 2.645,
+     "cpu_ms_per_frame": 44.1
+    },
+    {
+     "wall_fps": 20.12,
+     "cpu_s": 2.235,
+     "cpu_ms_per_frame": 37.3
+    }
+   ],
+   "cpu_s_median": 2.44,
+   "x264_deblock_option": "1:0:0",
+   "x264_chroma_me_option": "1"
+  },
+  "realtime_nodeblock_chroma0_t4": {
+   "runs": [
+    {
+     "wall_fps": 18.65,
+     "cpu_s": 2.408,
+     "cpu_ms_per_frame": 40.1
+    },
+    {
+     "wall_fps": 23.22,
+     "cpu_s": 1.923,
+     "cpu_ms_per_frame": 32.0
+    }
+   ],
+   "cpu_s_median": 2.165,
+   "x264_deblock_option": "0:0:0",
+   "x264_chroma_me_option": "0"
+  }
+ },
+ "frame_sha256": {
+  "t0": "1691b36605a83979cf478bd14a1bfdc09ec9cbbdcb74e5d282332569d71ba350",
+  "t2": "9e199afaf09b7117b29c32451a295312fa1af2da213d17005d8ce3c9f83d1c9c"
+ },
+ "frame_motion_hash_differs": true,
+ "e2e_frames_per_run": 120,
+ "e2e_rounds": 3,
+ "e2e_runs": {
+  "control_wave34extra_t4": [
+   {
+    "config": "control_wave34extra_t4",
+    "frames": 120,
+    "wall_s": 5.712,
+    "wall_fps": 21.009,
+    "ms_per_frame": 47.6,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 3.61
+   },
+   {
+    "config": "control_wave34extra_t4",
+    "frames": 120,
+    "wall_s": 4.771,
+    "wall_fps": 25.154,
+    "ms_per_frame": 39.75,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 2.59
+   },
+   {
+    "config": "control_wave34extra_t4",
+    "frames": 120,
+    "wall_s": 5.862,
+    "wall_fps": 20.472,
+    "ms_per_frame": 48.85,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 1.5
+   }
+  ],
+  "realtime_nodeblock_chroma0_t4": [
+   {
+    "config": "realtime_nodeblock_chroma0_t4",
+    "frames": 120,
+    "wall_s": 4.63,
+    "wall_fps": 25.918,
+    "ms_per_frame": 38.58,
+    "file_bytes": 4446471,
+    "kib_per_frame": 36.2,
+    "loadavg_start": 3.32
+   },
+   {
+    "config": "realtime_nodeblock_chroma0_t4",
+    "frames": 120,
+    "wall_s": 6.366,
+    "wall_fps": 18.851,
+    "ms_per_frame": 53.05,
+    "file_bytes": 4446471,
+    "kib_per_frame": 36.2,
+    "loadavg_start": 2.09
+   },
+   {
+    "config": "realtime_nodeblock_chroma0_t4",
+    "frames": 120,
+    "wall_s": 5.826,
+    "wall_fps": 20.596,
+    "ms_per_frame": 48.55,
+    "file_bytes": 4446471,
+    "kib_per_frame": 36.2,
+    "loadavg_start": 1.38
+   }
+  ],
+  "realtime_slices2_t4": [
+   {
+    "config": "realtime_slices2_t4",
+    "frames": 120,
+    "wall_s": 5.386,
+    "wall_fps": 22.281,
+    "ms_per_frame": 44.88,
+    "file_bytes": 4449043,
+    "kib_per_frame": 36.2,
+    "loadavg_start": 3.06
+   },
+   {
+    "config": "realtime_slices2_t4",
+    "frames": 120,
+    "wall_s": 5.819,
+    "wall_fps": 20.621,
+    "ms_per_frame": 48.49,
+    "file_bytes": 4449043,
+    "kib_per_frame": 36.2,
+    "loadavg_start": 2.19
+   },
+   {
+    "config": "realtime_slices2_t4",
+    "frames": 120,
+    "wall_s": 6.53,
+    "wall_fps": 18.378,
+    "ms_per_frame": 54.41,
+    "file_bytes": 4449043,
+    "kib_per_frame": 36.2,
+    "loadavg_start": 1.77
+   }
+  ],
+  "seg2_chunk30_t2_realtime": [
+   {
+    "config": "seg2_chunk30_t2_realtime",
+    "frames": 120,
+    "wall_s": 6.02,
+    "wall_fps": 19.934,
+    "ms_per_frame": 50.17,
+    "file_bytes": 4729808,
+    "kib_per_frame": 38.5,
+    "loadavg_start": 2.81,
+    "detail": {
+     "seg_wall_s": 5.705,
+     "concat_wall_s": 0.315,
+     "n_chunks": 4,
+     "chunk_frames": 30,
+     "workers": 2,
+     "latency_tradeoff": "first chunk ready after ~30 frames of encode; throughput config"
+    }
+   },
+   {
+    "config": "seg2_chunk30_t2_realtime",
+    "frames": 120,
+    "wall_s": 5.294,
+    "wall_fps": 22.667,
+    "ms_per_frame": 44.12,
+    "file_bytes": 4729808,
+    "kib_per_frame": 38.5,
+    "loadavg_start": 2.38,
+    "detail": {
+     "seg_wall_s": 5.01,
+     "concat_wall_s": 0.283,
+     "n_chunks": 4,
+     "chunk_frames": 30,
+     "workers": 2,
+     "latency_tradeoff": "first chunk ready after ~30 frames of encode; throughput config"
+    }
+   },
+   {
+    "config": "seg2_chunk30_t2_realtime",
+    "frames": 120,
+    "wall_s": 6.206,
+    "wall_fps": 19.335,
+    "ms_per_frame": 51.72,
+    "file_bytes": 4729808,
+    "kib_per_frame": 38.5,
+    "loadavg_start": 1.63,
+    "detail": {
+     "seg_wall_s": 5.807,
+     "concat_wall_s": 0.399,
+     "n_chunks": 4,
+     "chunk_frames": 30,
+     "workers": 2,
+     "latency_tradeoff": "first chunk ready after ~30 frames of encode; throughput config"
+    }
+   }
+  ]
+ },
+ "e2e_summary": {
+  "control_wave34extra_t4": {
+   "crf28_quality_matched": true,
+   "median_fps": 21.009,
+   "best_fps": 25.154,
+   "runs_fps": [
+    21.009,
+    25.154,
+    20.472
+   ],
+   "kib_per_frame_median": 35.4,
+   "per_round_ratio_vs_control": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "median_per_round_ratio_vs_control": 1.0
+  },
+  "realtime_nodeblock_chroma0_t4": {
+   "crf28_quality_matched": true,
+   "median_fps": 20.596,
+   "best_fps": 25.918,
+   "runs_fps": [
+    25.918,
+    18.851,
+    20.596
+   ],
+   "kib_per_frame_median": 36.2,
+   "per_round_ratio_vs_control": [
+    1.234,
+    0.749,
+    1.006
+   ],
+   "median_per_round_ratio_vs_control": 1.006
+  },
+  "realtime_slices2_t4": {
+   "crf28_quality_matched": true,
+   "median_fps": 20.621,
+   "best_fps": 22.281,
+   "runs_fps": [
+    22.281,
+    20.621,
+    18.378
+   ],
+   "kib_per_frame_median": 36.2,
+   "per_round_ratio_vs_control": [
+    1.061,
+    0.82,
+    0.898
+   ],
+   "median_per_round_ratio_vs_control": 0.898
+  },
+  "seg2_chunk30_t2_realtime": {
+   "crf28_quality_matched": true,
+   "median_fps": 19.934,
+   "best_fps": 22.667,
+   "runs_fps": [
+    19.934,
+    22.667,
+    19.335
+   ],
+   "kib_per_frame_median": 38.5,
+   "per_round_ratio_vs_control": [
+    0.949,
+    0.901,
+    0.944
+   ],
+   "median_per_round_ratio_vs_control": 0.944
+  }
+ },
+ "diagnostics_not_counted": {
+  "realtime_deadzone32_TRADEOFF_t4": {
+   "config": "realtime_deadzone32_TRADEOFF_t4",
+   "frames": 120,
+   "wall_s": 5.202,
+   "wall_fps": 23.069,
+   "ms_per_frame": 43.35,
+   "file_bytes": 3662358,
+   "kib_per_frame": 29.8,
+   "loadavg_start": 1.27
+  },
+  "realtime_allintra_keyint1_DIAG_t4": {
+   "config": "realtime_allintra_keyint1_DIAG_t4",
+   "frames": 120,
+   "wall_s": 5.191,
+   "wall_fps": 23.115,
+   "ms_per_frame": 43.26,
+   "file_bytes": 12475526,
+   "kib_per_frame": 101.5,
+   "loadavg_start": 1.17
+  }
+ },
+ "psnr_vs_raw_60f": {
+  "control_wave34extra_t4": {
+   "psnr_y": 49.606434,
+   "psnr_u": 49.890266,
+   "psnr_v": 49.177599,
+   "psnr_average": 49.577205,
+   "frames_compared": 60
+  },
+  "realtime_nodeblock_chroma0_t4": {
+   "psnr_y": 49.423167,
+   "psnr_u": 49.882525,
+   "psnr_v": 49.184907,
+   "psnr_average": 49.455115,
+   "frames_compared": 60
+  },
+  "realtime_deadzone32_TRADEOFF_t4": {
+   "psnr_y": 47.589596,
+   "psnr_u": 49.923161,
+   "psnr_v": 49.209388,
+   "psnr_average": 48.150535,
+   "frames_compared": 60
+  }
+ },
+ "best_crf28_config": "control_wave34extra_t4",
+ "best_crf28_median_fps": 21.009,
+ "best_crf28_single_run_fps": 25.918,
+ "best_config_probe": {
+  "width": 3840,
+  "height": 2160,
+  "codec": "h264",
+  "r_frame_rate": "60/1",
+  "nb_frames": 120
+ },
+ "control_config": "control_wave34extra_t4",
+ "control_median_fps_same_session": 21.009,
+ "wave34_context": {
+  "best_median_fps": 26.633,
+  "config": "seg2_chunk30_t2_extraparams",
+  "note": "different session/load; absolute fps not directly comparable"
+ },
+ "ms_per_frame_best_median": 47.6,
+ "realtime_budget_ms": 16.667,
+ "gap_vs_60_median_x": 2.856,
+ "gap_vs_60_best_single_x": 2.315,
+ "a18_4_pass_ready": false,
+ "verdict": "NO: deblock bug fixed + chroma-me=0 + slices + segment-parallel measured same-session vs wave34 control; CPU x264 at 3840x2160 on this quota-shared GPU-less cell remains below 60fps e2e. See gap_vs_60 and paired ratios."
+}

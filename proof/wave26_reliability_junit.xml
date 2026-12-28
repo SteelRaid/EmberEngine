@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="ember-regression" tests="87" failures="0" errors="0" skipped="3" time="29.217">
+  <testcase classname="test_disk_cache.py" name="test_disk_cache.py" time="2.5">
+  </testcase>
+  <testcase classname="test_golden.py" name="test_golden.py" time="2.0">
+  </testcase>
+  <testcase classname="test_scene_graph.py" name="test_scene_graph.py" time="2.5">
+  </testcase>
+  <testcase classname="test_wave17_easy_golden.py" name="test_wave17_easy_golden.py" time="1.834">
+  </testcase>
+  <testcase classname="test_wave26_reliability.py" name="test_wave26_reliability.py" time="20.383">
+  </testcase>
+</testsuite>

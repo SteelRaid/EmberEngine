@@ -74,7 +74,7 @@
     {
       "name": "preview still exported 480x270",
       "ok": true,
-      "detail": "{'out': '/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/vse_depth_preview.png', 'frame': 38, 'seconds': 2.533333333333333, 'width': 480, 'height': 270, 'bytes': 1133}"
+      "detail": "{'out': '~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/vse_depth_preview.png', 'frame': 38, 'seconds': 2.533333333333333, 'width': 480, 'height': 270, 'bytes': 1133}"
     }
   ],
   "passed": 15,
@@ -116,7 +116,7 @@
     "true_peak_dbtp": -13.54
   },
   "report": {
-    "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/vse_depth.mp4",
+    "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/vse_depth.mp4",
     "bytes": 208183,
     "duration_s": 8.0,
     "width": 480,
@@ -131,7 +131,7 @@
       "Wipe",
       "Final"
     ],
-    "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/vse_depth.mp4",
+    "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/vse_depth.mp4",
     "codec": "h264",
     "frame_range": [
       0,

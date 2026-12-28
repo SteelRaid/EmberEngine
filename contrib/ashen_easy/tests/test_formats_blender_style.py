@@ -2,16 +2,20 @@
 
 Run: python3 contrib/ashen_easy/tests/test_formats_blender_style.py
 
-No Blender binary exists in this environment, so these fixtures are
-hand-authored to the documented Blender exporter layouts (glTF
+These fixtures are hand-authored to the documented Blender
+exporter layouts (glTF
 Blender I/O generator/Y-up/primitives-per-material, OBJ mtllib+usemtl,
 USD PreviewSurface + faceVarying primvars, Alembic indexed N/uv
 compounds, FBX LayerElements, Collada visual_scene/effects, PLY
 colour properties) with analytically known ground-truth values --
 never produced by our own writers (except the Alembic Ogawa container
 encoding, whose object spec/values here are hand-defined; SDK interop
-remains unverified).  FBX/Blend are never faked: .blend/USDC/HDF5
-refuse honestly, corrupt FBX raises instead of returning empty.
+remains unverified).  FBX/Blend/USDC are never faked (wave34):
+.blend import/export goes through real Blender when present
+(roundtrip verified), corrupt .blend/USDC raise ValueError naming
+Blender/pxr (never raw RuntimeError/ErrorException), and with the
+library absent they refuse with FormatUnavailable + hint; HDF5
+refuses honestly, corrupt FBX raises.
 """
 import importlib.util
 import json
@@ -30,7 +34,10 @@ sys.modules[_spec.name] = F
 _spec.loader.exec_module(F)
 import usd_abc as U          # noqa: E402
 
-ROUGH_NS18 = math.sqrt(2.0 / 20.0)     # 0.31622776601683794
+ROUGH_NS18 = math.sqrt(2.0 / 20.0)     # 0.31622776601683794 (OBJ Ns / DAE)
+# Blender FBX writes Shininess = (1 - roughness)^2 * 100, so the FBX
+# importer inverts that exactly instead of the Phong Ns formula above.
+ROUGH_FBX_SHININESS18 = 1.0 - math.sqrt(18.0 / 100.0)  # 0.5757359312880714
 
 
 def close(a, b, tol=1e-5):
@@ -428,7 +435,7 @@ def test_fbx_blender_ascii_known_values():
         mat = m.materials[0]
         assert mat["name"] == "Red"
         assert close(mat["base_color"], [0.8, 0.1, 0.1, 0.75])
-        assert abs(mat["roughness"] - ROUGH_NS18) < 1e-9
+        assert abs(mat["roughness"] - ROUGH_FBX_SHININESS18) < 1e-9
         assert close(mat["emissive"], [0, 0.2, 0])
         assert m.face_materials == [0, 0]
         assert m.metadata["global_settings"]["UnitScaleFactor"] == [100]
@@ -601,24 +608,41 @@ def test_never_faked_blend_usdc_hdf5_corrupt_fbx():
         blend.write_bytes(b"BLENDER-v405" + b"\0" * 512)
         try:
             F.load_model(blend)
-            raise AssertionError("blend loaded without Blender/trimesh")
-        except F.FormatUnavailable as e:
-            assert "external" in str(e)
+            raise AssertionError("corrupt blend loaded (faked)")
+        except F.FormatUnavailable:
+            pass  # neither Blender nor assimp installed
+        except ValueError as e:
+            # Real Blender (or assimp fallback) rejects the corrupt
+            # file -- ValueError, never a raw RuntimeError.
+            assert "assimp" in str(e) or "blender" in str(e).lower(), e
+        # Wave34: .blend export is real via Blender when present --
+        # verify by loading it back; absent -> FormatUnavailable.
         try:
             F.save_model(F.Model([(0, 0, 0), (1, 0, 0), (0, 1, 0)],
                                  [(0, 1, 2)]), d / "out.blend")
-            raise AssertionError("blend saved (faked writer)")
+            assert (d / "out.blend").stat().st_size > 0
+            back = F.load_model(d / "out.blend")
+            assert back.format == "blend" and back.face_count == 1, back
         except F.FormatUnavailable:
             pass
-        for name, blob in (("x.usdc", b"PXR-USDC" + b"\0" * 64),
-                           ("x.abc", b"\x89HDF\r\n\x1a\n" + b"\0" * 64)):
-            p = d / name
-            p.write_bytes(blob)
-            try:
-                F.load_model(p)
-                raise AssertionError(f"{name} loaded (faked)")
-            except F.FormatUnavailable:
-                pass
+        # Corrupt USDC: ValueError naming pxr when pxr is present,
+        # FormatUnavailable when absent -- never raw ErrorException.
+        p = d / "x.usdc"
+        p.write_bytes(b"PXR-USDC" + b"\0" * 64)
+        try:
+            F.load_model(p)
+            raise AssertionError("x.usdc loaded (faked)")
+        except ValueError as e:
+            assert "pxr" in str(e) or "usd-core" in str(e), e
+        except F.FormatUnavailable:
+            pass
+        p = d / "x.abc"
+        p.write_bytes(b"\x89HDF\r\n\x1a\n" + b"\0" * 64)
+        try:
+            F.load_model(p)
+            raise AssertionError("x.abc loaded (faked)")
+        except F.FormatUnavailable:
+            pass
         bad = d / "bad.fbx"
         bad.write_bytes(b"Kaydara FBX Binary  \x00\x1a\x00"
                         + struct.pack("<I", 7400) + b"\xff" * 32)

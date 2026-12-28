@@ -236,21 +236,32 @@ _TONEMAP_BLOCK = re.compile(
     r"[ \t]*vec3 ts = sqrt\(tonemapped\);\n"
     r"[ \t]*vec3 rgb = ts\*\(1\.259852\+ts\*\(-0\.629925\+ts\*"
     r"\(0\.591581-0\.222326\*ts\)\)\);")
+# The ASHEN_PIXEL_COMPAT (#else) main in surface.frag/plain.frag carries
+# the upstream one-line form of the same display transform.  Both mains
+# must be stripped: whichever branch the compiler selects, the scene
+# pass outputs linear radiance and nothing else.
+_COMPAT_TONEMAP = re.compile(
+    r"vec3 rgb = pow\(1\.0-exp\(-max\(radiance,vec3\(0\)\)\),"
+    r"\s*vec3\(1\.0/2\.2\)\);")
 
 
 def _patch_surface_like(source: str, label: str) -> str:
     if "wave16_a16 linear" in source:
         raise GraphError(f"{label} shader already linear-patched; patch "
                          "the stock upstream text, not a patched copy.")
-    patched, n = _TONEMAP_BLOCK.subn(
+    patched, n_fast = _TONEMAP_BLOCK.subn(
         "// wave16_a16 linear: radiance stays scene-linear HDR; the\n"
         "    // single AgX view transform runs after the whole graph.\n"
         "    vec3 rgb = max(radiance, vec3(0.0));", source)
-    if n != 1:
+    patched, n_compat = _COMPAT_TONEMAP.subn(
+        "// wave16_a16 linear (compat main): linear radiance, as above.\n"
+        "    vec3 rgb = max(radiance, vec3(0.0));", patched)
+    if n_fast > 1 or n_compat > 1 or n_fast + n_compat == 0:
         raise GraphError(
             f"stock tonemap block not found in {label} shader "
-            f"({n} matches); upstream changed. Fix: update "
-            "_TONEMAP_BLOCK in wave16_a16_linear_graph.py.")
+            f"({n_fast} fast + {n_compat} compat matches); upstream "
+            "changed. Fix: update _TONEMAP_BLOCK/_COMPAT_TONEMAP in "
+            "wave16_a16_linear_graph.py.")
     # Transmission attenuation tint was gamma-lifted for display blending;
     # in a linear framebuffer the tint itself must stay linear.
     patched = patched.replace("vec3 tint = pow(mix(", "vec3 tint = mix(")
@@ -300,9 +311,20 @@ def patch_sky_linear(source: str) -> str:
         "// wave16_a16 linear: HDR sun glow/disc, AgX rolls it off.\n"
         "        sky += vec3(1.20,.80,.40)*(s8*s8*s8)\n"
         "             + vec3(6.0,5.0,3.5)*smoothstep(.9994,.99983,sun);")
+    # ASHEN_PIXEL_COMPAT (#else) main: same HDR glow/disc, pow form.
+    out = out.replace(
+        "sky += vec3(.25,.17,.08)*pow(sun,24.0)"
+        "+vec3(.6,.51,.32)*smoothstep(.9994,.99983,sun);",
+        "// wave16_a16 linear (compat main): HDR sun glow/disc.\n"
+        "    sky += vec3(1.20,.80,.40)*pow(sun,24.0)"
+        "+vec3(6.0,5.0,3.5)*smoothstep(.9994,.99983,sun);")
     if out == source or "vec3(6.0,5.0,3.5)" not in out:
         raise GraphError("stock sky sun-disc block not found; upstream "
                          "sky.frag changed. Fix: update patch_sky_linear.")
+    if "vec3(.6,.51,.32)" in out or "vec3(.25,.17,.08)" in out:
+        raise GraphError("sky shader still contains the LDR sun disc "
+                         "after linear patch; a branch was missed. Fix: "
+                         "update patch_sky_linear.")
     return out
 
 

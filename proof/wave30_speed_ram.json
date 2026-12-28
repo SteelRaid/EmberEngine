@@ -1,0 +1,412 @@
+{
+  "wave": 30,
+  "rows": "AREA20 pixel identical check + ram vs main compare (wave29 adjudication REJECTs)",
+  "load_average_at_start": [
+    1.42,
+    1.0,
+    1.32
+  ],
+  "pixel_identical_check": {
+    "verdict": "REJECT -- fork renders are NOT pixel-identical to upstream Ashen main, in any existing settings/shader mode; the check correctly reports the difference on real renders",
+    "method": "identical fork-built Scene/Camera objects fed to both renderers (upstream = git archive HEAD as ashen_upstream, benchmark_abba.load_upstream); llvmpipe software GL, LP_NUM_THREADS=2; each case rendered twice per side for determinism",
+    "causes": [
+      "tonemap gamma pow(x,1/2.2) -> polynomial approx (surface.frag/plain.frag): alone gives max 1 with ~half the pixels differing (grain0_shadows_off)",
+      "grain hash float-reassociated (comment in shader: 'float reassociation can shift individual hash values'): grain=0.5 shadows-off max 11 vs grain=0 max 1",
+      "shadow visibility 3x3 box PCF (upstream sum/9) -> 2x2 bilinear PCF: shadows-on max 23-24 vs off max 1-11 in the ablation scene; penumbra pixels",
+      "sky gradient pow(z,.58) -> polynomial and sun pow(sun,24) expanded: sky-only 2 px max 1",
+      "shine pow -> exp2/log2 + ndh<=0.05 cutoff, rim pow(x,3) -> x*x*x, normalize -> inversesqrt: sub-LSB, inside the max-1 floor",
+      "built-in scenes combine grain 0.42-0.9 + shadows + metallic/reflection, hence wave26 max 52-87 at 1280x720 samples=4; reproduced here at wave26 settings for colonnade"
+    ],
+    "no_identical_mode": "no env/settings combination restores upstream math (all-exact-env-off case still differs); there is no compat/exact shader define in surface/plain/sky.frag. Identical pixels would require reverting the shader speedups behind a new compat mode -- not done, speed rows keep the faster shaders.",
+    "cases": {
+      "builtin_meridian_640x360_samples1_shadow1024": {
+        "identical": false,
+        "pixel_identical_check": false,
+        "max_channel_diff": 104.0,
+        "mean_abs_diff": 0.221594,
+        "pixels_differing": 55523,
+        "pixels_total": 230400,
+        "pct_differing": 24.1,
+        "channel_diff_histogram_le5": {
+          "0": 621590,
+          "1": 60474,
+          "2": 1372,
+          "3": 1145,
+          "4": 953,
+          "5": 675
+        },
+        "upstream_self_identical": true,
+        "fork_self_identical": true,
+        "sha256_upstream": "1d5893d6fa69234a4cc41ebe959ed95e42c808497da23b76eb999bb95c5b00d7",
+        "sha256_fork": "4cfd847e2064271fd64ffb9ef1b7b73cffd830abc5a00e6c8d4813c2156d935c"
+      },
+      "builtin_colonnade_640x360_samples1_shadow1024": {
+        "identical": false,
+        "pixel_identical_check": false,
+        "max_channel_diff": 63.0,
+        "mean_abs_diff": 0.119184,
+        "pixels_differing": 38879,
+        "pixels_total": 230400,
+        "pct_differing": 16.87,
+        "channel_diff_histogram_le5": {
+          "0": 642741,
+          "1": 44802,
+          "2": 365,
+          "3": 280,
+          "4": 336,
+          "5": 256
+        },
+        "upstream_self_identical": true,
+        "fork_self_identical": true,
+        "sha256_upstream": "ffaa5af4b00ab653df948fa9a793d1e2d79ef251f03dfb492f14bd23799c2146",
+        "sha256_fork": "f12f1f7612795f0c968f1b0e6d59ced7192ce6f65fdfe4ba079d4692b8ea5fdc"
+      },
+      "builtin_mobile_640x360_samples1_shadow1024": {
+        "identical": false,
+        "pixel_identical_check": false,
+        "max_channel_diff": 63.0,
+        "mean_abs_diff": 0.268193,
+        "pixels_differing": 34248,
+        "pixels_total": 230400,
+        "pct_differing": 14.86,
+        "channel_diff_histogram_le5": {
+          "0": 641599,
+          "1": 35415,
+          "2": 1291,
+          "3": 1166,
+          "4": 1412,
+          "5": 1003
+        },
+        "upstream_self_identical": true,
+        "fork_self_identical": true,
+        "sha256_upstream": "551281850282e072b47ae1965206bd1958a0a353dd5eb2a4ca7ea3b23742e2af",
+        "sha256_fork": "38681d13724697e2e7076f3da53a4035582153a1da57d4848cf9bd42bb627973"
+      },
+      "builtin_courtyard_640x360_samples1_shadow1024": {
+        "identical": false,
+        "pixel_identical_check": false,
+        "max_channel_diff": 83.0,
+        "mean_abs_diff": 0.10481,
+        "pixels_differing": 41418,
+        "pixels_total": 230400,
+        "pct_differing": 17.98,
+        "channel_diff_histogram_le5": {
+          "0": 642015,
+          "1": 46694,
+          "2": 363,
+          "3": 292,
+          "4": 299,
+          "5": 194
+        },
+        "upstream_self_identical": true,
+        "fork_self_identical": true,
+        "sha256_upstream": "2615331fc3fd6deeba5267b941d1d66b6b35a8ca44cdeca83c2cd61bcdc7d5cd",
+        "sha256_fork": "62c9155ecf3fa53bef02c39b016edc295a89fb160ca0b1bea99755adc4160aff"
+      },
+      "builtin_colonnade_1280x720_samples4_shadow1536_wave26": {
+        "identical": false,
+        "pixel_identical_check": false,
+        "max_channel_diff": 52.0,
+        "mean_abs_diff": 0.104908,
+        "pixels_differing": 158390,
+        "pixels_total": 921600,
+        "pct_differing": 17.19,
+        "channel_diff_histogram_le5": {
+          "0": 2567408,
+          "1": 186843,
+          "2": 1274,
+          "3": 938,
+          "4": 1009,
+          "5": 742
+        },
+        "upstream_self_identical": true,
+        "fork_self_identical": true,
+        "sha256_upstream": "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf",
+        "sha256_fork": "4c89ca6ef460bc8608059e02e04035a959cb4e757493ec2bc38225f74d86dc0c"
+      },
+      "builtin_colonnade_all_exact_env_off": {
+        "identical": false,
+        "pixel_identical_check": false,
+        "max_channel_diff": 63.0,
+        "mean_abs_diff": 0.119184,
+        "pixels_differing": 38879,
+        "pixels_total": 230400,
+        "pct_differing": 16.87,
+        "channel_diff_histogram_le5": {
+          "0": 642741,
+          "1": 44802,
+          "2": 365,
+          "3": 280,
+          "4": 336,
+          "5": 256
+        },
+        "upstream_self_identical": true,
+        "fork_self_identical": true,
+        "sha256_upstream": "ffaa5af4b00ab653df948fa9a793d1e2d79ef251f03dfb492f14bd23799c2146",
+        "sha256_fork": "f12f1f7612795f0c968f1b0e6d59ced7192ce6f65fdfe4ba079d4692b8ea5fdc"
+      }
+    },
+    "ablation_640x360_samples1_shadow1024": {
+      "grain0_shadows_on": {
+        "identical": false,
+        "pixel_identical_check": false,
+        "max_channel_diff": 23.0,
+        "mean_abs_diff": 0.169036,
+        "pixels_differing": 108973,
+        "pixels_total": 230400,
+        "pct_differing": 47.3,
+        "channel_diff_histogram_le5": {
+          "0": 575500,
+          "1": 115474,
+          "2": 35,
+          "3": 32,
+          "4": 37,
+          "5": 27
+        },
+        "upstream_self_identical": true,
+        "fork_self_identical": true,
+        "sha256_upstream": "3d8198ce4a7ccb1e5d7a7b6199ff27c40febc1d808592c824cc537c7668069b2",
+        "sha256_fork": "c4ffd0364ffd6466902e421493ea5c19cc8e4db64dfc918edfba37346723a869"
+      },
+      "grain0.5_shadows_on": {
+        "identical": false,
+        "pixel_identical_check": false,
+        "max_channel_diff": 24.0,
+        "mean_abs_diff": 0.118899,
+        "pixels_differing": 68860,
+        "pixels_total": 230400,
+        "pct_differing": 29.89,
+        "channel_diff_histogram_le5": {
+          "0": 611409,
+          "1": 79198,
+          "2": 134,
+          "3": 92,
+          "4": 99,
+          "5": 61
+        },
+        "upstream_self_identical": true,
+        "fork_self_identical": true,
+        "sha256_upstream": "ddd0e184091bdcc9ad8dfe055e8346df8c95ed7b90ce84afd2a75255af5e037f",
+        "sha256_fork": "f70c2297d8c41b91d97795c2f4d1b3257af08d7c8d49dc1c200266586db44cc6"
+      },
+      "grain0_shadows_off": {
+        "identical": false,
+        "pixel_identical_check": false,
+        "max_channel_diff": 1.0,
+        "mean_abs_diff": 0.173918,
+        "pixels_differing": 113656,
+        "pixels_total": 230400,
+        "pct_differing": 49.33,
+        "channel_diff_histogram_le5": {
+          "0": 570988,
+          "1": 120212
+        },
+        "upstream_self_identical": true,
+        "fork_self_identical": true,
+        "sha256_upstream": "831ef91187b9f3c2d89f0c61024f44314354090ac93f9e619a4e07f3ca977b6c",
+        "sha256_fork": "698ab785056914397b644a7953a77144fc6fe5f87bcd15cbcf0229273bf2da86"
+      },
+      "grain0.5_shadows_off": {
+        "identical": false,
+        "pixel_identical_check": false,
+        "max_channel_diff": 11.0,
+        "mean_abs_diff": 0.117237,
+        "pixels_differing": 68859,
+        "pixels_total": 230400,
+        "pct_differing": 29.89,
+        "channel_diff_histogram_le5": {
+          "0": 611431,
+          "1": 79400,
+          "2": 98,
+          "3": 64,
+          "4": 58,
+          "5": 42
+        },
+        "upstream_self_identical": true,
+        "fork_self_identical": true,
+        "sha256_upstream": "c92b7177bd14c429fc40c812bebecedc0542a84b797120f40ebbb8f550bed385",
+        "sha256_fork": "4593f05e8cedf33bda2200a32e73f013fe22df49164046289361a8fff869d3f1"
+      },
+      "grain0_shadows_off_fog_metal": {
+        "identical": false,
+        "pixel_identical_check": false,
+        "max_channel_diff": 1.0,
+        "mean_abs_diff": 0.087507,
+        "pixels_differing": 51638,
+        "pixels_total": 230400,
+        "pct_differing": 22.41,
+        "channel_diff_histogram_le5": {
+          "0": 630715,
+          "1": 60485
+        },
+        "upstream_self_identical": true,
+        "fork_self_identical": true,
+        "sha256_upstream": "0d757fcd3c9f1ed344c2bc59748265acb34a54c7eae90d98e2acf49426e048d3",
+        "sha256_fork": "f0979bf76e61e65d8ff9eeadf8fb5997fe6273a16e79ece993a7e7919b41e9d0"
+      },
+      "sky_only": {
+        "identical": false,
+        "pixel_identical_check": false,
+        "max_channel_diff": 1.0,
+        "mean_abs_diff": 3e-06,
+        "pixels_differing": 2,
+        "pixels_total": 230400,
+        "pct_differing": 0.0,
+        "channel_diff_histogram_le5": {
+          "0": 691198,
+          "1": 2
+        },
+        "upstream_self_identical": true,
+        "fork_self_identical": true,
+        "sha256_upstream": "24911d00be40713989b125a0d6d827bd3b60bc47ffc0d6fb60a15da64b92213f",
+        "sha256_fork": "48805f59de6a12850679001a1beb3439846727a65beabb34eb5545f04e4b7c4a"
+      }
+    },
+    "contact_png": "proof/wave30_speed_ram_contact.png (upstream / fork / |diff| x8, colonnade 640x360)"
+  },
+  "ram_vs_main": {
+    "scene_build_precompiled": {
+      "ok": true,
+      "upstream_commit": "5a0eb6f",
+      "bytecode": "precompiled",
+      "scene": "identical child code both sides: ground box + 8x box(1,1,1) + 8x cylinder(0.5,1,48), same Material('#cb7545',roughness=0.6,metallic=0.2,grain=0.3), same Sun/ambient/fog/horizon/zenith/Camera.look_at; scene build only, no render",
+      "method": "fresh subprocess per sample, ABBA order, peak VmHWM MiB; upstream = git archive HEAD verbatim as ashen_upstream (renderer resources name patched only), fork = working-tree ashen_core copy; moderngl stubbed only if absent, both sides (upstream eager __init__ imports it, fork lazy __init__ does not -- that import difference is part of the measured shipped cost); bytecode=precompiled",
+      "scene_identical": true,
+      "upstream_main": {
+        "runs": 5,
+        "samples_peak_mb": [
+          37.55,
+          37.73,
+          37.52,
+          37.56,
+          38.02
+        ],
+        "median_peak_mb": 37.56,
+        "max_peak_mb": 38.02,
+        "min_peak_mb": 37.52,
+        "objects": 17,
+        "vertices": 4836,
+        "modules_median": 263
+      },
+      "fork": {
+        "runs": 5,
+        "samples_peak_mb": [
+          32.54,
+          32.66,
+          32.35,
+          32.66,
+          32.41
+        ],
+        "median_peak_mb": 32.54,
+        "max_peak_mb": 32.66,
+        "min_peak_mb": 32.35,
+        "objects": 17,
+        "vertices": 4836,
+        "modules_median": 233
+      },
+      "fork_over_main_median": 0.8663,
+      "fork_below_main_measured": true,
+      "below_main_claimed": true,
+      "note": "measurement only; RAM reduction is last. below_main_claimed requires ratio<=0.98 and fork max < upstream min; a thin/parity margin is reported as measured, not claimed."
+    },
+    "scene_build_cold": {
+      "ok": true,
+      "upstream_commit": "5a0eb6f",
+      "bytecode": "cold",
+      "scene": "identical child code both sides: ground box + 8x box(1,1,1) + 8x cylinder(0.5,1,48), same Material('#cb7545',roughness=0.6,metallic=0.2,grain=0.3), same Sun/ambient/fog/horizon/zenith/Camera.look_at; scene build only, no render",
+      "method": "fresh subprocess per sample, ABBA order, peak VmHWM MiB; upstream = git archive HEAD verbatim as ashen_upstream (renderer resources name patched only), fork = working-tree ashen_core copy; moderngl stubbed only if absent, both sides (upstream eager __init__ imports it, fork lazy __init__ does not -- that import difference is part of the measured shipped cost); bytecode=cold",
+      "scene_identical": true,
+      "upstream_main": {
+        "runs": 5,
+        "samples_peak_mb": [
+          47.22,
+          47.33,
+          47.41,
+          47.27,
+          47.24
+        ],
+        "median_peak_mb": 47.27,
+        "max_peak_mb": 47.41,
+        "min_peak_mb": 47.22,
+        "objects": 17,
+        "vertices": 4836,
+        "modules_median": 263
+      },
+      "fork": {
+        "runs": 5,
+        "samples_peak_mb": [
+          42.69,
+          42.89,
+          42.87,
+          42.71,
+          42.68
+        ],
+        "median_peak_mb": 42.71,
+        "max_peak_mb": 42.89,
+        "min_peak_mb": 42.68,
+        "objects": 17,
+        "vertices": 4836,
+        "modules_median": 233
+      },
+      "fork_over_main_median": 0.9035,
+      "fork_below_main_measured": true,
+      "below_main_claimed": true,
+      "note": "measurement only; RAM reduction is last. below_main_claimed requires ratio<=0.98 and fork max < upstream min; a thin/parity margin is reported as measured, not claimed."
+    },
+    "render_640x360": {
+      "scene": "identical 17-object scene as ram_vs_main, Renderer(640,360,1024,samples=1), one render, fresh subprocess ABBA, peak VmHWM, llvmpipe LP_NUM_THREADS=2; fork from working tree (its pycache as shipped), upstream extracted verbatim",
+      "upstream_main": {
+        "samples_peak_mb": [
+          150.44,
+          150.36,
+          150.85
+        ],
+        "median_peak_mb": 150.44,
+        "max_peak_mb": 150.85,
+        "min_peak_mb": 150.36,
+        "objects": 17,
+        "shape": [
+          360,
+          640,
+          3
+        ],
+        "mean_rgb": [
+          158.51,
+          121.34,
+          92.15
+        ],
+        "sha256": "a313833fe9a31a49164e52f014ce83c143f0095a5d30390229d1e3aa70bc08fe"
+      },
+      "fork": {
+        "samples_peak_mb": [
+          153.41,
+          153.21,
+          153.46
+        ],
+        "median_peak_mb": 153.41,
+        "max_peak_mb": 153.46,
+        "min_peak_mb": 153.21,
+        "objects": 17,
+        "shape": [
+          360,
+          640,
+          3
+        ],
+        "mean_rgb": [
+          158.59,
+          121.38,
+          92.14
+        ],
+        "sha256": "24e8bea06ab271aa773eaf85087e425eebc62f427fd41ebb81e57ddfdd358cb1"
+      },
+      "fork_over_main_median": 1.0197,
+      "fork_below_main_measured": false,
+      "below_main_claimed": false,
+      "note": "render RAM is llvmpipe-dominated; no below-main claim unless the strict criteria above pass"
+    }
+  },
+  "verdict": {
+    "pixel_identical_check": "REJECT (honest): not pixel-identical vs upstream, root-caused above; check itself sound and now tied to real upstream renders by named test",
+    "ram_vs_main_compare": "API fixed to truly compare fork vs upstream main, same scene/method, named test; numbers per leg in ram_vs_main, claims scoped per leg under strict criteria, RAM reduction still last"
+  }
+}

@@ -189,6 +189,32 @@ def _kernel(sigma: float) -> list[float]:
     return [v / total for v in k]
 
 
+# Wave26 Rust image kernels (rust_core v4 via rust_accel): blur/resize
+# run in Rust when available; the numpy/Python paths below are the
+# identical fallback. _RUST_IMAGE=False forces the fallback (tests /
+# benchmarks); None = auto. Tiny images stay on the fallback: ctypes
+# marshalling would cost more than the kernel saves there.
+_RUST_IMAGE = None
+_RUST_IMAGE_MOD = None
+_RUST_IMAGE_MIN_ELEMENTS = 1024
+
+
+def _rust_image():
+    global _RUST_IMAGE_MOD
+    if _RUST_IMAGE is False:
+        return None
+    if _RUST_IMAGE_MOD is None:
+        try:
+            try:
+                from . import rust_accel as _ra
+            except Exception:
+                import rust_accel as _ra  # type: ignore[no-redef]
+            _RUST_IMAGE_MOD = _ra if _ra.image_available() else False
+        except Exception:
+            _RUST_IMAGE_MOD = False
+    return _RUST_IMAGE_MOD or None
+
+
 def _blur(data: Any, sigma: float) -> Any:
     """Blur RGB(A); alpha is blurred too (callers restore it if needed).
 
@@ -203,6 +229,12 @@ def _blur(data: Any, sigma: float) -> Any:
     k = _kernel(sigma)
     r = len(k) // 2
     if np is not None and isinstance(data, np.ndarray):
+        if data.dtype == np.float64 and data.size >= _RUST_IMAGE_MIN_ELEMENTS:
+            ra = _rust_image()
+            if ra is not None:
+                out = ra.image_blur(data, k, mode=0)
+                if out is not None:
+                    return out
         out = data
         for axis in (1, 0):  # horizontal, then vertical
             pad = [(0, 0)] * 3
@@ -234,6 +266,12 @@ def _blur_axis(data: Any, sigma: float, axis: int) -> Any:
     k = _kernel(sigma)
     r = len(k) // 2
     if np is not None and isinstance(data, np.ndarray):
+        if data.dtype == np.float64 and data.size >= _RUST_IMAGE_MIN_ELEMENTS:
+            ra = _rust_image()
+            if ra is not None:
+                out = ra.image_blur(data, k, mode=1 if axis == 1 else 2)
+                if out is not None:
+                    return out
         pad = [(0, 0)] * 3
         pad[axis] = (r, r)
         padded = np.pad(data, pad, mode="edge")
@@ -2130,7 +2168,8 @@ class TemporalDenoise(Node):
 class OidnExternal(Node):
     """External Intel OIDN node: runs the real oidnDenoise binary via
     denoiser.oidn_external (PFM IO, optional albedo/normal guides).
-    ``binary=None`` searches $OIDN_DENOISE_BIN then PATH; missing
+    ``binary=None`` searches $OIDN_DENOISE_BIN, PATH, $OIDN_HOME and
+    ~/workspace/tools/oidn-*/bin (denoiser.find_oidn_binary); missing
     binary raises unless ``fallback=True`` (then the internal Denoise
     node runs and ``last_backend`` records 'internal-fallback' --
     never silently claimed as OIDN)."""
@@ -2142,6 +2181,8 @@ class OidnExternal(Node):
     device: str = "cpu"
     fallback: bool = False
     clamp: bool = False
+    quality: Any = None        # None|default|high|balanced|fast
+    clean_aux: bool = False    # guides already clean (Blender/OIDN)
     type_name = "oidn_external"
     last_backend: str = field(default="", repr=False)
 
@@ -2163,7 +2204,8 @@ class OidnExternal(Node):
         try:
             clean_rgb = _dn.oidn_external(
                 arr[..., :3], binary=self.binary, hdr=self.hdr,
-                device=self.device, **kw)
+                device=self.device, quality=self.quality,
+                clean_aux=self.clean_aux, **kw)
             self.last_backend = "oidn-external"
         except RuntimeError:
             if not self.fallback:
@@ -2179,7 +2221,8 @@ class OidnExternal(Node):
                 "device": self.device, "fallback": self.fallback,
                 "has_albedo": self.albedo is not None,
                 "has_normal": self.normal is not None,
-                "clamp": self.clamp}
+                "clamp": self.clamp, "quality": self.quality,
+                "clean_aux": self.clean_aux}
 
 
 @dataclass
@@ -4715,8 +4758,16 @@ def resize(img, width, height, method="bilinear"):
     if int(width) < 1 or int(height) < 1 or method not in ("bilinear",
                                                            "nearest"):
         raise ValueError("resize needs width/height >= 1, bilinear|nearest")
-    data, meta = _to_internal(img); rows = _rows(data)
+    data, meta = _to_internal(img)
     h, w, c = _shape(data); width, height = int(width), int(height)
+    if np is not None and isinstance(data, np.ndarray) \
+            and width * height * c >= _RUST_IMAGE_MIN_ELEMENTS:
+        ra = _rust_image()
+        if ra is not None:
+            out = ra.image_resize(data, width, height, method)
+            if out is not None:
+                return _from_internal(out, meta, clamp=False)
+    rows = _rows(data)
     out = []
     for y in range(height):
         sy = (y + 0.5) * h / height - 0.5

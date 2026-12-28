@@ -1,0 +1,259 @@
+{
+  "wave": "26-ai-native-worker2",
+  "method": "classical-cv metrics; no vision model",
+  "checks": [
+    {
+      "name": "exact_object_metrics",
+      "ok": true,
+      "detail": "objects=1 area=0.0833 (exact 0.0833) centroid=[0.25, 0.5] brightness=0.9443 dominant={'rgb': [240, 240, 240], 'name': 'white', 'fraction': 0.9167}"
+    },
+    {
+      "name": "memory_persistence_and_learning",
+      "ok": true,
+      "detail": "stats={'project': 'wave26-proof', 'path': '/tmp/tmpn5pbic48/mem.json', 'episodes': 2, 'facts': 1, 'fact_history': 0, 'decisions': 1, 'lessons': 2, 'pinned': 0, 'bytes': 1281} recall_top=episode/0.6667"
+    },
+    {
+      "name": "auto_fix_converges",
+      "ok": true,
+      "detail": "trail(lighting,brightness,score)=[('dramatic', 0.1216, 0.5), ('sunset', 0.2941, 0.5), ('morning', 0.5098, 1.0)] final=morning memory={'project': 'wave26-proof', 'path': '/tmp/tmpn5pbic48/mem.json', 'episodes': 5, 'facts': 1, 'fact_history': 0, 'decisions': 1, 'lessons': 4, 'pinned': 0, 'bytes': 2554}"
+    },
+    {
+      "name": "real_render_analyzed",
+      "ok": true,
+      "detail": "fresh render blocked (EasyError: Rendering needs the Ashen Core renderer stack (No...); a12_hero_720p.png 1280x720 sampled=True brightness=0.5333 objects=5 dominant=[{'rgb': [144, 144, 144], 'name': 'grey', 'fraction': 0.3959}, {'rgb': [112, 112, 112], 'name': 'grey', 'fraction': 0.0946}] centroid=[0.5072, 0.4251]"
+    }
+  ],
+  "real_render": {
+    "attempted": true,
+    "ok": true,
+    "fresh_render_error": "EasyError: Rendering needs the Ashen Core renderer stack (No module named 'moderngl'). Scene building works without it. Fix: install Ashen Core with its dependencies (moderngl, Pillow) in this Python, then retry render_png.",
+    "source": "existing rendered frame a12_hero_720p.png",
+    "analysis": {
+      "method": "classical-cv (no vision model)",
+      "width": 1280,
+      "height": 720,
+      "sampled": true,
+      "grid": [
+        320,
+        180
+      ],
+      "brightness": 0.5333,
+      "luminance_std": 0.1672,
+      "luminance_p5": 0.2435,
+      "luminance_p95": 0.8449,
+      "contrast": 0.6014,
+      "mean_rgb": [
+        131.7,
+        136.5,
+        143.7
+      ],
+      "black_fraction": 0.0,
+      "white_fraction": 0.0,
+      "saturation": 0.1373,
+      "colorfulness": 0.0778,
+      "dominant_colors": [
+        {
+          "rgb": [
+            144,
+            144,
+            144
+          ],
+          "name": "grey",
+          "fraction": 0.3959
+        },
+        {
+          "rgb": [
+            112,
+            112,
+            112
+          ],
+          "name": "grey",
+          "fraction": 0.0946
+        },
+        {
+          "rgb": [
+            208,
+            208,
+            208
+          ],
+          "name": "silver",
+          "fraction": 0.0902
+        },
+        {
+          "rgb": [
+            80,
+            80,
+            112
+          ],
+          "name": "purple",
+          "fraction": 0.0653
+        },
+        {
+          "rgb": [
+            112,
+            112,
+            144
+          ],
+          "name": "purple",
+          "fraction": 0.0563
+        }
+      ],
+      "sharpness_laplacian_var": 0.004924,
+      "edge_density": 0.1114,
+      "thirds_mass": [
+        [
+          0.1581,
+          0.1185,
+          0.129
+        ],
+        [
+          0.101,
+          0.1493,
+          0.1461
+        ],
+        [
+          0.0497,
+          0.1023,
+          0.046
+        ]
+      ],
+      "salience_centroid": [
+        0.5072,
+        0.4251
+      ],
+      "balance": {
+        "left": 0.4813,
+        "top": 0.6166
+      },
+      "background": {
+        "rgb": [
+          143,
+          149,
+          145
+        ],
+        "name": "grey"
+      },
+      "objects": [
+        {
+          "area_fraction": 0.38,
+          "bbox": [
+            0.1406,
+            0.0,
+            0.8531,
+            0.9278
+          ],
+          "centroid": [
+            0.5125,
+            0.4274
+          ],
+          "mean_rgb": [
+            123.4,
+            125.0,
+            135.3
+          ],
+          "color_name": "grey"
+        },
+        {
+          "area_fraction": 0.0603,
+          "bbox": [
+            0.8313,
+            0.0,
+            1.0,
+            0.5667
+          ],
+          "centroid": [
+            0.9222,
+            0.2648
+          ],
+          "mean_rgb": [
+            127.9,
+            137.5,
+            153.3
+          ],
+          "color_name": "grey"
+        },
+        {
+          "area_fraction": 0.0249,
+          "bbox": [
+            0.0,
+            0.0,
+            0.1313,
+            0.1944
+          ],
+          "centroid": [
+            0.0641,
+            0.0984
+          ],
+          "mean_rgb": [
+            208.1,
+            213.5,
+            221.4
+          ],
+          "color_name": "silver"
+        },
+        {
+          "area_fraction": 0.0079,
+          "bbox": [
+            0.425,
+            0.2833,
+            0.5219,
+            0.3778
+          ],
+          "centroid": [
+            0.477,
+            0.3263
+          ],
+          "mean_rgb": [
+            85.0,
+            99.0,
+            120.8
+          ],
+          "color_name": "teal"
+        },
+        {
+          "area_fraction": 0.006,
+          "bbox": [
+            0.3438,
+            0.2,
+            0.4062,
+            0.4389
+          ],
+          "centroid": [
+            0.3754,
+            0.3014
+          ],
+          "mean_rgb": [
+            95.7,
+            56.9,
+            78.0
+          ],
+          "color_name": "brown"
+        }
+      ],
+      "object_count": 5
+    },
+    "verdict": {
+      "ok": true,
+      "score": 1.0,
+      "passed": 2,
+      "checks": [
+        {
+          "check": "brightness",
+          "ok": true,
+          "measured": 0.5333,
+          "target": [
+            0.05,
+            0.95
+          ]
+        },
+        {
+          "check": "min_objects",
+          "ok": true,
+          "measured": 5,
+          "target": ">=1"
+        }
+      ]
+    }
+  },
+  "ok": true
+}

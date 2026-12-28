@@ -95,7 +95,7 @@
     "ffmpeg_filter": "loudnorm=I=-14:TP=-1:LRA=11:measured_I=-6.86:measured_TP=-5.77:measured_LRA=3.5:measured_thresh=-20.74:offset=-0.55:linear=true"
   },
   "final": {
-    "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/audio_final_youtube.wav",
+    "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/audio_final_youtube.wav",
     "duration_s": 6.0,
     "mean_db": -20.9,
     "peak_db": -12.9,

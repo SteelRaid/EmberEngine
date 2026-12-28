@@ -1,0 +1,24 @@
+cold cache=None (disclosed)                      up med    117.1us fork med    117.1us paired 1.047x median 1.000x min 1.015x
+cold cache-dict GEOMETRY_CACHE=0                 up med    132.7us fork med    115.1us paired 0.948x median 1.153x min 1.080x
+cold moved-miss cache-dict (shipped path)        up med    139.2us fork med    128.2us paired 0.930x median 1.086x min 1.006x
+identity: {"consts_bit_identical_to_np_r": true, "packed_default_eq_compat_cylinder48": true, "packed_default_eq_compat_opaque60": true, "einsum_vs_linalg_random": {"rows": 1000000, "f8_rows_differing": 116767, "f4_packed_rows_differing": 0}}
+pixel: {"fork_default": {"sha256": "4bf691e104b0cfdbadf9e81533021b966fff365ba91e18069e9eaf4423aa8ce1", "max_abs_diff_vs_upstream": 1, "pixels_differing_vs_upstream": 3385, "identical_to_upstream": false}, "fork_pixel_compat": {"sha256": "fad1aeaf7ee44f39e774be61da2e2df48b4f71b0f2f924969c93b525b6efa3e7", "max_abs_diff_vs_upstream": 0, "pixels_differing_vs_upstream": 0, "identical_to_upstream": true}, "upstream_sha256": "fad1aeaf7ee44f39e774be61da2e2df48b4f71b0f2f924969c93b525b6efa3e7", "shape": [180, 320, 3]}
+main spot meridian seq 1280x720: up med 1434.4 min 1100.3 ms | fork med 395.8 min 203.3 ms | 3.62x median 5.41x min n=16/arm
+load start/end: (6.13525390625, 3.81591796875, 3.24072265625) (6.30224609375, 4.4833984375, 3.52197265625)
+JSON: ~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave37_coldpack_fix.json
+== arms-only reruns (fresh processes, shipped code)
+-- rerun 1
+load start/end: (3.38525390625, 3.958984375, 3.39599609375) (3.27392578125, 3.92626953125, 3.38818359375)
+cold cache=None (disclosed)                      up med     72.3us fork med     70.5us paired 1.027x median 1.025x min 1.031x
+cold cache-dict GEOMETRY_CACHE=0                 up med     73.0us fork med     66.5us paired 1.098x median 1.098x min 1.104x
+cold moved-miss cache-dict (shipped path)        up med     72.0us fork med     71.2us paired 1.025x median 1.011x min 1.012x
+-- rerun 2
+load start/end: (3.27392578125, 3.92626953125, 3.38818359375) (3.07763671875, 3.8623046875, 3.37255859375)
+cold cache=None (disclosed)                      up med     72.2us fork med     70.7us paired 1.016x median 1.021x min 1.040x
+cold cache-dict GEOMETRY_CACHE=0                 up med     72.2us fork med     65.8us paired 1.100x median 1.097x min 1.098x
+cold moved-miss cache-dict (shipped path)        up med     72.9us fork med     71.5us paired 1.026x median 1.020x min 1.018x
+-- rerun 3
+load start/end: (3.07763671875, 3.8623046875, 3.37255859375) (2.9912109375, 3.8310546875, 3.36474609375)
+cold cache=None (disclosed)                      up med     71.9us fork med     70.5us paired 1.018x median 1.019x min 1.018x
+cold cache-dict GEOMETRY_CACHE=0                 up med     72.9us fork med     66.7us paired 1.100x median 1.092x min 1.095x
+cold moved-miss cache-dict (shipped path)        up med     71.9us fork med     71.4us paired 1.002x median 1.007x min 1.012x

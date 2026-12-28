@@ -1,0 +1,75 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "emberengine"
+version = "0.1.0"
+description = "EmberEngine - Blender-level 3D filmmaking for AI agents: easy Python API (ashen_easy) over Ashen Core, Rust-accelerated"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "Apache-2.0 AND CC-BY-4.0" }
+authors = [{ name = "EmberEngine contributors" }]
+keywords = ["3d", "rendering", "pathtracing", "ai-agents", "filmmaking", "blender-alternative"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Multimedia :: Graphics :: 3D Rendering",
+]
+# Light runtime deps for the easy API. The upstream Ashen Core renderer
+# (Ashen Core/pyproject.toml, package ashen-core) pins its own stack and
+# requires Python >=3.14.10; it is installed separately / via the [core]
+# extra's GL deps, so this wheel stays installable on 3.9+ for spec
+# validation, geometry, formats and CPU paths.
+dependencies = [
+    "numpy>=1.26",
+    "Pillow>=10.0",
+]
+
+[project.optional-dependencies]
+core = ["moderngl>=5.10", "glcontext>=3.0"]
+dev = ["build>=1.0", "twine>=5.0", "pytest>=8.0", "ruff>=0.5", "pyyaml>=6.0"]
+all = ["emberengine[core,dev]"]
+
+[project.scripts]
+emberengine = "emberengine.cli:main"
+ashen-easy = "ashen_easy.cli_easy:main"
+
+[project.urls]
+Homepage = "https://github.com/SteelRaid/EmberEngine"
+Repository = "https://github.com/SteelRaid/EmberEngine"
+Issues = "https://github.com/SteelRaid/EmberEngine/issues"
+Releases = "https://github.com/SteelRaid/EmberEngine/releases"
+
+# emberengine shim lives in src/, the easy API ships under its established
+# import name ashen_easy straight from contrib/ (no code moved/duplicated).
+[tool.setuptools]
+packages = ["emberengine", "ashen_easy"]
+include-package-data = true
+
+[tool.setuptools.package-dir]
+emberengine = "src/emberengine"
+ashen_easy = "contrib/ashen_easy"
+
+[tool.setuptools.package-data]
+# Bundled native accelerators are Linux x86_64 builds; on other platforms
+# they are inert files and CI/release builds rebuild per-platform (see
+# docs/PACKAGING.md). Docs ship so help/cheat-sheet work offline.
+ashen_easy = ["*.so", "*.md", "*.json"]
+emberengine = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["contrib/ashen_easy/tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"

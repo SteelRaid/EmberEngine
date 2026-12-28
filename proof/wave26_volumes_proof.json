@@ -1,0 +1,571 @@
+{
+ "wave": "wave26 A13 volumes: pressure projection, production grid, external VDB",
+ "started_ist": "2026-12-28T09:23:21.283464+05:30",
+ "budget_predeclared": {
+  "production_sim_s": 600.0,
+  "hero_render_s": 240.0,
+  "external_read_s": 300.0,
+  "rss_mib": 1536.0,
+  "total_s": 1800.0
+ },
+ "total_wall_s": 229.62,
+ "peak_rss_mib": 1485.0,
+ "analytic_projection_64": {
+  "divergence_max_before": 23.25,
+  "divergence_rms_before": 2.4109126902482387,
+  "divergence_max_after": 8.58306884765625e-06,
+  "divergence_rms_after": 1.0216808150065703e-06,
+  "poisson_rel_residual": 4.303151997174369e-07,
+  "multigrid_cycles": 12,
+  "multigrid_levels": 4,
+  "pressure_min": -11.988281144975751,
+  "pressure_max": 22.886715886734613,
+  "wall_s": 0.352,
+  "grid": [
+   64,
+   64,
+   64
+  ]
+ },
+ "scaling": [
+  {
+   "resolution": [
+    32,
+    32,
+    32
+   ],
+   "cells": 32768,
+   "step_s_mean": 0.049,
+   "divergence_max_after": 4.470348358154297e-07,
+   "multigrid_cycles": 9
+  },
+  {
+   "resolution": [
+    64,
+    64,
+    64
+   ],
+   "cells": 262144,
+   "step_s_mean": 0.305,
+   "divergence_max_after": 1.5497207641601562e-06,
+   "multigrid_cycles": 9
+  },
+  {
+   "resolution": [
+    96,
+    96,
+    96
+   ],
+   "cells": 884736,
+   "step_s_mean": 1.538,
+   "divergence_max_after": 1.7881393432617188e-06,
+   "multigrid_cycles": 17
+  }
+ ],
+ "buoyancy_sweep_48": {
+  "0.0": {
+   "centroid_z_m": 0.763,
+   "density_sum": 1310.3,
+   "temperature_max_k": 906.5,
+   "divergence_max_after": 1.341104507446289e-06
+  },
+  "1.6": {
+   "centroid_z_m": 1.317,
+   "density_sum": 1459.7,
+   "temperature_max_k": 931.9,
+   "divergence_max_after": 2.950429916381836e-06
+  },
+  "3.2": {
+   "centroid_z_m": 1.695,
+   "density_sum": 1555.4,
+   "temperature_max_k": 939.5,
+   "divergence_max_after": 5.543231964111328e-06
+  }
+ },
+ "projection_pair_64": {
+  "on": {
+   "divergence_max_after_final": 1.9073486328125e-05,
+   "divergence_max_after_mean": 9.203950564066568e-06,
+   "density_sum": 4839.3,
+   "centroid_z_m": 2.325
+  },
+  "off": {
+   "divergence_max_after_final": 79.55397033691406,
+   "divergence_max_after_mean": 57.55506711701552,
+   "density_sum": 2444.3,
+   "centroid_z_m": 0.771
+  }
+ },
+ "projection_pair_pixel_diff": {
+  "changed_frac_gt8": 0.0623,
+  "mean_abs_diff": 1.331
+ },
+ "production_128": {
+  "resolution": [
+   128,
+   128,
+   128
+  ],
+  "cells": 2097152,
+  "steps": 48,
+  "sim_seconds": 2.0,
+  "fps": 24,
+  "sim_wall_s": 87.71,
+  "step_wall_s_mean": 1.827,
+  "hero_render_s": 25.94,
+  "memory_estimate_bytes": 159383552,
+  "divergence_max_before_mean": 36.03244058291117,
+  "divergence_max_after_max": 3.0517578125e-05,
+  "divergence_rms_after_max": 8.363042724661789e-07,
+  "multigrid_cycles_mean": 10.645833333333334,
+  "poisson_rel_residual_max": 9.95201063236493e-07,
+  "density_sum_final": 40250.2734375,
+  "temperature_max_k_final": 975.5849609375,
+  "centroid_z_m_final": 2.47,
+  "history_every_12": [
+   {
+    "divergence_max_before": 10.216938018798828,
+    "divergence_max_after": 3.4570693969726562e-06,
+    "divergence_rms_after": 4.6405645721790703e-08,
+    "multigrid_cycles": 11,
+    "poisson_rel_residual": 5.389344425266586e-07,
+    "density_sum": 743.0257568359375,
+    "temperature_max_k": 991.2196044921875,
+    "speed_max": 0.3381136655807495,
+    "wall_s": 2.339451360000112
+   },
+   {
+    "divergence_max_before": 24.1602783203125,
+    "divergence_max_after": 8.821487426757812e-06,
+    "divergence_rms_after": 1.709609965223323e-07,
+    "multigrid_cycles": 11,
+    "poisson_rel_residual": 2.9840322371549044e-07,
+    "density_sum": 8970.23046875,
+    "temperature_max_k": 966.7923583984375,
+    "speed_max": 2.7912731170654297,
+    "wall_s": 1.869777936000446
+   },
+   {
+    "divergence_max_before": 38.68513488769531,
+    "divergence_max_after": 1.621246337890625e-05,
+    "divergence_rms_after": 4.072893547435645e-07,
+    "multigrid_cycles": 11,
+    "poisson_rel_residual": 3.9402326575762334e-07,
+    "density_sum": 17383.197265625,
+    "temperature_max_k": 970.74365234375,
+    "speed_max": 4.813449859619141,
+    "wall_s": 1.722575544999927
+   },
+   {
+    "divergence_max_before": 35.545345306396484,
+    "divergence_max_after": 2.09808349609375e-05,
+    "divergence_rms_after": 5.473052368302275e-07,
+    "multigrid_cycles": 11,
+    "poisson_rel_residual": 3.6394000080632133e-07,
+    "density_sum": 28316.8984375,
+    "temperature_max_k": 971.62060546875,
+    "speed_max": 5.652703762054443,
+    "wall_s": 1.8915187330003391
+   },
+   {
+    "divergence_max_before": 75.65187072753906,
+    "divergence_max_after": 2.6702880859375e-05,
+    "divergence_rms_after": 7.573909185623426e-07,
+    "multigrid_cycles": 11,
+    "poisson_rel_residual": 3.6450827511730333e-07,
+    "density_sum": 40250.2734375,
+    "temperature_max_k": 975.5849609375,
+    "speed_max": 6.799793720245361,
+    "wall_s": 1.8890200770001684
+   }
+  ],
+  "hero_stats": {
+   "size": [
+    1280,
+    720
+   ],
+   "unique_colours": 10594,
+   "mean": 76.13,
+   "std": 33.68,
+   "clipped_frac": 0.0,
+   "black_frac": 0.0
+  },
+  "diff_volume_on_off_640": {
+   "changed_frac_gt8": 0.0641,
+   "mean_abs_diff": 2.139
+  },
+  "diff_t1s_t2s_640": {
+   "changed_frac_gt8": 0.0631,
+   "mean_abs_diff": 1.695
+  }
+ },
+ "external_vdb": {
+  "source": "https://media.githubusercontent.com/media/AcademySoftwareFoundation/openvdb-website/master/download/models/{smoke,fire,smoke2}.vdb",
+  "licence": "CC BY-SA 4.0 (OpenVDB sample-model collection)",
+  "attribution": "OpenVDB sample models, Academy Software Foundation; Houdini-written files",
+  "cached_not_redistributed": "/tmp/wave26vdb",
+  "read_wall_s": 28.0,
+  "files": {
+   "smoke.vdb": {
+    "sha256": "735c22eecf8b498aa0c0c7a4098ea4f2c4ad1f63bf601c278094020301093ac9",
+    "bytes": 2594500,
+    "file_version": 223,
+    "library_version": [
+     12,
+     1
+    ],
+    "creator": "Houdini/SOP_OpenVDB_Write",
+    "grids": {
+     "density": {
+      "name": "density",
+      "value_type": "float",
+      "grid_class": "fog volume",
+      "active_voxels": 1049275,
+      "bbox": [
+       [
+        1,
+        2,
+        1
+       ],
+       [
+        111,
+        223,
+        112
+       ]
+      ],
+      "voxel_size": 0.4761904761904745,
+      "background": 0.0,
+      "metadata": {
+       "file_bbox_max": [
+        111,
+        223,
+        112
+       ],
+       "file_bbox_min": [
+        1,
+        2,
+        1
+       ],
+       "file_compression": "blosc + active values",
+       "file_mem_bytes": 7022124,
+       "file_voxel_count": 1049275,
+       "is_local_space": false,
+       "is_saved_as_half_float": true,
+       "roiMax": [
+        112,
+        224,
+        113
+       ],
+       "roiMin": [
+        0,
+        0,
+        0
+       ],
+       "value_type": "float",
+       "vector_type": "invariant"
+      },
+      "value_min": 1.0013580322265625e-05,
+      "value_max": 5.71484375,
+      "value_sum": 171499.69552135468,
+      "active_matches_file_voxel_count": true,
+      "bbox_matches_file_metadata": true
+     }
+    }
+   },
+   "fire.vdb": {
+    "sha256": "0fffcc216941448ce2811a9096e973b6f604fa986c6a3222640312400c9bf7fc",
+    "bytes": 27593604,
+    "file_version": 223,
+    "library_version": [
+     12,
+     1
+    ],
+    "creator": "Houdini/SOP_OpenVDB_Write",
+    "grids": {
+     "density": {
+      "name": "density",
+      "value_type": "float",
+      "grid_class": "fog volume",
+      "active_voxels": 4458790,
+      "bbox": [
+       [
+        0,
+        5,
+        0
+       ],
+       [
+        160,
+        368,
+        152
+       ]
+      ],
+      "voxel_size": 0.24390243902438868,
+      "background": 0.0,
+      "metadata": {
+       "file_bbox_max": [
+        160,
+        368,
+        152
+       ],
+       "file_bbox_min": [
+        0,
+        5,
+        0
+       ],
+       "file_compression": "blosc + active values",
+       "file_mem_bytes": 27563576,
+       "file_voxel_count": 4458790,
+       "is_local_space": false,
+       "is_saved_as_half_float": true,
+       "roiMax": [
+        160,
+        368,
+        152
+       ],
+       "roiMin": [
+        0,
+        0,
+        0
+       ],
+       "value_type": "float",
+       "vector_type": "invariant"
+      },
+      "value_min": 1.0013580322265625e-05,
+      "value_max": 1.3359375,
+      "value_sum": 416889.6867439747,
+      "active_matches_file_voxel_count": true,
+      "bbox_matches_file_metadata": true
+     },
+     "temperature": {
+      "name": "temperature",
+      "value_type": "float",
+      "grid_class": "fog volume",
+      "active_voxels": 4139727,
+      "bbox": [
+       [
+        0,
+        3,
+        0
+       ],
+       [
+        159,
+        368,
+        152
+       ]
+      ],
+      "voxel_size": 0.24390243902438868,
+      "background": 0.0,
+      "metadata": {
+       "file_bbox_max": [
+        159,
+        368,
+        152
+       ],
+       "file_bbox_min": [
+        0,
+        3,
+        0
+       ],
+       "file_compression": "blosc + active values",
+       "file_mem_bytes": 25799064,
+       "file_voxel_count": 4139727,
+       "is_local_space": false,
+       "is_saved_as_half_float": false,
+       "roiMax": [
+        160,
+        368,
+        152
+       ],
+       "roiMin": [
+        0,
+        0,
+        0
+       ],
+       "value_type": "float",
+       "vector_type": "invariant"
+      },
+      "value_min": 1.0000013389799278e-05,
+      "value_max": 45.54447937011719,
+      "value_sum": 13234161.66578411,
+      "active_matches_file_voxel_count": true,
+      "bbox_matches_file_metadata": true
+     }
+    }
+   },
+   "smoke2.vdb": {
+    "sha256": "6a907d37d31fe42c9357ba05b0cb2d515ead477b78d46fe846146e1c148c9291",
+    "bytes": 29629105,
+    "file_version": 223,
+    "library_version": [
+     12,
+     1
+    ],
+    "creator": "Houdini/SOP_OpenVDB_Write",
+    "grids": {
+     "density": {
+      "name": "density",
+      "value_type": "float",
+      "grid_class": "fog volume",
+      "active_voxels": 2826407,
+      "bbox": [
+       [
+        12,
+        16,
+        14
+       ],
+       [
+        202,
+        625,
+        191
+       ]
+      ],
+      "voxel_size": 0.09999999999999964,
+      "background": 0.0,
+      "metadata": {
+       "file_bbox_max": [
+        202,
+        625,
+        191
+       ],
+       "file_bbox_min": [
+        12,
+        16,
+        14
+       ],
+       "file_compression": "blosc + active values",
+       "file_mem_bytes": 22628876,
+       "file_voxel_count": 2826407,
+       "is_local_space": false,
+       "is_saved_as_half_float": false,
+       "roiMax": [
+        215,
+        631,
+        204
+       ],
+       "roiMin": [
+        0,
+        0,
+        0
+       ],
+       "value_type": "float",
+       "vector_type": "invariant"
+      },
+      "value_min": 0.001000000280328095,
+      "value_max": 0.48539990186691284,
+      "value_sum": 18690.239866201417,
+      "active_matches_file_voxel_count": true,
+      "bbox_matches_file_metadata": true
+     },
+     "v": {
+      "name": "v",
+      "value_type": "vec3s",
+      "grid_class": "fog volume",
+      "active_voxels": 2826407,
+      "bbox": [
+       [
+        12,
+        16,
+        14
+       ],
+       [
+        202,
+        625,
+        191
+       ]
+      ],
+      "voxel_size": 0.09999999999999964,
+      "background": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "metadata": {
+       "file_bbox_max": [
+        202,
+        625,
+        191
+       ],
+       "file_bbox_min": [
+        12,
+        16,
+        14
+       ],
+       "file_compression": "blosc + active values",
+       "file_mem_bytes": 65030684,
+       "file_voxel_count": 2826407,
+       "is_local_space": false,
+       "is_saved_as_half_float": true,
+       "roiMax": [
+        215,
+        631,
+        204
+       ],
+       "roiMin": [
+        0,
+        0,
+        0
+       ],
+       "value_type": "vec3s",
+       "vector_type": "contravariant relative"
+      },
+      "magnitude_min": 0.016911334209224978,
+      "magnitude_max": 18.59778590919312,
+      "magnitude_mean": 4.804968459625803,
+      "active_matches_file_voxel_count": true,
+      "bbox_matches_file_metadata": true
+     }
+    }
+   }
+  },
+  "fire_dense_shape_zup": [
+   364,
+   153,
+   161
+  ],
+  "fire_temperature_note": "temperature arbitrary units (max 45.5) -> 293+1300*T/Tmax K",
+  "fire_material_note": "density=9.0 density_power=0.75 blackbody=3.2 (file density max 1.34, active mean 0.09)",
+  "fire_hero_render_s": 11.04,
+  "fire_hero_stats": {
+   "size": [
+    1280,
+    720
+   ],
+   "unique_colours": 17054,
+   "mean": 77.67,
+   "std": 35.88,
+   "clipped_frac": 0.0,
+   "black_frac": 0.0
+  },
+  "diff_fire_on_off_640": {
+   "changed_frac_gt8": 0.0852,
+   "mean_abs_diff": 4.033
+  }
+ },
+ "checks": {
+  "analytic_divergence_killed": true,
+  "production_divergence_near_zero_every_step": true,
+  "projection_off_divergence_far_larger": true,
+  "projection_moves_pixels": true,
+  "buoyancy_raises_centroid": true,
+  "production_grid_is_128_cubed": true,
+  "production_hero_720p_rich": true,
+  "production_volume_on_off_moves_pixels": true,
+  "motion_t1_to_t2_moves_pixels": true,
+  "external_grids_present": true,
+  "external_active_counts_match_metadata": true,
+  "external_bboxes_match_metadata": true,
+  "external_fire_hero_720p_rich": true,
+  "external_volume_on_off_moves_pixels": true,
+  "budget_production_sim": true,
+  "budget_hero_renders": true,
+  "budget_external_read": true,
+  "budget_rss": true,
+  "budget_total": true
+ },
+ "all_checks_pass": true,
+ "honest_limits": [
+  "closed box, Neumann pressure; no internal colliders, no vorticity confinement, semi-Lagrangian dissipation",
+  "external licence is CC BY-SA 4.0, not CC0; files cached in /tmp and not redistributed in the repo",
+  "ashen-written .vdb cross-tool open in Blender/Houdini still unverified; external read direction is verified"
+ ]
+}

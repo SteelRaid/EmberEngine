@@ -1,9 +1,9 @@
 {
   "part_a_shorts_resume": {
-    "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/shorts_1080x1920_60_resumed.mp4",
+    "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/shorts_1080x1920_60_resumed.mp4",
     "bytes": 152490,
     "probe": {
-      "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/shorts_1080x1920_60_resumed.mp4",
+      "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/shorts_1080x1920_60_resumed.mp4",
       "codec": "h264",
       "width": 1080,
       "height": 1920,
@@ -18,11 +18,11 @@
     "frame_at_calls": 136
   },
   "part_b_depth": {
-    "color_out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/depth_scene_color_270x480_60.mp4",
-    "depth_out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/depth_scene_depth_270x480_60.mp4",
+    "color_out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/depth_scene_color_270x480_60.mp4",
+    "depth_out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/depth_scene_depth_270x480_60.mp4",
     "probes": {
       "color": {
-        "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/depth_scene_color_270x480_60.mp4",
+        "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/depth_scene_color_270x480_60.mp4",
         "codec": "h264",
         "width": 270,
         "height": 480,
@@ -34,7 +34,7 @@
         "bytes": 19049
       },
       "depth": {
-        "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/depth_scene_depth_270x480_60.mp4",
+        "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/depth_scene_depth_270x480_60.mp4",
         "codec": "h264",
         "width": 270,
         "height": 480,
@@ -90,7 +90,7 @@
     {
       "name": "A ffprobe 1080x1920 60fps 120 frames 2.0s h264",
       "ok": true,
-      "detail": "{\"path\": \"/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/shorts_1080x1920_60_resumed.mp4\", \"codec\": \"h264\", \"width\": 1080, \"height\": 1920, \"pix_fmt\": \"yuv420p\", \"fps\": 60.0, \"r_frame_rate\": \"60/1\", \"nb_frames\": 120, \"duration_s\": 2.0, \"bytes\": 152490}"
+      "detail": "{\"path\": \"~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/shorts_1080x1920_60_resumed.mp4\", \"codec\": \"h264\", \"width\": 1080, \"height\": 1920, \"pix_fmt\": \"yuv420p\", \"fps\": 60.0, \"r_frame_rate\": \"60/1\", \"nb_frames\": 120, \"duration_s\": 2.0, \"bytes\": 152490}"
     },
     {
       "name": "A decoded frame indices exactly 0..119 in order",
@@ -115,12 +115,12 @@
     {
       "name": "B color mp4 270x480 (9:16) 60fps 60 frames",
       "ok": true,
-      "detail": "{\"path\": \"/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/depth_scene_color_270x480_60.mp4\", \"codec\": \"h264\", \"width\": 270, \"height\": 480, \"pix_fmt\": \"yuv420p\", \"fps\": 60.0, \"r_frame_rate\": \"60/1\", \"nb_frames\": 60, \"duration_s\": 1.0, \"bytes\": 19049}"
+      "detail": "{\"path\": \"~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/depth_scene_color_270x480_60.mp4\", \"codec\": \"h264\", \"width\": 270, \"height\": 480, \"pix_fmt\": \"yuv420p\", \"fps\": 60.0, \"r_frame_rate\": \"60/1\", \"nb_frames\": 60, \"duration_s\": 1.0, \"bytes\": 19049}"
     },
     {
       "name": "B depth mp4 270x480 (9:16) 60fps 60 frames",
       "ok": true,
-      "detail": "{\"path\": \"/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/depth_scene_depth_270x480_60.mp4\", \"codec\": \"h264\", \"width\": 270, \"height\": 480, \"pix_fmt\": \"yuv420p\", \"fps\": 60.0, \"r_frame_rate\": \"60/1\", \"nb_frames\": 60, \"duration_s\": 1.0, \"bytes\": 15079}"
+      "detail": "{\"path\": \"~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/depth_scene_depth_270x480_60.mp4\", \"codec\": \"h264\", \"width\": 270, \"height\": 480, \"pix_fmt\": \"yuv420p\", \"fps\": 60.0, \"r_frame_rate\": \"60/1\", \"nb_frames\": 60, \"duration_s\": 1.0, \"bytes\": 15079}"
     }
   ],
   "ok": true

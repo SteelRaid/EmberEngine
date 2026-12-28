@@ -1,0 +1,1080 @@
+{
+ "wave": 34,
+ "area": "A18-4 realtime 4K60",
+ "criterion": "e2e render+convert+encode wall fps at native 3840x2160, >=60 median to flip; headline crf28 configs only; segment concat time included; strip/tile diagnostic never counted",
+ "scene": {
+  "objects": 655,
+  "tris_total": 10576,
+  "upscaling": false,
+  "frame_repeat": false,
+  "half_res": false,
+  "convert": "fused per-face RGB->YUV420p in Rust render",
+  "same_scene_as_wave33": true
+ },
+ "machine": {
+  "cpu_count": 4,
+  "loadavg_end": [
+   0.26,
+   2.17,
+   2.32
+  ],
+  "ffmpeg": "ffmpeg version 9.1 Copyright (c) 2000-2026 the FFmpeg developers",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compile_s": 17.61,
+  "note": "shared cell; absolute fps swings 2-3x between sessions, hence interleaved control + median; same-session ratio is the honest gain figure"
+ },
+ "hw_encoder": {
+  "dev_dri_exists": false,
+  "wave33_probe": "h264_nvenc rc255, h264_vaapi rc218, h264_qsv rc171; no HW encoder"
+ },
+ "render_plus_pipe_devnull_fps": 83.13,
+ "frame_sha256": {
+  "t0": "1691b36605a83979cf478bd14a1bfdc09ec9cbbdcb74e5d282332569d71ba350",
+  "t2": "9e199afaf09b7117b29c32451a295312fa1af2da213d17005d8ce3c9f83d1c9c"
+ },
+ "frame_motion_hash_differs": true,
+ "e2e_frames_per_run": 120,
+ "e2e_rounds": 3,
+ "e2e_runs": {
+  "control_frame_t4_fast_wave33best": [
+   {
+    "config": "control_frame_t4_fast_wave33best",
+    "frames": 120,
+    "wall_s": 5.831,
+    "wall_fps": 20.581,
+    "ms_per_frame": 48.59,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 4.63
+   },
+   {
+    "config": "control_frame_t4_fast_wave33best",
+    "frames": 120,
+    "wall_s": 3.371,
+    "wall_fps": 35.6,
+    "ms_per_frame": 28.09,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 6.57
+   },
+   {
+    "config": "control_frame_t4_fast_wave33best",
+    "frames": 120,
+    "wall_s": 4.624,
+    "wall_fps": 25.952,
+    "ms_per_frame": 38.53,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 1.3
+   }
+  ],
+  "seg4_chunk30_t1_fast": [
+   {
+    "config": "seg4_chunk30_t1_fast",
+    "frames": 120,
+    "wall_s": 5.371,
+    "wall_fps": 22.342,
+    "ms_per_frame": 44.76,
+    "file_bytes": 4636725,
+    "kib_per_frame": 37.7,
+    "loadavg_start": 5.06,
+    "detail": {
+     "seg_wall_s": 4.667,
+     "concat_wall_s": 0.704,
+     "n_chunks": 4,
+     "chunk_frames": 30,
+     "workers": 4,
+     "ext": ".mp4",
+     "latency_tradeoff": "first chunk ready after ~30 frames of encode; throughput config"
+    }
+   },
+   {
+    "config": "seg4_chunk30_t1_fast",
+    "frames": 120,
+    "wall_s": 5.383,
+    "wall_fps": 22.294,
+    "ms_per_frame": 44.85,
+    "file_bytes": 4636725,
+    "kib_per_frame": 37.7,
+    "loadavg_start": 3.32,
+    "detail": {
+     "seg_wall_s": 4.605,
+     "concat_wall_s": 0.775,
+     "n_chunks": 4,
+     "chunk_frames": 30,
+     "workers": 4,
+     "ext": ".mp4",
+     "latency_tradeoff": "first chunk ready after ~30 frames of encode; throughput config"
+    }
+   },
+   {
+    "config": "seg4_chunk30_t1_fast",
+    "frames": 120,
+    "wall_s": 4.023,
+    "wall_fps": 29.826,
+    "ms_per_frame": 33.53,
+    "file_bytes": 4636725,
+    "kib_per_frame": 37.7,
+    "loadavg_start": 1.2,
+    "detail": {
+     "seg_wall_s": 3.843,
+     "concat_wall_s": 0.18,
+     "n_chunks": 4,
+     "chunk_frames": 30,
+     "workers": 4,
+     "ext": ".mp4",
+     "latency_tradeoff": "first chunk ready after ~30 frames of encode; throughput config"
+    }
+   }
+  ],
+  "seg4_chunk15_t1_fast": [
+   {
+    "config": "seg4_chunk15_t1_fast",
+    "frames": 120,
+    "wall_s": 6.291,
+    "wall_fps": 19.074,
+    "ms_per_frame": 52.43,
+    "file_bytes": 5047096,
+    "kib_per_frame": 41.1,
+    "loadavg_start": 5.69,
+    "detail": {
+     "seg_wall_s": 5.51,
+     "concat_wall_s": 0.779,
+     "n_chunks": 8,
+     "chunk_frames": 15,
+     "workers": 4,
+     "ext": ".mp4",
+     "latency_tradeoff": "first chunk ready after ~15 frames of encode; throughput config"
+    }
+   },
+   {
+    "config": "seg4_chunk15_t1_fast",
+    "frames": 120,
+    "wall_s": 7.019,
+    "wall_fps": 17.097,
+    "ms_per_frame": 58.49,
+    "file_bytes": 5047096,
+    "kib_per_frame": 41.1,
+    "loadavg_start": 3.61,
+    "detail": {
+     "seg_wall_s": 6.312,
+     "concat_wall_s": 0.705,
+     "n_chunks": 8,
+     "chunk_frames": 15,
+     "workers": 4,
+     "ext": ".mp4",
+     "latency_tradeoff": "first chunk ready after ~15 frames of encode; throughput config"
+    }
+   },
+   {
+    "config": "seg4_chunk15_t1_fast",
+    "frames": 120,
+    "wall_s": 5.885,
+    "wall_fps": 20.391,
+    "ms_per_frame": 49.04,
+    "file_bytes": 5047096,
+    "kib_per_frame": 41.1,
+    "loadavg_start": 3.41,
+    "detail": {
+     "seg_wall_s": 5.38,
+     "concat_wall_s": 0.505,
+     "n_chunks": 8,
+     "chunk_frames": 15,
+     "workers": 4,
+     "ext": ".mp4",
+     "latency_tradeoff": "first chunk ready after ~15 frames of encode; throughput config"
+    }
+   }
+  ],
+  "seg2_chunk30_t2_fast": [
+   {
+    "config": "seg2_chunk30_t2_fast",
+    "frames": 120,
+    "wall_s": 6.225,
+    "wall_fps": 19.278,
+    "ms_per_frame": 51.87,
+    "file_bytes": 4636725,
+    "kib_per_frame": 37.7,
+    "loadavg_start": 5.35,
+    "detail": {
+     "seg_wall_s": 5.699,
+     "concat_wall_s": 0.525,
+     "n_chunks": 4,
+     "chunk_frames": 30,
+     "workers": 2,
+     "ext": ".mp4",
+     "latency_tradeoff": "first chunk ready after ~30 frames of encode; throughput config"
+    }
+   },
+   {
+    "config": "seg2_chunk30_t2_fast",
+    "frames": 120,
+    "wall_s": 6.887,
+    "wall_fps": 17.423,
+    "ms_per_frame": 57.4,
+    "file_bytes": 4636725,
+    "kib_per_frame": 37.7,
+    "loadavg_start": 3.84,
+    "detail": {
+     "seg_wall_s": 6.275,
+     "concat_wall_s": 0.611,
+     "n_chunks": 4,
+     "chunk_frames": 30,
+     "workers": 2,
+     "ext": ".mp4",
+     "latency_tradeoff": "first chunk ready after ~30 frames of encode; throughput config"
+    }
+   },
+   {
+    "config": "seg2_chunk30_t2_fast",
+    "frames": 120,
+    "wall_s": 5.717,
+    "wall_fps": 20.988,
+    "ms_per_frame": 47.65,
+    "file_bytes": 4636725,
+    "kib_per_frame": 37.7,
+    "loadavg_start": 3.14,
+    "detail": {
+     "seg_wall_s": 5.318,
+     "concat_wall_s": 0.397,
+     "n_chunks": 4,
+     "chunk_frames": 30,
+     "workers": 2,
+     "ext": ".mp4",
+     "latency_tradeoff": "first chunk ready after ~30 frames of encode; throughput config"
+    }
+   }
+  ],
+  "seg3_chunk20_t1_fast": [
+   {
+    "config": "seg3_chunk20_t1_fast",
+    "frames": 120,
+    "wall_s": 6.318,
+    "wall_fps": 18.993,
+    "ms_per_frame": 52.65,
+    "file_bytes": 4847661,
+    "kib_per_frame": 39.5,
+    "loadavg_start": 5.56,
+    "detail": {
+     "seg_wall_s": 5.792,
+     "concat_wall_s": 0.526,
+     "n_chunks": 6,
+     "chunk_frames": 20,
+     "workers": 3,
+     "ext": ".mp4",
+     "latency_tradeoff": "first chunk ready after ~20 frames of encode; throughput config"
+    }
+   },
+   {
+    "config": "seg3_chunk20_t1_fast",
+    "frames": 120,
+    "wall_s": 6.018,
+    "wall_fps": 19.94,
+    "ms_per_frame": 50.15,
+    "file_bytes": 4847661,
+    "kib_per_frame": 39.5,
+    "loadavg_start": 4.54,
+    "detail": {
+     "seg_wall_s": 5.611,
+     "concat_wall_s": 0.407,
+     "n_chunks": 6,
+     "chunk_frames": 20,
+     "workers": 3,
+     "ext": ".mp4",
+     "latency_tradeoff": "first chunk ready after ~20 frames of encode; throughput config"
+    }
+   },
+   {
+    "config": "seg3_chunk20_t1_fast",
+    "frames": 120,
+    "wall_s": 5.897,
+    "wall_fps": 20.35,
+    "ms_per_frame": 49.14,
+    "file_bytes": 4847661,
+    "kib_per_frame": 39.5,
+    "loadavg_start": 2.89,
+    "detail": {
+     "seg_wall_s": 5.409,
+     "concat_wall_s": 0.487,
+     "n_chunks": 6,
+     "chunk_frames": 20,
+     "workers": 3,
+     "ext": ".mp4",
+     "latency_tradeoff": "first chunk ready after ~20 frames of encode; throughput config"
+    }
+   }
+  ],
+  "frame_t4_fast_extraparams": [
+   {
+    "config": "frame_t4_fast_extraparams",
+    "frames": 120,
+    "wall_s": 6.073,
+    "wall_fps": 19.76,
+    "ms_per_frame": 50.61,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 5.68
+   },
+   {
+    "config": "frame_t4_fast_extraparams",
+    "frames": 120,
+    "wall_s": 6.465,
+    "wall_fps": 18.562,
+    "ms_per_frame": 53.87,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 4.93
+   },
+   {
+    "config": "frame_t4_fast_extraparams",
+    "frames": 120,
+    "wall_s": 5.49,
+    "wall_fps": 21.859,
+    "ms_per_frame": 45.75,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 2.66
+   }
+  ],
+  "frame_t4_fast_profile_baseline": [
+   {
+    "config": "frame_t4_fast_profile_baseline",
+    "frames": 120,
+    "wall_s": 6.383,
+    "wall_fps": 18.8,
+    "ms_per_frame": 53.19,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 5.95
+   },
+   {
+    "config": "frame_t4_fast_profile_baseline",
+    "frames": 120,
+    "wall_s": 6.119,
+    "wall_fps": 19.611,
+    "ms_per_frame": 50.99,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 5.36
+   },
+   {
+    "config": "frame_t4_fast_profile_baseline",
+    "frames": 120,
+    "wall_s": 5.287,
+    "wall_fps": 22.696,
+    "ms_per_frame": 44.06,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 2.44
+   }
+  ],
+  "frame_t4_fast_threadinput_only": [
+   {
+    "config": "frame_t4_fast_threadinput_only",
+    "frames": 120,
+    "wall_s": 5.299,
+    "wall_fps": 22.644,
+    "ms_per_frame": 44.16,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 6.2
+   },
+   {
+    "config": "frame_t4_fast_threadinput_only",
+    "frames": 120,
+    "wall_s": 4.88,
+    "wall_fps": 24.592,
+    "ms_per_frame": 40.66,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 5.74
+   },
+   {
+    "config": "frame_t4_fast_threadinput_only",
+    "frames": 120,
+    "wall_s": 5.536,
+    "wall_fps": 21.674,
+    "ms_per_frame": 46.14,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 2.25
+   }
+  ],
+  "frame_t4_fast_lookaheadthreads1_only": [
+   {
+    "config": "frame_t4_fast_lookaheadthreads1_only",
+    "frames": 120,
+    "wall_s": 4.628,
+    "wall_fps": 25.931,
+    "ms_per_frame": 38.56,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 6.51
+   },
+   {
+    "config": "frame_t4_fast_lookaheadthreads1_only",
+    "frames": 120,
+    "wall_s": 5.699,
+    "wall_fps": 21.058,
+    "ms_per_frame": 47.49,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 6.24
+   },
+   {
+    "config": "frame_t4_fast_lookaheadthreads1_only",
+    "frames": 120,
+    "wall_s": 6.498,
+    "wall_fps": 18.466,
+    "ms_per_frame": 54.15,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 2.07
+   }
+  ],
+  "frame_t6_fast_extraparams": [
+   {
+    "config": "frame_t6_fast_extraparams",
+    "frames": 120,
+    "wall_s": 4.305,
+    "wall_fps": 27.872,
+    "ms_per_frame": 35.88,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 6.71
+   },
+   {
+    "config": "frame_t6_fast_extraparams",
+    "frames": 120,
+    "wall_s": 5.528,
+    "wall_fps": 21.709,
+    "ms_per_frame": 46.06,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 5.83
+   },
+   {
+    "config": "frame_t6_fast_extraparams",
+    "frames": 120,
+    "wall_s": 5.315,
+    "wall_fps": 22.577,
+    "ms_per_frame": 44.29,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 1.75
+   }
+  ],
+  "frame_t4_fast_extraparams_profile_baseline": [
+   {
+    "config": "frame_t4_fast_extraparams_profile_baseline",
+    "frames": 120,
+    "wall_s": 4.2,
+    "wall_fps": 28.572,
+    "ms_per_frame": 35.0,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 6.65
+   },
+   {
+    "config": "frame_t4_fast_extraparams_profile_baseline",
+    "frames": 120,
+    "wall_s": 5.818,
+    "wall_fps": 20.627,
+    "ms_per_frame": 48.48,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 6.16
+   },
+   {
+    "config": "frame_t4_fast_extraparams_profile_baseline",
+    "frames": 120,
+    "wall_s": 5.884,
+    "wall_fps": 20.394,
+    "ms_per_frame": 49.03,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 1.61
+   }
+  ],
+  "frame_t4_fast_extraparams_pool3": [
+   {
+    "config": "frame_t4_fast_extraparams_pool3",
+    "frames": 120,
+    "wall_s": 4.09,
+    "wall_fps": 29.343,
+    "ms_per_frame": 34.08,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 6.65
+   },
+   {
+    "config": "frame_t4_fast_extraparams_pool3",
+    "frames": 120,
+    "wall_s": 5.2,
+    "wall_fps": 23.078,
+    "ms_per_frame": 43.33,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 6.0
+   },
+   {
+    "config": "frame_t4_fast_extraparams_pool3",
+    "frames": 120,
+    "wall_s": 5.565,
+    "wall_fps": 21.565,
+    "ms_per_frame": 46.37,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 1.48
+   }
+  ],
+  "frame_t4_fast_extraparams_merange1": [
+   {
+    "config": "frame_t4_fast_extraparams_merange1",
+    "frames": 120,
+    "wall_s": 4.425,
+    "wall_fps": 27.118,
+    "ms_per_frame": 36.88,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 6.68
+   },
+   {
+    "config": "frame_t4_fast_extraparams_merange1",
+    "frames": 120,
+    "wall_s": 4.968,
+    "wall_fps": 24.156,
+    "ms_per_frame": 41.4,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 6.09
+   },
+   {
+    "config": "frame_t4_fast_extraparams_merange1",
+    "frames": 120,
+    "wall_s": 5.443,
+    "wall_fps": 22.048,
+    "ms_per_frame": 45.36,
+    "file_bytes": 4344589,
+    "kib_per_frame": 35.4,
+    "loadavg_start": 1.36
+   }
+  ],
+  "seg2_chunk30_t2_extraparams": [
+   {
+    "config": "seg2_chunk30_t2_extraparams",
+    "frames": 120,
+    "wall_s": 4.506,
+    "wall_fps": 26.633,
+    "ms_per_frame": 37.55,
+    "file_bytes": 4636725,
+    "kib_per_frame": 37.7,
+    "loadavg_start": 6.62,
+    "detail": {
+     "seg_wall_s": 4.272,
+     "concat_wall_s": 0.233,
+     "n_chunks": 4,
+     "chunk_frames": 30,
+     "workers": 2,
+     "ext": ".mp4",
+     "latency_tradeoff": "first chunk ready after ~30 frames of encode; throughput config"
+    }
+   },
+   {
+    "config": "seg2_chunk30_t2_extraparams",
+    "frames": 120,
+    "wall_s": 4.105,
+    "wall_fps": 29.235,
+    "ms_per_frame": 34.21,
+    "file_bytes": 4636725,
+    "kib_per_frame": 37.7,
+    "loadavg_start": 6.45,
+    "detail": {
+     "seg_wall_s": 3.824,
+     "concat_wall_s": 0.28,
+     "n_chunks": 4,
+     "chunk_frames": 30,
+     "workers": 2,
+     "ext": ".mp4",
+     "latency_tradeoff": "first chunk ready after ~30 frames of encode; throughput config"
+    }
+   },
+   {
+    "config": "seg2_chunk30_t2_extraparams",
+    "frames": 120,
+    "wall_s": 6.262,
+    "wall_fps": 19.164,
+    "ms_per_frame": 52.18,
+    "file_bytes": 4636725,
+    "kib_per_frame": 37.7,
+    "loadavg_start": 1.41,
+    "detail": {
+     "seg_wall_s": 5.798,
+     "concat_wall_s": 0.464,
+     "n_chunks": 4,
+     "chunk_frames": 30,
+     "workers": 2,
+     "ext": ".mp4",
+     "latency_tradeoff": "first chunk ready after ~30 frames of encode; throughput config"
+    }
+   }
+  ]
+ },
+ "e2e_summary": {
+  "control_frame_t4_fast_wave33best": {
+   "crf28_quality_matched": true,
+   "median_fps": 25.952,
+   "best_fps": 35.6,
+   "runs_fps": [
+    20.581,
+    35.6,
+    25.952
+   ],
+   "kib_per_frame_median": 35.4,
+   "per_round_ratio_vs_control": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "median_per_round_ratio_vs_control": 1.0
+  },
+  "seg4_chunk30_t1_fast": {
+   "crf28_quality_matched": true,
+   "median_fps": 22.342,
+   "best_fps": 29.826,
+   "runs_fps": [
+    22.342,
+    22.294,
+    29.826
+   ],
+   "kib_per_frame_median": 37.7,
+   "per_round_ratio_vs_control": [
+    1.086,
+    0.626,
+    1.149
+   ],
+   "median_per_round_ratio_vs_control": 1.086
+  },
+  "seg4_chunk15_t1_fast": {
+   "crf28_quality_matched": true,
+   "median_fps": 19.074,
+   "best_fps": 20.391,
+   "runs_fps": [
+    19.074,
+    17.097,
+    20.391
+   ],
+   "kib_per_frame_median": 41.1,
+   "per_round_ratio_vs_control": [
+    0.927,
+    0.48,
+    0.786
+   ],
+   "median_per_round_ratio_vs_control": 0.786
+  },
+  "seg2_chunk30_t2_fast": {
+   "crf28_quality_matched": true,
+   "median_fps": 19.278,
+   "best_fps": 20.988,
+   "runs_fps": [
+    19.278,
+    17.423,
+    20.988
+   ],
+   "kib_per_frame_median": 37.7,
+   "per_round_ratio_vs_control": [
+    0.937,
+    0.489,
+    0.809
+   ],
+   "median_per_round_ratio_vs_control": 0.809
+  },
+  "seg3_chunk20_t1_fast": {
+   "crf28_quality_matched": true,
+   "median_fps": 19.94,
+   "best_fps": 20.35,
+   "runs_fps": [
+    18.993,
+    19.94,
+    20.35
+   ],
+   "kib_per_frame_median": 39.5,
+   "per_round_ratio_vs_control": [
+    0.923,
+    0.56,
+    0.784
+   ],
+   "median_per_round_ratio_vs_control": 0.784
+  },
+  "frame_t4_fast_extraparams": {
+   "crf28_quality_matched": true,
+   "median_fps": 19.76,
+   "best_fps": 21.859,
+   "runs_fps": [
+    19.76,
+    18.562,
+    21.859
+   ],
+   "kib_per_frame_median": 35.4,
+   "per_round_ratio_vs_control": [
+    0.96,
+    0.521,
+    0.842
+   ],
+   "median_per_round_ratio_vs_control": 0.842
+  },
+  "frame_t4_fast_profile_baseline": {
+   "crf28_quality_matched": true,
+   "median_fps": 19.611,
+   "best_fps": 22.696,
+   "runs_fps": [
+    18.8,
+    19.611,
+    22.696
+   ],
+   "kib_per_frame_median": 35.4,
+   "per_round_ratio_vs_control": [
+    0.913,
+    0.551,
+    0.875
+   ],
+   "median_per_round_ratio_vs_control": 0.875
+  },
+  "frame_t4_fast_threadinput_only": {
+   "crf28_quality_matched": true,
+   "median_fps": 22.644,
+   "best_fps": 24.592,
+   "runs_fps": [
+    22.644,
+    24.592,
+    21.674
+   ],
+   "kib_per_frame_median": 35.4,
+   "per_round_ratio_vs_control": [
+    1.1,
+    0.691,
+    0.835
+   ],
+   "median_per_round_ratio_vs_control": 0.835
+  },
+  "frame_t4_fast_lookaheadthreads1_only": {
+   "crf28_quality_matched": true,
+   "median_fps": 21.058,
+   "best_fps": 25.931,
+   "runs_fps": [
+    25.931,
+    21.058,
+    18.466
+   ],
+   "kib_per_frame_median": 35.4,
+   "per_round_ratio_vs_control": [
+    1.26,
+    0.592,
+    0.712
+   ],
+   "median_per_round_ratio_vs_control": 0.712
+  },
+  "frame_t6_fast_extraparams": {
+   "crf28_quality_matched": true,
+   "median_fps": 22.577,
+   "best_fps": 27.872,
+   "runs_fps": [
+    27.872,
+    21.709,
+    22.577
+   ],
+   "kib_per_frame_median": 35.4,
+   "per_round_ratio_vs_control": [
+    1.354,
+    0.61,
+    0.87
+   ],
+   "median_per_round_ratio_vs_control": 0.87
+  },
+  "frame_t4_fast_extraparams_profile_baseline": {
+   "crf28_quality_matched": true,
+   "median_fps": 20.627,
+   "best_fps": 28.572,
+   "runs_fps": [
+    28.572,
+    20.627,
+    20.394
+   ],
+   "kib_per_frame_median": 35.4,
+   "per_round_ratio_vs_control": [
+    1.388,
+    0.579,
+    0.786
+   ],
+   "median_per_round_ratio_vs_control": 0.786
+  },
+  "frame_t4_fast_extraparams_pool3": {
+   "crf28_quality_matched": true,
+   "median_fps": 23.078,
+   "best_fps": 29.343,
+   "runs_fps": [
+    29.343,
+    23.078,
+    21.565
+   ],
+   "kib_per_frame_median": 35.4,
+   "per_round_ratio_vs_control": [
+    1.426,
+    0.648,
+    0.831
+   ],
+   "median_per_round_ratio_vs_control": 0.831
+  },
+  "frame_t4_fast_extraparams_merange1": {
+   "crf28_quality_matched": true,
+   "median_fps": 24.156,
+   "best_fps": 27.118,
+   "runs_fps": [
+    27.118,
+    24.156,
+    22.048
+   ],
+   "kib_per_frame_median": 35.4,
+   "per_round_ratio_vs_control": [
+    1.318,
+    0.679,
+    0.85
+   ],
+   "median_per_round_ratio_vs_control": 0.85
+  },
+  "seg2_chunk30_t2_extraparams": {
+   "crf28_quality_matched": true,
+   "median_fps": 26.633,
+   "best_fps": 29.235,
+   "runs_fps": [
+    26.633,
+    29.235,
+    19.164
+   ],
+   "kib_per_frame_median": 37.7,
+   "per_round_ratio_vs_control": [
+    1.294,
+    0.821,
+    0.738
+   ],
+   "median_per_round_ratio_vs_control": 0.821
+  }
+ },
+ "diagnostics_not_counted": {
+  "strip2_t2_fast_DIAGNOSTIC_no_merge": {
+   "config": "strip2_t2_fast_DIAGNOSTIC_no_merge",
+   "frames": 120,
+   "wall_s": 3.872,
+   "wall_fps": 30.995,
+   "ms_per_frame": 32.26,
+   "file_bytes": 4583120,
+   "kib_per_frame": 37.3,
+   "loadavg_start": 1.1,
+   "detail": {
+    "strips": 2,
+    "mergeable_single_stream": false,
+    "note": "diagnostic upper bound only; strips cannot merge into one standard h264 stream without re-encode"
+   }
+  },
+  "strip4_t1_fast_DIAGNOSTIC_no_merge": {
+   "config": "strip4_t1_fast_DIAGNOSTIC_no_merge",
+   "frames": 120,
+   "wall_s": 4.088,
+   "wall_fps": 29.353,
+   "ms_per_frame": 34.07,
+   "file_bytes": 4341767,
+   "kib_per_frame": 35.3,
+   "loadavg_start": 1.01,
+   "detail": {
+    "strips": 4,
+    "mergeable_single_stream": false,
+    "note": "diagnostic upper bound only; strips cannot merge into one standard h264 stream without re-encode"
+   }
+  },
+  "sliced_t4_fast_pool2": {
+   "config": "sliced_t4_fast_pool2",
+   "frames": 120,
+   "wall_s": 4.526,
+   "wall_fps": 26.513,
+   "ms_per_frame": 37.72,
+   "file_bytes": 4370255,
+   "kib_per_frame": 35.6,
+   "loadavg_start": 0.93
+  },
+  "frame_t4_fast_chroma_qp8_TRADEOFF": {
+   "config": "frame_t4_fast_chroma_qp8_TRADEOFF",
+   "frames": 120,
+   "wall_s": 4.009,
+   "wall_fps": 29.93,
+   "ms_per_frame": 33.41,
+   "file_bytes": 3723390,
+   "kib_per_frame": 30.3,
+   "loadavg_start": 0.85
+  },
+  "frame_t4_fast_qpmax34_TRADEOFF": {
+   "config": "frame_t4_fast_qpmax34_TRADEOFF",
+   "frames": 120,
+   "wall_s": 4.077,
+   "wall_fps": 29.431,
+   "ms_per_frame": 33.98,
+   "file_bytes": 4344589,
+   "kib_per_frame": 35.4,
+   "loadavg_start": 0.85
+  },
+  "frame_t4_fast_pipe_chunk256k_pool4": {
+   "config": "frame_t4_fast_pipe_chunk256k_pool4",
+   "frames": 120,
+   "wall_s": 3.589,
+   "wall_fps": 33.434,
+   "ms_per_frame": 29.91,
+   "file_bytes": 4344589,
+   "kib_per_frame": 35.4,
+   "loadavg_start": 0.79
+  },
+  "frame_t4_fast_affinity_r0_e123": {
+   "config": "frame_t4_fast_affinity_r0_e123",
+   "frames": 120,
+   "wall_s": 4.322,
+   "wall_fps": 27.764,
+   "ms_per_frame": 36.02,
+   "file_bytes": 4344589,
+   "kib_per_frame": 35.4,
+   "loadavg_start": 0.72
+  },
+  "seg4_chunk15_t1_fast_h264elem_concat": {
+   "config": "seg4_chunk15_t1_fast_h264elem_concat",
+   "frames": 120,
+   "wall_s": 5.715,
+   "wall_fps": 20.999,
+   "ms_per_frame": 47.62,
+   "file_bytes": 5047096,
+   "kib_per_frame": 41.1,
+   "loadavg_start": 0.67,
+   "detail": {
+    "seg_wall_s": 4.791,
+    "concat_wall_s": 0.924,
+    "n_chunks": 8,
+    "chunk_frames": 15,
+    "workers": 4,
+    "ext": ".h264",
+    "latency_tradeoff": "first chunk ready after ~15 frames of encode; throughput config"
+   }
+  }
+ },
+ "paired_abba_top_configs": {
+  "control_frame_t4_fast_wave33best": {
+   "runs_fps_60f": [
+    26.755,
+    18.675,
+    19.542,
+    25.136
+   ],
+   "median_fps": 22.339,
+   "per_cycle_ratio_vs_control": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "median_ratio_vs_control": 1.0
+  },
+  "frame_t4_fast_extraparams": {
+   "runs_fps_60f": [
+    25.391,
+    22.747,
+    21.199,
+    22.882
+   ],
+   "median_fps": 22.815,
+   "per_cycle_ratio_vs_control": [
+    0.949,
+    1.218,
+    1.085,
+    0.91
+   ],
+   "median_ratio_vs_control": 1.017
+  },
+  "frame_t4_fast_lookaheadthreads1_only": {
+   "runs_fps_60f": [
+    27.293,
+    22.976,
+    19.437,
+    21.662
+   ],
+   "median_fps": 22.319,
+   "per_cycle_ratio_vs_control": [
+    1.02,
+    1.23,
+    0.995,
+    0.862
+   ],
+   "median_ratio_vs_control": 1.007
+  },
+  "frame_t6_fast_extraparams": {
+   "runs_fps_60f": [
+    22.4,
+    19.481,
+    19.983,
+    19.293
+   ],
+   "median_fps": 19.732,
+   "per_cycle_ratio_vs_control": [
+    0.837,
+    1.043,
+    1.023,
+    0.768
+   ],
+   "median_ratio_vs_control": 0.93
+  }
+ },
+ "psnr_vs_raw_60f": {
+  "control_frame_t4_fast_wave33best": {
+   "psnr_y": 49.606434,
+   "psnr_u": 49.890266,
+   "psnr_v": 49.177599,
+   "psnr_average": 49.577205,
+   "frames_compared": 60
+  },
+  "seg2_chunk30_t2_extraparams": {
+   "psnr_y": 49.792427,
+   "psnr_u": 50.051239,
+   "psnr_v": 49.313722,
+   "psnr_average": 49.750161,
+   "frames_compared": 60
+  },
+  "frame_t4_fast_chroma_qp8_TRADEOFF": {
+   "psnr_y": 49.583598,
+   "psnr_u": 44.401191,
+   "psnr_v": 43.734387,
+   "psnr_average": 46.895033,
+   "frames_compared": 60
+  }
+ },
+ "best_crf28_config": "seg2_chunk30_t2_extraparams",
+ "best_crf28_median_fps": 26.633,
+ "best_crf28_single_run_fps": 35.6,
+ "best_config_probe": {
+  "width": 3840,
+  "height": 2160,
+  "codec": "h264",
+  "r_frame_rate": "60/1",
+  "nb_frames": 120
+ },
+ "control_config": "control_frame_t4_fast_wave33best",
+ "control_median_fps_same_session": 25.952,
+ "speedup_best_vs_control_median_ratio": 1.026,
+ "speedup_best_vs_control_per_round_median": 0.821,
+ "speedup_note": "host speed phases swing absolute fps ~2x within a session; per-round/per-cycle paired ratios vs control are the honest gain, median-of-medians ratio can be phase-inflated",
+ "wave33_context": {
+  "median_fps": 27.615,
+  "best_fps": 31.09,
+  "config": "frame_t4_pool2_1mb_crf28_fast",
+  "note": "different session/load; not directly comparable to absolute fps here"
+ },
+ "ms_per_frame_best_median": 37.55,
+ "realtime_budget_ms": 16.667,
+ "gap_vs_60_median_x": 2.253,
+ "gap_vs_60_best_single_x": 1.685,
+ "a18_4_pass_ready": false,
+ "verdict": "NO: segment-parallel/tile/x264-param/pipe variants measured same-session vs wave33-best control; CPU x264 at 3840x2160 remains the wall, no HW encoder. See gap_vs_60 and speedup vs control."
+}

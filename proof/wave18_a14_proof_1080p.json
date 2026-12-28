@@ -79,7 +79,7 @@
   ],
   "world": {
     "name": "studio_small_09_cc0",
-    "source": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_external_studio_small_09_1k.hdr",
+    "source": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_external_studio_small_09_1k.hdr",
     "strength": 0.16,
     "rotation_deg": 35.0,
     "kelvin": 5200,
@@ -132,7 +132,7 @@
     ],
     "atlas_bytes": 774144
   },
-  "hdr_file": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_external_studio_small_09_1k.hdr",
+  "hdr_file": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_external_studio_small_09_1k.hdr",
   "compositor": [
     "glare fog_glow",
     "color_balance",
@@ -141,7 +141,7 @@
     "vignette"
   ],
   "external_hdri": {
-    "file": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_external_studio_small_09_1k.hdr",
+    "file": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_external_studio_small_09_1k.hdr",
     "sha256": "e7cfda5f4e98e623db12b8bfd0184e048488e4855d9c83e2751fb44a32e80c45",
     "licence": "CC0 1.0 (Poly Haven Studio Small 09)",
     "licence_record": "proof/wave17_external_LICENSE.md",
@@ -339,10 +339,10 @@
   },
   "budget_ok": true,
   "files": [
-    "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a14_hero_1080p.png",
-    "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a14_raw_1080p.png",
-    "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a14_contact_1080p.png",
-    "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a14_vs_original_1080p.png"
+    "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a14_hero_1080p.png",
+    "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a14_raw_1080p.png",
+    "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a14_contact_1080p.png",
+    "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a14_vs_original_1080p.png"
   ],
   "honest_limits": [
     "Beauty is judged by eye; metrics are supporting evidence, not a substitute for looking at the hero PNG.",

@@ -1,0 +1,129 @@
+{
+ "wave": 37,
+ "area": "agent_runtime",
+ "unseen_prompt": "overcast light mein saat teal shanku ghera mein lagao; beech mein ek bada sunehra gola rakho; camera upar se",
+ "unseen_run": {
+  "ok": true,
+  "plan_source": "rule-grammar decomposition",
+  "plan_steps": [
+   [
+    "apply_op",
+    true
+   ],
+   [
+    "apply_op",
+    true
+   ],
+   [
+    "apply_op",
+    true
+   ],
+   [
+    "apply_op",
+    true
+   ],
+   [
+    "inspect_scene",
+    true
+   ]
+  ],
+  "object_count": 8,
+  "counts": {
+   "by_shape": {
+    "cone": 7,
+    "sphere": 1
+   },
+   "by_color": {
+    "teal": 7,
+    "gold": 1
+   },
+   "by_material": {
+    "gold": 1
+   }
+  },
+  "lighting": "overcast",
+  "camera": "top",
+  "bounds_size": [
+   6.9029,
+   7.0496,
+   1.92
+  ],
+  "query_teal_cones": 7,
+  "inspect_json_bytes": 3283,
+  "render_png_bytes": 14122,
+  "render_png_sha256": "5273b46a5284ee667b88ddf29030f62e9c74b42223032f8cd01ac3798eb5f894",
+  "brightness": 0.3247,
+  "visual_verdict_ok": true,
+  "visual_objects_measured": 8,
+  "transcript": {
+   "ok": true,
+   "events": 9,
+   "hash": "141a096a9c78e87a932730a132366ed29a209ea5ddf7103dcb309d963ce18db6"
+  },
+  "replay_matches": true,
+  "memory_facts": {
+   "last_goal": "overcast light mein saat teal shanku ghera mein lagao; beech mein ek bada sunehra gola rakho; camera upar se",
+   "last_object_count": 8
+  }
+ },
+ "forced_errors": {
+  "partial_clause": {
+   "ok": false,
+   "code": "E_PLAN_PARTIAL",
+   "rolled_back": true,
+   "objects": 0
+  },
+  "atomic_say": {
+   "ok": false,
+   "objects_left": 0
+  },
+  "render_bypass": {
+   "ok": false,
+   "file_written": false
+  }
+ },
+ "spec_recovery": {
+  "ok": true,
+  "recovered": [
+   {
+    "where": "lighting",
+    "from": "sunsett",
+    "to": "sunset",
+    "source": "fix_spec"
+   },
+   {
+    "where": "items[0].color",
+    "from": "reed",
+    "to": "red",
+    "source": "fix_spec"
+   }
+  ],
+  "check_ok": true,
+  "final_lighting": "sunset",
+  "replay_matches": true
+ },
+ "persistent_state": {
+  "state_hash_1": "6b1ba08c2a78f53512db2ffea527abbdf17c416414b40e8629aebde9f4adea95",
+  "state_hash_2": "6b1ba08c2a78f53512db2ffea527abbdf17c416414b40e8629aebde9f4adea95",
+  "repeat_hash_equal": true,
+  "spec_equal": true,
+  "tool_calls": [
+   7,
+   7
+  ],
+  "memory_facts_loaded": {
+   "last_goal": "overcast light mein saat teal shanku ghera mein lagao; beech mein ek bada sunehra gola rakho; camera upar se",
+   "last_object_count": 8
+  },
+  "truncated_transcript_ok": false
+ },
+ "roadmap_counts": {
+  "present": 16,
+  "partial": 1,
+  "missing": 0
+ },
+ "partial_areas": [
+  "visual_understanding"
+ ],
+ "seconds": 30.89
+}

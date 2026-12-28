@@ -1,0 +1,220 @@
+{
+  "status": "CANDIDATE grade33 pending Heitik eye - NOT PASS, no A14-2 flip claimed",
+  "method": "new 1920x1080 renders (closer camera, foreground arch band dropped, slate-teal trim, deeper zenith, fog) + grade33; alt = wider camera same scene/grade",
+  "cameras": {
+    "candidate": {
+      "camera": {
+        "eye": [
+          -2.0,
+          -16.5,
+          3.0
+        ],
+        "target": [
+          0.2,
+          3.2,
+          5.8
+        ],
+        "fov": 40
+      },
+      "dropped_foreground_arch_objects": 16,
+      "objects": 445,
+      "render_s": 7.43,
+      "raw_saturation": 0.1603
+    },
+    "alt_wide": {
+      "camera": {
+        "eye": [
+          -3.0,
+          -19.5,
+          4.2
+        ],
+        "target": [
+          0.2,
+          3.4,
+          5.4
+        ],
+        "fov": 40
+      },
+      "dropped_foreground_arch_objects": 16,
+      "objects": 445,
+      "render_s": 13.32,
+      "raw_saturation": 0.1562
+    }
+  },
+  "device": {
+    "GL_VENDOR": "Mesa",
+    "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+    "GL_MAX_TEXTURE_SIZE": "16384",
+    "GL_MAX_SAMPLES": "4"
+  },
+  "native": {
+    "original_upstream": {
+      "size": [
+        800,
+        450
+      ],
+      "mean_rgb": [
+        138.9,
+        134.6,
+        119.9
+      ],
+      "mean_r_minus_b": 19.0,
+      "saturation": 0.1149,
+      "colourfulness_hs": 31.97,
+      "contrast_lum_std": 27.35,
+      "dynamic_range_p99_p1": 124.0,
+      "edge_density_gt12": 0.1428,
+      "clip_highlight_frac_ge254": 0.0,
+      "clip_shadow_frac_lt8": 0.0
+    },
+    "wave32_candidate": {
+      "size": [
+        960,
+        540
+      ],
+      "mean_rgb": [
+        130.7,
+        124.9,
+        111.3
+      ],
+      "mean_r_minus_b": 19.4,
+      "saturation": 0.1185,
+      "colourfulness_hs": 31.19,
+      "contrast_lum_std": 30.65,
+      "dynamic_range_p99_p1": 114.0,
+      "edge_density_gt12": 0.2743,
+      "clip_highlight_frac_ge254": 0.0,
+      "clip_shadow_frac_lt8": 0.0
+    },
+    "wave33_candidate": {
+      "size": [
+        1920,
+        1080
+      ],
+      "mean_rgb": [
+        137.6,
+        131.6,
+        120.1
+      ],
+      "mean_r_minus_b": 17.6,
+      "saturation": 0.12,
+      "colourfulness_hs": 31.78,
+      "contrast_lum_std": 28.0,
+      "dynamic_range_p99_p1": 106.0,
+      "edge_density_gt12": 0.1013,
+      "clip_highlight_frac_ge254": 0.0,
+      "clip_shadow_frac_lt8": 0.0
+    },
+    "wave33_alt_wide": {
+      "size": [
+        1920,
+        1080
+      ],
+      "mean_rgb": [
+        145.0,
+        137.9,
+        125.2
+      ],
+      "mean_r_minus_b": 19.8,
+      "saturation": 0.1141,
+      "colourfulness_hs": 29.99,
+      "contrast_lum_std": 27.8,
+      "dynamic_range_p99_p1": 107.0,
+      "edge_density_gt12": 0.1049,
+      "clip_highlight_frac_ge254": 0.0,
+      "clip_shadow_frac_lt8": 0.0
+    }
+  },
+  "normalised_800x450": {
+    "original_upstream": {
+      "size": [
+        800,
+        450
+      ],
+      "mean_rgb": [
+        138.9,
+        134.6,
+        119.9
+      ],
+      "mean_r_minus_b": 19.0,
+      "saturation": 0.1149,
+      "colourfulness_hs": 31.97,
+      "contrast_lum_std": 27.35,
+      "dynamic_range_p99_p1": 124.0,
+      "edge_density_gt12": 0.1428,
+      "clip_highlight_frac_ge254": 0.0,
+      "clip_shadow_frac_lt8": 0.0
+    },
+    "wave32_candidate": {
+      "size": [
+        800,
+        450
+      ],
+      "mean_rgb": [
+        130.7,
+        124.9,
+        111.3
+      ],
+      "mean_r_minus_b": 19.4,
+      "saturation": 0.1185,
+      "colourfulness_hs": 31.2,
+      "contrast_lum_std": 30.4,
+      "dynamic_range_p99_p1": 112.67,
+      "edge_density_gt12": 0.2813,
+      "clip_highlight_frac_ge254": 0.0,
+      "clip_shadow_frac_lt8": 0.0
+    },
+    "wave33_candidate": {
+      "size": [
+        800,
+        450
+      ],
+      "mean_rgb": [
+        137.6,
+        131.6,
+        120.1
+      ],
+      "mean_r_minus_b": 17.6,
+      "saturation": 0.1199,
+      "colourfulness_hs": 31.7,
+      "contrast_lum_std": 27.77,
+      "dynamic_range_p99_p1": 105.67,
+      "edge_density_gt12": 0.2095,
+      "clip_highlight_frac_ge254": 0.0,
+      "clip_shadow_frac_lt8": 0.0
+    },
+    "wave33_alt_wide": {
+      "size": [
+        800,
+        450
+      ],
+      "mean_rgb": [
+        145.0,
+        137.9,
+        125.2
+      ],
+      "mean_r_minus_b": 19.8,
+      "saturation": 0.114,
+      "colourfulness_hs": 29.9,
+      "contrast_lum_std": 27.56,
+      "dynamic_range_p99_p1": 107.0,
+      "edge_density_gt12": 0.2082,
+      "clip_highlight_frac_ge254": 0.0,
+      "clip_shadow_frac_lt8": 0.0
+    }
+  },
+  "peak_rss_mib": 644.1,
+  "files": [
+    "wave33_beauty_candidate.jpg",
+    "wave33_beauty_alt_wide.jpg",
+    "wave33_beauty_vs_original_wave32.jpg",
+    "wave33_beauty.json",
+    "wave33_beauty_grade33.py"
+  ],
+  "limits": [
+    "beauty by Heitik eye; metrics supporting only",
+    "scene geometry still differs from upstream (courtyard palace vs platform-in-water); no water/mountains in candidate frame, alt_wide shows edges only",
+    "dynamic range still below original (haze vs orig highlight spread)"
+  ]
+}

@@ -2,3 +2,20 @@ __pycache__/
 *.pyc
 target/
 .pytest_cache/
+dist/
+build/
+*.egg-info/
+.venv/
+
+# EmberEngine proof-raw / scratch (compressed proof/ only ships)
+contrib/ashen_easy/proof/
+proof-raw/
+tmp/
+scratch/
+*.exr
+*.hdr
+*.ashenpack
+*.npz
+*.npy
+shot.png
+.wave*-tmp/

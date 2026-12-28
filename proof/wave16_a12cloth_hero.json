@@ -29,7 +29,7 @@
   "backend": "rust",
   "rust": {
     "available": true,
-    "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/libwave16_a12cloth.so",
+    "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/libwave16_a12cloth.so",
     "version": 1
   },
   "hero_time_s": 0.9999999999999999,

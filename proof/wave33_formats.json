@@ -1,0 +1,330 @@
+{
+ "wave": 33,
+ "area": "formats FBX interoperability",
+ "external_tool": "assimp CLI 5.3 (Open Asset Import Library, BSD-3); Autodesk SDK and Blender NOT installed, not claimed",
+ "registry": {
+  "native_import": 39,
+  "native_export": 38
+ },
+ "before": {
+  "ember_binary_fbx_in_assimp": "REJECTED: FBX-DOM failed to parse ID, expected L(ong) (IDs written int32 'I')",
+  "ember_ascii_fbx_in_assimp": "loaded but Meshes=0 Materials=0 Vertices=0 (LayerElement* nodes had no index property)",
+  "vertex_colours": "not written to FBX at all"
+ },
+ "fixes": [
+  "fbx_io: object/connection IDs + KeyTime as int64 'L'/'l' (_Long)",
+  "fbx_io: LayerElementNormal/UV/Color/Material index property 0",
+  "fbx_io: LayerElementColor writer + formats _save_fbx passes Model.colors",
+  "fbx_io: GlobalSettings Properties70 axes/unit"
+ ],
+ "legs": {
+  "native_h.glb": {
+   "verts": 5,
+   "faces": 4,
+   "bounds": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     2.0,
+     1.0,
+     3.0
+    ]
+   ],
+   "materials": [
+    "Red",
+    "Blue"
+   ],
+   "face_materials": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "normals": 5,
+   "uvs": 5,
+   "colors": 5
+  },
+  "native_h.obj": {
+   "verts": 5,
+   "faces": 4,
+   "bounds": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     2.0,
+     1.0,
+     3.0
+    ]
+   ],
+   "materials": [
+    "Red",
+    "Blue"
+   ],
+   "face_materials": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "normals": 5,
+   "uvs": 5,
+   "colors": 5
+  },
+  "native_h.fbx": {
+   "verts": 5,
+   "faces": 4,
+   "bounds": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     2.0,
+     1.0,
+     3.0
+    ]
+   ],
+   "materials": [
+    "Red",
+    "Blue"
+   ],
+   "face_materials": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "normals": 5,
+   "uvs": 5,
+   "colors": 5
+  },
+  "native_h_ascii.fbx": {
+   "verts": 5,
+   "faces": 4,
+   "bounds": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     2.0,
+     1.0,
+     3.0
+    ]
+   ],
+   "materials": [
+    "Red",
+    "Blue"
+   ],
+   "face_materials": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "normals": 5,
+   "uvs": 5,
+   "colors": 5
+  },
+  "assimp_info_h.fbx": {
+   "Meshes": 2,
+   "Animations": 0,
+   "Materials": 2,
+   "Vertices": 9,
+   "Faces": 4,
+   "Bones": 0,
+   "load_ok": true
+  },
+  "ember_fbx_assimp_glb_ember_h.fbx": {
+   "verts": 8,
+   "faces": 4,
+   "bounds": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     2.0,
+     1.0,
+     3.0
+    ]
+   ],
+   "materials": [
+    "Red",
+    "Blue"
+   ],
+   "face_materials": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "normals": 8,
+   "uvs": 8,
+   "colors": 8
+  },
+  "assimp_info_h_ascii.fbx": {
+   "Meshes": 2,
+   "Animations": 0,
+   "Materials": 2,
+   "Vertices": 9,
+   "Faces": 4,
+   "Bones": 0,
+   "load_ok": true
+  },
+  "ember_fbx_assimp_glb_ember_h_ascii.fbx": {
+   "verts": 8,
+   "faces": 4,
+   "bounds": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     2.0,
+     1.0,
+     3.0
+    ]
+   ],
+   "materials": [
+    "Red",
+    "Blue"
+   ],
+   "face_materials": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "normals": 8,
+   "uvs": 8,
+   "colors": 8
+  },
+  "assimp_fbx_ember_native_a_bin.fbx": {
+   "verts": 8,
+   "faces": 4,
+   "bounds": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     2.0,
+     1.0,
+     3.0
+    ]
+   ],
+   "materials": [
+    "Red",
+    "Blue",
+    ""
+   ],
+   "face_materials": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "normals": 8,
+   "uvs": 8,
+   "colors": 8,
+   "fbx_version": 7500,
+   "fbx_flavour": "binary"
+  },
+  "assimp_fbx_ember_native_a_ascii.fbx": {
+   "verts": 8,
+   "faces": 4,
+   "bounds": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     2.0,
+     1.0,
+     3.0
+    ]
+   ],
+   "materials": [
+    "Red",
+    "Blue",
+    ""
+   ],
+   "face_materials": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "normals": 8,
+   "uvs": 8,
+   "colors": 8,
+   "fbx_version": 7500,
+   "fbx_flavour": "ascii"
+  },
+  "skin_anim_native_roundtrip": {
+   "joints": [
+    "root",
+    "tip"
+   ],
+   "joint_weights0": [
+    0.75,
+    0.25,
+    0.0,
+    0.0
+   ],
+   "anim_times": [
+    0.0,
+    1.0
+   ],
+   "anim_values": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     2.0,
+     0.0,
+     0.0
+    ]
+   ]
+  },
+  "skin_anim_assimp_info": {
+   "Meshes": 2,
+   "Animations": 0,
+   "Materials": 2,
+   "Vertices": 34,
+   "Faces": 12,
+   "Bones": 0,
+   "load_ok": true
+  }
+ },
+ "limits": [
+  "assimp interop only: Autodesk FBX SDK and Blender not installed here, so their import is still unverified.",
+  "Skin/animation FBX: native roundtrip exact, but assimp reports Bones=0 Animations=0 for our file (geometry/materials import fine) -- cluster/bind-pose/take structure still below assimp's bar.",
+  ".blend native and USDC native remain gaps (external assimp/pxr routes only); not touched this wave.",
+  "OBJ vertex colours are RGB-only (alpha lost) -- format limit."
+ ],
+ "checks": {
+  "glb_obj_fbx_native_5v_4f": true,
+  "assimp_reads_ember_binary_fbx": true,
+  "assimp_reads_ember_ascii_fbx": true,
+  "ember_fbx_assimp_glb_ember_exact": true,
+  "ember_reads_assimp_binary_and_ascii_fbx": true,
+  "skin_anim_native_roundtrip": true
+ },
+ "all_checks_pass": true
+}

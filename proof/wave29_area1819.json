@@ -1,0 +1,162 @@
+{
+ "wave": 29,
+ "areas": "18+19",
+ "rows": {
+  "mux_validation": {
+   "rejected": 9,
+   "of": 9,
+   "errors": [
+    "out must end in .mp4/.mov/.mkv/.webm/.m4v, got 'x.gif'",
+    "frames must be a %06d-style image pattern, a video, or a still image; got 'notes.txt'",
+    "duration_s must be > 0, got -1",
+    "crf must be an int 0..51, got 52",
+    "crf must be an int 0..51, got -1",
+    "start_number must be an int >= 0, got -1",
+    "video codec 'libx264' not legal in .webm; choose from ['libvpx', 'libvpx-vp9']",
+    "audio codec 'libopus' not legal in .mp4; choose from ['aac', 'libmp3lame']",
+    "frames and out must be non-empty paths"
+   ],
+   "legal_exr_cmd_head": [
+    "ffmpeg",
+    "-hide_banner",
+    "-n",
+    "-framerate",
+    "60",
+    "-start_number"
+   ]
+  },
+  "batch_add_persists_dedupe": {
+   "same_id": true,
+   "id": "a-633d3aea",
+   "total": 1,
+   "reloaded_status": "pending",
+   "manifest_version": 1
+  },
+  "failed_retry_asked": {
+   "resume_default": [],
+   "resume_retry_failed": [
+    "a-633d3aea"
+   ]
+  },
+  "run_all_fake_runner": {
+   "rendered": [
+    "ok-5d0b68a7"
+   ],
+   "failed_now": [
+    "bad-4fa11903"
+   ],
+   "ok_output_bytes": 5,
+   "second_run_rendered": []
+  },
+  "corrupt_manifest_safe": {
+   "error": "manifest /tmp/tmpew97sf9e/corrupt.json is not valid JSON: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)",
+   "file_unchanged": true,
+   "content": "{not json"
+  },
+  "transition_aliases": {
+   "aliases": {
+    "dissolve": "crossfade",
+    "fade": "crossfade",
+    "xfade": "crossfade",
+    "cross": "crossfade",
+    "cross_fade": "crossfade",
+    "alpha_cross": "crossfade",
+    "gamma": "gamma_cross",
+    "gamma_crossfade": "gamma_cross",
+    "gamma_dissolve": "gamma_cross",
+    "slide": "wipe"
+   },
+   "all_resolve": true,
+   "gamma_cross": "gamma_cross",
+   "cross_fade": "crossfade",
+   "unknown_error": "Unknown transition kind 'star_wipe_9000'. Use one of: crossfade, gamma_cross, wipe, glow, transform, speed, color, blur, gaussian_blur, text, multicam, adjustment.",
+   "timeline_kind": "crossfade",
+   "validate": [],
+   "describe_has_transition_aliases": true
+  },
+  "easy_api_surface_errors": {
+   "count": 11,
+   "all_asset_error_with_hint_len_gt25": true,
+   "typo_msg": "unknown asset type 'modle'. Did you mean model, code, smoke? Types: model, cad, pointcloud, volume, scene, animation, material, texture, environment, audio, video, font, script, lut, other (aliases like 'mesh', 'image', 'hdri' also work).",
+   "sample_msgs": [
+    "library folder does not exist: /tmp/tmptrsbk42m/ghost. Create it first, or point catalog() at the folder that actually holds your assets.",
+    "no library at /tmp/tmptrsbk42m/ghost: not a folder and no ashen-catalog.json. Point it at your assets folder.",
+    "no asset 'no_such_thing' in 'lib' (2 assets). Try search() to browse."
+   ],
+   "happy_find": "red_chair",
+   "catalog_tree_count": 2
+  },
+  "asset_types_list": {
+   "type_count": 15,
+   "types": [
+    "animation",
+    "audio",
+    "cad",
+    "environment",
+    "font",
+    "lut",
+    "material",
+    "model",
+    "other",
+    "pointcloud",
+    "scene",
+    "script",
+    "texture",
+    "video",
+    "volume"
+   ],
+   "ext_count": 118,
+   "ext_unique": 118,
+   "model_has_glb_obj": true,
+   "detect_all_agree": true,
+   "unknown": true
+  },
+  "describe_cheat_sheet": {
+   "functions": 24,
+   "library_methods": 52,
+   "all_functions_callable": true,
+   "all_methods_callable": true,
+   "types_match": true,
+   "catalog_file": "ashen-catalog.json",
+   "pack_manifest": "ashen-pack.json",
+   "cheat_sheet_len": 3531,
+   "cheat_head": "ashen_easy assets -- cheat sheet\n  lib = catalog(\"assets/\")                 scan a folder (recursive)\n  lib = open_library(\"assets/\")            saved catalog if present, refreshed\n  lib.search(\"red c"
+  },
+  "open_library": {
+   "initial": 2,
+   "after_refresh_new_file": 3,
+   "hero_tag_survives": true,
+   "catalog_file_no_refresh": 2,
+   "fresh_scan": [
+    "lamp"
+   ],
+   "empty": 0,
+   "ghost_error": "no library at /tmp/tmptrsbk42m/ghost: not a folder and no ashen-catalog.json. Point it at your assets folder."
+  },
+  "tags_annotate": {
+   "tags": [
+    "bulk",
+    "chair",
+    "hero",
+    "interior-prop",
+    "props",
+    "red",
+    "seating"
+   ],
+   "hero_count": 1,
+   "search_hero_seating_first": true,
+   "tags_index_hero": 1,
+   "annotated": {
+    "name": "Hero Chair",
+    "author_after_bulk": "Bulk Author",
+    "license": "CC0 1.0"
+   },
+   "persisted": {
+    "name": "Hero Chair",
+    "hero": true,
+    "description": "Catalog hero seat"
+   },
+   "bulk_tag": true
+  }
+ }
+}

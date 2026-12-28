@@ -44,6 +44,7 @@ __all__ = [
     "Texture", "TextureError", "Sampler", "UVTransform", "core_texture",
     "load_texture", "load_texture_bytes", "texture",
     "checker", "gradient", "noise", "brick", "solid", "procedural",
+    "two_color_mix",
     "voronoi", "wave", "musgrave", "magic", "height_to_normal",
     "checker_texture", "gradient_texture", "noise_texture", "brick_texture",
     "musgrave_texture", "magic_texture",
@@ -1017,6 +1018,46 @@ def solid(color="#ffffff", size=1, *, channels=3, color_space="auto",
                        wrap, filter, tiling, name)
 
 
+def two_color_mix(color1="#000000", color2="#ffffff", factor=0.5, size=64, *,
+                  channels=3, color_space="auto", role="albedo",
+                  wrap="repeat", filter="linear", tiling=None, name=""):
+    """Blender Mix-Colour style two-colour blend -> Texture.
+
+    ``factor`` 0 = color1 exactly, 1 = color2 exactly, 0.5 = midpoint
+    (per-channel lerp in the texture's byte space). Either input may be a
+    Texture instead of a colour: then the mix is per-pixel (the other side
+    a flat colour, or both textures at the same size), which is how a
+    checker/gradient gets tinted. Out-of-range factors raise, never clamp
+    silently. Also reachable as ``procedural("two_color_mix", ...)``.
+    """
+    try:
+        f = float(factor)
+    except (TypeError, ValueError):
+        raise TextureError(f"mix factor must be a number 0..1, got {factor!r}") from None
+    if not math.isfinite(f) or not 0.0 <= f <= 1.0:
+        raise TextureError(f"mix factor must be 0..1 (0=color1, 1=color2), got {factor!r}")
+    tex1 = color1 if isinstance(color1, Texture) else None
+    tex2 = color2 if isinstance(color2, Texture) else None
+    if tex1 is not None or tex2 is not None:
+        ref = tex1 or tex2
+        if tex1 is not None and tex2 is not None and tex1.size != tex2.size:
+            raise TextureError(f"mix textures must be the same size, got "
+                               f"{tex1.size} and {tex2.size}; resize() one first")
+        ch = _channels(channels) if channels != 3 else ref.channels
+        a = tex1.convert_channels(ch) if tex1 else solid(color1, size=ref.size, channels=ch)
+        b = tex2.convert_channels(ch) if tex2 else solid(color2, size=ref.size, channels=ch)
+        data = bytes(round(x + (y - x) * f) for x, y in zip(a.data, b.data))
+        return _procedural("two_color_mix", ref.width, ref.height, data, ch,
+                           color_space if color_space != "auto" else ref.color_space,
+                           role, wrap, filter, tiling, name)
+    w, h = _size(size)
+    channels = _channels(channels)
+    c1, c2 = parse_color(color1, channels), parse_color(color2, channels)
+    px = bytes(round(a + (b - a) * f) for a, b in zip(c1, c2))
+    return _procedural("two_color_mix", w, h, px * (w * h), channels,
+                       color_space, role, wrap, filter, tiling, name)
+
+
 def checker(size=256, squares=8, color1="#1a1a1a", color2="#f2f2f2", *,
             channels=3, color_space="auto", role="albedo", wrap="repeat",
             filter="nearest", tiling=None, name=""):
@@ -1855,7 +1896,8 @@ def procedural_environment(kind="studio", size=(256, 128), strength=1.0):
 
 
 _GENERATORS = {"checker": checker, "gradient": gradient, "noise": noise,
-               "brick": brick, "solid": solid, "voronoi": voronoi,
+               "brick": brick, "solid": solid, "two_color_mix": two_color_mix,
+               "mix": two_color_mix, "voronoi": voronoi,
                "wave": wave, "musgrave": musgrave, "magic": magic}
 
 

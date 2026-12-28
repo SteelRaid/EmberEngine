@@ -1,0 +1,5 @@
+courtyard sequence: upstream mean 192.4 med 197.0 min 113.3 ms | fork mean 52.3 med 55.6 min 15.6 ms | 3.682x mean 3.546x median 7.255x min load=(1.47021484375, 3.2509765625, 2.51806640625)
+courtyard same-frame: upstream mean 204.0 med 200.8 min 129.8 ms | fork mean 59.3 med 79.4 min 20.1 ms | 3.440x mean 2.528x median 6.441x min load=(1.13232421875, 3.05615234375, 2.46875)
+colonnade sequence: upstream mean 199.6 med 197.6 min 125.9 ms | fork mean 55.4 med 74.9 min 16.5 ms | 3.606x mean 2.638x median 7.642x min load=(0.81005859375, 2.857421875, 2.4150390625)
+mobile sequence: upstream mean 198.0 med 198.8 min 125.5 ms | fork mean 63.3 med 80.8 min 18.6 ms | 3.129x mean 2.460x median 6.745x min load=(0.6298828125, 2.716796875, 2.37548828125)
+JSON: contrib/ashen_easy/proof/wave39_speed_run2.json

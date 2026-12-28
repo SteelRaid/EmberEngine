@@ -1,0 +1,541 @@
+{
+ "wave": 27,
+ "area": 20,
+ "rows": {
+  "plain_english_builder": {
+   "sentence": "a big gold sphere on a terracotta box at sunset, two stone columns, camera orbits for 3 seconds",
+   "spec": {
+    "name": "english_scene",
+    "items": [
+     {
+      "shape": "sphere",
+      "at": [
+       0.0,
+       0.0,
+       0.9
+      ],
+      "material": "gold",
+      "radius": 1.04
+     },
+     {
+      "shape": "box",
+      "at": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "color": "terracotta",
+      "size": [
+       1.4,
+       1.4,
+       0.9
+      ]
+     },
+     {
+      "shape": "column",
+      "at": [
+       -1.1,
+       1.2,
+       0.0
+      ],
+      "material": "stone",
+      "radius": 0.32,
+      "height": 1.8
+     },
+     {
+      "shape": "column",
+      "at": [
+       1.1,
+       1.2,
+       0.0
+      ],
+      "material": "stone",
+      "radius": 0.32,
+      "height": 1.8
+     }
+    ],
+    "lighting": "sunset",
+    "film": {
+     "move": "orbit",
+     "seconds": 3.0
+    },
+    "_unparsed": [
+     "for"
+    ]
+   },
+   "scene_objects": 9,
+   "camera_eye": [
+    4.466430399385808,
+    -7.203919999009367,
+    3.725646399583934
+   ]
+  },
+  "speed": {
+   "fast_matches_naive_max_abs_diff": {
+    "vertices": 0.0,
+    "casters": 0.0
+   },
+   "packing_benchmark": {
+    "scene": {
+     "objects": 6,
+     "vertices": 5016,
+     "triangles": 1672,
+     "caster_vertices": 4980,
+     "vertex_bytes": 260832,
+     "caster_bytes": 59760
+    },
+    "naive": {
+     "median_ms": 0.514,
+     "min_ms": 0.485,
+     "mean_ms": 0.538,
+     "samples_ms": [
+      0.516,
+      0.49,
+      0.555,
+      0.487,
+      0.602,
+      0.648,
+      0.493,
+      0.593,
+      0.485,
+      0.512
+     ]
+    },
+    "fast_nocache": {
+     "median_ms": 0.449,
+     "min_ms": 0.386,
+     "mean_ms": 0.471,
+     "samples_ms": [
+      0.39,
+      0.435,
+      0.492,
+      0.617,
+      0.645,
+      0.463,
+      0.386,
+      0.431,
+      0.387,
+      0.463
+     ],
+     "speedup_vs_naive_median": 1.14
+    },
+    "fast_cached": {
+     "median_ms": 0.004,
+     "min_ms": 0.004,
+     "mean_ms": 0.004,
+     "samples_ms": [
+      0.004,
+      0.004,
+      0.004,
+      0.004,
+      0.004,
+      0.004,
+      0.004,
+      0.004,
+      0.004,
+      0.004
+     ],
+     "speedup_vs_naive_median": 128.5
+    },
+    "cache": {
+     "hits": 13,
+     "chunk_hits": 0,
+     "misses": 1
+    },
+    "max_abs_diff_vs_naive": {
+     "vertices": 0.0,
+     "casters": 0.0
+    }
+   },
+   "time_call": {
+    "median_ms": 0.412,
+    "min_ms": 0.385,
+    "mean_ms": 0.414,
+    "samples_ms": [
+     0.402,
+     0.409,
+     0.433,
+     0.423,
+     0.387,
+     0.418,
+     0.415,
+     0.385,
+     0.469,
+     0.399
+    ]
+   },
+   "pixel_identical_self": true,
+   "pixel_diff_vs_shifted": {
+    "identical": false,
+    "pixels_differing": 1900,
+    "pixels_total": 57600,
+    "max_channel_diff": 156.0
+   }
+  },
+  "ram": {
+   "median_max_easy_scene": {
+    "runs": 5,
+    "samples_peak_mb": [
+     33.93,
+     34.23,
+     34.04,
+     33.92,
+     34.18
+    ],
+    "median_peak_mb": 34.04,
+    "max_peak_mb": 34.23,
+    "min_peak_mb": 33.92
+   },
+   "vs_main": {
+    "ok": true,
+    "main_core_only": {
+     "runs": 3,
+     "samples_peak_mb": [
+      33.8,
+      33.63,
+      33.59
+     ],
+     "median_peak_mb": 33.63,
+     "max_peak_mb": 33.8,
+     "min_peak_mb": 33.59
+    },
+    "easy_api": {
+     "runs": 3,
+     "samples_peak_mb": [
+      33.94,
+      34.05,
+      34.16
+     ],
+     "median_peak_mb": 34.05,
+     "max_peak_mb": 34.16,
+     "min_peak_mb": 33.94
+    },
+    "easy_over_main_median": 1.012,
+    "easy_below_main": false,
+    "note": "measurement only; RAM reduction is last, no below-main claim unless easy_below_main"
+   },
+   "idle": {
+    "target_mb": 64.0,
+    "bare_python": {
+     "runs": 3,
+     "samples_peak_mb": [
+      12.54,
+      12.61,
+      12.57
+     ],
+     "median_peak_mb": 12.57,
+     "max_peak_mb": 12.61,
+     "min_peak_mb": 12.54
+    },
+    "import_ashen_easy": {
+     "runs": 3,
+     "samples_peak_mb": [
+      12.62,
+      12.57,
+      12.61
+     ],
+     "median_peak_mb": 12.61,
+     "max_peak_mb": 12.62,
+     "min_peak_mb": 12.57
+    },
+    "import_wave27_easyapi": {
+     "runs": 3,
+     "samples_peak_mb": [
+      12.57,
+      12.62,
+      12.61
+     ],
+     "median_peak_mb": 12.61,
+     "max_peak_mb": 12.62,
+     "min_peak_mb": 12.57
+    },
+    "package_over_bare_mb": 0.04,
+    "meets_target": true
+   },
+   "scene_budget": {
+    "objects": 3,
+    "budget_mb": 512,
+    "peak_mb": 199.57,
+    "peak_before_mb": 199.57,
+    "peak_growth_mb": 0.0,
+    "within_budget": true
+   },
+   "cache_clear": {
+    "rss_before_mb": 102.6,
+    "rss_after_mb": 43.64,
+    "freed_mb": 58.96,
+    "caches_cleared": [],
+    "gc_collected": 0,
+    "malloc_trim": true
+   }
+  },
+  "platform": {
+   "this_box": {
+    "python": "3.12.3",
+    "platform": "linux",
+    "display": ":100",
+    "os_release": {
+     "PRETTY_NAME": "Ubuntu 24.04.5 LTS",
+     "NAME": "Ubuntu",
+     "VERSION_ID": "24.04",
+     "VERSION": "24.04.5 LTS (Noble Numbat)",
+     "VERSION_CODENAME": "noble",
+     "ID": "ubuntu",
+     "ID_LIKE": "debian",
+     "HOME_URL": "https://www.ubuntu.com/",
+     "SUPPORT_URL": "https://help.ubuntu.com/",
+     "BUG_REPORT_URL": "https://bugs.launchpad.net/ubuntu/",
+     "PRIVACY_POLICY_URL": "https://www.ubuntu.com/legal/terms-and-policies/privacy-policy",
+     "UBUNTU_CODENAME": "noble",
+     "LOGO": "ubuntu-logo",
+     "IMAGE_ID": "hatch-image",
+     "IMAGE_VERSION": "0.1.46"
+    },
+    "is_debian13": false,
+    "cpu": "AMD EPYC 9D25 126-Core Processor",
+    "is_n3060": false
+   },
+   "headless_render": {
+    "png": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave27_headless.png",
+    "width": 320,
+    "height": 180,
+    "display": ":100",
+    "mean_rgb": [
+     168.72,
+     160.75,
+     154.23
+    ],
+    "nonblack_pct": 100.0,
+    "bytes": 5595
+   },
+   "llvmpipe_render": {
+    "png": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave27_llvmpipe.png",
+    "width": 320,
+    "height": 180,
+    "gl_renderer": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "gl_vendor": "Mesa",
+    "gl_version": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+    "is_llvmpipe": true,
+    "mean_rgb": [
+     91.4,
+     114.63,
+     153.96
+    ],
+    "bytes": 971
+   },
+   "install_script_check": {
+    "returncode": 0,
+    "stdout_tail": [
+     "PIL ok",
+     "ffmpeg ok",
+     "check only; nothing installed"
+    ]
+   },
+   "debian13_chroot": {
+    "method": "debootstrap --variant=minbase --include=python3 trixie <dir> http://deb.debian.org/debian; copy ashen_easy/*.py in; chroot python3 parse+platform",
+    "result": "Debian GNU/Linux 13 (trixie), python 3.13.5, is_debian13=True, plain-English spec built, peak 13.93 MiB",
+    "honest_scope": "chroot userland on Ubuntu host kernel, not bare metal"
+   },
+   "qemu_4gb": {
+    "method": "qemu-system-x86_64 -m 4096 -smp 2 -kernel <elogos-v31 /live/vmlinuz> -initrd <initrd.img> -append console=ttyS0 -nographic",
+    "log_evidence": "/tmp/w27/qemu4gb.log",
+    "result": "Linux 6.12.122+deb13-amd64; Memory: 3947500K/4193784K available; Run /init as init process; stopped at no-root (initramfs only)",
+    "honest_scope": "Debian 13 kernel+initramfs in QEMU with 4096 MiB guest RAM; not full desktop boot"
+   },
+   "n3060_real_proof": {
+    "claimed": false,
+    "reason": "no Celeron N3060 hardware available to this agent; row stays NO until run on that machine"
+   }
+  }
+ },
+ "advanced": {
+  "A20-5_one_call_all_systems": {
+   "film": {
+    "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave27_film_one_call.mp4",
+    "seconds": 1.0,
+    "fps": 12,
+    "frames": 12,
+    "width": 320,
+    "height": 180,
+    "bytes": 59413,
+    "systems": {
+     "scene_materials_lights": {
+      "lighting": "sunset",
+      "sun": [
+       -0.8,
+       0.35,
+       0.45
+      ]
+     },
+     "scatter_instances": 40,
+     "animation_hero_bob_m": [
+      1.25,
+      1.3473,
+      1.4137,
+      1.4282,
+      1.386,
+      1.3007,
+      1.1993,
+      1.114,
+      1.0718,
+      1.0863,
+      1.1527,
+      1.25
+     ],
+     "cloth_flag": true,
+     "particles_motes": 70,
+     "fog_volume": true,
+     "compositor_grade": true,
+     "title": true,
+     "audio_wav": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave27_film_one_call_audio.wav"
+    }
+   },
+   "ffprobe": {
+    "streams": [
+     {
+      "codec_name": "h264",
+      "width": 320,
+      "height": 180
+     },
+     {
+      "codec_name": "aac"
+     }
+    ],
+    "format": {
+     "duration": "1.000000"
+    }
+   },
+   "ablation": {
+    "all_on": {
+     "mean_abs_diff_vs_all_on": 0.0
+    },
+    "no_scatter": {
+     "mean_abs_diff_vs_all_on": 3.184
+    },
+    "no_cloth": {
+     "mean_abs_diff_vs_all_on": 4.487
+    },
+    "no_particles": {
+     "mean_abs_diff_vs_all_on": 2.38
+    },
+    "no_fog": {
+     "mean_abs_diff_vs_all_on": 15.679
+    },
+    "no_grade": {
+     "mean_abs_diff_vs_all_on": 13.281
+    },
+    "no_title": {
+     "mean_abs_diff_vs_all_on": 15.922
+    }
+   }
+  },
+  "A20-6_real_footage_tracking": {
+   "licence": {
+    "title": "Jakarta MRT arriving at Dukuh Atas",
+    "author": "VulcanSphere",
+    "licence": "CC BY 4.0",
+    "attribution": "\u00a9 VulcanSphere / Wikimedia Commons / CC BY 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Jakarta_MRT_arriving_at_Dukuh_Atas.webm",
+    "download_url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/cb/Jakarta_MRT_arriving_at_Dukuh_Atas.webm/Jakarta_MRT_arriving_at_Dukuh_Atas.webm.1080p.vp9.webm",
+    "changes": "trimmed 0-6s, scaled 320x180, CG quad overlay"
+   },
+   "footage_sha256": "73d86494db207356b6c2768ffa6fca607d8c887b78359075fb35344cb39fa55f",
+   "footage_bytes": 10099372,
+   "segment": "0-6s at 3fps, 320x180, poster plane quad",
+   "track": {
+    "frames": 18,
+    "tracked": 18,
+    "mean_inliers": 24.7,
+    "mean_rmse_px": 1.0359,
+    "held_out_reprojection": {
+     "frame": 17,
+     "held_out_points": 15,
+     "rmse_px": 4.638,
+     "median_px": 1.886,
+     "max_px": 15.87
+    },
+    "inliers": [
+     53,
+     38,
+     26,
+     26,
+     26,
+     26,
+     26,
+     25,
+     24,
+     20,
+     20,
+     20,
+     20,
+     20,
+     20,
+     18,
+     18,
+     18
+    ],
+    "rmse_px": [
+     0.0,
+     0.8163397969449239,
+     0.45911594361268787,
+     0.44068754761390927,
+     0.38816401457006716,
+     0.4345631149802065,
+     0.6338917822288539,
+     1.1995929046809213,
+     1.4794113632614134,
+     1.3908853809341353,
+     1.3329688272811058,
+     1.3189033397619883,
+     1.4792068394091276,
+     1.5675821580751508,
+     1.5649493470653464,
+     1.4033345275186757,
+     1.3785894196841963,
+     1.3577806576303622
+    ]
+   },
+   "corners_frame0": [
+    [
+     202.0,
+     55.0
+    ],
+    [
+     260.0,
+     62.0
+    ],
+    [
+     257.0,
+     132.0
+    ],
+    [
+     200.0,
+     137.0
+    ]
+   ],
+   "corners_last": [
+    [
+     174.9649293151619,
+     73.28028047608082
+    ],
+    [
+     229.63776726432295,
+     72.51079080858486
+    ],
+    [
+     234.35112214639264,
+     146.9762387005083
+    ],
+    [
+     174.3161714057804,
+     144.35650470591307
+    ]
+   ],
+   "cg_lock_mp4": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave27_tracking_cg_lock.mp4",
+   "cg_lock_bytes": 88236
+  }
+ },
+ "contact_png": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave27_easyapi_a20_contact.png",
+ "elapsed_s": 36.6,
+ "ok": true
+}

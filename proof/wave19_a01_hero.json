@@ -43,7 +43,7 @@
  },
  "libraries": {
   "LampWest": {
-   "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a01_library.scene.json",
+   "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a01_library.scene.json",
    "source_collection": "LampKit",
    "local_collection": "LampWest",
    "objects": 2,
@@ -51,7 +51,7 @@
    "overrides": 1
   },
   "LampEast": {
-   "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a01_library.scene.json",
+   "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a01_library.scene.json",
    "source_collection": "LampKit",
    "local_collection": "LampEast",
    "objects": 2,

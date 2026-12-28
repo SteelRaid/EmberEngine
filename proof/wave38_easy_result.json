@@ -1,0 +1,76 @@
+{
+  "plan": {
+    "ok": true,
+    "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave38_easy_film.mp4",
+    "frames": 120,
+    "fps": 24,
+    "seconds": 5,
+    "width": 640,
+    "height": 360,
+    "move": "push",
+    "aspect": null,
+    "easing": "ease_in_out",
+    "animated_items": 7,
+    "animated": [
+      "crane_jib",
+      "crate",
+      "boat_hull",
+      "boat_mast",
+      "boat_sail",
+      "sun",
+      "ring"
+    ],
+    "dry_run": true
+  },
+  "result": {
+    "ok": true,
+    "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave38_easy_film.mp4",
+    "frames": 120,
+    "fps": 24,
+    "seconds": 5,
+    "width": 640,
+    "height": 360,
+    "move": "push",
+    "aspect": null,
+    "easing": "ease_in_out",
+    "animated_items": 7,
+    "animated": [
+      "crane_jib",
+      "crate",
+      "boat_hull",
+      "boat_mast",
+      "boat_sail",
+      "sun",
+      "ring"
+    ],
+    "bytes": 147821
+  },
+  "animated": [
+    "crane_jib",
+    "crate",
+    "boat_hull",
+    "boat_mast",
+    "boat_sail",
+    "sun",
+    "ring"
+  ],
+  "crate_centroids": {
+    "f0": {
+      "crate_px": 11,
+      "centroid_x": 271.1
+    },
+    "f60": {
+      "crate_px": 255,
+      "centroid_x": 325.8
+    },
+    "f119": {
+      "crate_px": 407,
+      "centroid_x": 443.9
+    }
+  },
+  "crate_travel_px": 172.8,
+  "mean_abs_frame_diff": [
+    11.27,
+    15.67
+  ]
+}

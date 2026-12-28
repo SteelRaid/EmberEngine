@@ -1,0 +1,16 @@
+[package]
+name = "ember_cli"
+version = "1.0.0"
+edition = "2021"
+description = "ember: Rust CLI for EmberEngine JSON scene specs (check/preview/presets/schema/film). Zero dependencies."
+license = "MIT OR Apache-2.0"
+
+[[bin]]
+name = "ember"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

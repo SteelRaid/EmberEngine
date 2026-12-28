@@ -77,7 +77,7 @@
       "realtime_60fps_encode_alone": false,
       "child_peak_rss_mb": 340.8,
       "probe": {
-        "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_encodeonly_3840x2160_60.mp4",
+        "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_encodeonly_3840x2160_60.mp4",
         "codec": "h264",
         "width": 3840,
         "height": 2160,
@@ -97,7 +97,7 @@
         "-stream_loop",
         "2",
         "-i",
-        "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4",
+        "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4",
         "-an",
         "-c:v",
         "libx264",
@@ -113,7 +113,7 @@
         "yuv420p",
         "-r",
         "60",
-        "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_encodeonly_3840x2160_60.mp4"
+        "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_encodeonly_3840x2160_60.mp4"
       ],
       "note": "decode+convert+encode inside ffmpeg, no raw pipe copy: lower bound on encode stage"
     },
@@ -150,7 +150,7 @@
         "-stream_loop",
         "2",
         "-i",
-        "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4",
+        "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4",
         "-an",
         "-c:v",
         "libx264",
@@ -203,7 +203,7 @@
         "-stream_loop",
         "2",
         "-i",
-        "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4",
+        "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4",
         "-an",
         "-c:v",
         "libx264",
@@ -256,7 +256,7 @@
         "-stream_loop",
         "2",
         "-i",
-        "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4",
+        "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4",
         "-an",
         "-c:v",
         "libx264",
@@ -451,7 +451,7 @@
         "tradeoff": "no MSAA, shadow 1536->256 (blocky shadows), x264 ultrafast+zerolatency at crf=18 (least encoder search, larger file), LP 3 cores + x264 1"
       },
       "lp_num_threads_env": "3",
-      "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
+      "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
       "width": 3840,
       "height": 2160,
       "frames": 12,
@@ -485,7 +485,7 @@
       "wall_ms_per_frame": 630.3,
       "encoder": {
         "ok": true,
-        "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
+        "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
         "frames": 12,
         "width": 3840,
         "height": 2160,
@@ -531,14 +531,14 @@
           "bt709",
           "-movflags",
           "+faststart",
-          "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4"
+          "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4"
         ],
         "async_writer": true,
         "queue_frames": 1,
         "queue_ram_mb": 23.7
       },
       "probe": {
-        "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
+        "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
         "codec": "h264",
         "width": 3840,
         "height": 2160,
@@ -583,7 +583,7 @@
         "tradeoff": "no MSAA, shadow 1536->256 (blocky shadows), x264 ultrafast+zerolatency at crf=18; LP 2 cores + x264 2 threads instead of 3+1"
       },
       "lp_num_threads_env": "2",
-      "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp2_3840x2160_60.mp4",
+      "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp2_3840x2160_60.mp4",
       "width": 3840,
       "height": 2160,
       "frames": 12,
@@ -617,7 +617,7 @@
       "wall_ms_per_frame": 956.9,
       "encoder": {
         "ok": true,
-        "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp2_3840x2160_60.mp4",
+        "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp2_3840x2160_60.mp4",
         "frames": 12,
         "width": 3840,
         "height": 2160,
@@ -663,14 +663,14 @@
           "bt709",
           "-movflags",
           "+faststart",
-          "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp2_3840x2160_60.mp4"
+          "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp2_3840x2160_60.mp4"
         ],
         "async_writer": true,
         "queue_frames": 1,
         "queue_ram_mb": 23.7
       },
       "probe": {
-        "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp2_3840x2160_60.mp4",
+        "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp2_3840x2160_60.mp4",
         "codec": "h264",
         "width": 3840,
         "height": 2160,
@@ -712,7 +712,7 @@
         "tradeoff": "no MSAA, shadow 1536->256 (blocky shadows), x264 ultrafast+zerolatency at crf=18 (least encoder search, larger file), LP 3 cores + x264 1"
       },
       "lp_num_threads_env": "3",
-      "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
+      "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
       "width": 3840,
       "height": 2160,
       "frames": 12,
@@ -746,7 +746,7 @@
       "wall_ms_per_frame": 858.4,
       "encoder": {
         "ok": true,
-        "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
+        "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
         "frames": 12,
         "width": 3840,
         "height": 2160,
@@ -792,14 +792,14 @@
           "bt709",
           "-movflags",
           "+faststart",
-          "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4"
+          "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4"
         ],
         "async_writer": true,
         "queue_frames": 1,
         "queue_ram_mb": 23.7
       },
       "probe": {
-        "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
+        "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
         "codec": "h264",
         "width": 3840,
         "height": 2160,
@@ -844,7 +844,7 @@
         "tradeoff": "no MSAA, shadow 1536->256 (blocky shadows), x264 ultrafast+zerolatency at crf=18 (least encoder search, larger file), LP 3 cores + x264 1"
       },
       "lp_num_threads_env": "3",
-      "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
+      "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
       "width": 3840,
       "height": 2160,
       "frames": 12,
@@ -878,7 +878,7 @@
       "wall_ms_per_frame": 630.3,
       "encoder": {
         "ok": true,
-        "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
+        "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
         "frames": 12,
         "width": 3840,
         "height": 2160,
@@ -924,14 +924,14 @@
           "bt709",
           "-movflags",
           "+faststart",
-          "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4"
+          "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4"
         ],
         "async_writer": true,
         "queue_frames": 1,
         "queue_ram_mb": 23.7
       },
       "probe": {
-        "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
+        "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
         "codec": "h264",
         "width": 3840,
         "height": 2160,
@@ -976,7 +976,7 @@
         "tradeoff": "no MSAA, shadow 1536->256 (blocky shadows), x264 ultrafast+zerolatency at crf=18 (least encoder search, larger file), LP 3 cores + x264 1"
       },
       "lp_num_threads_env": "3",
-      "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
+      "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
       "width": 3840,
       "height": 2160,
       "frames": 12,
@@ -1010,7 +1010,7 @@
       "wall_ms_per_frame": 907.9,
       "encoder": {
         "ok": true,
-        "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
+        "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
         "frames": 12,
         "width": 3840,
         "height": 2160,
@@ -1056,14 +1056,14 @@
           "bt709",
           "-movflags",
           "+faststart",
-          "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4"
+          "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4"
         ],
         "async_writer": true,
         "queue_frames": 1,
         "queue_ram_mb": 23.7
       },
       "probe": {
-        "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
+        "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
         "codec": "h264",
         "width": 3840,
         "height": 2160,
@@ -1110,7 +1110,7 @@
       "tradeoff": "no MSAA, shadow 1536->256 (blocky shadows), x264 ultrafast+zerolatency at crf=18 (least encoder search, larger file), LP 3 cores + x264 1"
     },
     "lp_num_threads_env": "3",
-    "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
+    "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
     "width": 3840,
     "height": 2160,
     "frames": 12,
@@ -1144,7 +1144,7 @@
     "wall_ms_per_frame": 907.9,
     "encoder": {
       "ok": true,
-      "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
+      "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
       "frames": 12,
       "width": 3840,
       "height": 2160,
@@ -1190,14 +1190,14 @@
         "bt709",
         "-movflags",
         "+faststart",
-        "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4"
+        "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4"
       ],
       "async_writer": true,
       "queue_frames": 1,
       "queue_ram_mb": 23.7
     },
     "probe": {
-      "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
+      "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_max_lp3_3840x2160_60.mp4",
       "codec": "h264",
       "width": 3840,
       "height": 2160,
@@ -1354,7 +1354,7 @@
     "verdict": "offline only: 60 fps container, rendering+encoding is not realtime on this machine"
   },
   "contact": {
-    "contact": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_contact.png",
+    "contact": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a18_contact.png",
     "size": [
       1440,
       270

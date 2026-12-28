@@ -1,0 +1,269 @@
+{
+ "wave": "26 EXTRA (beyond frozen 1038, counted separately)",
+ "topic": "automatic error detection/recovery + crash recovery",
+ "module": "contrib/ashen_easy/recovery.py",
+ "checks": {
+  "spec_typos_detected_and_repaired": true,
+  "render_produced_verified_png": true,
+  "sigkill_resume_bit_identical": true,
+  "numeric_blowup_rolled_back": true,
+  "format_save_fallback_verified": true,
+  "format_load_sibling_fallback": true,
+  "checkpoint_backup_recovery": true,
+  "batch_queue_recovery": true,
+  "recovery_log_complete": true
+ },
+ "all_checks_pass": true,
+ "detail": {
+  "spec": {
+   "repairs": [
+    {
+     "code": "E_UNKNOWN_LIGHTING_PRESET",
+     "where": "lighting",
+     "from": "sunsett",
+     "to": "sunset"
+    },
+    {
+     "code": "E_UNKNOWN_KEY",
+     "where": "items[0].colour",
+     "from": "colour",
+     "to": "color"
+    },
+    {
+     "code": "E_UNKNOWN_SHAPE",
+     "where": "items[1].shape",
+     "from": "sphre",
+     "to": "sphere"
+    }
+   ],
+   "scene_objects": 4
+  },
+  "render": {
+   "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave26_recovery_scratch/shot.png",
+   "width": 640,
+   "height": 360,
+   "used_fallback": "software_preview",
+   "attempts": [
+    {
+     "name": "primary",
+     "attempt": 1,
+     "ok": false,
+     "seconds": 0.1321,
+     "code": "E_EASY",
+     "category": "render_backend"
+    },
+    {
+     "name": "half_resolution",
+     "attempt": 1,
+     "ok": false,
+     "seconds": 0.0021,
+     "code": "E_EASY",
+     "category": "render_backend"
+    },
+    {
+     "name": "software_preview",
+     "attempt": 1,
+     "ok": true,
+     "seconds": 0.2148
+    }
+   ],
+   "bytes": 6741,
+   "report_categories": [
+    "render_backend",
+    "render_backend"
+   ]
+  },
+  "crash_resume": {
+   "worker_returncode": -9,
+   "checkpoint_next_frame_at_kill": 12,
+   "resumed_from_frame": 12,
+   "frames": 49,
+   "final_frame": {
+    "time": 2.0000000000000013,
+    "bodies": {
+     "ball": [
+      0.0,
+      0.0,
+      0.4
+     ],
+     "crate": [
+      1.5,
+      0.0,
+      0.4
+     ]
+    },
+    "velocities": {
+     "ball": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "crate": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "reference_final_frame": {
+    "time": 2.0000000000000013,
+    "bodies": {
+     "ball": [
+      0.0,
+      0.0,
+      0.4
+     ],
+     "crate": [
+      1.5,
+      0.0,
+      0.4
+     ]
+    },
+    "velocities": {
+     "ball": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "crate": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   }
+  },
+  "numeric": {
+   "recoveries": [
+    {
+     "frame": 1,
+     "halvings": 1,
+     "code": "E_NON_FINITE",
+     "category": "numeric"
+    },
+    {
+     "frame": 1,
+     "halvings": 2,
+     "code": "E_NON_FINITE",
+     "category": "numeric"
+    }
+   ],
+   "final_x": 1.6999999999999997e+308
+  },
+  "format": {
+   "save": {
+    "requested": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave26_recovery_scratch/tet.step",
+    "written": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave26_recovery_scratch/tet.fallback.glb",
+    "used_fallback": "format:glb",
+    "verified_by_reload": true
+   },
+   "load": {
+    "requested": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave26_recovery_scratch/hero.obj",
+    "loaded": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave26_recovery_scratch/hero.stl",
+    "used_fallback": "sibling:stl",
+    "vertices": 12,
+    "faces": 4,
+    "reports": [
+     {
+      "code": "E_FORMAT_CORRUPT",
+      "category": "format_corrupt",
+      "what": "could not convert string to float: 'x'",
+      "where": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave26_recovery_scratch/hero.obj",
+      "fix": "use a sibling/backup copy; the file does not parse",
+      "try_this": "",
+      "retryable": false,
+      "severity": "error",
+      "exception_type": "ValueError",
+      "context": {}
+     }
+    ]
+   }
+  },
+  "checkpoint": {
+   "name": "scene_spec",
+   "source": "backup",
+   "recovered": true,
+   "seq": 1,
+   "saved_at": "2026-12-28T02:50:17+00:00",
+   "meta": {
+    "kind": "scene_spec",
+    "repairs": []
+   }
+  },
+  "batch": {
+   "manifest": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave26_recovery_scratch/manifest.json",
+   "before": {
+    "pending": 0,
+    "running": 1,
+    "done": 1,
+    "failed": 1,
+    "skipped": 0,
+    "total": 3
+   },
+   "after": {
+    "pending": 3,
+    "running": 0,
+    "done": 0,
+    "failed": 0,
+    "skipped": 0,
+    "total": 3
+   },
+   "pending_ids": [
+    "a-cc214a34",
+    "b-94214225",
+    "c-6ecea4b7"
+   ],
+   "failed_reports": [
+    {
+     "code": "E_TRANSIENT",
+     "category": "io_transient",
+     "what": "ffmpeg timed out",
+     "where": "c-6ecea4b7",
+     "fix": "retry with backoff",
+     "try_this": "",
+     "retryable": true,
+     "severity": "error",
+     "exception_type": "",
+     "context": {}
+    }
+   ]
+  },
+  "log": {
+   "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave26_recovery_scratch/recovery.jsonl",
+   "entries": 30,
+   "torn_lines": 1,
+   "by_event": {
+    "detected": 3,
+    "spec_repaired": 1,
+    "attempt_failed": 2,
+    "attempt_ok": 1,
+    "fallback_used": 1,
+    "render_done": 1,
+    "sim_resumed": 1,
+    "checkpoint_saved": 12,
+    "sim_step_recovered": 2,
+    "format_save_failed": 1,
+    "format_saved": 1,
+    "format_load_failed": 1,
+    "format_loaded": 1,
+    "checkpoint_recovered": 1,
+    "batch_queue_recovered": 1
+   },
+   "by_category": {
+    "spec": 3,
+    "render_backend": 2,
+    "numeric": 2,
+    "format_unavailable": 1,
+    "format_corrupt": 1,
+    "checkpoint_corrupt": 1
+   }
+  }
+ },
+ "seconds": 7.7,
+ "honest_limits": [
+  "software_preview is a labelled silhouette preview, not the Ashen render; used only when the backend fails",
+  "cpu_pbr_raster fallback is opt-in (slow, ~25s at 480x270 measured wave26) and not exercised in this light proof",
+  "checkpoint state must be JSON-serialisable; sim resume needs the same world_factory/body names",
+  "single-writer checkpoints/log (no inter-process lock)"
+ ]
+}

@@ -127,7 +127,8 @@ PRESERVED = {
     "gltf": (1, 1, 1, 1), "glb": (1, 1, 1, 1), "obj": (1, 1, 1, 1),
     "stl-binary": (0, 0, 0, 0), "stl-ascii": (0, 0, 0, 0),
     "ply-ascii": (1, 1, 0, 0), "ply-binary": (1, 1, 0, 0),
-    "dae": (1, 1, 0, 0), "3ds": (0, 0, 0, 0), "x3d": (1, 1, 0, 0),
+    # wave38: DAE export now writes materials+face_mats (was (1,1,0,0))
+    "dae": (1, 1, 1, 1), "3ds": (0, 0, 0, 0), "x3d": (1, 1, 0, 0),
     "usda": (1, 1, 1, 1), "usdz": (1, 1, 1, 1), "off": (1, 0, 0, 0),
     "fbx-binary": (1, 1, 1, 1), "fbx-ascii": (1, 1, 1, 1),
     "abc": (1, 1, 0, 0),

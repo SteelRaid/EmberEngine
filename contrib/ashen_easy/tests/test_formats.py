@@ -39,6 +39,19 @@ def check_cube(m, fmt):
         assert 0 <= a < m.vertex_count and 0 <= b < m.vertex_count and 0 <= c < m.vertex_count
 
 
+def check_external_cube_roundtrip(p, fmt):
+    """Blend/USDC via real Blender/pxr: axis conversion (GLB Y-up ->
+    Blender Z-up) shifts bounds, so assert face count + unit extent
+    per axis, not absolute lo/hi."""
+    m = F.load_model(p)
+    assert m.format == fmt, (m.format, fmt)
+    assert m.face_count == 12, m.face_count
+    assert m.vertex_count >= 8, m.vertex_count
+    lo, hi = m.bounds()
+    assert all(abs((hi[i] - lo[i]) - 1) < 1e-5 for i in range(3)), (lo, hi)
+    return m
+
+
 def test_registry_covers_required_formats():
     exts = {e for f in F.supported_formats() for e in f.extensions}
     required = {"gltf", "glb", "obj", "fbx", "stl", "ply", "dae", "3ds",
@@ -157,8 +170,8 @@ def test_usdz_containing_usda():
 
 
 def test_external_formats_raise_with_hint_when_lib_missing():
-    # Only assert the honest-error path when the libs really are absent.
-    import importlib.util as iu
+    # Honest errors either way: library absent -> FormatUnavailable
+    # with hint; library present + corrupt file -> ValueError.
     with tempfile.TemporaryDirectory() as d:
         # Garbage FBX: native parser refuses plainly (no fake mesh).
         p = Path(d) / "hero.fbx"
@@ -167,12 +180,26 @@ def test_external_formats_raise_with_hint_when_lib_missing():
             F.load_model(p); assert False
         except ValueError as e:
             assert "native subset" in str(e)
-        if iu.find_spec("pxr") is None:
-            p = Path(d) / "hero.usdc"; p.write_bytes(b"PXR-USDC" + b"\0" * 64)
-            try:
-                F.load_model(p); assert False
-            except F.FormatUnavailable as e:
-                assert "usd-core" in str(e)
+        # Corrupt USDC: pxr present (incl. extlib pylibs route, where
+        # find_spec may still be None) -> ValueError naming pxr, not a
+        # raw pxr ErrorException; pxr absent -> FormatUnavailable.
+        p = Path(d) / "hero.usdc"; p.write_bytes(b"PXR-USDC" + b"\0" * 64)
+        try:
+            F.load_model(p); assert False
+        except (ValueError, F.FormatUnavailable) as e:
+            assert "usd-core" in str(e), e
+        # Corrupt .blend: Blender present -> ValueError naming
+        # Blender (not raw RuntimeError); absent -> FormatUnavailable
+        # via the assimp fallback route.
+        p = Path(d) / "hero.blend"
+        p.write_bytes(b"BLENDER-v405" + b"\0" * 512)
+        try:
+            F.load_model(p); assert False
+        except ValueError as e:
+            assert "blender" in str(e).lower() \
+                or "assimp" in str(e).lower(), e
+        except F.FormatUnavailable:
+            pass
         # HDF5-flavour Alembic stays external/refused; Ogawa is native.
         p = Path(d) / "cache.abc"; p.write_bytes(b"\x89HDF\r\n\x1a\n" + b"\0" * 64)
         try:
@@ -192,8 +219,13 @@ def test_unknown_and_missing_and_bad_export():
             F.load_model(p); assert False
         except F.FormatUnavailable:
             pass
+        # Wave34: .blend export works via real Blender when present
+        # (verify by loading it back); without it the refusal must
+        # carry a hint (never fake).
         try:
-            F.save_model(cube(), Path(d) / "cube.blend"); assert False
+            F.save_model(cube(), Path(d) / "cube.blend")
+            assert (Path(d) / "cube.blend").stat().st_size > 0
+            check_external_cube_roundtrip(Path(d) / "cube.blend", "blend")
         except F.FormatUnavailable as e:
             assert "hint" in str(e)
 
@@ -220,12 +252,12 @@ def test_to_ashen_mesh_identity_is_core_mesh():
         assert Path(mod.__file__).resolve() == core_scene
 
 
-def test_native_counts_14_import_14_export_2_external():
+def test_native_counts_39_import_38_export_18_external():
     native = [f for f in F.supported_formats() if f.status != "external"]
     external = [f for f in F.supported_formats() if f.status == "external"]
-    assert sum(f.can_import for f in native) == 14, native
-    assert sum(f.can_export for f in native) == 14, native
-    assert len(external) == 2 and all(f.install_hint for f in external)
+    assert sum(f.can_import for f in native) == 39, native
+    assert sum(f.can_export for f in native) == 38, native
+    assert len(external) == 18 and all(f.install_hint for f in external)
 
 
 def test_roundtrip_fidelity_matrix():
@@ -377,14 +409,17 @@ def test_weird_name_and_precision():
 
 
 def test_external_export_hints_honest():
-    import importlib.util as iu
     with tempfile.TemporaryDirectory() as d:
+        # Wave34: usdc (pxr) / blend (Blender) export for real when
+        # the library is present -- verified by loading the file
+        # back (12 faces, unit extent); otherwise honest refusal.
         for ext in ("usdc", "blend"):
             try:
-                F.save_model(cube(), Path(d) / f"x.{ext}"); assert False, ext
+                F.save_model(cube(), Path(d) / f"x.{ext}")
+                assert (Path(d) / f"x.{ext}").stat().st_size > 0, ext
+                check_external_cube_roundtrip(Path(d) / f"x.{ext}", ext)
             except F.FormatUnavailable as e:
-                assert "export is not supported" in str(e), (ext, e)
-                assert "hint:" in str(e), (ext, e)
+                assert "hint" in str(e), (ext, e)
         # FBX/Alembic export natively now (binary FBX + Ogawa).
         for ext in ("fbx", "abc"):
             p = Path(d) / f"x.{ext}"

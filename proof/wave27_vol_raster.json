@@ -1,0 +1,463 @@
+{
+ "wave": "wave27_vol_raster",
+ "areas": "13 Volumes (13) + 14 Raster Rendering (11)",
+ "baseline_breadth": "868/1038 (REMAINING-164.md exact; 874 headline retired)",
+ "candidate_flips": 24,
+ "candidate_breadth_if_all_flip": "892/1038",
+ "area13": "23/36 -> 36/36",
+ "area14": "31/42 -> 42/42",
+ "no_double": "wave26 claimed no breadth flips in these areas; asserted disjoint from wave23 volumes-raster 12 rows; all 24 are exact REMAINING-164 rows for areas 13/14",
+ "rows": [
+  {
+   "parent": "Voxel volume core",
+   "sub_feature": "temperature field",
+   "api": "Volume.temperature/stats",
+   "named_test": "test_wave27_temperature_field"
+  },
+  {
+   "parent": "Voxel volume core",
+   "sub_feature": "sample density",
+   "api": "Volume.sample_density/sample",
+   "named_test": "test_wave27_sample_density"
+  },
+  {
+   "parent": "Voxel volume core",
+   "sub_feature": "sample temperature",
+   "api": "Volume.sample_temperature",
+   "named_test": "test_wave27_sample_temperature"
+  },
+  {
+   "parent": "Volume step solver",
+   "sub_feature": "advection step",
+   "api": "Volume.advect (new)",
+   "named_test": "test_wave27_advection_step"
+  },
+  {
+   "parent": "Volume step solver",
+   "sub_feature": "numpy pure agree",
+   "api": "Volume.step numpy vs pure",
+   "named_test": "test_wave27_numpy_pure_agree"
+  },
+  {
+   "parent": "Volume presets",
+   "sub_feature": "all presets build step",
+   "api": "make_volume x8 + step",
+   "named_test": "test_wave27_all_presets_build_step"
+  },
+  {
+   "parent": "Volume presets",
+   "sub_feature": "explosion preset",
+   "api": "make_volume('explosion')",
+   "named_test": "test_wave27_explosion_preset"
+  },
+  {
+   "parent": "Volume presets",
+   "sub_feature": "preset validation",
+   "api": "validate_preset/make_volume (new)",
+   "named_test": "test_wave27_preset_validation"
+  },
+  {
+   "parent": "Volume presets",
+   "sub_feature": "preset params",
+   "api": "preset_params (new)",
+   "named_test": "test_wave27_preset_params"
+  },
+  {
+   "parent": "Volume rendering march",
+   "sub_feature": "ray miss",
+   "api": "Volume.march",
+   "named_test": "test_wave27_ray_miss"
+  },
+  {
+   "parent": "Volume rendering march",
+   "sub_feature": "points sprites capped",
+   "api": "Volume.points/sprites",
+   "named_test": "test_wave27_points_sprites_capped"
+  },
+  {
+   "parent": "Volume rendering march",
+   "sub_feature": "slice ascii stats",
+   "api": "Volume.slice_z/ascii_slice/stats",
+   "named_test": "test_wave27_slice_ascii_stats"
+  },
+  {
+   "parent": "Volume rendering march",
+   "sub_feature": "gradient sample",
+   "api": "Volume.gradient",
+   "named_test": "test_wave27_gradient_sample"
+  },
+  {
+   "parent": "Raster render PNG",
+   "sub_feature": "render input forms",
+   "api": "pbr_raster.render_png x4 forms (new)",
+   "named_test": "test_wave27_render_input_forms"
+  },
+  {
+   "parent": "Raster render PNG",
+   "sub_feature": "resolution width height",
+   "api": "render/render_png width,height",
+   "named_test": "test_wave27_resolution_width_height"
+  },
+  {
+   "parent": "Raster render PNG",
+   "sub_feature": "transparent background",
+   "api": "render(transparent=True) RGBA (new)",
+   "named_test": "test_wave27_transparent_background"
+  },
+  {
+   "parent": "Raster render PNG",
+   "sub_feature": "render seed",
+   "api": "render(seed=) SSAO kernel (new)",
+   "named_test": "test_wave27_render_seed"
+  },
+  {
+   "parent": "Raster shadows",
+   "sub_feature": "contact shadow",
+   "api": "render(contact_shadows=True) wave26 API",
+   "named_test": "test_wave27_contact_shadow"
+  },
+  {
+   "parent": "Raster shadows",
+   "sub_feature": "shadow softness",
+   "api": "render(shadow_softness=0..4) PCF radius (new)",
+   "named_test": "test_wave27_shadow_softness"
+  },
+  {
+   "parent": "Screen-space effects",
+   "sub_feature": "volumetric light shafts",
+   "api": "light_shafts_pass/render(light_shafts=) (new)",
+   "named_test": "test_wave27_volumetric_light_shafts"
+  },
+  {
+   "parent": "Preview render",
+   "sub_feature": "preview json human",
+   "api": "cli preview --json / human",
+   "named_test": "test_wave27_preview_json_human"
+  },
+  {
+   "parent": "Preview render",
+   "sub_feature": "dry run validates",
+   "api": "cli render --dry-run",
+   "named_test": "test_wave27_dry_run_validates"
+  },
+  {
+   "parent": "Preview render",
+   "sub_feature": "preview preset",
+   "api": "cli preview_spec preset",
+   "named_test": "test_wave27_preview_preset"
+  },
+  {
+   "parent": "Preview render",
+   "sub_feature": "fast preview spp",
+   "api": "preview_spec(spp=)+preview_render spp (new)",
+   "named_test": "test_wave27_fast_preview_spp"
+  }
+ ],
+ "metrics": {
+  "temperature_field": {
+   "cells": 8000,
+   "max_K": 1300.0,
+   "ambient_K": 293.15
+  },
+  "sample_density": {
+   "centre": 1.3547,
+   "edge_x1.5": 0.0,
+   "outside_open": 0.0
+  },
+  "sample_temperature": {
+   "centre_K": 1300.0,
+   "outside_K": 293.15
+  },
+  "advection_step": {
+   "centroid_x_before": -1.0,
+   "centroid_x_after_0.5s": -0.25,
+   "total_before": 26.992,
+   "total_after": 26.992
+  },
+  "numpy_pure_agree": {
+   "max_density_diff": 0.0,
+   "centroid_x_numpy": -0.241,
+   "centroid_x_pure": -0.241
+  },
+  "all_presets": {
+   "campfire": {
+    "max_density": 0.188,
+    "max_K": 1215.0,
+    "emitters": 2
+   },
+   "chimney_smoke": {
+    "max_density": 0.025,
+    "max_K": 534.0,
+    "emitters": 1
+   },
+   "explosion": {
+    "max_density": 1.991,
+    "max_K": 1541.0,
+    "emitters": 0
+   },
+   "fire": {
+    "max_density": 0.223,
+    "max_K": 1311.0,
+    "emitters": 1
+   },
+   "fog": {
+    "max_density": 0.639,
+    "max_K": 293.0,
+    "emitters": 0
+   },
+   "ground_fog": {
+    "max_density": 0.995,
+    "max_K": 293.0,
+    "emitters": 0
+   },
+   "mist": {
+    "max_density": 0.332,
+    "max_K": 293.0,
+    "emitters": 0
+   },
+   "smoke": {
+    "max_density": 0.104,
+    "max_K": 615.0,
+    "emitters": 1
+   }
+  },
+  "explosion_preset": {
+   "emitters": 0,
+   "peak_K": 1600.0,
+   "K_after_2s": 408.0,
+   "peak_density": 2.047,
+   "density_after_2s": 0.422
+  },
+  "preset_validation": {
+   "rejected": [
+    "unknown volume preset 'lava'; choose from ['campfire', 'chimney_smoke', 'explosion', 'fire', 'fog', 'ground_fo",
+    "invalid volume preset 'smoke': unknown param(s) ['bogus'] for preset 'smoke'; valid params: ['ambient', 'bound",
+    "invalid volume preset 'fire': radius must be >= 1e-06, got -1.0",
+    "invalid volume preset 'smoke': seed must be an int, got 1.5"
+   ],
+   "normalised": "ground_fog"
+  },
+  "preset_params": {
+   "explosion_defaults": {
+    "size": [
+     6.0,
+     6.0,
+     6.0
+    ],
+    "resolution": [
+     26,
+     26,
+     26
+    ],
+    "position": [
+     0.0,
+     0.0,
+     1.2
+    ],
+    "radius": 1.1,
+    "density": 2.2,
+    "temperature": 1600.0,
+    "seed": 0
+   },
+   "presets": [
+    "campfire",
+    "chimney_smoke",
+    "explosion",
+    "fire",
+    "fog",
+    "ground_fog",
+    "mist",
+    "smoke"
+   ]
+  },
+  "ray_miss": {
+   "miss_opacity": 0.0,
+   "miss_distance": 0.0,
+   "hit_opacity": 0.8657,
+   "hit_transmittance": 0.1343
+  },
+  "points_sprites_capped": {
+   "points": 50,
+   "sprites": 50,
+   "alpha_range": [
+    0.226,
+    0.226
+   ]
+  },
+  "slice_ascii_stats": {
+   "ascii": [
+    "                    ",
+    "                    ",
+    "                    ",
+    "                    ",
+    "                    ",
+    "                    ",
+    "         ..         ",
+    "       .-==-.       ",
+    "       -+##+-       ",
+    "      .=#@@#=.      ",
+    "      .=#@@#=.      ",
+    "       -+##+-       ",
+    "       .-==-.       ",
+    "         ..         ",
+    "                    ",
+    "                    ",
+    "                    ",
+    "                    ",
+    "                    ",
+    "                    "
+   ],
+   "filled": 304,
+   "cells": 8000
+  },
+  "gradient_sample": {
+   "east_flank": [
+    -2.184,
+    0.0,
+    0.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "render_input_forms": {
+   "tuple": {
+    "size": [
+     128,
+     72
+    ],
+    "mode": "RGB"
+   },
+   "bare": {
+    "size": [
+     128,
+     72
+    ],
+    "mode": "RGB"
+   },
+   "dict_scene": {
+    "size": [
+     128,
+     72
+    ],
+    "mode": "RGB"
+   },
+   "items": {
+    "size": [
+     128,
+     72
+    ],
+    "mode": "RGB"
+   }
+  },
+  "resolution_width_height": {
+   "160x90": [
+    90,
+    160,
+    3
+   ],
+   "90x160": [
+    160,
+    90,
+    3
+   ]
+  },
+  "transparent_background": {
+   "shape": [
+    144,
+    256,
+    4
+   ],
+   "corner_alpha": 0,
+   "centre_alpha": 255,
+   "clear_frac": 0.341
+  },
+  "render_seed": {
+   "same_seed_identical": true,
+   "diff_seed_changed_px": 444
+  },
+  "contact_shadow": {
+   "min_factor": 0.185,
+   "mean_off": 101.9,
+   "mean_on": 101.87
+  },
+  "shadow_softness": {
+   "intermediate_frac_by_radius": {
+    "0": 0.0,
+    "3": 0.6259
+   }
+  },
+  "volumetric_light_shafts": {
+   "shaft_mean_hdr": 0.1333,
+   "image_mean_off": 132.86,
+   "image_mean_on": 165.3
+  },
+  "preview_cli": {
+   "json": {
+    "code": 0,
+    "head": "{\n  \"ok\": true,\n  \"name\": null,\n  \"preset\": null,\n  \"lighting\": \"sunset\",\n  \"ground\": \"sand\",\n  \"camera\": {\n    \"view\": \"hero\",\n    \"target\": [\n      0,\n      0,\n      0.7\n    ],\n    \"distance\": 10.0,\n    \"fov\": null,\n    \"eye\": null\n  },\n  \"items\": 2,\n  \"by_shape\": {\n    \"box\": 1,\n    \"sphere\": 1\n "
+   },
+   "human": {
+    "code": 0,
+    "head": "lighting: sunset\nground: sand\ncamera: hero distance=10 target=[0, 0, 0.7]\nitems: 2 (box x1, sphere x1)\nscene objects: 3 (incl. ground/parts)\nbounds (approx): min [-1.0, -1.0, 0]  max [1.0, 1.0, 2.0]\nrender plan: out.png  1280x720\n"
+   },
+   "dry_run": {
+    "code": 0,
+    "head": "dry-run: valid, nothing rendered or written.\nlighting: sunset\nground: sand\ncamera: hero distance=10 target=[0, 0, 0.7]\nitems: 2 (box x1, sphere x1)\nscene objects: 3 (incl. ground/parts)\nbounds (approx): min [-1.0, -1.0, 0]  max [1.0, 1.0, 2.0]\nrender plan: out.png  1280x720\n"
+   },
+   "fast": {
+    "code": 0,
+    "head": "lighting: sunset\nground: sand\ncamera: hero distance=10 target=[0, 0, 0.7]\nitems: 2 (box x1, sphere x1)\nscene objects: 3 (incl. ground/parts)\nbounds (approx): min [-1.0, -1.0, 0]  max [1.0, 1.0, 2.0]\nrender plan: out.png  1280x720\npreview: spp=4 fast 640x360 (921600 samples)\n"
+   }
+  },
+  "preview_files_written": [
+   "scene.json"
+  ],
+  "preview_preset": 17,
+  "fast_preview_spp": {
+   "plan_spp4": {
+    "spp": 4,
+    "fast": true,
+    "width": 640,
+    "height": 360,
+    "samples": 921600
+   },
+   "plan_spp64": {
+    "spp": 64,
+    "fast": false,
+    "width": 1280,
+    "height": 720,
+    "samples": 58982400
+   },
+   "render": {
+    "spp1_ms": 386.85,
+    "spp4_ms": 864.67,
+    "spp4_render_size": [
+     512,
+     288
+    ],
+    "changed_px": 8310
+   }
+  }
+ },
+ "contact_sheet": "proof/wave27_vol_raster.png",
+ "tiles": [
+  "vol temp+density slice (1300K puff)",
+  "advect only: before | after 0.5s wind",
+  "numpy step slice (pure agrees, see JSON)",
+  "all 8 presets build+step",
+  "explosion: blast | cooled 2s",
+  "preset validation + params",
+  "march miss/hit, cap, gradient, ascii",
+  "raster render (tuple form) 256x144",
+  "transparent RGBA on checker",
+  "seed1 vs seed2 SSAO diff x6",
+  "contact shadows ON",
+  "shadow pass softness 0 | 3",
+  "light shafts ON (bars, sun behind)",
+  "preview crop spp1 | spp4",
+  "preview json/human/dry/fast/preset"
+ ]
+}

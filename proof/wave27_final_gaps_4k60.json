@@ -1,0 +1,291 @@
+{
+ "runs": [
+  {
+   "profile": "wave26_lp3_yuv",
+   "config": {
+    "samples": 1,
+    "shadow": 256,
+    "crf": 18,
+    "threads": 1,
+    "convert": 1,
+    "x264": "sliced-threads=1:rc-lookahead=0:bframes=0"
+   },
+   "frames": 12,
+   "out": "wave27_final_gaps_e2e_wave26_lp3_yuv.mp4",
+   "device": {
+    "GL_VENDOR": "Mesa",
+    "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+    "GL_MAX_TEXTURE_SIZE": "16384",
+    "GL_MAX_SAMPLES": "4"
+   },
+   "lp_num_threads": "3",
+   "render_ms_median": 284.1,
+   "wall_s": 3.576,
+   "wall_ms_per_frame": 298.0,
+   "wall_fps": 3.355,
+   "probe": {
+    "width": 3840,
+    "height": 2160,
+    "nb_frames": 12,
+    "fps": 60.0,
+    "codec": "h264"
+   },
+   "file_bytes": 501618,
+   "verdict": {
+    "wall_ms_per_frame": 298.0,
+    "wall_fps": 3.355,
+    "realtime_budget_ms": 16.667,
+    "realtime_60fps": false,
+    "slowdown_vs_realtime": 17.9,
+    "verdict": "offline only: 60 fps container, render+encode is not realtime on this GPU-less machine"
+   }
+  },
+  {
+   "profile": "wave27_incr",
+   "config": {
+    "samples": 1,
+    "shadow": 128,
+    "crf": 28,
+    "threads": 2,
+    "convert": 1,
+    "x264": "sliced-threads=1:rc-lookahead=0:bframes=0:subme=0:ref=1:me=dia:trellis=0:aq-mode=0:mbtree=0",
+    "composite_threads": 1
+   },
+   "frames": 12,
+   "out": "wave27_final_gaps_e2e_wave27_incr.mp4",
+   "device": {
+    "GL_VENDOR": "Mesa",
+    "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+    "GL_MAX_TEXTURE_SIZE": "16384",
+    "GL_MAX_SAMPLES": "4"
+   },
+   "lp_num_threads": "3",
+   "render_ms_median": 104.8,
+   "wall_s": 2.799,
+   "wall_ms_per_frame": 233.2,
+   "wall_fps": 4.287,
+   "probe": {
+    "width": 3840,
+    "height": 2160,
+    "nb_frames": 12,
+    "fps": 60.0,
+    "codec": "h264"
+   },
+   "file_bytes": 202509,
+   "verdict": {
+    "wall_ms_per_frame": 233.2,
+    "wall_fps": 4.287,
+    "realtime_budget_ms": 16.667,
+    "realtime_60fps": false,
+    "slowdown_vs_realtime": 14.0,
+    "verdict": "offline only: 60 fps container, render+encode is not realtime on this GPU-less machine"
+   },
+   "tile_changed_frac_mean": 0.1555,
+   "psnr_vs_native_last_db": 41.58,
+   "tradeoff": "frame0 native 4K keyframe; frames 1.. half-res render + Rust dirty-tile upscale (moving tiles half-res-soft, static tiles keep native detail)",
+   "overlap": "writer thread convert+encode overlapped with render+composite, queue=1"
+  },
+  {
+   "profile": "wave27_fast_native",
+   "config": {
+    "samples": 1,
+    "shadow": 128,
+    "crf": 23,
+    "threads": 2,
+    "convert": 2,
+    "x264": "sliced-threads=1:rc-lookahead=0:bframes=0:subme=0:ref=1:me=dia:trellis=0:aq-mode=0:mbtree=0",
+    "shadows": "off (casters disabled)"
+   },
+   "frames": 12,
+   "out": "wave27_final_gaps_e2e_wave27_fast_native.mp4",
+   "device": {
+    "GL_VENDOR": "Mesa",
+    "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+    "GL_MAX_TEXTURE_SIZE": "16384",
+    "GL_MAX_SAMPLES": "4"
+   },
+   "lp_num_threads": "4",
+   "render_ms_median": 243.5,
+   "wall_s": 3.407,
+   "wall_ms_per_frame": 283.9,
+   "wall_fps": 3.522,
+   "probe": {
+    "width": 3840,
+    "height": 2160,
+    "nb_frames": 12,
+    "fps": 60.0,
+    "codec": "h264"
+   },
+   "file_bytes": 269845,
+   "verdict": {
+    "wall_ms_per_frame": 283.9,
+    "wall_fps": 3.522,
+    "realtime_budget_ms": 16.667,
+    "realtime_60fps": false,
+    "slowdown_vs_realtime": 17.0,
+    "verdict": "offline only: 60 fps container, render+encode is not realtime on this GPU-less machine"
+   }
+  },
+  {
+   "profile": "wave27_fast_native",
+   "config": {
+    "samples": 1,
+    "shadow": 128,
+    "crf": 23,
+    "threads": 2,
+    "convert": 2,
+    "x264": "sliced-threads=1:rc-lookahead=0:bframes=0:subme=0:ref=1:me=dia:trellis=0:aq-mode=0:mbtree=0",
+    "shadows": "off (casters disabled)"
+   },
+   "frames": 12,
+   "out": "wave27_final_gaps_e2e_wave27_fast_native.mp4",
+   "device": {
+    "GL_VENDOR": "Mesa",
+    "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+    "GL_MAX_TEXTURE_SIZE": "16384",
+    "GL_MAX_SAMPLES": "4"
+   },
+   "lp_num_threads": "4",
+   "render_ms_median": 218.5,
+   "wall_s": 3.791,
+   "wall_ms_per_frame": 315.9,
+   "wall_fps": 3.165,
+   "probe": {
+    "width": 3840,
+    "height": 2160,
+    "nb_frames": 12,
+    "fps": 60.0,
+    "codec": "h264"
+   },
+   "file_bytes": 269845,
+   "verdict": {
+    "wall_ms_per_frame": 315.9,
+    "wall_fps": 3.165,
+    "realtime_budget_ms": 16.667,
+    "realtime_60fps": false,
+    "slowdown_vs_realtime": 19.0,
+    "verdict": "offline only: 60 fps container, render+encode is not realtime on this GPU-less machine"
+   }
+  },
+  {
+   "profile": "wave27_incr",
+   "config": {
+    "samples": 1,
+    "shadow": 128,
+    "crf": 28,
+    "threads": 2,
+    "convert": 1,
+    "x264": "sliced-threads=1:rc-lookahead=0:bframes=0:subme=0:ref=1:me=dia:trellis=0:aq-mode=0:mbtree=0",
+    "composite_threads": 1
+   },
+   "frames": 12,
+   "out": "wave27_final_gaps_e2e_wave27_incr.mp4",
+   "device": {
+    "GL_VENDOR": "Mesa",
+    "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+    "GL_MAX_TEXTURE_SIZE": "16384",
+    "GL_MAX_SAMPLES": "4"
+   },
+   "lp_num_threads": "3",
+   "render_ms_median": 97.1,
+   "wall_s": 2.637,
+   "wall_ms_per_frame": 219.7,
+   "wall_fps": 4.551,
+   "probe": {
+    "width": 3840,
+    "height": 2160,
+    "nb_frames": 12,
+    "fps": 60.0,
+    "codec": "h264"
+   },
+   "file_bytes": 202509,
+   "verdict": {
+    "wall_ms_per_frame": 219.7,
+    "wall_fps": 4.551,
+    "realtime_budget_ms": 16.667,
+    "realtime_60fps": false,
+    "slowdown_vs_realtime": 13.2,
+    "verdict": "offline only: 60 fps container, render+encode is not realtime on this GPU-less machine"
+   },
+   "tile_changed_frac_mean": 0.1555,
+   "psnr_vs_native_last_db": 41.58,
+   "tradeoff": "frame0 native 4K keyframe; frames 1.. half-res render + Rust dirty-tile upscale (moving tiles half-res-soft, static tiles keep native detail)",
+   "overlap": "writer thread convert+encode overlapped with render+composite, queue=1"
+  },
+  {
+   "profile": "wave26_lp3_yuv",
+   "config": {
+    "samples": 1,
+    "shadow": 256,
+    "crf": 18,
+    "threads": 1,
+    "convert": 1,
+    "x264": "sliced-threads=1:rc-lookahead=0:bframes=0"
+   },
+   "frames": 12,
+   "out": "wave27_final_gaps_e2e_wave26_lp3_yuv.mp4",
+   "device": {
+    "GL_VENDOR": "Mesa",
+    "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+    "GL_MAX_TEXTURE_SIZE": "16384",
+    "GL_MAX_SAMPLES": "4"
+   },
+   "lp_num_threads": "3",
+   "render_ms_median": 206.6,
+   "wall_s": 3.008,
+   "wall_ms_per_frame": 250.7,
+   "wall_fps": 3.989,
+   "probe": {
+    "width": 3840,
+    "height": 2160,
+    "nb_frames": 12,
+    "fps": 60.0,
+    "codec": "h264"
+   },
+   "file_bytes": 501618,
+   "verdict": {
+    "wall_ms_per_frame": 250.7,
+    "wall_fps": 3.989,
+    "realtime_budget_ms": 16.667,
+    "realtime_60fps": false,
+    "slowdown_vs_realtime": 15.0,
+    "verdict": "offline only: 60 fps container, render+encode is not realtime on this GPU-less machine"
+   }
+  }
+ ],
+ "summary_median": {
+  "wave26_lp3_yuv": {
+   "wall_fps_median": 3.672,
+   "wall_ms_median": 274.4,
+   "render_ms_median": 245.4
+  },
+  "wave27_incr": {
+   "wall_fps_median": 4.419,
+   "wall_ms_median": 226.4,
+   "render_ms_median": 100.9
+  },
+  "wave27_fast_native": {
+   "wall_fps_median": 3.343,
+   "wall_ms_median": 299.9,
+   "render_ms_median": 231.0
+  }
+ },
+ "best_profile": "wave27_incr",
+ "wave26_best_e2e_fps_recorded": 1.319,
+ "realtime_60fps": false,
+ "loadavg": [
+  2.208984375,
+  2.056640625,
+  2.611328125
+ ],
+ "honest": "llvmpipe CPU raster + CPU x264, no GPU (/dev/dri absent); 60fps container only unless wall_ms_median <= 16.667",
+ "all_checks_pass": true,
+ "leg_s": 31.61,
+ "peak_rss_mib": 21.7
+}

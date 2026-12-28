@@ -1586,3 +1586,109 @@ __all__ += ["NurbsCurve", "nurbs", "hermite", "polyline_length",
             "lissajous_points", "star_profile", "rounded_rectangle_profile",
             "gear_profile", "profile_area", "profile_centroid",
             "tube_along_points", "breadth_selftest"]
+
+
+# --------------------------------------------------------------------------
+# Wave26: Blender curve bevel profile + curve resolution (resolution_u).
+# Blender semantics as data: a curve's bevel is a cross-section profile
+# swept along the resolved curve; resolution_u is segments per spline
+# segment, so raising it subdivides the path (more rings), while
+# bevel_resolution subdivides the profile (more sides per ring).
+# --------------------------------------------------------------------------
+
+_BEVEL_SHAPES = ("round", "square", "diamond")
+
+
+def bevel_profile(radius=0.1, resolution=4, shape="round"):
+    """Cross-section profile for a beveled curve (Blender bevel depth /
+    bevel resolution), as ``(side, up)`` points for :func:`sweep_profile`.
+
+    ``radius`` is Blender's bevel depth (half-width of the section).
+    ``shape="round"``: regular polygon with ``4 * resolution`` sides
+    (resolution 1 = diamond-section tube, 4 = 16-gon, ...), vertices on
+    the circle of ``radius``. ``"square"``: the 4 corners at
+    ``(+-radius, +-radius)`` (resolution ignored -- a square section has
+    no curve to subdivide). ``"diamond"``: 4 points on the axes.
+    A custom profile (list of ``(x, z)`` points) may be passed as
+    ``shape`` instead; it is validated/normalised like any profile.
+    """
+    radius = _num(radius, "bevel radius (depth)", 0.0, strict_lo=True)
+    resolution = _count(resolution, "bevel resolution", 1)
+    if isinstance(shape, (list, tuple)):
+        return _clean_profile(shape)
+    if shape not in _BEVEL_SHAPES:
+        raise CurveError(
+            f"bevel shape must be one of {_BEVEL_SHAPES} or a custom "
+            f"[(x, z), ...] profile, got {shape!r}")
+    if shape == "square":
+        return rectangle_profile(2 * radius, 2 * radius, center=(0.0, 0.0))
+    if shape == "diamond":
+        return [(radius, 0.0), (0.0, radius), (-radius, 0.0),
+                (0.0, -radius)]
+    return circle_profile(radius, sides=4 * resolution)
+
+
+def _resolution_count(value, name="resolution_u"):
+    if isinstance(value, bool) or int(value) != value or value < 1:
+        raise CurveError(
+            f"{name} must be an int >= 1 (segments per spline segment; "
+            f"Blender default 12), got {value!r}")
+    return int(value)
+
+
+def sample_at_resolution(source, resolution_u=12):
+    """Resolve a curve to points at Blender ``resolution_u``: that many
+    segments *per spline segment*, endpoints included exactly.
+
+    ``source`` may be a :class:`BezierCurve` / :class:`NurbsCurve`
+    (one segment -> ``resolution_u + 1`` points), a list of Bezier
+    segments as from :func:`curve_through` (legs share endpoints, no
+    duplicates), a :class:`RouteLine` (its waypoints are treated as a
+    curve through points, honouring ``closed``), or a plain point list
+    (curve through those waypoints). Resolution 1 gives the bare
+    segment endpoints -- the coarse cage; higher values converge on
+    the true curve (length is monotonic from below for a convex arc).
+    """
+    res = _resolution_count(resolution_u)
+    if isinstance(source, (BezierCurve, NurbsCurve)):
+        return source.sample(res + 1)
+    if isinstance(source, RouteLine):
+        segments = curve_through(list(source.points),
+                                 closed=source.closed)
+    elif isinstance(source, (list, tuple)) and source and \
+            isinstance(source[0], BezierCurve):
+        segments = list(source)
+    elif isinstance(source, (list, tuple)):
+        segments = curve_through([_vec3(p, f"waypoint {i}")
+                                  for i, p in enumerate(source)])
+    else:
+        raise CurveError(
+            "sample_at_resolution needs a BezierCurve, NurbsCurve, "
+            f"RouteLine, segment list or point list, got {source!r}")
+    points = []
+    for segment in segments:
+        leg = segment.sample(res + 1)
+        points.extend(leg[1:] if points else leg)
+    return points
+
+
+def curve_mesh(source, resolution_u=12, bevel_depth=0.1,
+               bevel_resolution=4, bevel_shape="round", capped=True,
+               name="curve-mesh"):
+    """Curve -> tube MeshData: resolve at ``resolution_u``, then sweep
+    the bevel profile (``bevel_depth`` / ``bevel_resolution`` /
+    ``bevel_shape``, see :func:`bevel_profile`) along it.
+
+    Ring count is ``len(sample_at_resolution(source, resolution_u))``
+    and each ring has ``len(bevel_profile(...))`` vertices, so the two
+    resolutions control path smoothness and section smoothness
+    independently, exactly as in Blender. ``bevel_depth=0`` is refused
+    (a zero-depth bevel is a line, not a mesh -- use ``RouteLine``
+    dashes/ribbon for that)."""
+    depth = _num(bevel_depth, "bevel_depth", 0.0, strict_lo=True)
+    profile = bevel_profile(depth, bevel_resolution, bevel_shape)
+    points = sample_at_resolution(source, resolution_u)
+    return sweep_profile(profile, points, capped=capped, name=name)
+
+
+__all__ += ["bevel_profile", "sample_at_resolution", "curve_mesh"]

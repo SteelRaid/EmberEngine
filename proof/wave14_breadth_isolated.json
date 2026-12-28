@@ -51,11 +51,11 @@
     "highlight_RminusB_tint1": 0.6015
   },
   "files": {
-    "freestyle": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave14_freestyle.png",
-    "lightprobes": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave14_lightprobes.png",
-    "baking": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave14_baking.png",
-    "microdisplacement": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave14_microdisplacement.png",
-    "specular_tint": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave14_specular_tint.png"
+    "freestyle": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave14_freestyle.png",
+    "lightprobes": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave14_lightprobes.png",
+    "baking": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave14_baking.png",
+    "microdisplacement": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave14_microdisplacement.png",
+    "specular_tint": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave14_specular_tint.png"
   },
   "seconds": 17.0,
   "checks_all_true": true

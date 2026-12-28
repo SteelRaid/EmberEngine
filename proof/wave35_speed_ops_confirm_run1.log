@@ -1,0 +1,7 @@
+packing _geometry 1obj                       up      365.6us fork      427.5us paired 0.774x median 0.855x min 0.786x
+Mesh construct 36verts                       up       13.2us fork       10.3us paired 1.056x median 1.286x min 1.150x
+Camera direct construct                      up        0.7us fork        0.5us paired 1.153x median 1.288x min 1.188x
+Camera.look_at                               up        0.8us fork        0.6us paired 1.230x median 1.279x min 1.211x
+vector array                                 up        2.1us fork        1.2us paired 1.679x median 1.669x min 1.474x
+below 1x paired median: ['packing _geometry 1obj']
+JSON: ~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave35_speed_ops_confirm.json

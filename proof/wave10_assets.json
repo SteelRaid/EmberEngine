@@ -92,7 +92,7 @@
     "image": 1
   },
   "contact_sheet": {
-    "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave10_contact_sheet.png",
+    "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave10_contact_sheet.png",
     "count": 5,
     "columns": 5,
     "rows": 1,

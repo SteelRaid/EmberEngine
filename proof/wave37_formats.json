@@ -1,0 +1,697 @@
+{
+ "wave": 37,
+ "area": "formats GLB/OBJ/FBX external-style round-trip",
+ "external_tool": "assimp CLI 5.3; Blender/Autodesk SDK not installed, not claimed",
+ "sources": "hand-built spec GLB (interleaved, normalized COLOR_0, embedded PNG, skin+anim), Blender-style OBJ+MTL+PNG, assimp conversions of both",
+ "registry": {
+  "native_import": 39,
+  "native_export": 38
+ },
+ "before_measured": {
+  "glb_to_glb_assimp_embedded_textures": 0,
+  "glb_to_obj_map_kd": "checker (no file, no extension)",
+  "glb_to_fbx_texture": null,
+  "assimp_fbx_import_texture": "*0 (bytes lost)",
+  "assimp_fbx_import_alpha": [
+   0.0,
+   0.0
+  ],
+  "assimp_fbx_import_metallic": 1.0,
+  "assimp_fbx_import_roughness": 0.0686,
+  "assimp_fbx_import_anim_times": [
+   0.0,
+   500.0,
+   1000.0
+  ],
+  "ember_fbx_in_assimp_alpha_roughness": [
+   1.0,
+   1.0
+  ],
+  "cubicspline_midpoint_quat": [
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ]
+ },
+ "legs": {
+  "ext.glb": {
+   "assimp_source": {
+    "rc": 0,
+    "Animations": 1,
+    "Textures (embed.)": 1,
+    "Materials": 2,
+    "Vertices": 8,
+    "Faces": 4,
+    "Bones": 4,
+    "Animation Channels": 2
+   },
+   "ember_import": {
+    "vertices": 8,
+    "faces": 4,
+    "materials": [
+     "Painted",
+     "Plain"
+    ],
+    "textures": [
+     "checker",
+     null
+    ],
+    "image_bytes": [
+     73
+    ],
+    "skins": 1,
+    "animations": 1,
+    "anim_max_time": 1.0
+   },
+   "exports": {
+    "glb": {
+     "assimp": {
+      "rc": 0,
+      "Animations": 1,
+      "Textures (embed.)": 1,
+      "Materials": 2,
+      "Vertices": 8,
+      "Faces": 4,
+      "Bones": 4,
+      "Animation Channels": 2
+     },
+     "ember_reimport": {
+      "vertices": 8,
+      "faces": 4,
+      "textures": [
+       "checker",
+       null
+      ],
+      "image_bytes": [
+       73
+      ],
+      "skins": 1,
+      "animations": 1
+     }
+    },
+    "obj": {
+     "assimp": {
+      "rc": 0,
+      "Animations": 0,
+      "Textures (embed.)": 0,
+      "Materials": 2,
+      "Vertices": 8,
+      "Faces": 4,
+      "Bones": 0,
+      "Animation Channels": 0
+     },
+     "ember_reimport": {
+      "vertices": 8,
+      "faces": 4,
+      "textures": [
+       "checker.png",
+       null
+      ],
+      "image_bytes": [
+       73
+      ],
+      "skins": 0,
+      "animations": 0
+     }
+    },
+    "fbx": {
+     "assimp": {
+      "rc": 0,
+      "Animations": 1,
+      "Textures (embed.)": 1,
+      "Materials": 2,
+      "Vertices": 8,
+      "Faces": 4,
+      "Bones": 4,
+      "Animation Channels": 2
+     },
+     "ember_reimport": {
+      "vertices": 8,
+      "faces": 4,
+      "textures": [
+       "checker.png",
+       null
+      ],
+      "image_bytes": [
+       73
+      ],
+      "skins": 1,
+      "animations": 1
+     }
+    }
+   }
+  },
+  "ext.obj": {
+   "assimp_source": {
+    "rc": 0,
+    "Animations": 0,
+    "Textures (embed.)": 0,
+    "Materials": 2,
+    "Vertices": 8,
+    "Faces": 4,
+    "Bones": 0,
+    "Animation Channels": 0
+   },
+   "ember_import": {
+    "vertices": 8,
+    "faces": 4,
+    "materials": [
+     "Painted",
+     "Plain"
+    ],
+    "textures": [
+     "checker.png",
+     null
+    ],
+    "image_bytes": [
+     73
+    ],
+    "skins": 0,
+    "animations": 0,
+    "anim_max_time": null
+   },
+   "exports": {
+    "glb": {
+     "assimp": {
+      "rc": 0,
+      "Animations": 0,
+      "Textures (embed.)": 1,
+      "Materials": 2,
+      "Vertices": 8,
+      "Faces": 4,
+      "Bones": 0,
+      "Animation Channels": 0
+     },
+     "ember_reimport": {
+      "vertices": 8,
+      "faces": 4,
+      "textures": [
+       "checker",
+       null
+      ],
+      "image_bytes": [
+       73
+      ],
+      "skins": 0,
+      "animations": 0
+     }
+    },
+    "obj": {
+     "assimp": {
+      "rc": 0,
+      "Animations": 0,
+      "Textures (embed.)": 0,
+      "Materials": 2,
+      "Vertices": 8,
+      "Faces": 4,
+      "Bones": 0,
+      "Animation Channels": 0
+     },
+     "ember_reimport": {
+      "vertices": 8,
+      "faces": 4,
+      "textures": [
+       "checker.png",
+       null
+      ],
+      "image_bytes": [
+       73
+      ],
+      "skins": 0,
+      "animations": 0
+     }
+    },
+    "fbx": {
+     "assimp": {
+      "rc": 0,
+      "Animations": 0,
+      "Textures (embed.)": 1,
+      "Materials": 2,
+      "Vertices": 8,
+      "Faces": 4,
+      "Bones": 0,
+      "Animation Channels": 0
+     },
+     "ember_reimport": {
+      "vertices": 8,
+      "faces": 4,
+      "textures": [
+       "checker.png",
+       null
+      ],
+      "image_bytes": [
+       73
+      ],
+      "skins": 0,
+      "animations": 0
+     }
+    }
+   }
+  },
+  "assimp_ext.fbx": {
+   "assimp_source": {
+    "rc": 0,
+    "Animations": 1,
+    "Textures (embed.)": 1,
+    "Materials": 2,
+    "Vertices": 8,
+    "Faces": 4,
+    "Bones": 4,
+    "Animation Channels": 2
+   },
+   "ember_import": {
+    "vertices": 8,
+    "faces": 4,
+    "materials": [
+     "Painted",
+     "Plain",
+     ""
+    ],
+    "textures": [
+     "checker.png",
+     null,
+     null
+    ],
+    "image_bytes": [
+     73
+    ],
+    "skins": 1,
+    "animations": 1,
+    "anim_max_time": 1.0
+   },
+   "exports": {
+    "glb": {
+     "assimp": {
+      "rc": 0,
+      "Animations": 1,
+      "Textures (embed.)": 1,
+      "Materials": 2,
+      "Vertices": 8,
+      "Faces": 4,
+      "Bones": 4,
+      "Animation Channels": 2
+     },
+     "ember_reimport": {
+      "vertices": 8,
+      "faces": 4,
+      "textures": [
+       "checker",
+       null,
+       null
+      ],
+      "image_bytes": [
+       73
+      ],
+      "skins": 1,
+      "animations": 1
+     }
+    },
+    "obj": {
+     "assimp": {
+      "rc": 0,
+      "Animations": 0,
+      "Textures (embed.)": 0,
+      "Materials": 2,
+      "Vertices": 8,
+      "Faces": 4,
+      "Bones": 0,
+      "Animation Channels": 0
+     },
+     "ember_reimport": {
+      "vertices": 8,
+      "faces": 4,
+      "textures": [
+       "checker.png",
+       null
+      ],
+      "image_bytes": [
+       73
+      ],
+      "skins": 0,
+      "animations": 0
+     }
+    },
+    "fbx": {
+     "assimp": {
+      "rc": 0,
+      "Animations": 1,
+      "Textures (embed.)": 1,
+      "Materials": 2,
+      "Vertices": 8,
+      "Faces": 4,
+      "Bones": 4,
+      "Animation Channels": 2
+     },
+     "ember_reimport": {
+      "vertices": 8,
+      "faces": 4,
+      "textures": [
+       "checker.png",
+       null,
+       null
+      ],
+      "image_bytes": [
+       73
+      ],
+      "skins": 1,
+      "animations": 1
+     }
+    }
+   }
+  },
+  "assimp_ext.obj": {
+   "assimp_source": {
+    "rc": 0,
+    "Animations": 0,
+    "Textures (embed.)": 0,
+    "Materials": 2,
+    "Vertices": 8,
+    "Faces": 4,
+    "Bones": 0,
+    "Animation Channels": 0
+   },
+   "ember_import": {
+    "vertices": 8,
+    "faces": 4,
+    "materials": [
+     "Painted",
+     "Plain"
+    ],
+    "textures": [
+     "*0",
+     null
+    ],
+    "image_bytes": [],
+    "skins": 0,
+    "animations": 0,
+    "anim_max_time": null
+   },
+   "exports": {
+    "glb": {
+     "assimp": {
+      "rc": 0,
+      "Animations": 0,
+      "Textures (embed.)": 0,
+      "Materials": 2,
+      "Vertices": 8,
+      "Faces": 4,
+      "Bones": 0,
+      "Animation Channels": 0
+     },
+     "ember_reimport": {
+      "vertices": 8,
+      "faces": 4,
+      "textures": [
+       null,
+       null
+      ],
+      "image_bytes": [],
+      "skins": 0,
+      "animations": 0
+     }
+    },
+    "obj": {
+     "assimp": {
+      "rc": 0,
+      "Animations": 0,
+      "Textures (embed.)": 0,
+      "Materials": 2,
+      "Vertices": 8,
+      "Faces": 4,
+      "Bones": 0,
+      "Animation Channels": 0
+     },
+     "ember_reimport": {
+      "vertices": 8,
+      "faces": 4,
+      "textures": [
+       null,
+       null
+      ],
+      "image_bytes": [],
+      "skins": 0,
+      "animations": 0
+     }
+    },
+    "fbx": {
+     "assimp": {
+      "rc": 0,
+      "Animations": 0,
+      "Textures (embed.)": 0,
+      "Materials": 2,
+      "Vertices": 8,
+      "Faces": 4,
+      "Bones": 0,
+      "Animation Channels": 0
+     },
+     "ember_reimport": {
+      "vertices": 8,
+      "faces": 4,
+      "textures": [
+       null,
+       null
+      ],
+      "image_bytes": [],
+      "skins": 0,
+      "animations": 0
+     }
+    }
+   }
+  },
+  "assimp_obj.fbx": {
+   "assimp_source": {
+    "rc": 0,
+    "Animations": 0,
+    "Textures (embed.)": 0,
+    "Materials": 2,
+    "Vertices": 8,
+    "Faces": 4,
+    "Bones": 0,
+    "Animation Channels": 0
+   },
+   "ember_import": {
+    "vertices": 10,
+    "faces": 4,
+    "materials": [
+     "DefaultMaterial",
+     "Painted",
+     "Plain"
+    ],
+    "textures": [
+     null,
+     "checker.png",
+     null
+    ],
+    "image_bytes": [],
+    "skins": 0,
+    "animations": 0,
+    "anim_max_time": null
+   },
+   "exports": {
+    "glb": {
+     "assimp": {
+      "rc": 0,
+      "Animations": 0,
+      "Textures (embed.)": 0,
+      "Materials": 2,
+      "Vertices": 8,
+      "Faces": 4,
+      "Bones": 0,
+      "Animation Channels": 0
+     },
+     "ember_reimport": {
+      "vertices": 10,
+      "faces": 4,
+      "textures": [
+       null,
+       "checker.png",
+       null
+      ],
+      "image_bytes": [
+       0
+      ],
+      "skins": 0,
+      "animations": 0
+     }
+    },
+    "obj": {
+     "assimp": {
+      "rc": 0,
+      "Animations": 0,
+      "Textures (embed.)": 0,
+      "Materials": 2,
+      "Vertices": 8,
+      "Faces": 4,
+      "Bones": 0,
+      "Animation Channels": 0
+     },
+     "ember_reimport": {
+      "vertices": 10,
+      "faces": 4,
+      "textures": [
+       "checker.png",
+       null
+      ],
+      "image_bytes": [
+       73
+      ],
+      "skins": 0,
+      "animations": 0
+     }
+    },
+    "fbx": {
+     "assimp": {
+      "rc": 0,
+      "Animations": 0,
+      "Textures (embed.)": 0,
+      "Materials": 2,
+      "Vertices": 8,
+      "Faces": 4,
+      "Bones": 0,
+      "Animation Channels": 0
+     },
+     "ember_reimport": {
+      "vertices": 10,
+      "faces": 4,
+      "textures": [
+       null,
+       "checker.png",
+       null
+      ],
+      "image_bytes": [],
+      "skins": 0,
+      "animations": 0
+     }
+    }
+   }
+  },
+  "assimp_obj.glb": {
+   "assimp_source": {
+    "rc": 0,
+    "Animations": 0,
+    "Textures (embed.)": 0,
+    "Materials": 2,
+    "Vertices": 8,
+    "Faces": 4,
+    "Bones": 0,
+    "Animation Channels": 0
+   },
+   "ember_import": {
+    "vertices": 8,
+    "faces": 4,
+    "materials": [
+     "DefaultMaterial",
+     "Painted",
+     "Plain"
+    ],
+    "textures": [
+     null,
+     "checker.png",
+     null
+    ],
+    "image_bytes": [
+     0
+    ],
+    "skins": 0,
+    "animations": 0,
+    "anim_max_time": null
+   },
+   "exports": {
+    "glb": {
+     "assimp": {
+      "rc": 0,
+      "Animations": 0,
+      "Textures (embed.)": 0,
+      "Materials": 2,
+      "Vertices": 8,
+      "Faces": 4,
+      "Bones": 0,
+      "Animation Channels": 0
+     },
+     "ember_reimport": {
+      "vertices": 8,
+      "faces": 4,
+      "textures": [
+       null,
+       "checker.png",
+       null
+      ],
+      "image_bytes": [
+       0
+      ],
+      "skins": 0,
+      "animations": 0
+     }
+    },
+    "obj": {
+     "assimp": {
+      "rc": 0,
+      "Animations": 0,
+      "Textures (embed.)": 0,
+      "Materials": 2,
+      "Vertices": 8,
+      "Faces": 4,
+      "Bones": 0,
+      "Animation Channels": 0
+     },
+     "ember_reimport": {
+      "vertices": 8,
+      "faces": 4,
+      "textures": [
+       "checker.png",
+       null
+      ],
+      "image_bytes": [
+       73
+      ],
+      "skins": 0,
+      "animations": 0
+     }
+    },
+    "fbx": {
+     "assimp": {
+      "rc": 0,
+      "Animations": 0,
+      "Textures (embed.)": 0,
+      "Materials": 2,
+      "Vertices": 8,
+      "Faces": 4,
+      "Bones": 0,
+      "Animation Channels": 0
+     },
+     "ember_reimport": {
+      "vertices": 8,
+      "faces": 4,
+      "textures": [
+       null,
+       "checker.png",
+       null
+      ],
+      "image_bytes": [],
+      "skins": 0,
+      "animations": 0
+     }
+    }
+   }
+  }
+ },
+ "checks": {
+  "glb_embedded_texture_kept": true,
+  "glb_to_fbx_embedded_texture_in_assimp": true,
+  "glb_to_obj_texture_file": true,
+  "assimp_fbx_embedded_texture_extracted": true,
+  "assimp_fbx_anim_times_seconds": true,
+  "obj_texture_to_glb_fbx_embedded": true,
+  "registry_39_38": true
+ },
+ "all_checks_pass": true,
+ "limits": [
+  "assimp interop only: Blender/Autodesk FBX SDK not installed, their import unverified this wave.",
+  "OBJ carries no skin/animation/vertex-colour alpha (format limit).",
+  "FBX ASCII carries texture filename only, no embedded Content; FBX STEP/CUBICSPLINE tangents not encoded (key values only).",
+  "FBX metallic has no assimp mapping (Reflectivity written/read natively; assimp glTF metallic stays 0).",
+  "FBX Shininess scale is ambiguous across writers: <=100 read as Blender x100, >100 as assimp x1000.",
+  ".blend/USDC native geometry unchanged: probe only, external Blender/pxr (wave34)."
+ ]
+}

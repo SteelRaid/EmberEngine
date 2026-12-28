@@ -1,0 +1,267 @@
+{
+  "kit": "EmberEngine wave31 N3060 proof kit",
+  "label": "NOT_N3060",
+  "quick_smoke_only": false,
+  "timestamp_utc": "2026-12-28T04:55:01Z",
+  "system": {
+    "cpu_model": "AMD EPYC 9D25 126-Core Processor",
+    "is_n3060": false,
+    "cpu_count_logical": 4,
+    "ram_total_mib": 7997.8,
+    "ram_available_mib_at_start": 1376.8,
+    "swap_total_mib": 1024.0,
+    "ram_approx_4gb": false,
+    "load_average_at_start": [
+      1.48,
+      0.63,
+      0.23
+    ],
+    "os": {
+      "system": "Linux",
+      "release": "7.0.0-58-generic",
+      "machine": "x86_64",
+      "python": "3.12.3",
+      "distro": "Ubuntu 24.04.5 LTS"
+    },
+    "display_env_set": true
+  },
+  "scene": {
+    "spec": {
+      "lighting": "sunset",
+      "camera": "hero",
+      "items": [
+        {
+          "shape": "box",
+          "size": [
+            3,
+            3,
+            0.4
+          ],
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "color": "terracotta"
+        },
+        {
+          "shape": "sphere",
+          "radius": 0.8,
+          "at": [
+            -1.2,
+            0,
+            0.4
+          ],
+          "material": "gold"
+        },
+        {
+          "shape": "cylinder",
+          "radius": 0.45,
+          "height": 1.8,
+          "at": [
+            1.3,
+            0.4,
+            0.4
+          ],
+          "color": "teal"
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.7,
+            0.7,
+            2.4
+          ],
+          "at": [
+            0.2,
+            1.4,
+            0.4
+          ],
+          "color": "sand"
+        }
+      ]
+    },
+    "width": 1280,
+    "height": 720,
+    "shadow_size": 1024,
+    "samples": 2,
+    "frames_per_child": 5,
+    "rounds_per_side": 2,
+    "note": "same hero scene/budget as proof_wave27_ram.py; sphere shifted per frame (no frame-cache hit)"
+  },
+  "upstream_ashen_source": "git archive HEAD (5a0eb6f) = upstream Ashen main",
+  "fork_emberengine": {
+    "ok": true,
+    "runs": [
+      {
+        "mode": "fork",
+        "numpy": "1.26.4",
+        "gl_device": "{'GL_VENDOR': 'Mesa', 'GL_RENDERER': 'llvmpipe (LLVM 20.1.2, 256 bits)', 'GL_VERSION': '4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5', 'GL_MAX_TEXTURE_SIZE': 16384, 'GL_MAX_SAMPLES': 4}",
+        "frame_ms": [
+          73.15,
+          97.55,
+          91.05,
+          109.51,
+          29.58
+        ],
+        "shape": [
+          720,
+          1280,
+          3
+        ],
+        "mean_rgb": [
+          157.97,
+          125.29,
+          96.62
+        ],
+        "std_rgb": [
+          55.33,
+          25.93,
+          17.81
+        ],
+        "sha256": "196d73d994f42946ab58c2443ce2742d4b5e8a8f22aeb28792091023ff74c886",
+        "ok": true,
+        "wall_s": 0.919,
+        "peak_rss_mib": 196.63
+      },
+      {
+        "mode": "fork",
+        "numpy": "1.26.4",
+        "gl_device": "{'GL_VENDOR': 'Mesa', 'GL_RENDERER': 'llvmpipe (LLVM 20.1.2, 256 bits)', 'GL_VERSION': '4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5', 'GL_MAX_TEXTURE_SIZE': 16384, 'GL_MAX_SAMPLES': 4}",
+        "frame_ms": [
+          277.58,
+          208.95,
+          121.47,
+          165.1,
+          109.7
+        ],
+        "shape": [
+          720,
+          1280,
+          3
+        ],
+        "mean_rgb": [
+          157.97,
+          125.29,
+          96.62
+        ],
+        "std_rgb": [
+          55.33,
+          25.93,
+          17.81
+        ],
+        "sha256": "196d73d994f42946ab58c2443ce2742d4b5e8a8f22aeb28792091023ff74c886",
+        "ok": true,
+        "wall_s": 1.981,
+        "peak_rss_mib": 196.33
+      }
+    ],
+    "median_frame_ms": 109.61,
+    "min_frame_ms": 29.58,
+    "max_frame_ms": 277.58,
+    "render_fps_at_median": 9.124,
+    "peak_rss_mib_max": 196.63,
+    "gl_device": "{'GL_VENDOR': 'Mesa', 'GL_RENDERER': 'llvmpipe (LLVM 20.1.2, 256 bits)', 'GL_VERSION': '4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5', 'GL_MAX_TEXTURE_SIZE': 16384, 'GL_MAX_SAMPLES': 4}",
+    "non_blank": true
+  },
+  "upstream_ashen_main": {
+    "ok": true,
+    "runs": [
+      {
+        "mode": "upstream",
+        "numpy": "1.26.4",
+        "gl_device": "{'GL_VENDOR': 'Mesa', 'GL_RENDERER': 'llvmpipe (LLVM 20.1.2, 256 bits)', 'GL_VERSION': '4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5', 'GL_MAX_TEXTURE_SIZE': 16384, 'GL_MAX_SAMPLES': 4}",
+        "frame_ms": [
+          315.27,
+          310.63,
+          260.65,
+          131.59,
+          133.24
+        ],
+        "shape": [
+          720,
+          1280,
+          3
+        ],
+        "mean_rgb": [
+          157.68,
+          126.16,
+          97.78
+        ],
+        "std_rgb": [
+          54.48,
+          25.19,
+          16.37
+        ],
+        "sha256": "8f77ade49ce2c43f6c77034110868ff7796010ba1d442ca1ee82a2be24d51c2c",
+        "ok": true,
+        "wall_s": 2.145,
+        "peak_rss_mib": 197.57
+      },
+      {
+        "mode": "upstream",
+        "numpy": "1.26.4",
+        "gl_device": "{'GL_VENDOR': 'Mesa', 'GL_RENDERER': 'llvmpipe (LLVM 20.1.2, 256 bits)', 'GL_VERSION': '4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5', 'GL_MAX_TEXTURE_SIZE': 16384, 'GL_MAX_SAMPLES': 4}",
+        "frame_ms": [
+          225.44,
+          303.25,
+          390.92,
+          199.39,
+          295.68
+        ],
+        "shape": [
+          720,
+          1280,
+          3
+        ],
+        "mean_rgb": [
+          157.68,
+          126.16,
+          97.78
+        ],
+        "std_rgb": [
+          54.48,
+          25.19,
+          16.37
+        ],
+        "sha256": "8f77ade49ce2c43f6c77034110868ff7796010ba1d442ca1ee82a2be24d51c2c",
+        "ok": true,
+        "wall_s": 2.876,
+        "peak_rss_mib": 197.22
+      }
+    ],
+    "median_frame_ms": 278.16,
+    "min_frame_ms": 131.59,
+    "max_frame_ms": 390.92,
+    "render_fps_at_median": 3.595,
+    "peak_rss_mib_max": 197.57,
+    "gl_device": "{'GL_VENDOR': 'Mesa', 'GL_RENDERER': 'llvmpipe (LLVM 20.1.2, 256 bits)', 'GL_VERSION': '4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5', 'GL_MAX_TEXTURE_SIZE': 16384, 'GL_MAX_SAMPLES': 4}",
+    "non_blank": true
+  },
+  "hero_png": {
+    "file": "n3060_hero_1280x720.png",
+    "bytes": 36026,
+    "sha256": "bc08a66f43ea3167f3fb2beced54bfe305fcb14a8c57efe80691b2529100e245"
+  },
+  "verdict": {
+    "breadth_n3060": "NO",
+    "A20-4": "NO",
+    "reason": "not run on a Celeron N3060 (CPU: AMD EPYC 9D25 126-Core Processor); numbers are local/other-machine only and do not transfer to N3060 hardware",
+    "budget_predeclared": {
+      "rss_mib_max": 1536,
+      "hero_frame_s_max": 30,
+      "target": "Celeron N3060/4GB class: fits 4GB with OS headroom"
+    },
+    "checks": {
+      "fork_render_ok": true,
+      "rss_within_1536_mib": true,
+      "hero_frame_within_30s": true,
+      "frame_non_blank": true,
+      "is_real_n3060": false,
+      "ram_approx_4gb": false
+    },
+    "budget_met_on_this_machine": true,
+    "speed_vs_ashen_main_median_x": 2.538,
+    "speed_ge_main": true
+  }
+}

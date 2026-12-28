@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import copy
 import difflib
+import json
 import math
 from collections import Counter
 
@@ -49,6 +50,7 @@ __all__ = [
     "list_examples", "example_spec", "example_scene", "build_example",
     "describe_example", "describe_examples",
     "check_example", "check_examples",
+    "example_spec_json", "write_example_spec", "load_example_spec_json",
     "map_short_scene", "film_shot_scene", "product_scene", "city_scene",
     "FILM_EXAMPLE_NAMES", "list_film_examples", "film_example_spec",
     "describe_film_example", "check_film_examples",
@@ -377,6 +379,50 @@ def list_examples():
 def example_spec(name):
     """Fresh plain-dict spec for one example -- safe to mutate/serialise."""
     return copy.deepcopy(_BUILDERS[_canonical(name)]())
+
+
+def example_spec_json(name, indent=2):
+    """Example spec as a JSON string (example spec JSON): save it,
+    edit it, load it back with load_example_spec_json()."""
+    return json.dumps(example_spec(name), indent=indent)
+
+
+def write_example_spec(name, path):
+    """Write example_spec_json(name) to ``path``; returns the path."""
+    from pathlib import Path
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(example_spec_json(name) + "\n", encoding="utf-8")
+    return str(path)
+
+
+def load_example_spec_json(text_or_path):
+    """Parse example spec JSON (string or .json path) back into an
+    EasyScene, validating name/items/scene keys. The loaded scene
+    builds the same objects as example_scene(name)."""
+    from pathlib import Path
+    text = str(text_or_path)
+    if not text.lstrip().startswith("{"):
+        text = Path(text).read_text(encoding="utf-8")
+    try:
+        spec = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise EasyError(f"Example spec is not valid JSON ({exc}). "
+                        "Write one with write_example_spec('city', path).") from exc
+    if not isinstance(spec, dict) or not isinstance(spec.get("items"), list):
+        raise EasyError("Example spec JSON needs an 'items' list, e.g. "
+                        "example_spec_json('city').")
+    scene_kw = spec.get("scene") or {}
+    allowed = {"lighting", "ground", "ground_size", "camera", "target",
+               "distance", "fov"}
+    bad = set(scene_kw) - allowed
+    if bad:
+        raise EasyError(f"Example spec scene has unknown keys {sorted(bad)}; "
+                        f"valid: {sorted(allowed)}.")
+    shot = EasyScene(**scene_kw)
+    for item in spec["items"]:
+        shot.add_item(item)
+    return shot
 
 
 def example_scene(name):

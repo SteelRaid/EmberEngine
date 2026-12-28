@@ -2,7 +2,7 @@
   "n": 100000,
   "machine": "x86_64",
   "python": "3.12.3",
-  "rust_lib": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/rust_scatter/target/release/libashen_rust_scatter.so",
+  "rust_lib": "~/workspace/ashen-engine-fork/contrib/ashen_easy/rust_scatter/target/release/libashen_rust_scatter.so",
   "correctness": {
     "scatter_rect_2000_exact": true,
     "scatter_min_distance_avoid_2000_exact": true,

@@ -1,0 +1,464 @@
+{
+ "proof": "wave26_ai_native (worker1: NL build + inspect + planning + tool registry + LLM hook)",
+ "module": "ashen_easy/ai_language.py (ai_native.py = sibling memory/vision module, untouched)",
+ "extra_not_frozen1038": true,
+ "llm_claim": "NONE -- rule/grammar parser; LLMHook is an optional caller-supplied socket, validated + labelled fallback",
+ "vocabulary_sizes": {
+  "shapes": 12,
+  "shape_words_en_hi": 26,
+  "composites": 3,
+  "colors": 22,
+  "materials": 11,
+  "lighting": 6,
+  "cameras": 9,
+  "arrangements": 4,
+  "verbs": 10
+ },
+ "scene_inspect": {
+  "schema": "ember.ai_language.inspect/1",
+  "lighting": "sunset",
+  "camera": "hero",
+  "object_count": 7,
+  "objects": [
+   {
+    "id": "obj-1",
+    "name": "sphere-1",
+    "shape": "sphere",
+    "color": "gold",
+    "material": "gold",
+    "at": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "dims": {
+     "width": 1.92,
+     "depth": 1.92,
+     "height": 1.92
+    },
+    "bounds": {
+     "min": [
+      -0.96,
+      -0.96,
+      0.0
+     ],
+     "max": [
+      0.96,
+      0.96,
+      1.92
+     ]
+    },
+    "volume_m3": 3.706,
+    "item": {
+     "radius": 0.96,
+     "color": "gold",
+     "material": "gold",
+     "shape": "sphere",
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   {
+    "id": "obj-2",
+    "name": "column-2",
+    "shape": "column",
+    "color": "blue",
+    "material": null,
+    "at": [
+     -0.9,
+     0.0,
+     0.0
+    ],
+    "dims": {
+     "width": 0.7,
+     "depth": 0.7,
+     "height": 2.6
+    },
+    "bounds": {
+     "min": [
+      -1.25,
+      -0.35,
+      0.0
+     ],
+     "max": [
+      -0.55,
+      0.35,
+      2.6
+     ]
+    },
+    "volume_m3": 1.0006,
+    "item": {
+     "radius": 0.35,
+     "height": 2.6,
+     "color": "blue",
+     "shape": "column",
+     "at": [
+      -0.9,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   {
+    "id": "obj-3",
+    "name": "column-3",
+    "shape": "column",
+    "color": "blue",
+    "material": null,
+    "at": [
+     0.9,
+     0.0,
+     0.0
+    ],
+    "dims": {
+     "width": 0.7,
+     "depth": 0.7,
+     "height": 2.6
+    },
+    "bounds": {
+     "min": [
+      0.55,
+      -0.35,
+      0.0
+     ],
+     "max": [
+      1.25,
+      0.35,
+      2.6
+     ]
+    },
+    "volume_m3": 1.0006,
+    "item": {
+     "radius": 0.35,
+     "height": 2.6,
+     "color": "blue",
+     "shape": "column",
+     "at": [
+      0.9,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   {
+    "id": "obj-4",
+    "name": "box-4",
+    "shape": "box",
+    "color": "red",
+    "material": null,
+    "at": [
+     0.0,
+     0.0,
+     1.92
+    ],
+    "dims": {
+     "width": 1.2,
+     "depth": 1.2,
+     "height": 1.0
+    },
+    "bounds": {
+     "min": [
+      -0.6,
+      -0.6,
+      1.92
+     ],
+     "max": [
+      0.6,
+      0.6,
+      2.92
+     ]
+    },
+    "volume_m3": 1.44,
+    "item": {
+     "size": [
+      1.2,
+      1.2,
+      1.0
+     ],
+     "color": "red",
+     "shape": "box",
+     "at": [
+      0.0,
+      0.0,
+      1.92
+     ]
+    }
+   },
+   {
+    "id": "obj-5",
+    "name": "cone-5",
+    "shape": "cone",
+    "color": "green",
+    "material": null,
+    "at": [
+     -1.8,
+     2.5,
+     0.0
+    ],
+    "dims": {
+     "width": 1.2,
+     "depth": 1.2,
+     "height": 1.4
+    },
+    "bounds": {
+     "min": [
+      -2.4,
+      1.9,
+      0.0
+     ],
+     "max": [
+      -1.2,
+      3.1,
+      1.4
+     ]
+    },
+    "volume_m3": 0.5278,
+    "item": {
+     "radius": 0.6,
+     "height": 1.4,
+     "color": "green",
+     "shape": "cone",
+     "at": [
+      -1.8,
+      2.5,
+      0.0
+     ]
+    }
+   },
+   {
+    "id": "obj-6",
+    "name": "cone-6",
+    "shape": "cone",
+    "color": "green",
+    "material": null,
+    "at": [
+     0.0,
+     2.5,
+     0.0
+    ],
+    "dims": {
+     "width": 1.2,
+     "depth": 1.2,
+     "height": 1.4
+    },
+    "bounds": {
+     "min": [
+      -0.6,
+      1.9,
+      0.0
+     ],
+     "max": [
+      0.6,
+      3.1,
+      1.4
+     ]
+    },
+    "volume_m3": 0.5278,
+    "item": {
+     "radius": 0.6,
+     "height": 1.4,
+     "color": "green",
+     "shape": "cone",
+     "at": [
+      0.0,
+      2.5,
+      0.0
+     ]
+    }
+   },
+   {
+    "id": "obj-7",
+    "name": "cone-7",
+    "shape": "cone",
+    "color": "green",
+    "material": null,
+    "at": [
+     1.8,
+     2.5,
+     0.0
+    ],
+    "dims": {
+     "width": 1.2,
+     "depth": 1.2,
+     "height": 1.4
+    },
+    "bounds": {
+     "min": [
+      1.2,
+      1.9,
+      0.0
+     ],
+     "max": [
+      2.4,
+      3.1,
+      1.4
+     ]
+    },
+    "volume_m3": 0.5278,
+    "item": {
+     "radius": 0.6,
+     "height": 1.4,
+     "color": "green",
+     "shape": "cone",
+     "at": [
+      1.8,
+      2.5,
+      0.0
+     ]
+    }
+   }
+  ],
+  "counts": {
+   "by_shape": {
+    "sphere": 1,
+    "column": 2,
+    "box": 1,
+    "cone": 3
+   },
+   "by_color": {
+    "gold": 1,
+    "blue": 2,
+    "red": 1,
+    "green": 3
+   },
+   "by_material": {
+    "gold": 1
+   }
+  },
+  "bounds": {
+   "min": [
+    -2.4,
+    -0.96,
+    0.0
+   ],
+   "max": [
+    2.4,
+    3.1,
+    2.92
+   ],
+   "size": [
+    4.8,
+    4.06,
+    2.92
+   ]
+  },
+  "total_volume_m3": 8.7306
+ },
+ "plan": {
+  "goal": "sunset mein ek mandir banao",
+  "source": "rule-template",
+  "steps": [
+   {
+    "id": "step-1",
+    "tool": "add_object",
+    "args": {
+     "shape": "temple",
+     "composite": true,
+     "count": 1,
+     "item": {},
+     "at": [
+      0,
+      0,
+      0
+     ]
+    },
+    "depends_on": [],
+    "why": "temple composite: plinth + 4 columns + roof + gold finial"
+   },
+   {
+    "id": "step-2",
+    "tool": "set_lighting",
+    "args": {
+     "lighting": "sunset"
+    },
+    "depends_on": [
+     "step-1"
+    ],
+    "why": "warm light for the temple"
+   },
+   {
+    "id": "step-3",
+    "tool": "set_camera",
+    "args": {
+     "camera": "hero"
+    },
+    "depends_on": [
+     "step-2"
+    ],
+    "why": "hero framing"
+   },
+   {
+    "id": "step-4",
+    "tool": "inspect_scene",
+    "args": {},
+    "depends_on": [
+     "step-3"
+    ],
+    "why": "verify what was built (structured JSON)"
+   }
+  ],
+  "assumptions": [
+   "temple at origin, ~3.6m wide"
+  ],
+  "note": "rule-based plan, no LLM; edit steps before executing if an assumption is wrong"
+ },
+ "render": {
+  "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave26_ai_native.png",
+  "width": 320,
+  "height": 180,
+  "renderer": "pbr_raster CPU (moderngl absent)",
+  "objects": 12
+ },
+ "checks": [
+  {
+   "check": "hinglish_build",
+   "ok": true,
+   "detail": "ops=['set_lighting', 'add', 'add'] counts={'by_shape': {'sphere': 1, 'column': 2}, 'by_color': {'gold': 1, 'blue': 2}, 'by_material': {'gold': 1}}"
+  },
+  {
+   "check": "relative_and_row",
+   "ok": true,
+   "detail": "objects=7 by_shape={'sphere': 1, 'column': 2, 'box': 1, 'cone': 3}"
+  },
+  {
+   "check": "inspect_is_plain_json",
+   "ok": true,
+   "detail": "bounds_size=[4.8, 4.06, 2.92] volume_m3=8.7306"
+  },
+  {
+   "check": "query_scene",
+   "ok": true,
+   "detail": "'shape=column color=blue' -> 2 matches"
+  },
+  {
+   "check": "unknown_honest",
+   "ok": true,
+   "detail": "use a known shape/color/verb, e.g. 'ek lal gola banao' or 'add a red sphere'; vo"
+  },
+  {
+   "check": "plan_temple_executed",
+   "ok": true,
+   "detail": "steps=['add_object', 'set_lighting', 'set_camera', 'inspect_scene'] assumptions=['temple at origin, ~3.6m wide']"
+  },
+  {
+   "check": "tool_registry",
+   "ok": true,
+   "detail": "15 tools: ['add_object', 'apply_op', 'clear', 'inspect_scene', 'move_object', 'plan_goal', 'query_scene', 'recolor_object', 'remove_object', 'render', 'say', 'scale_object', 'set_camera', 'set_lighting', 'undo']"
+  },
+  {
+   "check": "llm_hook_honesty",
+   "ok": true,
+   "detail": "no_hook='rule-grammar (no LLM)' double_llm=True garbage_fallback='LLM hook failed (LLM response is not JSON: Expecting value: '"
+  },
+  {
+   "check": "build_and_render",
+   "ok": true,
+   "detail": "core_objects=12 renderer=pbr_raster CPU (moderngl absent) png=(320, 180) unique_colors=2478 bytes=17281"
+  }
+ ],
+ "all_ok": true,
+ "seconds": 13.29
+}

@@ -1,0 +1,695 @@
+{
+ "wave": 34,
+ "sub": "A17-1",
+ "verdict": "candidate (not confirmed)",
+ "bar": "FBX+USD legs of one Blender asset carrying animation+camera+materials+skin, per-leg fidelity vs Blender source truth",
+ "before": {
+  "fbx": "cameras=0 lights=0, joint parents all None, inverse_bind=[], anim target_joint=None, metallic=0, emissive white, pose NN RMS 0.263 m at t=1s (bind exact)",
+  "usda": "cameras/skins/animations empty, UVs padded (time-sampled primvars:st:indices unread), rotateXYZ multi-axis transposed",
+  "usdc_pxr": "bounds mirrored (world matrix transposed), camera position (0,0,0), 1 material (GeomSubset ignored), no skin/animation"
+ },
+ "fixes": [
+  "fbx_io: camera/light extraction (+X-forward -> -Z), material metallic/roughness/emissive/texture connections, root-joint ancestor folding + inverse bind from Cluster TransformLink, anim target_joint + take LocalStart offset",
+  "usd_abc: scene_extras cameras/lights/UsdSkel, primvars:skel joint data, time-sampled :indices, rotateXYZ order Rz*Ry*Rx, property metadata (elementSize)",
+  "formats: USD merge joint data + extras, pxr world matrix transpose, GeomSubset materials, primvar indices, UsdSkel via pxr, USDZ-USDC via pxr"
+ ],
+ "legs": {
+  "fbx": {
+   "asset": "wave34_a17_1_asset.fbx",
+   "bytes": 436940,
+   "sha256": "5210c1d7bae73f0e55a4c575b87e53e81febe31155b963cec826ce56e60cd710",
+   "vertices": 4439,
+   "faces": 7700,
+   "bounds": [
+    [
+     -0.8700000047683716,
+     -3.496911447662171e-09,
+     -0.35000001589523017
+    ],
+    [
+     0.8700000047683716,
+     2.0149998730423015,
+     0.22999986672211484
+    ]
+   ],
+   "bounds_err_m": 1.332778851725891e-07,
+   "uvs": 4439,
+   "normals": 4439,
+   "camera": {
+    "name": "HeroCamera",
+    "position_err_m": 0.0,
+    "forward_angle_err_deg": 0.0,
+    "yfov_err_rad": 0.0,
+    "aspect": 1.7777777777777777,
+    "znear_err_m": 5.9604645663569045e-09,
+    "zfar_err_m": 5.9604644775390625e-06
+   },
+   "lights": [
+    {
+     "name": "KeySun",
+     "type": "directional",
+     "color": [
+      1.0,
+      0.9200000166893005,
+      0.800000011920929
+     ],
+     "position": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "intensity_raw": 300.0
+    },
+    {
+     "name": "RimPoint",
+     "type": "point",
+     "color": [
+      0.44999998807907104,
+      0.6499999761581421,
+      1.0
+     ],
+     "position": [
+      -2.200000047683716,
+      2.4000000953674316,
+      -1.7999999523162842
+     ],
+     "intensity_raw": 6000.0
+    }
+   ],
+   "materials": {
+    "ArmourSteel": {
+     "base_color_err": 0.0,
+     "metallic_err": 0.0,
+     "roughness_err": 0.0,
+     "emissive_err": 0.0,
+     "texture": "wave34_a17_1_asset.fbm/wave30_a17_1_texture_source.png"
+    },
+    "LeatherDark": {
+     "base_color_err": 0.0,
+     "metallic_err": 0.0,
+     "roughness_err": 0.0,
+     "emissive_err": 0.0,
+     "texture": null
+    },
+    "GoldTrim": {
+     "base_color_err": 0.0,
+     "metallic_err": 0.0,
+     "roughness_err": 0.0,
+     "emissive_err": 0.0,
+     "texture": null
+    },
+    "VisorGlow": {
+     "base_color_err": 0.0,
+     "metallic_err": 0.0,
+     "roughness_err": 0.0,
+     "emissive_err": 0.0,
+     "texture": null
+    },
+    "ClothCrimson": {
+     "base_color_err": 0.0,
+     "metallic_err": 0.0,
+     "roughness_err": 0.0,
+     "emissive_err": 0.0,
+     "texture": null
+    }
+   },
+   "face_material_counts": {
+    "ArmourSteel": 2940,
+    "LeatherDark": 1136,
+    "GoldTrim": 3440,
+    "VisorGlow": 12,
+    "ClothCrimson": 172
+   },
+   "skin": {
+    "joints": [
+     "root",
+     "spine",
+     "chest",
+     "neck",
+     "head",
+     "upperarm.L",
+     "forearm.L",
+     "hand.L",
+     "upperarm.R",
+     "forearm.R",
+     "hand.R",
+     "thigh.L",
+     "shin.L",
+     "foot.L",
+     "thigh.R",
+     "shin.R",
+     "foot.R"
+    ],
+    "joint_names_match_source": true,
+    "parents_match_source": true,
+    "inverse_bind_matrices": 17,
+    "weight_sum_max_err": 1.1102230246251565e-16,
+    "multi_weight_fraction": 0.9612525343545844
+   },
+   "animation": {
+    "name": "Scene",
+    "channels": 63,
+    "joint_channels": 51,
+    "target_joints": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16
+    ],
+    "time_range_s": [
+     0.0,
+     1.9999999999999998
+    ]
+   },
+   "poses": {
+    "frame1_t0.0s": {
+     "truth_to_posed": {
+      "rms_m": 4.7183279180584504e-07,
+      "max_m": 9.807534539918527e-07
+     },
+     "posed_to_truth": {
+      "rms_m": 4.516266262631511e-07,
+      "max_m": 9.807534539918527e-07
+     }
+    },
+    "frame13_t0.5s": {
+     "truth_to_posed": {
+      "rms_m": 5.389088889998158e-07,
+      "max_m": 1.146204303309223e-06
+     },
+     "posed_to_truth": {
+      "rms_m": 5.3694405257747e-07,
+      "max_m": 1.146204303309223e-06
+     }
+    },
+    "frame25_t1.0s": {
+     "truth_to_posed": {
+      "rms_m": 6.864321375047203e-07,
+      "max_m": 1.8937195303680198e-06
+     },
+     "posed_to_truth": {
+      "rms_m": 6.951590967465287e-07,
+      "max_m": 1.8937195303680198e-06
+     }
+    },
+    "frame37_t1.5s": {
+     "truth_to_posed": {
+      "rms_m": 5.468490439347496e-07,
+      "max_m": 1.1765371120093466e-06
+     },
+     "posed_to_truth": {
+      "rms_m": 5.481616511976548e-07,
+      "max_m": 1.1765371120093466e-06
+     }
+    },
+    "frame49_t2.0s": {
+     "truth_to_posed": {
+      "rms_m": 5.405154417506745e-07,
+      "max_m": 1.155401613868147e-06
+     },
+     "posed_to_truth": {
+      "rms_m": 5.357319336611551e-07,
+      "max_m": 1.155401613868147e-06
+     }
+    }
+   },
+   "worst_pose_rms_m": 6.951590967465287e-07,
+   "worst_pose_max_m": 1.8937195303680198e-06
+  },
+  "usda": {
+   "asset": "wave34_a17_1_asset.usda",
+   "bytes": 1686030,
+   "sha256": "e23af58bd85d17972ef1afd00374fe23fe651fd0fe74eead3141dfc2447178f5",
+   "vertices": 23100,
+   "faces": 7700,
+   "bounds": [
+    [
+     -0.87,
+     -1.3471114790620885e-17,
+     -0.3499999999999999
+    ],
+    [
+     0.87,
+     2.0149999,
+     0.22999993000000007
+    ]
+   ],
+   "bounds_err_m": 1.0000000028043132e-07,
+   "uvs": 23100,
+   "normals": 23100,
+   "camera": {
+    "name": "HeroCamera",
+    "position_err_m": 2.220446049250313e-16,
+    "forward_angle_err_deg": 0.0,
+    "yfov_err_rad": 4.8205520686295245e-08,
+    "aspect": 1.7777778333333334,
+    "znear_err_m": 1.4901161138336505e-09,
+    "zfar_err_m": 0.0
+   },
+   "lights": [
+    {
+     "name": "RimPoint",
+     "type": "point",
+     "color": [
+      0.45,
+      0.65,
+      1.0
+     ],
+     "position": [
+      -2.200000047683716,
+      2.4000000953674316,
+      -1.799999952316284
+     ],
+     "intensity_raw": 19.098593
+    },
+    {
+     "name": "KeySun",
+     "type": "directional",
+     "color": [
+      1.0,
+      0.92,
+      0.8
+     ],
+     "position": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "intensity_raw": 0.75
+    }
+   ],
+   "materials": {
+    "ArmourSteel": {
+     "base_color_err": null,
+     "metallic_err": 2.384185793236071e-08,
+     "roughness_err": 3.576278662098531e-09,
+     "emissive_err": 0.0,
+     "texture": "./textures/wave30_a17_1_texture_source.png"
+    },
+    "LeatherDark": {
+     "base_color_err": 1.7881393449270533e-09,
+     "metallic_err": 0.0,
+     "roughness_err": 2.384185793236071e-08,
+     "emissive_err": 0.0,
+     "texture": null
+    },
+    "GoldTrim": {
+     "base_color_err": 1.6689300497141346e-08,
+     "metallic_err": 0.0,
+     "roughness_err": 1.19209286886246e-09,
+     "emissive_err": 0.0,
+     "texture": null
+    },
+    "VisorGlow": {
+     "base_color_err": 1.341104505225843e-09,
+     "metallic_err": 2.980232227667301e-09,
+     "roughness_err": 5.960464455334602e-09,
+     "emissive_err": 4.768371586472142e-08,
+     "texture": null
+    },
+    "ClothCrimson": {
+     "base_color_err": 1.1920928966180355e-08,
+     "metallic_err": 0.0,
+     "roughness_err": 2.384185793236071e-08,
+     "emissive_err": 0.0,
+     "texture": null
+    }
+   },
+   "face_material_counts": {
+    "ArmourSteel": 2940,
+    "LeatherDark": 1136,
+    "GoldTrim": 3440,
+    "VisorGlow": 12,
+    "ClothCrimson": 172
+   },
+   "skin": {
+    "joints": [
+     "root",
+     "spine",
+     "chest",
+     "neck",
+     "head",
+     "upperarm_L",
+     "forearm_L",
+     "hand_L",
+     "upperarm_R",
+     "forearm_R",
+     "hand_R",
+     "thigh_L",
+     "shin_L",
+     "foot_L",
+     "thigh_R",
+     "shin_R",
+     "foot_R"
+    ],
+    "joint_names_match_source": true,
+    "parents_match_source": true,
+    "inverse_bind_matrices": 17,
+    "weight_sum_max_err": 2.220446049250313e-16,
+    "multi_weight_fraction": 0.9674025974025974
+   },
+   "animation": {
+    "name": "Wave30Salute",
+    "channels": 51,
+    "joint_channels": 51,
+    "target_joints": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16
+    ],
+    "time_range_s": [
+     0.0,
+     2.0
+    ]
+   },
+   "poses": {
+    "frame1_t0.0s": {
+     "truth_to_posed": {
+      "rms_m": 4.697060933328914e-07,
+      "max_m": 9.000586776158408e-07
+     },
+     "posed_to_truth": {
+      "rms_m": 4.6674306851257195e-07,
+      "max_m": 9.000586776158408e-07
+     }
+    },
+    "frame13_t0.5s": {
+     "truth_to_posed": {
+      "rms_m": 5.170071686433485e-07,
+      "max_m": 9.90280546018249e-07
+     },
+     "posed_to_truth": {
+      "rms_m": 5.162381764033651e-07,
+      "max_m": 9.90280546018249e-07
+     }
+    },
+    "frame25_t1.0s": {
+     "truth_to_posed": {
+      "rms_m": 5.313450941375065e-07,
+      "max_m": 1.0524930099556842e-06
+     },
+     "posed_to_truth": {
+      "rms_m": 5.317977496211029e-07,
+      "max_m": 1.0524930099556842e-06
+     }
+    },
+    "frame37_t1.5s": {
+     "truth_to_posed": {
+      "rms_m": 5.140474983461664e-07,
+      "max_m": 9.562577535401034e-07
+     },
+     "posed_to_truth": {
+      "rms_m": 5.147265438525452e-07,
+      "max_m": 9.562577535401034e-07
+     }
+    },
+    "frame49_t2.0s": {
+     "truth_to_posed": {
+      "rms_m": 5.28537395696571e-07,
+      "max_m": 1.1955984195955833e-06
+     },
+     "posed_to_truth": {
+      "rms_m": 5.27712544817855e-07,
+      "max_m": 1.1955984195955833e-06
+     }
+    }
+   },
+   "worst_pose_rms_m": 5.317977496211029e-07,
+   "worst_pose_max_m": 1.1955984195955833e-06
+  },
+  "usdc_pxr": {
+   "asset": "wave34_a17_1_asset.usdc",
+   "bytes": 462659,
+   "sha256": "1be3b4af08fcf35d66135b092bb54a0628b62540084e67b41453e6af28a122d6",
+   "vertices": 23100,
+   "faces": 7700,
+   "bounds": [
+    [
+     -0.8700000047683716,
+     -4.884981281880909e-17,
+     -0.3499999940395354
+    ],
+    [
+     0.8700000047683716,
+     2.0149998664855957,
+     0.2299999296665195
+    ]
+   ],
+   "bounds_err_m": 1.3351440442121998e-07,
+   "uvs": 23100,
+   "normals": 23100,
+   "camera": {
+    "name": "HeroCamera",
+    "position_err_m": 1.1102230246251565e-15,
+    "forward_angle_err_deg": 0.0,
+    "yfov_err_rad": 6.87117056585862e-08,
+    "aspect": 1.7777778605620085,
+    "znear_err_m": 0.0,
+    "zfar_err_m": 0.0
+   },
+   "lights": [
+    {
+     "name": "KeySun",
+     "type": "directional",
+     "color": [
+      1.0,
+      0.9200000166893005,
+      0.800000011920929
+     ],
+     "position": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "intensity_raw": 0.75
+    },
+    {
+     "name": "RimPoint",
+     "type": "point",
+     "color": [
+      0.44999998807907104,
+      0.6499999761581421,
+      1.0
+     ],
+     "position": [
+      -2.200000047683716,
+      2.400000095367432,
+      -1.7999999523162837
+     ],
+     "intensity_raw": 19.09859275817871
+    }
+   ],
+   "materials": {
+    "ArmourSteel": {
+     "base_color_err": null,
+     "metallic_err": 0.0,
+     "roughness_err": 0.0,
+     "emissive_err": 0.0,
+     "texture": "./textures/wave30_a17_1_texture_source.png"
+    },
+    "LeatherDark": {
+     "base_color_err": 0.0,
+     "metallic_err": 0.0,
+     "roughness_err": 0.0,
+     "emissive_err": 0.0,
+     "texture": null
+    },
+    "GoldTrim": {
+     "base_color_err": 0.0,
+     "metallic_err": 0.0,
+     "roughness_err": 0.0,
+     "emissive_err": 0.0,
+     "texture": null
+    },
+    "VisorGlow": {
+     "base_color_err": 0.0,
+     "metallic_err": 0.0,
+     "roughness_err": 0.0,
+     "emissive_err": 0.0,
+     "texture": null
+    },
+    "ClothCrimson": {
+     "base_color_err": 0.0,
+     "metallic_err": 0.0,
+     "roughness_err": 0.0,
+     "emissive_err": 0.0,
+     "texture": null
+    }
+   },
+   "face_material_counts": {
+    "ArmourSteel": 2940,
+    "LeatherDark": 1136,
+    "GoldTrim": 3440,
+    "VisorGlow": 12,
+    "ClothCrimson": 172
+   },
+   "skin": {
+    "joints": [
+     "root",
+     "spine",
+     "chest",
+     "neck",
+     "head",
+     "upperarm_L",
+     "forearm_L",
+     "hand_L",
+     "upperarm_R",
+     "forearm_R",
+     "hand_R",
+     "thigh_L",
+     "shin_L",
+     "foot_L",
+     "thigh_R",
+     "shin_R",
+     "foot_R"
+    ],
+    "joint_names_match_source": true,
+    "parents_match_source": true,
+    "inverse_bind_matrices": 17,
+    "weight_sum_max_err": 1.1102230246251565e-16,
+    "multi_weight_fraction": 0.9674025974025974
+   },
+   "animation": {
+    "name": "Wave30Salute",
+    "channels": 51,
+    "joint_channels": 51,
+    "target_joints": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16
+    ],
+    "time_range_s": [
+     0.0,
+     2.0
+    ]
+   },
+   "poses": {
+    "frame1_t0.0s": {
+     "truth_to_posed": {
+      "rms_m": 4.6787869283914553e-07,
+      "max_m": 8.903350117343414e-07
+     },
+     "posed_to_truth": {
+      "rms_m": 4.6502022358187154e-07,
+      "max_m": 8.903350117343414e-07
+     }
+    },
+    "frame13_t0.5s": {
+     "truth_to_posed": {
+      "rms_m": 5.166802406291957e-07,
+      "max_m": 1.0035478602095305e-06
+     },
+     "posed_to_truth": {
+      "rms_m": 5.159600148232247e-07,
+      "max_m": 1.0035478602095305e-06
+     }
+    },
+    "frame25_t1.0s": {
+     "truth_to_posed": {
+      "rms_m": 5.36246706067806e-07,
+      "max_m": 1.055362599038789e-06
+     },
+     "posed_to_truth": {
+      "rms_m": 5.368195237203338e-07,
+      "max_m": 1.055362599038789e-06
+     }
+    },
+    "frame37_t1.5s": {
+     "truth_to_posed": {
+      "rms_m": 5.139380641678675e-07,
+      "max_m": 9.486695167747023e-07
+     },
+     "posed_to_truth": {
+      "rms_m": 5.146470439452921e-07,
+      "max_m": 9.486695167747023e-07
+     }
+    },
+    "frame49_t2.0s": {
+     "truth_to_posed": {
+      "rms_m": 5.274706369552823e-07,
+      "max_m": 1.1808650278919914e-06
+     },
+     "posed_to_truth": {
+      "rms_m": 5.26681025633635e-07,
+      "max_m": 1.1808650278919914e-06
+     }
+    }
+   },
+   "worst_pose_rms_m": 5.368195237203338e-07,
+   "worst_pose_max_m": 1.1808650278919914e-06
+  }
+ },
+ "render": {
+  "proof_png": "wave34_a17_1.png",
+  "size": [
+   1280,
+   720
+  ],
+  "panels": [
+   {
+    "label": "fbx t=0.0s through imported HeroCamera",
+    "nonbg_px": 14184
+   },
+   {
+    "label": "fbx t=1.0s through imported HeroCamera",
+    "nonbg_px": 13414
+   },
+   {
+    "label": "usda t=1.0s through imported HeroCamera",
+    "nonbg_px": 13403
+   },
+   {
+    "label": "usdc_pxr t=2.0s through imported HeroCamera",
+    "nonbg_px": 14419
+   }
+  ]
+ },
+ "limits": [
+  "USD ArmourSteel base_color is white: Blender USD exports diffuseColor connected to the texture with no factor in the file (FBX leg carries the factor); metallic/roughness/emissive exact on all legs",
+  "light intensity units differ per format (FBX 100x Blender watts, USD scaled); colour/type/position/direction measured",
+  "USD joint names sanitize .L/.R to _L/_R; USDA/USDC vertices corner-expanded (23100) by faceVarying normals/UVs",
+  "USDC requires real pxr (usd-core); native USDA leg needs no library. Autodesk FBX SDK not installed -- FBX verified vs Blender export + assimp, not the SDK",
+  "render is the painter path through each imported camera, not a Cycles reference; fidelity is measured on data, pixels are the visual check"
+ ]
+}

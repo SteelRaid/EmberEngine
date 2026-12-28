@@ -68,7 +68,7 @@
    ]
   },
   "stool": {
-   "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/models/wooden_stool_02/wooden_stool_02_1k.gltf",
+   "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/models/wooden_stool_02/wooden_stool_02_1k.gltf",
    "format": "gltf",
    "vertices": 6299,
    "faces": 11146,
@@ -89,7 +89,7 @@
    "height_m": 0.1819
   },
   "pot": {
-   "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/models/brass_pot_01/brass_pot_01_1k.gltf",
+   "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/models/brass_pot_01/brass_pot_01_1k.gltf",
    "format": "gltf",
    "vertices": 2250,
    "faces": 3760,

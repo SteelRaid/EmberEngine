@@ -1,0 +1,38 @@
+wave35 A18-4 4K60 e2e frames/run=120 rounds=3 loadavg=(5.02392578125, 4.3974609375, 2.94677734375) cpus=4
+compiled wave34_4k60_raster.rs in 17.2s
+  render+pipe-to-/dev/null pool2: 131.2 fps
+  frame hashes differ (motion): True
+  encode-only control_wave34extra_t4               cpu_median=2.44s/60f deblock=1:0:0 chroma_me=1
+  encode-only realtime_nodeblock_chroma0_t4        cpu_median=2.165s/60f deblock=0:0:0 chroma_me=0
+round 0 loadavg=(3.6142578125, 4.1396484375, 2.916015625)
+  control_wave34extra_t4                    21.01 fps   5.71s    35.4 KiB/f  load=3.61
+  realtime_nodeblock_chroma0_t4             25.92 fps   4.63s    36.2 KiB/f  load=3.32
+  realtime_slices2_t4                       22.28 fps   5.39s    36.2 KiB/f  load=3.06
+  seg2_chunk30_t2_realtime                  19.93 fps   6.02s    38.5 KiB/f  load=2.81
+round 1 loadavg=(2.58740234375, 3.87060546875, 2.85302734375)
+  control_wave34extra_t4                    25.15 fps   4.77s    35.4 KiB/f  load=2.59
+  seg2_chunk30_t2_realtime                  22.67 fps   5.29s    38.5 KiB/f  load=2.38
+  realtime_slices2_t4                       20.62 fps   5.82s    36.2 KiB/f  load=2.19
+  realtime_nodeblock_chroma0_t4             18.85 fps   6.37s    36.2 KiB/f  load=2.09
+round 2 loadavg=(1.771484375, 3.57470703125, 2.78125)
+  realtime_slices2_t4                       18.38 fps   6.53s    36.2 KiB/f  load=1.77
+  seg2_chunk30_t2_realtime                  19.34 fps   6.21s    38.5 KiB/f  load=1.63
+  control_wave34extra_t4                    20.47 fps   5.86s    35.4 KiB/f  load=1.50
+  realtime_nodeblock_chroma0_t4             20.60 fps   5.83s    36.2 KiB/f  load=1.38
+diagnostics/tradeoffs (120f, not counted):
+  realtime_deadzone32_TRADEOFF_t4           23.07 fps   5.20s    29.8 KiB/f  load=1.27
+  realtime_allintra_keyint1_DIAG_t4         23.11 fps   5.19s   101.5 KiB/f  load=1.17
+
+summary headline crf28:
+  control_wave34extra_t4                   median= 21.01 best= 25.15 paired_ratio=1.000 35.4 KiB/f
+  realtime_slices2_t4                      median= 20.62 best= 22.28 paired_ratio=0.898 36.2 KiB/f
+  realtime_nodeblock_chroma0_t4            median= 20.60 best= 25.92 paired_ratio=1.006 36.2 KiB/f
+  seg2_chunk30_t2_realtime                 median= 19.93 best= 22.67 paired_ratio=0.944 38.5 KiB/f
+
+best headline: control_wave34extra_t4 median=21.009 fps probe={'width': 3840, 'height': 2160, 'codec': 'h264', 'r_frame_rate': '60/1', 'nb_frames': 120}
+gap vs 60: 2.86x median
+PSNR vs raw source (60f):
+  control_wave34extra_t4                   {'psnr_y': 49.606434, 'psnr_u': 49.890266, 'psnr_v': 49.177599, 'psnr_average': 49.577205, 'frames_compared': 60}
+  realtime_nodeblock_chroma0_t4            {'psnr_y': 49.423167, 'psnr_u': 49.882525, 'psnr_v': 49.184907, 'psnr_average': 49.455115, 'frames_compared': 60}
+  realtime_deadzone32_TRADEOFF_t4          {'psnr_y': 47.589596, 'psnr_u': 49.923161, 'psnr_v': 49.209388, 'psnr_average': 48.150535, 'frames_compared': 60}
+verdict: NO: deblock bug fixed + chroma-me=0 + slices + segment-parallel measured same-session vs wave34 control; CPU x264 at 3840x2160 on this quota-shared GPU-less cell remains below 60fps e2e. See gap_vs_60 and paired ratios.

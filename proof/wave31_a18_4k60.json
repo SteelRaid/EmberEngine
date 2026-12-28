@@ -1,0 +1,184 @@
+{
+ "wave": 31,
+ "area": "A18-4 realtime 4K60",
+ "criterion": "historical A18-4: end-to-end render+encode wall fps at native 3840x2160, >=60 to flip; render-only reported separately and does not flip it alone",
+ "scene": {
+  "kind": "low-complexity realtime low-poly city, flat shading",
+  "objects": 655,
+  "tris_total": 10576,
+  "visible_tris": 5113,
+  "distinct_colors": 1390,
+  "non_sky_frac": 0.5577,
+  "camera": "orbiting + bobbing, every frame full redraw",
+  "upscaling": false,
+  "half_res": false,
+  "frame_reuse": false,
+  "incremental_tiles": false,
+  "shading": "flat per-face, directional light + ambient, fog; no textures/shadows/MSAA (stated tradeoff)"
+ },
+ "machine": {
+  "cpu_count": 4,
+  "loadavg_start": [
+   7.71,
+   4.37,
+   1.81
+  ],
+  "loadavg_end": [
+   5.76,
+   4.52,
+   2.03
+  ],
+  "gpu": "none (/dev/dri absent); CPU software raster + CPU x264",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "ffmpeg": "ffmpeg version 9.1 Copyright (c) 2000-2026 the FFmpeg developers",
+  "compile_s": 13.77,
+  "compile_flags": "-O opt-level=3 lto=fat target-cpu=native"
+ },
+ "render_only": [
+  {
+   "kind": "rgb",
+   "threads": 1,
+   "frames": 240,
+   "wall_fps": 68.529,
+   "ms_median": 6.768,
+   "ms_p95": 62.607,
+   "ms_min": 5.273,
+   "checksum": 1030284014880
+  },
+  {
+   "kind": "yuv",
+   "threads": 1,
+   "frames": 240,
+   "wall_fps": 125.914,
+   "ms_median": 3.644,
+   "ms_p95": 54.481,
+   "ms_min": 2.747,
+   "checksum": 39360
+  },
+  {
+   "kind": "rgb",
+   "threads": 2,
+   "frames": 240,
+   "wall_fps": 92.143,
+   "ms_median": 5.577,
+   "ms_p95": 53.023,
+   "ms_min": 3.771,
+   "checksum": 1030284014880
+  },
+  {
+   "kind": "yuv",
+   "threads": 2,
+   "frames": 240,
+   "wall_fps": 300.161,
+   "ms_median": 2.475,
+   "ms_p95": 5.633,
+   "ms_min": 1.815,
+   "checksum": 39360
+  },
+  {
+   "kind": "rgb",
+   "threads": 4,
+   "frames": 240,
+   "wall_fps": 131.122,
+   "ms_median": 4.78,
+   "ms_p95": 23.987,
+   "ms_min": 2.927,
+   "checksum": 1030284014880
+  },
+  {
+   "kind": "yuv",
+   "threads": 4,
+   "frames": 240,
+   "wall_fps": 156.277,
+   "ms_median": 3.111,
+   "ms_p95": 49.225,
+   "ms_min": 1.466,
+   "checksum": 39360
+  }
+ ],
+ "render_only_best_wall_fps": 300.161,
+ "render_only_best_rgb_wall_fps": 131.122,
+ "render_only_realtime_60": true,
+ "frame_sha256": {
+  "t0": "1691b36605a83979cf478bd14a1bfdc09ec9cbbdcb74e5d282332569d71ba350",
+  "t2": "9e199afaf09b7117b29c32451a295312fa1af2da213d17005d8ce3c9f83d1c9c"
+ },
+ "frame_motion_hash_differs": true,
+ "e2e_runs_abba": [
+  {
+   "variant": "x264_crf28_t2",
+   "frames": 120,
+   "wall_s": 6.242,
+   "wall_fps": 19.225,
+   "ms_per_frame": 52.02,
+   "file_bytes": 4447010,
+   "probe": {
+    "width": 3840,
+    "height": 2160,
+    "codec": "h264",
+    "r_frame_rate": "60/1",
+    "nb_frames": 120
+   }
+  },
+  {
+   "variant": "x264_crf35_fast_t2",
+   "frames": 120,
+   "wall_s": 6.521,
+   "wall_fps": 18.401,
+   "ms_per_frame": 54.35,
+   "file_bytes": 1731753,
+   "probe": {
+    "width": 3840,
+    "height": 2160,
+    "codec": "h264",
+    "r_frame_rate": "60/1",
+    "nb_frames": 120
+   }
+  },
+  {
+   "variant": "x264_crf35_fast_t2",
+   "frames": 120,
+   "wall_s": 7.718,
+   "wall_fps": 15.549,
+   "ms_per_frame": 64.31,
+   "file_bytes": 1731753,
+   "probe": {
+    "width": 3840,
+    "height": 2160,
+    "codec": "h264",
+    "r_frame_rate": "60/1",
+    "nb_frames": 120
+   }
+  },
+  {
+   "variant": "x264_crf28_t2",
+   "frames": 120,
+   "wall_s": 7.208,
+   "wall_fps": 16.648,
+   "ms_per_frame": 60.07,
+   "file_bytes": 4447010,
+   "probe": {
+    "width": 3840,
+    "height": 2160,
+    "codec": "h264",
+    "r_frame_rate": "60/1",
+    "nb_frames": 120
+   }
+  }
+ ],
+ "e2e_median_fps": {
+  "x264_crf28_t2": 17.937,
+  "x264_crf35_fast_t2": 16.975
+ },
+ "e2e_best_median_fps": 17.937,
+ "e2e_ms_per_frame_best_median": 55.75,
+ "realtime_budget_ms": 16.667,
+ "slowdown_vs_realtime_e2e": 3.35,
+ "prior_best": {
+  "wave28_incr_median_fps": 5.446,
+  "note": "half-res incremental + llvmpipe, static camera"
+ },
+ "speedup_vs_prior_best_e2e": 3.29,
+ "a18_4_pass_ready": false,
+ "verdict": "NO: render-only realtime at native 4K, but CPU x264 encode keeps e2e below 60fps on this GPU-less, CPU-quota-shared box"
+}

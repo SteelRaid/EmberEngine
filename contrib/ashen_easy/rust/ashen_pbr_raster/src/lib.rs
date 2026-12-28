@@ -780,6 +780,13 @@ pub extern "C" fn ashen_pbr_render(
                             }
                         }
                         shadow_f = lit / 9.0;
+                        // outside the shadow camera there is no occluder
+                        // data: lit, not clamped-edge shadow (matches
+                        // pbr_raster._shadow_factor; dark band on large
+                        // ground planes otherwise)
+                        if px.abs() > sh_extent || py.abs() > sh_extent {
+                            shadow_f = 1.0;
+                        }
                     }
                     shadow.set(i, shadow_f);
                     if !hit {

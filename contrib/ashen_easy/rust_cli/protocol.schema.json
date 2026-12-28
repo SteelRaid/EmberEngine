@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://emberengine.dev/schemas/protocol-1.json",
+  "title": "EmberEngine agent protocol request (ember/1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol",
+    "method"
+  ],
+  "properties": {
+    "protocol": {
+      "const": "ember/1"
+    },
+    "id": {
+      "type": [
+        "string",
+        "integer",
+        "null"
+      ]
+    },
+    "method": {
+      "type": "string",
+      "enum": [
+        "check",
+        "preview",
+        "film",
+        "presets",
+        "schema",
+        "render"
+      ]
+    },
+    "params": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "spec": {
+          "$ref": "scene-1.json"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "all",
+            "aspects",
+            "cameras",
+            "colors",
+            "easings",
+            "lighting",
+            "materials",
+            "moves",
+            "scenes",
+            "shapes",
+            "shots"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "enum": [
+            "scene",
+            "protocol"
+          ]
+        },
+        "allow_render": {
+          "type": "boolean"
+        },
+        "output": {
+          "type": "string"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 8192
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 8192
+        }
+      }
+    }
+  }
+}

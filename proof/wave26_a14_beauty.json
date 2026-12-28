@@ -1,0 +1,43 @@
+{
+ "candidate": [
+  "A14-2 EYE ONLY - no flip claimed"
+ ],
+ "hero": {
+  "size": [
+   1920,
+   1080
+  ],
+  "unique_colours": 36250,
+  "mean_rgb": [
+   166.3,
+   148.3,
+   108.7
+  ],
+  "black_frac": 0.0,
+  "saturation": 0.2684
+ },
+ "original_saturation": 0.1149,
+ "hero_s": 3.47,
+ "scene_counts": {
+  "teeth": 72,
+  "dentils": 192,
+  "balusters": 78,
+  "columns": 16,
+  "towers": 4,
+  "windows": 18,
+  "banners": 8,
+  "foliage_blobs": 16
+ },
+ "checks": {
+  "hero_1920x1080": true,
+  "within_budget": true,
+  "not_black": true
+ },
+ "all_checks_pass": true,
+ "limits": [
+  "beauty by adjudicator eye; metrics supporting",
+  "wave21 geometry, trees removed, closer camera, saturated teal/gold kept (wave24 muted failed)"
+ ],
+ "leg_s": 10.55,
+ "peak_rss_mib": 552.4
+}

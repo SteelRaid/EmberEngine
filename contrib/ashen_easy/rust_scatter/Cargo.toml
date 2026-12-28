@@ -3,7 +3,7 @@ name = "ashen_rust_scatter"
 version = "0.1.0"
 edition = "2021"
 description = "Rust scatter/instancing hot paths for ashen_easy (100k instances, no dependencies)"
-license = "MIT"
+license = "MIT OR Apache-2.0"
 
 [lib]
 name = "ashen_rust_scatter"

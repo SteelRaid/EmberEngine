@@ -78,7 +78,7 @@
     ]
   },
   "report": {
-    "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/vse_render.mp4",
+    "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/vse_render.mp4",
     "bytes": 85106,
     "duration_s": 3.0,
     "width": 480,
@@ -92,7 +92,7 @@
       "Intro",
       "Main"
     ],
-    "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/vse_render.mp4",
+    "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/vse_render.mp4",
     "requested": {
       "width": 480,
       "height": 270,

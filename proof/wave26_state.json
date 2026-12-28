@@ -1,0 +1,176 @@
+{
+  "wave": "26 EXTRA",
+  "area": "persistent project state + reproducible agent operations",
+  "counted": "separate extra, not breadth/advanced parity",
+  "extra_features_passed": 12,
+  "extra_features_total": 12,
+  "operations": 24,
+  "tests": "tests/test_wave26_state.py (22 tests)",
+  "seconds": 1.81,
+  "rows": [
+    {
+      "extra_feature": "full state save/load (scene+anim+materials+settings+history)",
+      "api": "Project.save/load, dumps/loads",
+      "metrics": {
+        "objects": 8,
+        "clips": [
+          "wave"
+        ],
+        "materials": [
+          "hero_mat"
+        ],
+        "settings": {
+          "fps": 24
+        },
+        "file_bytes": 81780,
+        "version": 3,
+        "hash_equal": true
+      },
+      "check": true
+    },
+    {
+      "extra_feature": "byte-reproducible file (no timestamps)",
+      "api": "Project.dumps",
+      "metrics": {
+        "identical_rebuild": true,
+        "identical_reload": true
+      },
+      "check": true
+    },
+    {
+      "extra_feature": "atomic file save",
+      "api": "Project.save (tmp+fsync+os.replace)",
+      "metrics": {
+        "loaded_hash_equal": true,
+        "dir": [
+          "film.ember.json"
+        ]
+      },
+      "check": true
+    },
+    {
+      "extra_feature": "deterministic replay of operation log with hash chain",
+      "api": "Project.replay / Project.verify",
+      "metrics": {
+        "operations": 12,
+        "final_hash": "53f5ba058192ebfe",
+        "replay_hash_equal": true
+      },
+      "check": true
+    },
+    {
+      "extra_feature": "deterministic seed (scatter + derived rng streams)",
+      "api": "Project(seed=...), derived_seed, rng",
+      "metrics": {
+        "seed42_repeat_equal": true,
+        "seed43_differs": true
+      },
+      "check": true
+    },
+    {
+      "extra_feature": "undo/redo with redo-branch truncation",
+      "api": "Project.undo/redo",
+      "metrics": {
+        "before": 8,
+        "after_undo": 2,
+        "after_redo": 8
+      },
+      "check": true
+    },
+    {
+      "extra_feature": "migration v0 golden spec -> v3",
+      "api": "migrate/Project.from_dict",
+      "metrics": {
+        "objects": [
+          "Hero"
+        ],
+        "version_after": 3,
+        "verify_ok": true
+      },
+      "check": true
+    },
+    {
+      "extra_feature": "migration v1 -> v3",
+      "api": "migrate/Project.from_dict",
+      "metrics": {
+        "objects": [
+          "A"
+        ],
+        "version_after": 3,
+        "verify_ok": true
+      },
+      "check": true
+    },
+    {
+      "extra_feature": "migration v2 -> v3",
+      "api": "migrate/Project.from_dict",
+      "metrics": {
+        "objects": [
+          "Hero",
+          "Pillar",
+          "box",
+          "box",
+          "box",
+          "box",
+          "box",
+          "box"
+        ],
+        "version_after": 3,
+        "verify_ok": true
+      },
+      "check": true
+    },
+    {
+      "extra_feature": "integrity: future/corrupt/tampered rejected",
+      "api": "checksum + hash chain",
+      "metrics": {
+        "future_version": true,
+        "checksum_mismatch": true,
+        "tampered_op_log": true
+      },
+      "check": true
+    },
+    {
+      "extra_feature": "honest limit: procedural texture object not silently dropped",
+      "api": "capture_scene raises ProjectError",
+      "metrics": {
+        "rejected": true
+      },
+      "check": true
+    },
+    {
+      "extra_feature": "operation vocabulary",
+      "api": "Project.apply / OPERATIONS",
+      "metrics": {
+        "operations": 24,
+        "names": [
+          "add_object",
+          "delete_object",
+          "duplicate_object",
+          "move_object",
+          "rotate_object",
+          "scale_object",
+          "clear_objects",
+          "scatter_objects",
+          "set_lighting",
+          "set_camera",
+          "set_ground",
+          "set_film",
+          "set_material",
+          "delete_material",
+          "assign_material",
+          "set_clip",
+          "delete_clip",
+          "add_keyframe",
+          "delete_keyframe",
+          "set_setting",
+          "delete_setting",
+          "set_seed",
+          "rename_project",
+          "checkpoint"
+        ]
+      },
+      "check": true
+    }
+  ]
+}

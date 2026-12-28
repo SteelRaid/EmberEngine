@@ -917,17 +917,17 @@
     "a19_materials_off": 64
   },
   "files": {
-    "a13_hero_720p": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a13_hero_720p.png",
-    "a13_raw_720p": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a13_raw_720p.png",
-    "a13_vol_off": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a13_vol_off.png",
-    "a13_lights_off": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a13_lights_off.png",
-    "a17_hero_720p": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a17_hero_720p.png",
-    "a17_imported_off": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a17_imported_off.png",
-    "a17_textures_off": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a17_textures_off.png",
-    "a19_hero_720p": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a19_hero_720p.png",
-    "a19_scatter_off": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a19_scatter_off.png",
-    "a19_materials_off": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a19_materials_off.png",
-    "contact": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_contact.png"
+    "a13_hero_720p": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a13_hero_720p.png",
+    "a13_raw_720p": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a13_raw_720p.png",
+    "a13_vol_off": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a13_vol_off.png",
+    "a13_lights_off": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a13_lights_off.png",
+    "a17_hero_720p": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a17_hero_720p.png",
+    "a17_imported_off": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a17_imported_off.png",
+    "a17_textures_off": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a17_textures_off.png",
+    "a19_hero_720p": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a19_hero_720p.png",
+    "a19_scatter_off": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a19_scatter_off.png",
+    "a19_materials_off": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a19_materials_off.png",
+    "contact": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_contact.png"
   },
   "honest_limits": [
     "A13 fields are analytic fog/smoke/fire (no pressure projection; that is A13 sub3, not claimed here); volume occluders are lambert solids, not the GL renderer; single scattering + ambient term.",

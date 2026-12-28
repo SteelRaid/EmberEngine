@@ -1,9 +1,10 @@
 """Wave19 A17: external-model format fidelity (real CC0 glTF bundles).
 
 Ground truth is decoded independently of formats.py (numpy/struct over
-the .gltf/.bin accessors). Losses (texture images everywhere, DAE
-materials, STL/3DS normals+UVs, OFF UVs, FBX metallic) are asserted
-as measured so they cannot silently change.
+the .gltf/.bin accessors). Losses (texture images except glTF/GLB all 3
+and DAE base-colour 1, STL/3DS normals+UVs, OFF UVs) are asserted
+as measured so they cannot silently change. Wave38: DAE now preserves
+materials/face_mats/metallic/base-colour texture (was total loss).
 
 Run: python3 -m pytest contrib/ashen_easy/tests/\
 test_wave19_a17_formats_external.py -q
@@ -75,16 +76,29 @@ def test_all16_roundtrips_both_external_models():
                 assert tuple(r["preserved"]) == W.PRESERVED[tag], (name, tag)
                 for err in (r["normal_max_err"], r["uv_max_err"]):
                     assert err is None or err <= 1e-6, (name, tag)
-                # texture images dropped by every re-export (known loss)
-                assert r["images_after"] in (None, 0), (name, tag)
+                # glTF/GLB re-export preserves the 3 texture images;
+                # DAE (wave38) preserves the base-colour image only (1);
+                # every other format still drops them (known loss)
+                if tag in ("gltf", "glb"):
+                    assert r["images_after"] == 3, (name, tag)
+                elif tag == "dae":
+                    assert r["images_after"] == 1, (name, tag)
+                else:
+                    assert r["images_after"] in (None, 0), (name, tag)
             # material factor fidelity where materials survive
-            for tag in ("gltf", "glb", "obj", "usda", "usdz"):
+            for tag in ("gltf", "glb", "obj", "usda", "usdz", "dae"):
                 assert rows[tag]["material0"]["metallic"] == 1.0, tag
-                assert rows[tag]["material0"]["has_base_color_texture"] \
-                    in (False, None), tag
-            for tag in ("fbx-binary", "fbx-ascii"):   # Phong: no metallic
-                assert rows[tag]["material0"]["metallic"] == 0.0, tag
-            assert rows["dae"]["materials"] == 0      # DAE export loss
+                # base-colour texture reference survives except via OBJ
+                if tag == "obj":
+                    assert rows[tag]["material0"][
+                        "has_base_color_texture"] in (False, None), tag
+                else:
+                    assert rows[tag]["material0"][
+                        "has_base_color_texture"] is True, tag
+            for tag in ("fbx-binary", "fbx-ascii"):
+                # FBX metallic now round-trips (was Phong loss, 0.0)
+                assert rows[tag]["material0"]["metallic"] == 1.0, tag
+            assert rows["dae"]["materials"] == 1      # wave38 DAE fix
             assert rows["stl-binary"]["vertices"] == 3 * spec["faces"]
 
 
@@ -105,14 +119,37 @@ def test_cross_format_chain_drift():
 
 def test_refusals_never_faked():
     with tempfile.TemporaryDirectory() as td:
-        for fname, blob in (("x.blend", b"BLENDER-v405" + b"\0" * 256),
-                            ("x.usdc", b"PXR-USDC" + b"\0" * 64),
-                            ("x.abc", b"\x89HDF\r\n\x1a\n" + b"\0" * 64)):
-            p = Path(td) / fname
-            p.write_bytes(blob)
-            try:
-                F.load_model(p)
-            except F.FormatUnavailable:
-                pass
-            else:
-                raise AssertionError(f"{fname} loaded, must refuse")
+        # Corrupt USDC: ValueError naming pxr when pxr is present
+        # (wave34), FormatUnavailable when absent -- never a raw
+        # pxr ErrorException, never faked/loaded.
+        p = Path(td) / "x.usdc"
+        p.write_bytes(b"PXR-USDC" + b"\0" * 64)
+        try:
+            F.load_model(p)
+        except ValueError as e:
+            assert "pxr" in str(e) or "usd-core" in str(e), e
+        except F.FormatUnavailable:
+            pass
+        else:
+            raise AssertionError("x.usdc loaded, must refuse")
+        p = Path(td) / "x.abc"
+        p.write_bytes(b"\x89HDF\r\n\x1a\n" + b"\0" * 64)
+        try:
+            F.load_model(p)
+        except F.FormatUnavailable:
+            pass
+        else:
+            raise AssertionError("x.abc loaded, must refuse")
+        # Corrupt .blend: real Blender (or assimp fallback) rejects
+        # it with ValueError when installed, FormatUnavailable when
+        # neither is -- never raw RuntimeError, never faked/loaded.
+        p = Path(td) / "x.blend"
+        p.write_bytes(b"BLENDER-v405" + b"\0" * 256)
+        try:
+            F.load_model(p)
+        except F.FormatUnavailable:
+            pass
+        except ValueError as e:
+            assert "assimp" in str(e) or "blender" in str(e).lower(), e
+        else:
+            raise AssertionError("x.blend loaded, must refuse")

@@ -3,7 +3,7 @@ name = "ashen_rust_pack"
 version = "0.1.0"
 edition = "2021"
 description = "Rust hot paths for Ashen geometry packing, instancing and binary formats (no dependencies)"
-license = "MIT"
+license = "MIT OR Apache-2.0"
 
 [lib]
 name = "ashen_rust_pack"

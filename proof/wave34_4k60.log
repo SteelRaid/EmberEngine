@@ -1,0 +1,106 @@
+wave34 A18-4 4K60 e2e frames/run=120 rounds=3 loadavg=(4.41455078125, 2.84912109375, 2.2978515625) cpus=4
+compiled wave34_4k60_raster.rs in 17.6s
+  render+pipe-to-/dev/null pool2: 83.1 fps
+  frame hashes differ (motion): True
+  HW: /dev/dri exists=False (wave33 probe: nvenc/vaapi/qsv all failed, no HW encoder)
+round 0 loadavg=(4.62646484375, 3.00439453125, 2.36181640625)
+  control_frame_t4_fast_wave33best              20.58 fps   5.83s    35.4 KiB/f  load=4.63
+  seg4_chunk30_t1_fast                          22.34 fps   5.37s    37.7 KiB/f  load=5.06
+  seg4_chunk15_t1_fast                          19.07 fps   6.29s    41.1 KiB/f  load=5.69
+  seg2_chunk30_t2_fast                          19.28 fps   6.22s    37.7 KiB/f  load=5.35
+  seg3_chunk20_t1_fast                          18.99 fps   6.32s    39.5 KiB/f  load=5.56
+  frame_t4_fast_extraparams                     19.76 fps   6.07s    35.4 KiB/f  load=5.68
+  frame_t4_fast_profile_baseline                18.80 fps   6.38s    35.4 KiB/f  load=5.95
+  frame_t4_fast_threadinput_only                22.64 fps   5.30s    35.4 KiB/f  load=6.20
+  frame_t4_fast_lookaheadthreads1_only          25.93 fps   4.63s    35.4 KiB/f  load=6.51
+  frame_t6_fast_extraparams                     27.87 fps   4.31s    35.4 KiB/f  load=6.71
+  frame_t4_fast_extraparams_profile_baseline    28.57 fps   4.20s    35.4 KiB/f  load=6.65
+  frame_t4_fast_extraparams_pool3               29.34 fps   4.09s    35.4 KiB/f  load=6.65
+  frame_t4_fast_extraparams_merange1            27.12 fps   4.43s    35.4 KiB/f  load=6.68
+  seg2_chunk30_t2_extraparams                   26.63 fps   4.51s    37.7 KiB/f  load=6.62
+round 1 loadavg=(6.57275390625, 4.0048828125, 2.76513671875)
+  control_frame_t4_fast_wave33best              35.60 fps   3.37s    35.4 KiB/f  load=6.57
+  seg2_chunk30_t2_extraparams                   29.23 fps   4.10s    37.7 KiB/f  load=6.45
+  frame_t4_fast_extraparams_merange1            24.16 fps   4.97s    35.4 KiB/f  load=6.09
+  frame_t4_fast_extraparams_pool3               23.08 fps   5.20s    35.4 KiB/f  load=6.00
+  frame_t4_fast_extraparams_profile_baseline    20.63 fps   5.82s    35.4 KiB/f  load=6.16
+  frame_t6_fast_extraparams                     21.71 fps   5.53s    35.4 KiB/f  load=5.83
+  frame_t4_fast_lookaheadthreads1_only          21.06 fps   5.70s    35.4 KiB/f  load=6.24
+  frame_t4_fast_threadinput_only                24.59 fps   4.88s    35.4 KiB/f  load=5.74
+  frame_t4_fast_profile_baseline                19.61 fps   6.12s    35.4 KiB/f  load=5.36
+  frame_t4_fast_extraparams                     18.56 fps   6.46s    35.4 KiB/f  load=4.93
+  seg3_chunk20_t1_fast                          19.94 fps   6.02s    39.5 KiB/f  load=4.54
+  seg2_chunk30_t2_fast                          17.42 fps   6.89s    37.7 KiB/f  load=3.84
+  seg4_chunk15_t1_fast                          17.10 fps   7.02s    41.1 KiB/f  load=3.61
+  seg4_chunk30_t1_fast                          22.29 fps   5.38s    37.7 KiB/f  load=3.32
+round 2 loadavg=(3.4140625, 3.671875, 2.7548828125)
+  seg4_chunk15_t1_fast                          20.39 fps   5.88s    41.1 KiB/f  load=3.41
+  seg2_chunk30_t2_fast                          20.99 fps   5.72s    37.7 KiB/f  load=3.14
+  seg3_chunk20_t1_fast                          20.35 fps   5.90s    39.5 KiB/f  load=2.89
+  frame_t4_fast_extraparams                     21.86 fps   5.49s    35.4 KiB/f  load=2.66
+  frame_t4_fast_profile_baseline                22.70 fps   5.29s    35.4 KiB/f  load=2.44
+  frame_t4_fast_threadinput_only                21.67 fps   5.54s    35.4 KiB/f  load=2.25
+  frame_t4_fast_lookaheadthreads1_only          18.47 fps   6.50s    35.4 KiB/f  load=2.07
+  frame_t6_fast_extraparams                     22.58 fps   5.32s    35.4 KiB/f  load=1.75
+  frame_t4_fast_extraparams_profile_baseline    20.39 fps   5.88s    35.4 KiB/f  load=1.61
+  frame_t4_fast_extraparams_pool3               21.57 fps   5.56s    35.4 KiB/f  load=1.48
+  frame_t4_fast_extraparams_merange1            22.05 fps   5.44s    35.4 KiB/f  load=1.36
+  seg2_chunk30_t2_extraparams                   19.16 fps   6.26s    37.7 KiB/f  load=1.41
+  control_frame_t4_fast_wave33best              25.95 fps   4.62s    35.4 KiB/f  load=1.30
+  seg4_chunk30_t1_fast                          29.83 fps   4.02s    37.7 KiB/f  load=1.20
+diagnostics/tradeoffs (120f, not counted toward headline):
+  strip2_t2_fast_DIAGNOSTIC_no_merge            31.00 fps   3.87s    37.3 KiB/f  load=1.10
+  strip4_t1_fast_DIAGNOSTIC_no_merge            29.35 fps   4.09s    35.3 KiB/f  load=1.01
+  sliced_t4_fast_pool2                          26.51 fps   4.53s    35.6 KiB/f  load=0.93
+  frame_t4_fast_chroma_qp8_TRADEOFF             29.93 fps   4.01s    30.3 KiB/f  load=0.85
+  frame_t4_fast_qpmax34_TRADEOFF                29.43 fps   4.08s    35.4 KiB/f  load=0.85
+  frame_t4_fast_pipe_chunk256k_pool4            33.43 fps   3.59s    35.4 KiB/f  load=0.79
+  frame_t4_fast_affinity_r0_e123                27.76 fps   4.32s    35.4 KiB/f  load=0.72
+  seg4_chunk15_t1_fast_h264elem_concat          21.00 fps   5.71s    41.1 KiB/f  load=0.67
+
+summary headline crf28 (median/best, interleaved):
+  seg2_chunk30_t2_extraparams                  median= 26.63 best= 29.23 37.7 KiB/f
+  control_frame_t4_fast_wave33best             median= 25.95 best= 35.60 35.4 KiB/f
+  frame_t4_fast_extraparams_merange1           median= 24.16 best= 27.12 35.4 KiB/f
+  frame_t4_fast_extraparams_pool3              median= 23.08 best= 29.34 35.4 KiB/f
+  frame_t4_fast_threadinput_only               median= 22.64 best= 24.59 35.4 KiB/f
+  frame_t6_fast_extraparams                    median= 22.58 best= 27.87 35.4 KiB/f
+  seg4_chunk30_t1_fast                         median= 22.34 best= 29.83 37.7 KiB/f
+  frame_t4_fast_lookaheadthreads1_only         median= 21.06 best= 25.93 35.4 KiB/f
+  frame_t4_fast_extraparams_profile_baseline   median= 20.63 best= 28.57 35.4 KiB/f
+  seg3_chunk20_t1_fast                         median= 19.94 best= 20.35 39.5 KiB/f
+  frame_t4_fast_extraparams                    median= 19.76 best= 21.86 35.4 KiB/f
+  frame_t4_fast_profile_baseline               median= 19.61 best= 22.70 35.4 KiB/f
+  seg2_chunk30_t2_fast                         median= 19.28 best= 20.99 37.7 KiB/f
+  seg4_chunk15_t1_fast                         median= 19.07 best= 20.39 41.1 KiB/f
+
+best headline: seg2_chunk30_t2_extraparams median=26.633 fps probe={'width': 3840, 'height': 2160, 'codec': 'h264', 'r_frame_rate': '60/1', 'nb_frames': 120}
+control (wave33 best, same session) median=25.952 fps; ratio best/control=1.026x
+gap vs 60: 2.25x median, 37.5 ms/frame vs 16.667 budget
+paired ABBA (4 cycles x 60f, rotating/reversed order):
+  control_frame_t4_fast_wave33best              26.75 fps   2.24s    36.4 KiB/f  load=0.61
+  frame_t4_fast_extraparams                     25.39 fps   2.36s    36.4 KiB/f  load=0.56
+  frame_t4_fast_lookaheadthreads1_only          27.29 fps   2.20s    36.4 KiB/f  load=0.56
+  frame_t6_fast_extraparams                     22.40 fps   2.68s    36.4 KiB/f  load=0.52
+  control_frame_t4_fast_wave33best              18.68 fps   3.21s    36.4 KiB/f  load=0.52
+  frame_t6_fast_extraparams                     19.48 fps   3.08s    36.4 KiB/f  load=0.48
+  frame_t4_fast_lookaheadthreads1_only          22.98 fps   2.61s    36.4 KiB/f  load=0.44
+  frame_t4_fast_extraparams                     22.75 fps   2.64s    36.4 KiB/f  load=0.44
+  frame_t4_fast_lookaheadthreads1_only          19.44 fps   3.09s    36.4 KiB/f  load=0.40
+  frame_t6_fast_extraparams                     19.98 fps   3.00s    36.4 KiB/f  load=0.40
+  control_frame_t4_fast_wave33best              19.54 fps   3.07s    36.4 KiB/f  load=0.37
+  frame_t4_fast_extraparams                     21.20 fps   2.83s    36.4 KiB/f  load=0.37
+  frame_t4_fast_lookaheadthreads1_only          21.66 fps   2.77s    36.4 KiB/f  load=0.34
+  frame_t4_fast_extraparams                     22.88 fps   2.62s    36.4 KiB/f  load=0.31
+  control_frame_t4_fast_wave33best              25.14 fps   2.39s    36.4 KiB/f  load=0.31
+  frame_t6_fast_extraparams                     19.29 fps   3.11s    36.4 KiB/f  load=0.29
+  ABBA control_frame_t4_fast_wave33best             median= 22.34 ratio_vs_control_median=1.000x runs=[26.755, 18.675, 19.542, 25.136]
+  ABBA frame_t4_fast_extraparams                    median= 22.82 ratio_vs_control_median=1.017x runs=[25.391, 22.747, 21.199, 22.882]
+  ABBA frame_t4_fast_lookaheadthreads1_only         median= 22.32 ratio_vs_control_median=1.007x runs=[27.293, 22.976, 19.437, 21.662]
+  ABBA frame_t6_fast_extraparams                    median= 19.73 ratio_vs_control_median=0.930x runs=[22.4, 19.481, 19.983, 19.293]
+PSNR vs raw source (60f):
+  control_frame_t4_fast_wave33best             {'psnr_y': 49.606434, 'psnr_u': 49.890266, 'psnr_v': 49.177599, 'psnr_average': 49.577205, 'frames_compared': 60}
+  seg2_chunk30_t2_extraparams                  {'psnr_y': 49.792427, 'psnr_u': 50.051239, 'psnr_v': 49.313722, 'psnr_average': 49.750161, 'frames_compared': 60}
+  frame_t4_fast_chroma_qp8_TRADEOFF            {'psnr_y': 49.583598, 'psnr_u': 44.401191, 'psnr_v': 43.734387, 'psnr_average': 46.895033, 'frames_compared': 60}
+verdict: NO: segment-parallel/tile/x264-param/pipe variants measured same-session vs wave33-best control; CPU x264 at 3840x2160 remains the wall, no HW encoder. See gap_vs_60 and speedup vs control.
+wrote ~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave34_4k60.json

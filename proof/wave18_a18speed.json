@@ -62,7 +62,7 @@
         "frame_cache": true,
         "tradeoff": "none: wave16 settings, serial pipe"
       },
-      "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4",
+      "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4",
       "width": 3840,
       "height": 2160,
       "frames": 10,
@@ -97,7 +97,7 @@
       "wall_ms_per_frame": 3701.3,
       "encoder": {
         "ok": true,
-        "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4",
+        "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4",
         "frames": 10,
         "width": 3840,
         "height": 2160,
@@ -141,11 +141,11 @@
           "bt709",
           "-movflags",
           "+faststart",
-          "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4"
+          "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4"
         ]
       },
       "probe": {
-        "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4",
+        "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4",
         "codec": "h264",
         "width": 3840,
         "height": 2160,
@@ -180,7 +180,7 @@
         "frame_cache": true,
         "tradeoff": "none in output: async writer overlap only (+49.8 MB queue RAM at 4K, 2 frames)"
       },
-      "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_exact_3840x2160_60.mp4",
+      "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_exact_3840x2160_60.mp4",
       "width": 3840,
       "height": 2160,
       "frames": 10,
@@ -215,7 +215,7 @@
       "wall_ms_per_frame": 2919.2,
       "encoder": {
         "ok": true,
-        "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_exact_3840x2160_60.mp4",
+        "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_exact_3840x2160_60.mp4",
         "frames": 10,
         "width": 3840,
         "height": 2160,
@@ -259,14 +259,14 @@
           "bt709",
           "-movflags",
           "+faststart",
-          "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_exact_3840x2160_60.mp4"
+          "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_exact_3840x2160_60.mp4"
         ],
         "async_writer": true,
         "queue_frames": 2,
         "queue_ram_mb": 47.5
       },
       "probe": {
-        "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_exact_3840x2160_60.mp4",
+        "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_exact_3840x2160_60.mp4",
         "codec": "h264",
         "width": 3840,
         "height": 2160,
@@ -301,7 +301,7 @@
         "frame_cache": false,
         "tradeoff": "render identical (MSAA4 kept); x264 medium->veryfast at same crf=18, frame-cache off"
       },
-      "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_balanced_3840x2160_60.mp4",
+      "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_balanced_3840x2160_60.mp4",
       "width": 3840,
       "height": 2160,
       "frames": 10,
@@ -336,7 +336,7 @@
       "wall_ms_per_frame": 3212.2,
       "encoder": {
         "ok": true,
-        "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_balanced_3840x2160_60.mp4",
+        "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_balanced_3840x2160_60.mp4",
         "frames": 10,
         "width": 3840,
         "height": 2160,
@@ -380,14 +380,14 @@
           "bt709",
           "-movflags",
           "+faststart",
-          "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_balanced_3840x2160_60.mp4"
+          "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_balanced_3840x2160_60.mp4"
         ],
         "async_writer": true,
         "queue_frames": 2,
         "queue_ram_mb": 47.5
       },
       "probe": {
-        "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_balanced_3840x2160_60.mp4",
+        "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_balanced_3840x2160_60.mp4",
         "codec": "h264",
         "width": 3840,
         "height": 2160,
@@ -422,7 +422,7 @@
         "frame_cache": false,
         "tradeoff": "samples 4->1 (no MSAA, aliased edges), x264 medium->veryfast at same crf=18, frame-cache off (moving camera: memo never hits)"
       },
-      "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4",
+      "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4",
       "width": 3840,
       "height": 2160,
       "frames": 10,
@@ -457,7 +457,7 @@
       "wall_ms_per_frame": 1923.5,
       "encoder": {
         "ok": true,
-        "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4",
+        "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4",
         "frames": 10,
         "width": 3840,
         "height": 2160,
@@ -501,14 +501,14 @@
           "bt709",
           "-movflags",
           "+faststart",
-          "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4"
+          "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4"
         ],
         "async_writer": true,
         "queue_frames": 2,
         "queue_ram_mb": 47.5
       },
       "probe": {
-        "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4",
+        "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4",
         "codec": "h264",
         "width": 3840,
         "height": 2160,
@@ -543,7 +543,7 @@
         "frame_cache": true,
         "tradeoff": "none in output: async writer overlap only (+49.8 MB queue RAM at 4K, 2 frames)"
       },
-      "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_exact_3840x2160_60.mp4",
+      "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_exact_3840x2160_60.mp4",
       "width": 3840,
       "height": 2160,
       "frames": 10,
@@ -578,7 +578,7 @@
       "wall_ms_per_frame": 3139.3,
       "encoder": {
         "ok": true,
-        "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_exact_3840x2160_60.mp4",
+        "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_exact_3840x2160_60.mp4",
         "frames": 10,
         "width": 3840,
         "height": 2160,
@@ -622,14 +622,14 @@
           "bt709",
           "-movflags",
           "+faststart",
-          "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_exact_3840x2160_60.mp4"
+          "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_exact_3840x2160_60.mp4"
         ],
         "async_writer": true,
         "queue_frames": 2,
         "queue_ram_mb": 47.5
       },
       "probe": {
-        "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_exact_3840x2160_60.mp4",
+        "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_exact_3840x2160_60.mp4",
         "codec": "h264",
         "width": 3840,
         "height": 2160,
@@ -664,7 +664,7 @@
         "frame_cache": false,
         "tradeoff": "render identical (MSAA4 kept); x264 medium->veryfast at same crf=18, frame-cache off"
       },
-      "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_balanced_3840x2160_60.mp4",
+      "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_balanced_3840x2160_60.mp4",
       "width": 3840,
       "height": 2160,
       "frames": 10,
@@ -699,7 +699,7 @@
       "wall_ms_per_frame": 3058.9,
       "encoder": {
         "ok": true,
-        "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_balanced_3840x2160_60.mp4",
+        "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_balanced_3840x2160_60.mp4",
         "frames": 10,
         "width": 3840,
         "height": 2160,
@@ -743,14 +743,14 @@
           "bt709",
           "-movflags",
           "+faststart",
-          "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_balanced_3840x2160_60.mp4"
+          "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_balanced_3840x2160_60.mp4"
         ],
         "async_writer": true,
         "queue_frames": 2,
         "queue_ram_mb": 47.5
       },
       "probe": {
-        "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_balanced_3840x2160_60.mp4",
+        "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_balanced_3840x2160_60.mp4",
         "codec": "h264",
         "width": 3840,
         "height": 2160,
@@ -785,7 +785,7 @@
         "frame_cache": false,
         "tradeoff": "samples 4->1 (no MSAA, aliased edges), x264 medium->veryfast at same crf=18, frame-cache off (moving camera: memo never hits)"
       },
-      "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4",
+      "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4",
       "width": 3840,
       "height": 2160,
       "frames": 10,
@@ -820,7 +820,7 @@
       "wall_ms_per_frame": 2211.2,
       "encoder": {
         "ok": true,
-        "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4",
+        "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4",
         "frames": 10,
         "width": 3840,
         "height": 2160,
@@ -864,14 +864,14 @@
           "bt709",
           "-movflags",
           "+faststart",
-          "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4"
+          "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4"
         ],
         "async_writer": true,
         "queue_frames": 2,
         "queue_ram_mb": 47.5
       },
       "probe": {
-        "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4",
+        "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4",
         "codec": "h264",
         "width": 3840,
         "height": 2160,
@@ -906,7 +906,7 @@
         "frame_cache": true,
         "tradeoff": "none: wave16 settings, serial pipe"
       },
-      "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4",
+      "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4",
       "width": 3840,
       "height": 2160,
       "frames": 10,
@@ -941,7 +941,7 @@
       "wall_ms_per_frame": 2646.9,
       "encoder": {
         "ok": true,
-        "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4",
+        "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4",
         "frames": 10,
         "width": 3840,
         "height": 2160,
@@ -985,11 +985,11 @@
           "bt709",
           "-movflags",
           "+faststart",
-          "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4"
+          "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4"
         ]
       },
       "probe": {
-        "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4",
+        "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4",
         "codec": "h264",
         "width": 3840,
         "height": 2160,
@@ -1024,7 +1024,7 @@
         "frame_cache": false,
         "tradeoff": "render identical (MSAA4 kept); x264 medium->veryfast at same crf=18, frame-cache off"
       },
-      "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_balanced_3840x2160_60.mp4",
+      "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_balanced_3840x2160_60.mp4",
       "width": 3840,
       "height": 2160,
       "frames": 10,
@@ -1059,7 +1059,7 @@
       "wall_ms_per_frame": 2390.0,
       "encoder": {
         "ok": true,
-        "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_balanced_3840x2160_60.mp4",
+        "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_balanced_3840x2160_60.mp4",
         "frames": 10,
         "width": 3840,
         "height": 2160,
@@ -1103,14 +1103,14 @@
           "bt709",
           "-movflags",
           "+faststart",
-          "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_balanced_3840x2160_60.mp4"
+          "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_balanced_3840x2160_60.mp4"
         ],
         "async_writer": true,
         "queue_frames": 2,
         "queue_ram_mb": 47.5
       },
       "probe": {
-        "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_balanced_3840x2160_60.mp4",
+        "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_balanced_3840x2160_60.mp4",
         "codec": "h264",
         "width": 3840,
         "height": 2160,
@@ -1145,7 +1145,7 @@
         "frame_cache": false,
         "tradeoff": "samples 4->1 (no MSAA, aliased edges), x264 medium->veryfast at same crf=18, frame-cache off (moving camera: memo never hits)"
       },
-      "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4",
+      "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4",
       "width": 3840,
       "height": 2160,
       "frames": 10,
@@ -1180,7 +1180,7 @@
       "wall_ms_per_frame": 1700.7,
       "encoder": {
         "ok": true,
-        "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4",
+        "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4",
         "frames": 10,
         "width": 3840,
         "height": 2160,
@@ -1224,14 +1224,14 @@
           "bt709",
           "-movflags",
           "+faststart",
-          "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4"
+          "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4"
         ],
         "async_writer": true,
         "queue_frames": 2,
         "queue_ram_mb": 47.5
       },
       "probe": {
-        "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4",
+        "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4",
         "codec": "h264",
         "width": 3840,
         "height": 2160,
@@ -1266,7 +1266,7 @@
         "frame_cache": true,
         "tradeoff": "none: wave16 settings, serial pipe"
       },
-      "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4",
+      "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4",
       "width": 3840,
       "height": 2160,
       "frames": 10,
@@ -1301,7 +1301,7 @@
       "wall_ms_per_frame": 2082.4,
       "encoder": {
         "ok": true,
-        "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4",
+        "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4",
         "frames": 10,
         "width": 3840,
         "height": 2160,
@@ -1345,11 +1345,11 @@
           "bt709",
           "-movflags",
           "+faststart",
-          "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4"
+          "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4"
         ]
       },
       "probe": {
-        "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4",
+        "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4",
         "codec": "h264",
         "width": 3840,
         "height": 2160,
@@ -1384,7 +1384,7 @@
         "frame_cache": true,
         "tradeoff": "none in output: async writer overlap only (+49.8 MB queue RAM at 4K, 2 frames)"
       },
-      "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_exact_3840x2160_60.mp4",
+      "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_exact_3840x2160_60.mp4",
       "width": 3840,
       "height": 2160,
       "frames": 10,
@@ -1419,7 +1419,7 @@
       "wall_ms_per_frame": 2464.2,
       "encoder": {
         "ok": true,
-        "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_exact_3840x2160_60.mp4",
+        "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_exact_3840x2160_60.mp4",
         "frames": 10,
         "width": 3840,
         "height": 2160,
@@ -1463,14 +1463,14 @@
           "bt709",
           "-movflags",
           "+faststart",
-          "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_exact_3840x2160_60.mp4"
+          "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_exact_3840x2160_60.mp4"
         ],
         "async_writer": true,
         "queue_frames": 2,
         "queue_ram_mb": 47.5
       },
       "probe": {
-        "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_exact_3840x2160_60.mp4",
+        "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_exact_3840x2160_60.mp4",
         "codec": "h264",
         "width": 3840,
         "height": 2160,
@@ -1593,8 +1593,8 @@
     }
   },
   "psnr_exact_vs_quality": {
-    "reference": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4",
-    "candidate": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_exact_3840x2160_60.mp4",
+    "reference": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4",
+    "candidate": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_exact_3840x2160_60.mp4",
     "frames_compared": 10,
     "identical": true,
     "mse": 0.0,
@@ -1602,8 +1602,8 @@
     "max_channel_diff": 0
   },
   "psnr_balanced_vs_quality": {
-    "reference": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4",
-    "candidate": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_balanced_3840x2160_60.mp4",
+    "reference": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4",
+    "candidate": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_balanced_3840x2160_60.mp4",
     "frames_compared": 10,
     "identical": false,
     "mse": 0.7848,
@@ -1611,8 +1611,8 @@
     "max_channel_diff": 72
   },
   "psnr_fast_vs_quality": {
-    "reference": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4",
-    "candidate": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4",
+    "reference": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_quality_3840x2160_60.mp4",
+    "candidate": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_fast_3840x2160_60.mp4",
     "frames_compared": 10,
     "identical": false,
     "mse": 1.4085,
@@ -1620,7 +1620,7 @@
     "max_channel_diff": 95
   },
   "contact": {
-    "contact": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_contact.png",
+    "contact": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a18speed_contact.png",
     "size": [
       960,
       540

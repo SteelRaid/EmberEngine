@@ -25,7 +25,12 @@ composite so far), crossfade/gamma_cross/wipe transitions (wipe direction
 = direction the edge travels, feathered; gamma ramps alpha with a
 1/2.2-power curve), strip transform (scale/offset/rotation -- picture in
 picture) and colour modifiers (brightness/contrast/saturation/hue),
-frame-range renders, h264/h265/vp9/prores codecs, still-frame export.
+frame-range renders, h264/h265/vp9/prores codecs, still-frame export,
+transparent-background (alpha) renders -- ProRes 4444 / VP9 alpha, the
+background plate is skipped instead of flattening alpha away -- plus
+container metadata, BT.709 colour tags and audio-bitrate control
+(wave26; alpha used to be silently destroyed by the final
+background overlay + yuv420p).
 
 Honest limits (raised before encoding, never silently approximated):
 effect-strip transition kinds (glow/transform/speed/color/blur/text),
@@ -259,11 +264,17 @@ def _colour_filters(s: Strip) -> str:
 def build_video_filter_complex(
         tl: Timeline, *, width: Optional[int] = None,
         height: Optional[int] = None, background: str = "#000000",
-        font: Optional[str] = None) -> dict[str, Any]:
+        font: Optional[str] = None,
+        transparent_background: bool = False) -> dict[str, Any]:
     """Plan the render without running it: ffmpeg input arg-lists (canvas
     first, then one per picture strip in composite order) + filter graph
     ending in ``[vout]``. Raises the same preflight errors as rendering."""
     strips = _preflight(tl)
+    if transparent_background and any(s.kind == "text" for s in strips):
+        raise VideoRenderError(
+            "transparent_background with a text strip is spec-only: "
+            "drawtext destroys plate alpha; render text over a colour "
+            "plate or composite it afterwards.")
     w, h = _canvas(tl, width, height)
     fps, total = tl.fps, tl.duration_seconds
     fontfile = _find_font(font)
@@ -280,9 +291,13 @@ def build_video_filter_complex(
     # Composite starts transparent over the background plate, so an
     # alpha_under strip can show through semi-transparent strips above it;
     # the background is applied last.
-    graph: list[str] = ["[0:v]split=2[bg][base0raw]",
-                        "[base0raw]format=yuva420p,"
-                        "colorchannelmixer=aa=0[base0]"]
+    if transparent_background:
+        graph: list[str] = ["[0:v]format=yuva420p,"
+                            "colorchannelmixer=aa=0[base0]"]
+    else:
+        graph = ["[0:v]split=2[bg][base0raw]",
+                 "[base0raw]format=yuva420p,"
+                 "colorchannelmixer=aa=0[base0]"]
     current, input_idx = "base0", 0
     for i, s in enumerate(strips, start=1):
         dur, start = tl.seconds(s.duration_frames), tl.seconds(s.frame_start)
@@ -444,8 +459,12 @@ def build_video_filter_complex(
                 f":'(H-h)/2+{s.offset_y}':eof_action=pass:shortest=0"
                 f":{enable}[base{i}]")
         current = f"base{i}"
-    graph.append(f"[bg][{current}]overlay=0:0:eof_action=pass:shortest=0"
-                 f",format=yuv420p[vout]")
+    if transparent_background:
+        graph.append(f"[{current}]format=yuva420p[vout]")
+    else:
+        graph.append(
+            f"[bg][{current}]overlay=0:0:eof_action=pass:shortest=0"
+            f",format=yuv420p[vout]")
     return {"inputs": inputs, "filter_complex": ";".join(graph),
             "width": w, "height": h, "fps": fps, "duration_s": total,
             "strips": [s.name for s in strips]}
@@ -498,6 +517,14 @@ def probe_video(path: PathLike) -> dict[str, Any]:
         "audio_codec": audio.get("codec_name") if audio else None,
         "chapters": [c.get("tags", {}).get("title")
                      for c in data.get("chapters", [])],
+        "pix_fmt": video.get("pix_fmt"),
+        "has_alpha": "a" in (video.get("pix_fmt") or "").split("p")[0][-2:]
+                     or (video.get("pix_fmt") or "").startswith("yuva")
+                     or (video.get("pix_fmt") or "").startswith("rgba")
+                     or (video.get("pix_fmt") or "").startswith("bgra")
+                     or video.get("tags", {}).get("alpha_mode") == "1",
+        "color_space": video.get("color_space"),
+        "metadata": data.get("format", {}).get("tags", {}),
     }
 
 
@@ -530,7 +557,11 @@ def render_timeline_video(tl: Timeline, out: PathLike, *,
                           crf: int = 18, preset: str = "veryfast",
                           codec: Optional[str] = None,
                           start_frame: int = 0,
-                          end_frame: Optional[int] = None
+                          end_frame: Optional[int] = None,
+                          transparent_background: bool = False,
+                          metadata: Optional[dict] = None,
+                          audio_bitrate: str = "192k",
+                          color_tags: bool = True
                           ) -> dict[str, Any]:
     """Execute ``tl`` to ``out`` and return the measured report. Sound
     strips are mixed/ducked/loudnormed by audio_render and muxed
@@ -539,7 +570,11 @@ def render_timeline_video(tl: Timeline, out: PathLike, *,
     ``codec``: h264 (default; mp4/mov/mkv), h265, vp9 (webm/mkv, opus
     audio), prores (mov/mkv, PCM audio); .webm defaults to vp9.
     ``start_frame``/``end_frame`` render only that frame range (chapters
-    and audio shift with it)."""
+    and audio shift with it).  ``transparent_background=True`` keeps
+    alpha: ProRes 4444 (yuva444p10le, .mov/.mkv) or VP9 alpha
+    (yuva420p, .webm/.mkv); h264/h265 have no alpha and raise.
+    ``metadata`` writes container tags, ``color_tags`` stamps BT.709,
+    ``audio_bitrate`` is like ``"128k"``."""
     out_p = Path(out)
     ext = out_p.suffix.lower()
     if ext not in _CONTAINERS:
@@ -552,7 +587,36 @@ def render_timeline_video(tl: Timeline, out: PathLike, *,
     if codec not in _CODECS:
         raise VideoRenderError(
             f"Unknown codec {codec!r}; use one of: {', '.join(_CODECS)}.")
+    if codec in ("h264", "h265") and preset not in (
+            "ultrafast", "superfast", "veryfast", "faster", "fast",
+            "medium", "slow", "slower", "veryslow", "placebo"):
+        raise VideoRenderError(
+            f"Unknown preset {preset!r}; use an x264/x265 preset name "
+            f"(ultrafast..placebo).")
+    if not re.fullmatch(r"\d+k", str(audio_bitrate)):
+        raise VideoRenderError(
+            f"audio_bitrate must look like '192k', got {audio_bitrate!r}.")
+    if metadata is not None:
+        if not isinstance(metadata, dict) or any(
+                not re.fullmatch(r"[A-Za-z0-9_-]+", str(k))
+                for k in metadata):
+            raise VideoRenderError(
+                "metadata must be a dict with simple tag names "
+                "(letters/digits/_/-), e.g. {'title': 'Hero'}.")
+    if transparent_background and codec in ("h264", "h265"):
+        raise VideoRenderError(
+            f"codec {codec!r} has no alpha channel; use codec='prores' "
+            f"(.mov, 4444) or codec='vp9' (.webm) for "
+            f"transparent_background.")
     video_args, audio_codec, containers = _CODECS[codec]
+    video_args = list(video_args)
+    pix_fmt = "yuv420p"
+    if transparent_background and codec == "prores":
+        video_args = ["-c:v", "prores_ks", "-profile:v", "4"]
+        pix_fmt = "yuva444p10le"
+    elif transparent_background and codec == "vp9":
+        video_args = [*video_args, "-auto-alt-ref", "0"]
+        pix_fmt = "yuva420p"
     if ext not in containers:
         raise VideoRenderError(
             f"codec {codec!r} does not go in {ext}; use "
@@ -567,8 +631,9 @@ def render_timeline_video(tl: Timeline, out: PathLike, *,
             f"{tl.duration_frames} (timeline length), got "
             f"start_frame={start_frame!r}, end_frame={end_frame!r}.")
     start_s, end_s = tl.seconds(start_frame), tl.seconds(end_frame)
-    plan = build_video_filter_complex(tl, width=width, height=height,
-                                      background=background, font=font)
+    plan = build_video_filter_complex(
+        tl, width=width, height=height, background=background, font=font,
+        transparent_background=transparent_background)
     out_p.parent.mkdir(parents=True, exist_ok=True)
 
     tmp_paths: list[Path] = []
@@ -607,7 +672,7 @@ def render_timeline_video(tl: Timeline, out: PathLike, *,
         if audio_idx is not None:
             cmd += ["-map", f"{audio_idx}:a", "-c:a", audio_codec]
             if audio_codec != "pcm_s16le":
-                cmd += ["-b:a", "192k"]
+                cmd += ["-b:a", audio_bitrate]
         if chapter_idx is not None:
             cmd += ["-map_metadata", str(chapter_idx),
                     "-map_chapters", str(chapter_idx)]
@@ -617,7 +682,12 @@ def render_timeline_video(tl: Timeline, out: PathLike, *,
         elif codec == "vp9":
             cmd += ["-crf", str(crf), "-deadline", "realtime",
                     "-cpu-used", "8"]
-        cmd += ["-pix_fmt", "yuv420p", "-r", _fmt(plan["fps"])]
+        cmd += ["-pix_fmt", pix_fmt, "-r", _fmt(plan["fps"])]
+        if color_tags and not transparent_background:
+            cmd += ["-color_primaries", "bt709", "-color_trc", "bt709",
+                    "-colorspace", "bt709"]
+        for key, value in (metadata or {}).items():
+            cmd += ["-metadata", f"{key}={value}"]
         if start_frame:
             cmd += ["-ss", _fmt(start_s)]
         cmd += ["-t", _fmt(end_s - start_s),
@@ -640,6 +710,9 @@ def render_timeline_video(tl: Timeline, out: PathLike, *,
                    "loudnorm": audio_report["loudnorm"]}
                   if audio_report else None),
         "filter_complex": plan["filter_complex"],
+        "transparent_background": transparent_background,
+        "pix_fmt_requested": pix_fmt,
+        "metadata_requested": dict(metadata or {}),
     })
     return report
 
@@ -696,8 +769,12 @@ def describe() -> dict[str, Any]:
             "strip_colour": "brightness/contrast/saturation/hue_deg",
             "codec": "h264/h265/vp9/prores + AAC/opus/PCM "
                      "(sound strips via audio_render)",
+            "alpha": "transparent_background: prores4444/vp9 alpha; "
+                     "h264/h265 raise (no alpha)",
+            "metadata": "container tags + BT.709 colour tags + "
+                        "audio_bitrate",
             "spec_only": "glow/transform/speed/color/blur/text effect "
-                         "strips, adjustment/meta strips"}
+                         "strips, adjustment/meta strips, alpha+text"}
 
 
 def cheat_sheet() -> str:

@@ -51,6 +51,38 @@ class TestWave16A16(unittest.TestCase):
         with self.assertRaises(w.GraphError):
             w.patch_surface_linear("void main() {}")  # anchor moved: loud
 
+    def test_real_shaders_both_mains_linear(self):
+        # Regression (wave37): surface.frag/plain.frag carry TWO mains
+        # (fast + ASHEN_PIXEL_COMPAT #else, upstream pow tonemap).  The
+        # patcher stripped only the fast block (surface:516/plain:351)
+        # and its own post-check then raised on the compat line, so
+        # LinearCoreRenderer could never start.  Patch the real files.
+        shaders = (HERE.parents[2] / "Ashen Core" / "src"
+                   / "ashen_core" / "shaders")
+        for name, fn in (("surface.frag", w.patch_surface_linear),
+                         ("plain.frag", w.patch_plain_linear)):
+            out = fn((shaders / name).read_text())
+            self.assertNotIn("1.0-exp(-max(radiance", out, name)
+            self.assertNotIn("vec3(1.0/2.2)", out, name)
+            self.assertNotIn("1.259852", out, name)
+            # One linear rgb per main: fast and compat both stripped.
+            self.assertEqual(
+                out.count("vec3 rgb = max(radiance, vec3(0.0));"), 2, name)
+            with self.assertRaises(w.GraphError):
+                fn(out)  # double patch still fails
+        sky = w.patch_sky_linear((shaders / "sky.frag").read_text())
+        self.assertEqual(sky.count("vec3(6.0,5.0,3.5)"), 2)  # both mains
+        self.assertNotIn("vec3(.6,.51,.32)", sky)
+        # Compat-only (old upstream) form is stripped too, not skipped.
+        compat_only = ("void main() {\n    vec3 radiance = vec3(2.0);\n"
+                       "    vec3 rgb = pow(1.0-exp(-max(radiance,"
+                       "vec3(0))), vec3(1.0/2.2));\n"
+                       "    rgb = mix(horizon,rgb,"
+                       "exp(-fog_density*eye_dist));\n}\n")
+        out = w.patch_plain_linear(compat_only)
+        self.assertIn("vec3 rgb = max(radiance, vec3(0.0));", out)
+        self.assertNotIn("1.0-exp(-max(radiance", out)
+
     def test_sky_patch_hdr_disc(self):
         src = ("void main() {\n    sky += vec3(.25,.17,.08)*(s8*s8*s8)\n"
                "             + vec3(.6,.51,.32)"

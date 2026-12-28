@@ -1,0 +1,191 @@
+{
+ "candidate": [
+  "A14-1",
+  "A14-3",
+  "A14-5"
+ ],
+ "hero": {
+  "size": [
+   1280,
+   720
+  ],
+  "unique_colours": 132204,
+  "mean_rgb": [
+   159.4,
+   134.0,
+   120.4
+  ],
+  "black_frac": 0.0,
+  "saturation": 0.2221
+ },
+ "counts": {
+  "knight_triangles": 5274,
+  "knight_travel_x": 6.612,
+  "cloth": {
+   "particles": 308,
+   "cols": 22,
+   "rows": 14,
+   "pinned": 14,
+   "torn": 0,
+   "thickness": 0.01,
+   "pressure": 0.0,
+   "time": 1.2,
+   "mean_strain": 0.002,
+   "max_strain": 0.013,
+   "kinetic_energy": 0.269
+  },
+  "scatter_instances": 150,
+  "scatter_triangles": 7200,
+  "point_lights": 2,
+  "scene_items": 31,
+  "scene_triangles": 16358,
+  "volume_cells": 12800,
+  "volume_filled": 1639
+ },
+ "systems_on": [
+  "character",
+  "cloth",
+  "scatter",
+  "volume",
+  "transmission",
+  "multilight",
+  "pbr_maps"
+ ],
+ "probe_grid": {
+  "resolution": [
+   5,
+   4,
+   4
+  ],
+  "probes": 80,
+  "valid_probes": 80,
+  "spacing_m": [
+   2.25,
+   1.0,
+   2.0
+  ],
+  "visibility": true,
+  "memory_bytes": 28880
+ },
+ "bake_s": 24.0,
+ "light_cache_file": "wave26_a14_light_cache.npz",
+ "light_cache_bytes": 28939,
+ "taa": {
+  "frames": 10,
+  "alpha": 0.14,
+  "history_valid_frac": 0.8974,
+  "edge_energy_raw": 8.745,
+  "edge_energy_taa": 5.802
+ },
+ "taa_10_frames_s": 471.71,
+ "ablation_render_s": {
+  "ssr_off": 48.29,
+  "ssao_off": 52.89,
+  "contact_off": 44.32,
+  "transmission_off": 32.2,
+  "probes_off": 42.01,
+  "character_off": 44.82,
+  "cloth_off": 51.8,
+  "scatter_off": 53.1,
+  "multilight_off": 48.92,
+  "pbr_maps_off": 54.47
+ },
+ "ablations_720p": {
+  "taa_off": {
+   "mean_abs_diff": 3.6,
+   "changed_frac_gt8": 0.1059
+  },
+  "volume_off": {
+   "mean_abs_diff": 0.34,
+   "changed_frac_gt8": 0.0106
+  },
+  "compositor_off": {
+   "mean_abs_diff": 8.64,
+   "changed_frac_gt8": 0.7269
+  },
+  "ssr_off": {
+   "mean_abs_diff": 5.99,
+   "changed_frac_gt8": 0.2089
+  },
+  "ssao_off": {
+   "mean_abs_diff": 4.98,
+   "changed_frac_gt8": 0.1597
+  },
+  "contact_off": {
+   "mean_abs_diff": 5.48,
+   "changed_frac_gt8": 0.1898
+  },
+  "transmission_off": {
+   "mean_abs_diff": 6.55,
+   "changed_frac_gt8": 0.1531
+  },
+  "probes_off": {
+   "mean_abs_diff": 5.91,
+   "changed_frac_gt8": 0.2778
+  },
+  "character_off": {
+   "mean_abs_diff": 9.18,
+   "changed_frac_gt8": 0.175
+  },
+  "cloth_off": {
+   "mean_abs_diff": 6.54,
+   "changed_frac_gt8": 0.1558
+  },
+  "scatter_off": {
+   "mean_abs_diff": 14.03,
+   "changed_frac_gt8": 0.2173
+  },
+  "multilight_off": {
+   "mean_abs_diff": 10.21,
+   "changed_frac_gt8": 0.5425
+  },
+  "pbr_maps_off": {
+   "mean_abs_diff": 13.35,
+   "changed_frac_gt8": 0.3825
+  }
+ },
+ "pass_fractions": {
+  "ssr_weight_gt001": 0.2293,
+  "transmission_weight_gt001": 0.0291,
+  "contact_lt098": 0.0354,
+  "volume_alpha_gt005": 0.0136
+ },
+ "checks": {
+  "hero_1280x720": true,
+  "hero_rich_not_black": true,
+  "knight_cc0_blender_exported": true,
+  "ssr_weight_material": true,
+  "transmission_weight_material": true,
+  "contact_shadow_material": true,
+  "ssao_varies": true,
+  "probe_irradiance_present": true,
+  "volume_alpha_material": true,
+  "taa_history_valid": true,
+  "taa_edge_not_worse": true,
+  "bake_within_budget": true,
+  "taa_within_budget": true,
+  "each_ablation_render_within_budget": true,
+  "ablation_ssr_off_moves_pixels": true,
+  "ablation_ssao_off_moves_pixels": true,
+  "ablation_contact_off_moves_pixels": true,
+  "ablation_transmission_off_moves_pixels": true,
+  "ablation_probes_off_moves_pixels": true,
+  "ablation_taa_off_moves_pixels": true,
+  "ablation_character_off_moves_pixels": true,
+  "ablation_cloth_off_moves_pixels": true,
+  "ablation_scatter_off_moves_pixels": true,
+  "ablation_volume_off_moves_pixels": true,
+  "ablation_multilight_off_moves_pixels": true,
+  "ablation_pbr_maps_off_moves_pixels": true,
+  "ablation_compositor_off_moves_pixels": true
+ },
+ "all_checks_pass": true,
+ "limits": [
+  "transmission is screen-space refraction (Eevee class)",
+  "probes are a static one-bounce bake; re-bake/update_probe after scene edits (Eevee light-cache behaviour)",
+  "TAA alpha 0.14, neighbourhood clamp; disocclusion rejected by depth, sky uses current frame",
+  "volume raymarched over raster depth, nearest-cell sampling"
+ ],
+ "leg_s": 1061.23,
+ "peak_rss_mib": 1686.8
+}

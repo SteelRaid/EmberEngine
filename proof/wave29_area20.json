@@ -1,0 +1,306 @@
+{
+ "plain_english": {
+  "sentence": "three blue cones left and a wooden cylinder right at dawn, wide shot",
+  "items": [
+   {
+    "shape": "cone",
+    "at": [
+     -2.2,
+     1.2,
+     0.0
+    ],
+    "color": "blue",
+    "radius": 0.32,
+    "height": 1.8
+   },
+   {
+    "shape": "cone",
+    "at": [
+     0.0,
+     1.2,
+     0.0
+    ],
+    "color": "blue",
+    "radius": 0.32,
+    "height": 1.8
+   },
+   {
+    "shape": "cone",
+    "at": [
+     2.2,
+     1.2,
+     0.0
+    ],
+    "color": "blue",
+    "radius": 0.32,
+    "height": 1.8
+   },
+   {
+    "shape": "cylinder",
+    "at": [
+     2.4,
+     0.0,
+     0.0
+    ],
+    "material": "wood",
+    "radius": 0.32,
+    "height": 1.8
+   }
+  ],
+  "lighting": "morning",
+  "scene_objects": 5,
+  "check_ok": true
+ },
+ "speed": {
+  "packing": {
+   "scene": {
+    "objects": 6,
+    "vertices": 5016,
+    "triangles": 1672,
+    "caster_vertices": 4980,
+    "vertex_bytes": 260832,
+    "caster_bytes": 59760
+   },
+   "naive": {
+    "median_ms": 0.831,
+    "min_ms": 0.793,
+    "mean_ms": 0.873,
+    "samples_ms": [
+     1.016,
+     0.845,
+     0.932,
+     1.034,
+     0.836,
+     0.816,
+     0.825,
+     0.823,
+     0.793,
+     0.809
+    ]
+   },
+   "fast_nocache": {
+    "median_ms": 0.4,
+    "min_ms": 0.387,
+    "mean_ms": 0.401,
+    "samples_ms": [
+     0.403,
+     0.407,
+     0.412,
+     0.398,
+     0.401,
+     0.396,
+     0.398,
+     0.387,
+     0.41,
+     0.398
+    ],
+    "speedup_vs_naive_median": 2.08
+   },
+   "fast_cached": {
+    "median_ms": 0.004,
+    "min_ms": 0.004,
+    "mean_ms": 0.004,
+    "samples_ms": [
+     0.004,
+     0.004,
+     0.004,
+     0.004,
+     0.004,
+     0.004,
+     0.004,
+     0.004,
+     0.004,
+     0.008
+    ],
+    "speedup_vs_naive_median": 207.75
+   },
+   "cache": {
+    "hits": 13,
+    "chunk_hits": 0,
+    "misses": 1
+   },
+   "max_abs_diff_vs_naive": {
+    "vertices": 0.0,
+    "casters": 0.0
+   }
+  },
+  "time_call": {
+   "median_ms": 0.406,
+   "min_ms": 0.386,
+   "mean_ms": 0.41,
+   "samples_ms": [
+    0.471,
+    0.409,
+    0.406,
+    0.401,
+    0.41,
+    0.386,
+    0.4,
+    0.411,
+    0.396,
+    0.406
+   ]
+  },
+  "pixel_identical_self": true,
+  "pixel_diff_vs_plus1": {
+   "identical": false,
+   "shape_a": [
+    4,
+    4,
+    3
+   ],
+   "shape_b": [
+    4,
+    4,
+    3
+   ],
+   "dtype_a": "uint8",
+   "dtype_b": "uint8",
+   "sha256_a": "4dbdc2b2b62cb00749785bc84202236dbc3777d74660611b8e58812f0cfde6c3",
+   "sha256_b": "c4b9c926a389c4515e375cd4d7a4c86179d7d6e4a02386648e106f139f516858",
+   "pixels_total": 16,
+   "pixels_differing": 16,
+   "max_channel_diff": 1.0,
+   "mean_abs_diff": 1.0
+  }
+ },
+ "ram": {
+  "measure_20MiB_alloc": {
+   "rss_before_mb": 36.5,
+   "rss_after_mb": 56.5,
+   "peak_mb": 56.5,
+   "delta_mb": 20.0
+  },
+  "peak_ram_mb_now": 56.5,
+  "median_max_easy_scene": {
+   "runs": 5,
+   "samples_peak_mb": [
+    34.17,
+    33.92,
+    33.91,
+    34.21,
+    33.86
+   ],
+   "median_peak_mb": 33.92,
+   "max_peak_mb": 34.21,
+   "min_peak_mb": 33.86
+  },
+  "idle_ru_maxrss": {
+   "target_mb": 64.0,
+   "bare_samples_mb": [
+    10.7109375,
+    10.62109375,
+    10.76171875
+   ],
+   "import_ashen_easy_samples_mb": [
+    10.7109375,
+    10.72265625,
+    10.76171875
+   ],
+   "import_median_mb": 10.72265625,
+   "meets_target": true,
+   "method": "fresh subprocess, VmHWM /proc/self/status (ru_maxrss inherits parent peak across fork+exec, rejected)"
+  },
+  "scene_budget_fresh": {
+   "objects": 6,
+   "budget_mb": 512,
+   "peak_mb": 34.17,
+   "peak_before_mb": 13.31,
+   "peak_growth_mb": 20.86,
+   "within_budget": true
+  },
+  "cache_clear_registered": {
+   "rss_before_mb": 56.5,
+   "rss_after_mb": 55.88,
+   "freed_mb": 0.62,
+   "caches_cleared": [
+    "GeometryCache"
+   ],
+   "gc_collected": 0,
+   "malloc_trim": true,
+   "cache_entries_before": 6,
+   "cache_entries_after": 0
+  }
+ },
+ "platform": {
+  "this_box": {
+   "python": "3.12.3",
+   "platform": "linux",
+   "display": ":100",
+   "os_release": {
+    "PRETTY_NAME": "Ubuntu 24.04.5 LTS",
+    "NAME": "Ubuntu",
+    "VERSION_ID": "24.04",
+    "VERSION": "24.04.5 LTS (Noble Numbat)",
+    "VERSION_CODENAME": "noble",
+    "ID": "ubuntu",
+    "ID_LIKE": "debian",
+    "HOME_URL": "https://www.ubuntu.com/",
+    "SUPPORT_URL": "https://help.ubuntu.com/",
+    "BUG_REPORT_URL": "https://bugs.launchpad.net/ubuntu/",
+    "PRIVACY_POLICY_URL": "https://www.ubuntu.com/legal/terms-and-policies/privacy-policy",
+    "UBUNTU_CODENAME": "noble",
+    "LOGO": "ubuntu-logo",
+    "IMAGE_ID": "hatch-image",
+    "IMAGE_VERSION": "0.1.46"
+   },
+   "is_debian13": false,
+   "cpu": "AMD EPYC 9D25 126-Core Processor",
+   "is_n3060": false
+  },
+  "headless": {
+   "png": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave29_area20_headless.png",
+   "width": 320,
+   "height": 180,
+   "display": null,
+   "mean_rgb": [
+    168.72,
+    160.75,
+    154.23
+   ],
+   "nonblack_pct": 100.0,
+   "bytes": 5595
+  },
+  "llvmpipe": {
+   "png": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave29_area20_llvmpipe.png",
+   "width": 320,
+   "height": 180,
+   "gl_renderer": "llvmpipe (LLVM 20.1.2, 256 bits)",
+   "gl_vendor": "Mesa",
+   "gl_version": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+   "is_llvmpipe": true,
+   "mean_rgb": [
+    91.4,
+    114.63,
+    153.96
+   ],
+   "bytes": 971
+  },
+  "install_check": {
+   "returncode": 0,
+   "stdout": [
+    "python 3.12.3",
+    "numpy ok",
+    "PIL ok",
+    "ffmpeg ok",
+    "check only; nothing installed"
+   ]
+  },
+  "debian13_chroot_rerun": {
+   "returncode": 0,
+   "stdout": "Debian GNU/Linux 13 (trixie) True ['sphere', 'box'] sunset",
+   "stderr_tail": "",
+   "scope": "Debian13 userland chroot on Ubuntu host kernel; parse+platform only, no render/numpy in chroot"
+  },
+  "qemu_4gb_log": {
+   "log": "/tmp/w27/qemu4gb.log",
+   "exists": true,
+   "engine_ran_in_guest": false,
+   "scope": "kernel+initramfs only, stopped no-root; no engine execution in guest"
+  },
+  "n3060": {
+   "claimed": false,
+   "reason": "no N3060 hardware"
+  }
+ }
+}

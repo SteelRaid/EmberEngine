@@ -1,0 +1,241 @@
+{
+ "wave": "wave26_nla_rig",
+ "area": "9 NLA/Constraints/Drivers + 10 Rigging (Drivers parent is frozen under area 8, labelled)",
+ "baseline_breadth": "874/1038, advanced 104/120 (wave25 confirmed)",
+ "candidate_rows": [
+  {
+   "parent": "Constraints: track/follow",
+   "sub_feature": "fixed sync callable"
+  },
+  {
+   "parent": "Constraints: track/follow",
+   "sub_feature": "constraint validation"
+  },
+  {
+   "parent": "Constraints: copy/limit",
+   "sub_feature": "child-of parent switch"
+  },
+  {
+   "parent": "Constraints: copy/limit",
+   "sub_feature": "maintain offset"
+  },
+  {
+   "parent": "Pose library",
+   "sub_feature": "pose dict roundtrip"
+  },
+  {
+   "parent": "Drivers",
+   "sub_feature": "driver error report"
+  }
+ ],
+ "candidate_flip": "+6 -> 880/1038 if adjudicated; advanced +0",
+ "rows": [
+  {
+   "parent": "Constraints: track/follow",
+   "sub_feature": "fixed sync callable",
+   "api": "animation.fly look_at fixed/list/callable",
+   "named_test": "test_wave26_fixed_sync_callable",
+   "metrics": {
+    "fixed": [
+     [
+      5.0,
+      5.0,
+      1.0
+     ],
+     [
+      5.0,
+      5.0,
+      1.0
+     ],
+     [
+      5.0,
+      5.0,
+      1.0
+     ]
+    ],
+    "sync": [
+     [
+      0.0,
+      10.0,
+      0.0
+     ],
+     [
+      5.0,
+      10.0,
+      0.0
+     ],
+     [
+      10.0,
+      10.0,
+      0.0
+     ]
+    ],
+    "call": [
+     [
+      0.0,
+      9.0,
+      0.0
+     ],
+     [
+      1.0,
+      9.0,
+      0.0
+     ],
+     [
+      4.0,
+      9.0,
+      0.0
+     ]
+    ]
+   },
+   "check": true
+  },
+  {
+   "parent": "Constraints: track/follow",
+   "sub_feature": "constraint validation",
+   "api": "Constraint.validate/ConstraintStack.validate",
+   "named_test": "test_wave26_constraint_validation",
+   "metrics": {
+    "good": {
+     "ok": true,
+     "checked": 2,
+     "errors": []
+    },
+    "bad_errors": [
+     {
+      "constraint": "a",
+      "type": "copy_location",
+      "error": "target 'Ghost' not in state"
+     },
+     {
+      "constraint": "a",
+      "type": "copy_location",
+      "error": "duplicate constraint name 'a'"
+     },
+     {
+      "constraint": "a",
+      "type": "copy_location",
+      "error": "target 'Prop' is the owner itself"
+     },
+     {
+      "constraint": "self",
+      "type": "child_of",
+      "error": "target 'Prop' is the owner itself"
+     }
+    ]
+   },
+   "check": true
+  },
+  {
+   "parent": "Constraints: copy/limit",
+   "sub_feature": "child-of parent switch",
+   "api": "ChildOf.switch_parent/set_inverse",
+   "named_test": "test_wave26_child_of_parent_switch",
+   "metrics": {
+    "from": "Hero",
+    "to": "Other",
+    "world_before": [
+     4.0,
+     2.0,
+     3.0
+    ],
+    "world_after": [
+     3.999999999999999,
+     2.0000000000000004,
+     3.0
+    ],
+    "moved_with_new_parent": [
+     3.999999999999999,
+     3.0000000000000004,
+     3.0
+    ]
+   },
+   "check": true
+  },
+  {
+   "parent": "Constraints: copy/limit",
+   "sub_feature": "maintain offset",
+   "api": "CopyLocation/Rotation/Scale.maintain_offset",
+   "named_test": "test_wave26_maintain_offset",
+   "metrics": {
+    "offset": [
+     3.0,
+     0.0,
+     0.0
+    ],
+    "jumped": [
+     1.0,
+     2.0,
+     3.0
+    ],
+    "kept": [
+     4.0,
+     2.0,
+     3.0
+    ]
+   },
+   "check": true
+  },
+  {
+   "parent": "Pose library",
+   "sub_feature": "pose dict roundtrip",
+   "api": "PoseLibrary.to_dict/from_dict (validated)",
+   "named_test": "test_wave26_pose_dict_roundtrip",
+   "metrics": {
+    "poses": [
+     "wave"
+    ],
+    "bones": 17,
+    "hand_tail": [
+     0.773044735090872,
+     0.40265065831843433,
+     1.4040000000000001
+    ]
+   },
+   "check": true
+  },
+  {
+   "parent": "Drivers",
+   "sub_feature": "driver error report",
+   "api": "Driver.report/DriverSystem.report",
+   "named_test": "test_wave26_driver_error_report",
+   "metrics": {
+    "ok": false,
+    "errors": 1,
+    "result_location": [
+     4.0,
+     7.0,
+     6.0
+    ],
+    "drivers": [
+     {
+      "target": "Prop.location.z",
+      "ok": true,
+      "value": 6.0,
+      "error": null
+     },
+     {
+      "target": "Prop.location.x",
+      "ok": false,
+      "value": null,
+      "error": "DriverError: driver Prop.location.x = '1/(a-3)' failed: float division by zero"
+     },
+     {
+      "target": "Prop.location.y",
+      "ok": true,
+      "value": 7.0,
+      "error": null
+     }
+    ]
+   },
+   "check": true
+  }
+ ],
+ "row_count": 6,
+ "checks_all_true": true,
+ "excluded": "these 6 were the only area 9/10 (+Drivers) frozen rows absent from every prior proof/*.json row set and not frozen-PASS; reconstruction script-checked",
+ "contact_png": "wave26_nla_rig.png",
+ "checklist_final_edited": false,
+ "seconds": 0.079,
+ "note": "no other area 9/10 rows remain unclaimed; RAM last, no removal"
+}

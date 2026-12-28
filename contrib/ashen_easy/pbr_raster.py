@@ -35,7 +35,10 @@ Pipeline (each stage is a real implementation, not a fake):
 Conventions: metres, Y-up, linear HDR internally, sRGB hex albedo in.
 Honest limits: CPU rasterizer (keep scenes < ~200k tris, res <= 1280x720
 for interactive-ish times); SSR only reflects what is on screen; SSAO is
-screen-space (halos possible at depth edges); no transparency/refraction.
+screen-space (halos possible at depth edges); transmission is
+screen-space refraction (Eevee class: refracts only on-screen content);
+TAA via render_taa (Halton jitter + reprojection + neighbourhood clamp);
+probes/light cache via bake_light_cache (one-bounce SH grid, static bake).
 """
 from __future__ import annotations
 
@@ -47,7 +50,11 @@ import numpy as np
 __all__ = [
     "PBRMaterial", "Mesh", "sphere", "plane", "box", "cylinder",
     "Camera", "DirectionalLight", "PointLight", "Environment", "Scene",
-    "render", "aces_tonemap", "srgb_to_linear", "linear_to_srgb",
+    "render", "render_taa", "TAAAccumulator", "bake_light_cache",
+    "contact_shadow_pass", "point_contact_shadow",
+    "transmission_pass", "light_shafts_pass", "render_png",
+    "preview_render",
+    "aces_tonemap", "srgb_to_linear", "linear_to_srgb",
     "ggx_d", "smith_g", "fresnel_schlick", "brdf_lut", "save_png",
 ]
 
@@ -208,9 +215,15 @@ class PBRMaterial:
     normal_texture: np.ndarray = None
     normal_scale: float = 1.0
     double_sided: bool = False     # glTF doubleSided: render backfaces
+    # KHR_materials_transmission / _ior / _volume (wave26, A14-1):
+    # transmission 1 = glass-like screen-space refraction in render();
+    # thickness (m) scales the refraction offset + attenuation tint.
+    transmission: float = 0.0
+    ior: float = 1.5
+    thickness: float = 0.5
 
     def __post_init__(self):
-        for name in ("roughness", "metallic"):
+        for name in ("roughness", "metallic", "transmission"):
             v = getattr(self, name)
             if not 0.0 <= v <= 1.0:
                 raise ValueError(f"{name} must be in [0,1], got {v}")
@@ -224,6 +237,10 @@ class PBRMaterial:
                         f"{name} must be (H,W,3+), got {tex.shape}; "
                         f"fix: pass an RGB image array")
                 setattr(self, name, np.ascontiguousarray(tex[..., :3]))
+        if not 1.0 <= self.ior <= 2.5:
+            raise ValueError(f"ior must be in [1,2.5], got {self.ior}")
+        if self.thickness < 0:
+            raise ValueError(f"thickness must be >= 0, got {self.thickness}")
         self.albedo = _hex_linear(self.color)
         self.emissive_rgb = _hex_linear(self.emissive) * self.emissive_strength
 
@@ -260,6 +277,7 @@ class Camera:
     position: tuple = (0, 1.6, 4.5)
     look_at: tuple = (0, 0.5, 0)
     fov_deg: float = 45.0
+    jitter: tuple = (0.0, 0.0)   # sub-pixel projection offset (TAA)
 
     def basis(self):
         eye = np.asarray(self.position, float)
@@ -521,6 +539,10 @@ def _rasterize(items, camera, width, height):
     emissive = np.zeros((height, width, 3))
     wpos = np.zeros((height, width, 3))
     vpos = np.zeros((height, width, 3))
+    transmiss = np.zeros((height, width))
+    ior_buf = np.full((height, width), 1.5)
+    thick_buf = np.zeros((height, width))
+    jitter = getattr(camera, "jitter", (0.0, 0.0))
 
     for mesh, mat in items:
         if mat.textured and mesh.uvs is None:
@@ -550,21 +572,25 @@ def _rasterize(items, camera, width, height):
                 verts = [clipped[0], clipped[k], clipped[k + 1]]
                 _raster_tri(verts, mat, width, height, tan_half, aspect,
                             depth, albedo, normal, rough, metal, emissive,
-                            wpos, vpos)
+                            wpos, vpos, transmiss, ior_buf, thick_buf,
+                            jitter)
     return dict(depth=depth, albedo=albedo, normal=normal, roughness=rough,
                 metallic=metal, emissive=emissive, world_pos=wpos, view_pos=vpos,
+                transmission=transmiss, ior=ior_buf, thickness=thick_buf,
                 eye=eye, right=right, up=up, fwd=fwd, tan_half=tan_half)
 
 
 def _raster_tri(verts, mat, width, height, tan_half, aspect, depth, albedo,
-                normal, rough, metal, emissive, wpos, vpos):
+                normal, rough, metal, emissive, wpos, vpos,
+                transmiss=None, ior_buf=None, thick_buf=None,
+                jitter=(0.0, 0.0)):
             vx = np.array([v[0] for v in verts])
             vy = np.array([v[1] for v in verts])
             z = np.array([v[2] for v in verts])
             tri_pos = np.stack([v[3:6] for v in verts])
             tri_nor = np.stack([v[6:9] for v in verts])
-            sx = (vx / (z * tan_half * aspect) * 0.5 + 0.5) * width
-            sy = (0.5 - vy / (z * tan_half) * 0.5) * height
+            sx = (vx / (z * tan_half * aspect) * 0.5 + 0.5) * width + jitter[0]
+            sy = (0.5 - vy / (z * tan_half) * 0.5) * height + jitter[1]
             area = (sx[1] - sx[0]) * (sy[2] - sy[0]) - (sx[2] - sx[0]) * (sy[1] - sy[0])
             if area < 0 and getattr(mat, "double_sided", False):
                 # backface of a double-sided material: swap winding and
@@ -575,15 +601,16 @@ def _raster_tri(verts, mat, width, height, tan_half, aspect, depth, albedo,
                     v[6:9] *= -1.0
                 return _raster_tri(flipped, mat, width, height, tan_half,
                                    aspect, depth, albedo, normal, rough,
-                                   metal, emissive, wpos, vpos)
+                                   metal, emissive, wpos, vpos,
+                                   transmiss, ior_buf, thick_buf, jitter)
             if area <= 0:                                  # backface / degenerate
                 return
             x0, x1 = max(0, int(sx.min())), min(width - 1, int(sx.max()) + 1)
             y0, y1 = max(0, int(sy.min())), min(height - 1, int(sy.max()) + 1)
             if x1 < x0 or y1 < y0:
                 return
-            gx, gy = np.meshgrid(np.arange(x0, x1 + 1) + 0.5,
-                                 np.arange(y0, y1 + 1) + 0.5)
+            gx = (np.arange(x0, x1 + 1) + 0.5)[None, :]
+            gy = (np.arange(y0, y1 + 1) + 0.5)[:, None]
             w0 = ((sx[1] - gx) * (sy[2] - gy) - (sx[2] - gx) * (sy[1] - gy)) / area
             w1 = ((sx[2] - gx) * (sy[0] - gy) - (sx[0] - gx) * (sy[2] - gy)) / area
             w2 = 1 - w0 - w1
@@ -647,6 +674,10 @@ def _raster_tri(verts, mat, width, height, tan_half, aspect, depth, albedo,
             rough[gyi, gxi] = rgh
             metal[gyi, gxi] = met
             emissive[gyi, gxi] = mat.emissive_rgb
+            if transmiss is not None:
+                transmiss[gyi, gxi] = getattr(mat, "transmission", 0.0)
+                ior_buf[gyi, gxi] = getattr(mat, "ior", 1.5)
+                thick_buf[gyi, gxi] = getattr(mat, "thickness", 0.0)
             wpos[gyi, gxi] = P[hit]
             vpos[gyi, gxi] = VP[hit]
 
@@ -674,8 +705,8 @@ def _shadow_map(items, light_dir, size=640):
             y0, y1 = max(0, int(sy.min())), min(size - 1, int(sy.max()) + 1)
             if x1 < x0 or y1 < y0:
                 continue
-            gx, gy = np.meshgrid(np.arange(x0, x1 + 1) + 0.5,
-                                 np.arange(y0, y1 + 1) + 0.5)
+            gx = (np.arange(x0, x1 + 1) + 0.5)[None, :]
+            gy = (np.arange(y0, y1 + 1) + 0.5)[:, None]
             w0 = ((sx[1] - gx) * (sy[2] - gy) - (sx[2] - gx) * (sy[1] - gy)) / area
             w1 = ((sx[2] - gx) * (sy[0] - gy) - (sx[0] - gx) * (sy[2] - gy)) / area
             w2 = 1 - w0 - w1
@@ -687,7 +718,13 @@ def _shadow_map(items, light_dir, size=640):
     return depth, right, up, L, extent
 
 
-def _shadow_factor(smap, wpos, normal, light_dir):
+def _shadow_factor(smap, wpos, normal, light_dir, softness=1):
+    """PCF shadow factor; ``softness`` is the PCF radius in shadow-map
+    texels: 0 = hard (1 tap, binary), 1 = 3x3 (default), 2 = 5x5,
+    3 = 7x7 -- larger radius, wider penumbra (more intermediate values)."""
+    radius = int(softness)
+    if radius != softness or not 0 <= radius <= 4:
+        raise ValueError(f"shadow_softness must be an int 0..4, got {softness!r}")
     depth, right, up, L, extent = smap
     size = depth.shape[0]
     biased = wpos + normal * 0.04
@@ -695,12 +732,13 @@ def _shadow_factor(smap, wpos, normal, light_dir):
     sx = (px / extent * 0.5 + 0.5) * size
     sy = (0.5 - py / extent * 0.5) * size
     lit = np.zeros(px.shape)
-    for dx in (-1, 0, 1):                        # 3x3 PCF
-        for dy in (-1, 0, 1):
+    taps = range(-radius, radius + 1)
+    for dx in taps:
+        for dy in taps:
             ix = np.clip((sx + dx).astype(int), 0, size - 1)
             iy = np.clip((sy + dy).astype(int), 0, size - 1)
             lit += (pz >= depth[iy, ix] - 0.02)
-    lit /= 9.0
+    lit /= float((2 * radius + 1) ** 2)
     # outside the shadow camera there is no occluder data: lit, not
     # clamped-edge shadow (dark band on large ground planes)
     outside = (np.abs(px) > extent) | (np.abs(py) > extent)
@@ -878,13 +916,459 @@ def ssr_pass(g, hdr, steps=56, max_dist=14.0, thickness=0.35):
     return refl_rgb, weight
 
 
+
+def contact_shadow_pass(g, light_dir, steps=24, max_dist=1.2,
+                        thickness=0.25, strength=0.85):
+    """Screen-space contact shadows (Eevee-style): march each pixel
+    toward the directional light in view space; an occluder crossing
+    the ray darkens it. Returns factor in [1-strength, 1]. Catches
+    the short-range grounding shadow maps miss (feet, props)."""
+    depth, vpos, normal = g["depth"], g["view_pos"], g["normal"]
+    h, w = depth.shape
+    L = np.asarray(light_dir, float); L /= np.linalg.norm(L)
+    lv = np.array([L @ g["right"], L @ g["up"], L @ g["fwd"]])
+    ndotl = np.clip(normal @ L, 0, 1)
+    active = np.isfinite(depth) & (ndotl > 0.02) & (lv[2] > -0.9)
+    factor = np.ones((h, w))
+    if not active.any():
+        return factor
+    ys, xs = np.nonzero(active)
+    pos = vpos[ys, xs] + np.stack([normal[ys, xs] @ g["right"],
+                                   normal[ys, xs] @ g["up"],
+                                   normal[ys, xs] @ g["fwd"]], -1) * 0.02
+    tan_half, aspect = g["tan_half"], w / h
+    occluded = np.zeros(len(ys), bool)
+    travelled = np.zeros(len(ys))
+    step = np.full(len(ys), max_dist / steps)
+    for _ in range(steps):
+        alive = ~occluded & (travelled < max_dist)
+        if not alive.any():
+            break
+        pos[alive] += lv * step[alive, None]
+        travelled[alive] += step[alive]
+        step[alive] *= 1.08
+        q = pos[alive]
+        sx = (q[:, 0] / (np.maximum(q[:, 2], 0.05) * tan_half * aspect)
+              * 0.5 + 0.5) * w
+        sy = (0.5 - q[:, 1] / (np.maximum(q[:, 2], 0.05) * tan_half)
+              * 0.5) * h
+        ix = np.clip(sx.astype(int), 0, w - 1)
+        iy = np.clip(sy.astype(int), 0, h - 1)
+        scene_z = depth[iy, ix]
+        crossed = (q[:, 2] > scene_z + 0.015) \
+            & (q[:, 2] - scene_z < thickness) & np.isfinite(scene_z) \
+            & (sx >= 0) & (sx < w) & (sy >= 0) & (sy < h) & (q[:, 2] > 0)
+        idx = np.nonzero(alive)[0][crossed]
+        occluded[idx] = True
+    fade = np.clip(1.0 - travelled / max_dist, 0.25, 1.0)
+    factor[ys, xs] = 1.0 - strength * occluded * fade
+    return factor
+
+
+def point_contact_shadow(g, light_pos, steps=28, thickness=0.12,
+                         strength=0.92):
+    """Screen-space shadow toward a point light (march to the light
+    in view space). Gives lamp-shade-style occlusion point lights
+    otherwise lack. Returns factor in [1-strength, 1]."""
+    depth, vpos, normal = g["depth"], g["view_pos"], g["normal"]
+    h, w = depth.shape
+    rel = np.asarray(light_pos, float) - g["eye"]
+    lv = np.array([rel @ g["right"], rel @ g["up"], rel @ g["fwd"]])
+    to_l = np.asarray(light_pos, float) - g["world_pos"]
+    dist_l = np.linalg.norm(to_l, axis=-1)
+    ndotl = np.clip((normal * to_l).sum(-1)
+                    / np.maximum(dist_l, 1e-9), 0, 1)
+    active = np.isfinite(depth) & (ndotl > 0.02) & (dist_l > 0.03)
+    factor = np.ones((h, w))
+    if not active.any():
+        return factor
+    ys, xs = np.nonzero(active)
+    tan_half, aspect = g["tan_half"], w / h
+    for c0 in range(0, len(ys), 120000):       # bounded RAM chunks
+        cy, cx = ys[c0:c0 + 120000], xs[c0:c0 + 120000]
+        start = vpos[cy, cx] + np.stack(
+            [normal[cy, cx] @ g["right"], normal[cy, cx] @ g["up"],
+             normal[cy, cx] @ g["fwd"]], -1) * 0.015
+        delta = lv - start
+        occluded = np.zeros(len(cy), bool)
+        for k in range(1, steps):
+            frac = (k / steps) ** 1.4
+            q = start + delta * frac
+            sx = (q[:, 0] / (np.maximum(q[:, 2], 0.05) * tan_half
+                             * aspect) * 0.5 + 0.5) * w
+            sy = (0.5 - q[:, 1] / (np.maximum(q[:, 2], 0.05)
+                                   * tan_half) * 0.5) * h
+            ix = np.clip(sx.astype(int), 0, w - 1)
+            iy = np.clip(sy.astype(int), 0, h - 1)
+            scene_z = depth[iy, ix]
+            occluded |= (q[:, 2] > scene_z + 0.01) \
+                & (q[:, 2] - scene_z < thickness) \
+                & np.isfinite(scene_z) & (sx >= 0) & (sx < w) \
+                & (sy >= 0) & (sy < h) & (q[:, 2] > 0)
+        factor[cy, cx] = 1.0 - strength * occluded
+    return factor
+
+def transmission_pass(g, hdr, opaque_hdr=None):
+    """Screen-space transmission/refraction (Eevee class, wave26).
+
+    For pixels whose material transmission > 0: refract the view ray
+    (Snell, eta=1/ior), offset the sample point in the opaque HDR
+    buffer by thickness, tint by attenuation, blend by
+    transmission*(1-Fresnel). Roughness mixes toward a blurred copy
+    (frosted glass). Returns (hdr_out, weight, transmitted_rgb).
+    Limit stated: refracts only what is on screen (like Eevee)."""
+    trans = g.get("transmission")
+    if trans is None or not (trans > 0).any():
+        return hdr, np.zeros(hdr.shape[:2]), np.zeros_like(hdr)
+    h, w = trans.shape
+    N, wpos, depth = g["normal"], g["world_pos"], g["depth"]
+    eye = g["eye"]
+    I = wpos - eye
+    I /= np.maximum(np.linalg.norm(I, axis=-1, keepdims=True), 1e-9)
+    eta = 1.0 / np.maximum(g["ior"], 1.0)
+    cosi = np.clip(-(I * N).sum(-1), 0, 1)
+    k = np.maximum(1.0 - eta ** 2 * (1.0 - cosi ** 2), 0.0)
+    T = eta[..., None] * I + (eta * cosi - np.sqrt(k))[..., None] * N
+    tv = np.stack([T @ g["right"], T @ g["up"], T @ g["fwd"]], -1)
+    # pixels-per-metre at the surface depth -> refraction offset
+    ppm = h / (2.0 * g["tan_half"] * np.maximum(depth, 0.1))
+    off = tv[..., :2] / np.maximum(tv[..., 2:3], 0.2) \
+        * g["thickness"][..., None] * ppm[..., None] * 0.35
+    off = np.clip(off, -0.25 * w, 0.25 * w)
+    yy, xx = np.mgrid[0:h, 0:w]
+    sx = np.clip(xx + off[..., 0], 0, w - 1)
+    sy = np.clip(yy - off[..., 1], 0, h - 1)
+    # opaque buffer: scene rendered WITHOUT transmissive items
+    # (Eevee transmission framebuffer), so glass refracts what is
+    # actually behind it; fallback replaces glass with blurred HDR
+    if opaque_hdr is not None:
+        opaque = opaque_hdr if opaque_hdr.shape == hdr.shape \
+            else _upsample(opaque_hdr, hdr.shape)
+    else:
+        opaque = np.where((trans > 0.05)[..., None],
+                          _box_blur(hdr, 4), hdr)
+    x0, y0 = sx.astype(int), sy.astype(int)
+    x1, y1 = np.clip(x0 + 1, 0, w - 1), np.clip(y0 + 1, 0, h - 1)
+    fx, fy = (sx - x0)[..., None], (sy - y0)[..., None]
+    sampled = (opaque[y0, x0] * (1 - fx) + opaque[y0, x1] * fx) * (1 - fy) \
+        + (opaque[y1, x0] * (1 - fx) + opaque[y1, x1] * fx) * fy
+    rough_mix = np.clip(g["roughness"] * 1.6, 0, 1)[..., None]
+    sampled = sampled * (1 - rough_mix) + _box_blur(opaque, 6) * rough_mix
+    atten = np.exp(-(1.0 - np.clip(g["albedo"], 0, 1))
+                   * g["thickness"][..., None] * 1.5)
+    transmitted = sampled * atten
+    f0 = ((g["ior"] - 1.0) / (g["ior"] + 1.0)) ** 2
+    fres = f0 + (1 - f0) * (1 - cosi) ** 5
+    weight = np.clip(trans * (1.0 - fres), 0, 1) * np.isfinite(depth)
+    out = hdr * (1 - weight[..., None]) + transmitted * weight[..., None]
+    return out, weight, transmitted
+
+
+def _scene_triangles(scene):
+    """Flatten scene items to triangle arrays for probe baking."""
+    pos, nor, alb, emi, uvs, tex_id, textures = [], [], [], [], [], [], []
+    for mesh, mat in scene._items:
+        idx = np.asarray(mesh.indices)
+        p = np.asarray(mesh.positions, float)[idx]
+        n = np.asarray(mesh.normals, float)[idx]
+        pos.append(p); nor.append(n)
+        alb.append(np.broadcast_to(mat.albedo, (len(idx), 3)).copy())
+        emi.append(np.broadcast_to(mat.emissive_rgb, (len(idx), 3)).copy())
+        if mat.base_color_texture is not None and mesh.uvs is not None:
+            uvs.append(np.asarray(mesh.uvs, float)[idx])
+            tex_id.append(np.full(len(idx), len(textures)))
+            textures.append(mat.base_color_texture)
+        else:
+            uvs.append(np.zeros((len(idx), 3, 2)))
+            tex_id.append(np.full(len(idx), -1))
+    return (np.concatenate(pos), np.concatenate(nor),
+            np.concatenate(alb), np.concatenate(emi),
+            np.concatenate(uvs), np.concatenate(tex_id), textures)
+
+
+def _raycast(tris, origins, dirs):
+    """Moller-Trumbore, batched rays x triangle chunks.
+    Returns (t, tri_index, bary_uv) nearest hit per ray (inf = miss)."""
+    pos = tris[0]
+    e1 = pos[:, 1] - pos[:, 0]
+    e2 = pos[:, 2] - pos[:, 0]
+    best_t = np.full(len(origins), np.inf)
+    best_i = np.full(len(origins), -1)
+    best_b = np.zeros((len(origins), 2))
+    for c0 in range(0, len(pos), 4096):
+        sl = slice(c0, min(c0 + 4096, len(pos)))
+        pv = np.cross(dirs[:, None, :], e2[None, sl])       # R x T x 3
+        det = np.einsum("tj,rtj->rt", e1[sl], pv)
+        ok = np.abs(det) > 1e-12
+        inv = np.where(ok, 1.0 / np.where(ok, det, 1.0), 0.0)
+        tv = origins[:, None, :] - pos[None, sl, 0]
+        u = np.einsum("rtj,rtj->rt", tv, pv) * inv
+        qv = np.cross(tv, e1[None, sl])
+        v = np.einsum("rj,rtj->rt", dirs, qv) * inv
+        t = np.einsum("tj,rtj->rt", e2[sl], qv) * inv
+        hit = ok & (u >= -1e-9) & (v >= -1e-9) & (u + v <= 1 + 1e-9) \
+            & (t > 1e-4)
+        t = np.where(hit, t, np.inf)
+        j = np.argmin(t, axis=1)
+        tj = t[np.arange(len(origins)), j]
+        better = tj < best_t
+        if better.any():
+            r = np.nonzero(better)[0]
+            best_t[r] = tj[r]
+            best_i[r] = c0 + j[r]
+            best_b[r] = np.stack([u[r, j[r]], v[r, j[r]]], 1)
+    return best_t, best_i, best_b
+
+
+def bake_light_cache(scene, bounds, resolution=(4, 3, 3), samples=64,
+                     seed=7):
+    """Eevee-class irradiance probe grid / light cache (wave26 A14-3).
+
+    One-bounce raycast bake from the actual raster scene meshes:
+    each probe casts `samples` Fibonacci rays; hit radiance =
+    albedo/pi * (sun with shadow ray + env irradiance) + emissive,
+    miss = environment. SH L2 + DDGI distance moments, validity +
+    fill. Static bake: re-bake or ProbeGrid.update_probe after scene
+    edits (stated, like Eevee light cache). Returns ProbeGrid;
+    grid.stats() + save()/load() are the cache file path."""
+    try:
+        from .lightprobes import ProbeGrid, fibonacci_sphere, sh_basis
+    except ImportError:  # direct module import (tests/proofs)
+        from lightprobes import ProbeGrid, fibonacci_sphere, sh_basis
+    if scene.env is None:
+        scene.env = Environment.procedural_sky(
+            sun_dir=scene.light.direction)
+    tris = _scene_triangles(scene)
+    pos, nor, alb, emi, tri_uv, tex_id, textures = tris
+    dirs = fibonacci_sphere(samples)
+    basis = sh_basis(dirs)
+    lo, hi = np.asarray(bounds[0], float), np.asarray(bounds[1], float)
+    res = tuple(int(r) for r in resolution)
+    L = np.asarray(scene.light.direction, float)
+    L = L / np.linalg.norm(L)
+    sun = np.array(scene.light.color) * scene.light.intensity
+    coeffs = np.zeros(res + (9, 3))
+    dist_coeffs = np.zeros(res + (9, 2))
+    validity = np.ones(res, bool)
+    cap = float(np.linalg.norm(hi - lo)) * 2.0
+    for idx in np.ndindex(res):
+        frac = np.array([idx[a] / max(res[a] - 1, 1) for a in range(3)])
+        point = lo + frac * (hi - lo)
+        origins = np.broadcast_to(point, (samples, 3)).copy()
+        t, ti, bary = _raycast(tris, origins, dirs)
+        hit = np.isfinite(t)
+        rad = scene.env.background(dirs)
+        if hit.any():
+            hidx = ti[hit]
+            w0 = 1 - bary[hit, 0] - bary[hit, 1]
+            hn = (nor[hidx, 0] * w0[:, None] + nor[hidx, 1]
+                  * bary[hit, 0:1] + nor[hidx, 2] * bary[hit, 1:2])
+            hn /= np.maximum(np.linalg.norm(hn, axis=1, keepdims=True),
+                             1e-9)
+            flip = (hn * dirs[hit]).sum(1) > 0
+            hn[flip] *= -1
+            halbedo = alb[hidx].copy()
+            for tex_i, tex in enumerate(textures):
+                sel = tex_id[hidx] == tex_i
+                if sel.any():
+                    uv = (tri_uv[hidx[sel], 0] * w0[sel, None]
+                          + tri_uv[hidx[sel], 1] * bary[hit][sel, 0:1]
+                          + tri_uv[hidx[sel], 2] * bary[hit][sel, 1:2])
+                    halbedo[sel] *= srgb_to_linear(
+                        _sample_texture(tex, uv))
+            hit_pos = point + dirs[hit] * t[hit, None]
+            # shadow ray toward the sun (real occlusion in the bake)
+            st, _, _ = _raycast(
+                tris, hit_pos + hn * 0.02,
+                np.broadcast_to(L, (hit.sum(), 3)).copy())
+            lit = np.where(np.isfinite(st), 0.0, 1.0)
+            ndotl = np.clip(hn @ L, 0, 1)
+            env_irr = scene.env.sample_irradiance(hn)
+            rad[hit] = (halbedo / math.pi
+                        * (sun * ndotl[:, None] * lit[:, None]
+                           + env_irr * scene.ibl_intensity)
+                        + emi[hidx])
+        coeffs[idx] = basis.T @ rad * (4 * math.pi / samples)
+        dist = np.minimum(np.where(hit, t, cap), cap)
+        dist_coeffs[idx] = basis.T @ np.stack([dist, dist ** 2], 1) \
+            * (4 * math.pi / samples)
+        validity[idx] = float((t < 0.05).mean()) < 0.5
+    grid = ProbeGrid(bounds, res, coeffs, distance_coeffs=dist_coeffs,
+                     validity=validity)
+    if not validity.all() and validity.any():
+        grid.fill_invalid()
+    return grid
+
+
+class TAAAccumulator:
+    """Temporal anti-aliasing with reprojection (wave26 A14-1).
+
+    Feed jittered frames (Camera.jitter, Halton sequence in
+    render_taa); history is reprojected through the previous camera
+    using current world positions, depth-disocclusion rejected, and
+    neighbourhood-clamped against ghosting. alpha = current weight.
+    """
+
+    def __init__(self, alpha=0.12):
+        if not 0 < alpha <= 1:
+            raise ValueError(f"alpha must be in (0,1], got {alpha}")
+        self.alpha = alpha
+        self.history = None
+        self.prev = None      # (eye, right, up, fwd, tan_half, depth)
+        self.frames = 0
+        self.last_valid_frac = 0.0
+
+    def reset(self):
+        self.history = None
+        self.prev = None
+        self.frames = 0
+
+    def process(self, hdr, passes, camera):
+        depth = passes["depth"]
+        h, w = depth.shape
+        eye, right, up, fwd = camera.basis()
+        tan_half = math.tan(math.radians(camera.fov_deg) / 2)
+        if self.history is None or self.history.shape != hdr.shape:
+            self.history = hdr.copy()
+            self.last_valid_frac = 0.0
+        else:
+            p_eye, p_right, p_up, p_fwd, p_tan, p_depth = self.prev
+            rel = passes["world_pos"] - p_eye
+            vx, vy, vz = rel @ p_right, rel @ p_up, rel @ p_fwd
+            sx = (vx / (np.maximum(vz, 0.05) * p_tan * w / h)
+                  * 0.5 + 0.5) * w - 0.5
+            sy = (0.5 - vy / (np.maximum(vz, 0.05) * p_tan) * 0.5) * h - 0.5
+            x0 = np.clip(np.floor(sx).astype(int), 0, w - 1)
+            y0 = np.clip(np.floor(sy).astype(int), 0, h - 1)
+            x1, y1 = np.clip(x0 + 1, 0, w - 1), np.clip(y0 + 1, 0, h - 1)
+            fx = np.clip(sx - np.floor(sx), 0, 1)[..., None]
+            fy = np.clip(sy - np.floor(sy), 0, 1)[..., None]
+            hist = (self.history[y0, x0] * (1 - fx)
+                    + self.history[y0, x1] * fx) * (1 - fy) \
+                + (self.history[y1, x0] * (1 - fx)
+                   + self.history[y1, x1] * fx) * fy
+            prev_z = p_depth[y0, x0]
+            valid = np.isfinite(depth) & (vz > 0.05) \
+                & (sx >= 0) & (sx < w - 1) & (sy >= 0) & (sy < h - 1) \
+                & (np.abs(vz - prev_z) < 0.06 * vz + 0.03)
+            # neighbourhood clamp (anti-ghosting)
+            lo = np.minimum(np.minimum(hdr, np.roll(hdr, 1, 0)),
+                            np.roll(hdr, -1, 0))
+            hi = np.maximum(np.maximum(hdr, np.roll(hdr, 1, 0)),
+                            np.roll(hdr, -1, 0))
+            lo = np.minimum(np.minimum(lo, np.roll(lo, 1, 1)),
+                            np.roll(lo, -1, 1))
+            hi = np.maximum(np.maximum(hi, np.roll(hi, 1, 1)),
+                            np.roll(hi, -1, 1))
+            hist = np.clip(hist, lo, hi)
+            a = np.where(valid, self.alpha, 1.0)[..., None]
+            self.history = hdr * a + hist * (1 - a)
+            self.last_valid_frac = float(valid.mean())
+        self.prev = (eye, right, up, fwd, tan_half, depth.copy())
+        self.frames += 1
+        return self.history
+
+
+def _halton(index, base):
+    f, r = 1.0, 0.0
+    while index > 0:
+        f /= base
+        r += f * (index % base)
+        index //= base
+    return r
+
+
+def _finish_image(hdr, exposure=1.0, tonemap="aces", bloom=True,
+                  bloom_strength=0.55, bloom_threshold=1.0):
+    bloom_buf = bloom_pass(hdr, bloom_threshold, bloom_strength) \
+        if bloom else np.zeros_like(hdr)
+    final = hdr + bloom_buf
+    exposed = final * exposure
+    if tonemap == "aces":
+        ldr = aces_tonemap(exposed)
+    elif tonemap == "reinhard":
+        ldr = exposed / (1 + exposed)
+    elif tonemap == "none":
+        ldr = np.clip(exposed, 0, 1)
+    else:
+        raise ValueError(f"tonemap must be aces/reinhard/none, got {tonemap!r}")
+    return (linear_to_srgb(ldr) * 255 + 0.5).astype(np.uint8), final, bloom_buf
+
+
+def render_taa(scene, camera, width=1280, height=720, frames=16,
+               alpha=0.12, scene_fn=None, camera_fn=None, **kw):
+    """Render `frames` Halton-jittered frames through TAAAccumulator.
+
+    scene_fn(i)/camera_fn(i) supply animated scene/camera per frame
+    (motion reprojection); otherwise the static scene converges.
+    Returns render()-shaped dict + taa stats (edge energy raw vs
+    accumulated, history-valid fraction)."""
+    if frames < 2:
+        raise ValueError(f"frames must be >= 2, got {frames}")
+    from dataclasses import replace as _replace
+    exposure = kw.pop("exposure", 1.0)
+    tonemap = kw.pop("tonemap", "aces")
+    bloom = kw.pop("bloom", True)
+    bloom_strength = kw.pop("bloom_strength", 0.55)
+    bloom_threshold = kw.pop("bloom_threshold", 1.0)
+    kw["bloom"] = False
+    acc = TAAAccumulator(alpha=alpha)
+    raw_hdr = out = None
+    for i in range(frames):
+        sc = scene_fn(i) if scene_fn else scene
+        cam = camera_fn(i) if camera_fn else camera
+        jitter = (_halton(i + 1, 2) - 0.5, _halton(i + 1, 3) - 0.5)
+        cam = _replace(cam, jitter=jitter)
+        out = render(sc, cam, width=width, height=height,
+                     exposure=1.0, tonemap="none", **kw)
+        raw_hdr = out["passes"]["hdr_pre_bloom"]
+        acc_hdr = acc.process(raw_hdr, out["passes"], cam)
+    image, final, bloom_buf = _finish_image(
+        acc_hdr, exposure, tonemap, bloom, bloom_strength, bloom_threshold)
+    raw_image, _, _ = _finish_image(
+        raw_hdr, exposure, tonemap, bloom, bloom_strength, bloom_threshold)
+
+    def edge_energy(img):
+        g = img.astype(float).mean(2)
+        return float(np.abs(np.diff(g, axis=1)).mean()
+                     + np.abs(np.diff(g, axis=0)).mean())
+    out = dict(out)
+    out["image"] = image
+    out["hdr"] = final
+    out["passes"] = dict(out["passes"], bloom=bloom_buf,
+                         taa_history=acc_hdr, taa_raw_image=raw_image)
+    out["taa"] = {"frames": frames, "alpha": alpha,
+                  "history_valid_frac": round(acc.last_valid_frac, 4),
+                  "edge_energy_raw": round(edge_energy(raw_image), 3),
+                  "edge_energy_taa": round(edge_energy(image), 3)}
+    return out
+
+
 # ---------------------------------------------------------------- render
 
 def render(scene, camera, width=960, height=540, exposure=1.0,
            tonemap="aces", bloom=True, bloom_strength=0.55, bloom_threshold=1.0,
            ssao=True, ssao_strength=1.0, ssao_radius=0.35, ssr=True, background=True,
-           fog_density=0.0):
-    """Render -> dict(image uint8, hdr, passes{...})."""
+           fog_density=0.0, contact_shadows=False, transmission=True,
+           ssao_samples=32, ssr_steps=56, contact_steps=24,
+           shadow_size=640,
+           probes=None, probe_blend=1.0, probe_strength=1.0,
+           seed=7, transparent=False, shadow_softness=1,
+           light_shafts=0.0):
+    """Render -> dict(image uint8, hdr, passes{...}).
+
+    ``seed`` drives the SSAO kernel (same seed = identical image).
+    ``transparent=True`` returns an RGBA image (alpha 0 where no
+    geometry was hit, sky not composited) plus passes["alpha"].
+    ``shadow_softness`` is the PCF radius 0..4 (0 hard, 1 default).
+    ``light_shafts`` > 0 adds screen-space volumetric god rays
+    toward the directional light (strength scale)."""
+    if (isinstance(width, bool) or isinstance(height, bool)
+            or int(width) != width or int(height) != height
+            or not 8 <= width <= 4096 or not 8 <= height <= 4096):
+        raise ValueError(
+            f"width/height must be ints 8..4096, got {width}x{height}")
+    width, height = int(width), int(height)
     if scene.env is None:
         scene.env = Environment.procedural_sky(
             sun_dir=scene.light.direction)
@@ -898,7 +1382,7 @@ def render(scene, camera, width=960, height=540, exposure=1.0,
     ndotv = np.clip((N * V).sum(-1), 0, 1)
     f0 = 0.04 * (1 - metal[..., None]) + albedo * metal[..., None]
 
-    ao = ssao_pass(g, strength=ssao_strength, radius=ssao_radius) if ssao else np.ones_like(depth)
+    ao = ssao_pass(g, samples=ssao_samples, strength=ssao_strength, radius=ssao_radius, seed=seed) if ssao else np.ones_like(depth)
 
     # ---- direct lighting (GGX) ----
     hdr = np.zeros((height, width, 3))
@@ -906,17 +1390,22 @@ def render(scene, camera, width=960, height=540, exposure=1.0,
     L = np.asarray(scene.light.direction, float); L /= np.linalg.norm(L)
     shadow = np.ones_like(depth)
     if scene.light.shadows and scene._items:
-        smap = _shadow_map(scene._items, L)
-        shadow = _shadow_factor(smap, g["world_pos"], N, L)
+        smap = _shadow_map(scene._items, L, size=shadow_size)
+        shadow = _shadow_factor(smap, g["world_pos"], N, L, softness=shadow_softness)
+    contact = contact_shadow_pass(g, L, steps=contact_steps) if contact_shadows \
+        else np.ones_like(depth)
     lights.append((np.broadcast_to(L, N.shape),
-                   np.array(scene.light.color) * scene.light.intensity, shadow))
+                   np.array(scene.light.color) * scene.light.intensity,
+                   shadow * contact))
     for pl in scene.point_lights:
         to_l = np.asarray(pl.position, float) - g["world_pos"]
         dist = np.linalg.norm(to_l, axis=-1, keepdims=True)
+        atten = point_contact_shadow(g, pl.position) \
+            if contact_shadows else np.ones_like(depth)
         lights.append((to_l / np.maximum(dist, 1e-6),
                        np.array(pl.color) * pl.intensity
                        / np.maximum(dist[..., 0] ** 2, 0.01)[..., None],
-                       np.ones_like(depth)))
+                       atten))
     for Ldir, radiance, atten in lights:
         H = Ldir + V
         H /= np.maximum(np.linalg.norm(H, axis=-1, keepdims=True), 1e-9)
@@ -941,8 +1430,24 @@ def render(scene, camera, width=960, height=540, exposure=1.0,
     F_ibl = _fresnel_roughness(ndotv[..., None], f0, rough[..., None])
     spec_ibl = prefiltered * (F_ibl * lut[..., 0:1] + lut[..., 1:2])
     irradiance = env.sample_irradiance(N)
+    probe_irr = None
+    if probes is not None:
+        flat_pos = g["world_pos"].reshape(-1, 3)
+        flat_n = N.reshape(-1, 3)
+        norms = np.linalg.norm(flat_n, axis=1, keepdims=True)
+        flat_n = np.where(norms > 1e-9, flat_n / np.maximum(norms, 1e-9),
+                          np.array([0.0, 1.0, 0.0]))
+        probe_flat = np.empty((len(flat_pos), 3))
+        for c0 in range(0, len(flat_pos), 100000):
+            probe_flat[c0:c0 + 100000] = probes.irradiance_batch(
+                flat_pos[c0:c0 + 100000], flat_n[c0:c0 + 100000])
+        probe_irr = probe_flat.reshape(height, width, 3) \
+            * probe_strength
+        irradiance = irradiance * (1 - probe_blend) \
+            + probe_irr * probe_blend
     kd_ibl = (1 - F_ibl) * (1 - metal[..., None])
-    diffuse_ibl = kd_ibl * albedo * irradiance / math.pi
+    diffuse_ibl = kd_ibl * albedo * irradiance / math.pi \
+        * (0.35 + 0.65 * contact)[..., None]
     hdr += (diffuse_ibl + spec_ibl) * scene.ibl_intensity * ao[..., None]
 
     hdr += g["emissive"]
@@ -958,8 +1463,35 @@ def render(scene, camera, width=960, height=540, exposure=1.0,
         dirs /= np.linalg.norm(dirs, axis=-1, keepdims=True)
         hdr = np.where(hit[..., None], hdr, env.background(dirs))
 
+    # ---- transmission composite (refract opaque buffer) ----
+    trans_weight = np.zeros_like(depth)
+    trans_rgb = np.zeros_like(hdr)
+    if transmission and (g["transmission"] > 0).any():
+        # half-res opaque transmission buffer (Eevee-style)
+        opaque_scene = Scene(env=scene.env, light=scene.light,
+                             point_lights=scene.point_lights,
+                             ibl_intensity=scene.ibl_intensity)
+        opaque_scene._items = [(m, mt) for m, mt in scene._items
+                               if getattr(mt, "transmission", 0) <= 0]
+        opaque_out = render(opaque_scene, camera,
+                            width=max(width // 2, 8),
+                            height=max(height // 2, 8),
+                            tonemap="none", bloom=False, ssao=ssao,
+                            ssao_strength=ssao_strength,
+                            ssao_radius=ssao_radius, ssr=False,
+                            background=background,
+                            contact_shadows=contact_shadows,
+                            ssao_samples=ssao_samples,
+                            contact_steps=contact_steps, shadow_size=shadow_size,
+                            seed=seed, shadow_softness=shadow_softness,
+                            transmission=False, probes=probes,
+                            probe_blend=probe_blend,
+                            probe_strength=probe_strength)
+        hdr, trans_weight, trans_rgb = transmission_pass(
+            g, hdr, opaque_hdr=opaque_out["passes"]["hdr_pre_bloom"])
+
     # ---- SSR composite (replaces part of IBL specular where it hits) ----
-    ssr_rgb, ssr_w = (ssr_pass(g, hdr) if ssr
+    ssr_rgb, ssr_w = (ssr_pass(g, hdr, steps=ssr_steps) if ssr
                       else (np.zeros_like(hdr), np.zeros_like(depth)))
     if ssr:
         hdr = hdr * (1 - ssr_w[..., None] * 0.85) + ssr_rgb * ssr_w[..., None]
@@ -969,20 +1501,21 @@ def render(scene, camera, width=960, height=540, exposure=1.0,
         f = 1 - np.exp(-fog_density * np.where(hit, depth, 60.0))
         hdr = hdr * (1 - f[..., None]) + fog_col * f[..., None]
 
-    # ---- bloom + tonemap ----
-    bloom_buf = bloom_pass(hdr, bloom_threshold, bloom_strength) \
-        if bloom else np.zeros_like(hdr)
-    final_hdr = hdr + bloom_buf
-    exposed = final_hdr * exposure
-    if tonemap == "aces":
-        ldr = aces_tonemap(exposed)
-    elif tonemap == "reinhard":
-        ldr = exposed / (1 + exposed)
-    elif tonemap == "none":
-        ldr = np.clip(exposed, 0, 1)
-    else:
-        raise ValueError(f"tonemap must be aces/reinhard/none, got {tonemap!r}")
-    image = (linear_to_srgb(ldr) * 255 + 0.5).astype(np.uint8)
+    shafts = np.zeros_like(hdr)
+    if light_shafts:
+        shafts = light_shafts_pass(g, hdr, L, strength=float(light_shafts))
+        hdr = hdr + shafts
+
+    alpha = np.where(hit, 1.0, 0.0)
+    if transparent:
+        hdr = np.where(hit[..., None], hdr, 0.0)
+    image, final_hdr, bloom_buf = _finish_image(
+        hdr, exposure, tonemap, bloom, bloom_strength, bloom_threshold)
+    if transparent:
+        rgba = np.zeros((height, width, 4), np.uint8)
+        rgba[..., :3] = np.where(hit[..., None], image, 0)
+        rgba[..., 3] = (alpha * 255).astype(np.uint8)
+        image = rgba
 
     return {
         "image": image, "hdr": final_hdr,
@@ -991,6 +1524,10 @@ def render(scene, camera, width=960, height=540, exposure=1.0,
             "roughness": rough, "metallic": metal, "ssao": ao,
             "ssr": ssr_rgb, "ssr_weight": ssr_w, "bloom": bloom_buf,
             "shadow": shadow, "hdr_pre_bloom": hdr,
+            "contact_shadow": contact, "transmission_weight": trans_weight,
+            "transmitted": trans_rgb, "world_pos": g["world_pos"],
+            "probe_irradiance": probe_irr, "alpha": alpha,
+            "light_shafts": shafts,
         },
     }
 
@@ -999,3 +1536,165 @@ def save_png(image_uint8, path):
     from PIL import Image
     Image.fromarray(np.asarray(image_uint8, np.uint8)).save(path)
     return path
+
+
+# ================================================================ wave27
+# Area 14 remaining rows: volumetric light shafts, render_png input
+# forms / resolution / transparent / seed, fast preview spp.
+def _bilinear(img, xs, ys):
+    h, w = img.shape[:2]
+    x0 = np.clip(np.floor(xs).astype(int), 0, w - 1)
+    y0 = np.clip(np.floor(ys).astype(int), 0, h - 1)
+    x1, y1 = np.minimum(x0 + 1, w - 1), np.minimum(y0 + 1, h - 1)
+    fx = np.clip(xs - x0, 0, 1)[..., None]
+    fy = np.clip(ys - y0, 0, 1)[..., None]
+    return ((img[y0, x0] * (1 - fx) + img[y0, x1] * fx) * (1 - fy)
+            + (img[y1, x0] * (1 - fx) + img[y1, x1] * fx) * fy)
+
+
+def light_shafts_pass(g, hdr, light_dir, strength=1.0, samples=48,
+                      decay=0.94, density=0.9):
+    """Screen-space volumetric light shafts (god rays, Eevee-style).
+
+    Radial-blur march from each pixel toward the directional light's
+    screen position, accumulating only sky (unoccluded) brightness:
+    lines of sight to the sun blocked by geometry accumulate less, so
+    shafts appear through gaps and around occluders.  Returns an HDR
+    additive buffer (zeros when the sun is behind the camera).
+    Limit stated: screen-space -- shafts need the sun/gaps on screen.
+    """
+    if strength < 0:
+        raise ValueError(f"light_shafts strength must be >= 0, got {strength}")
+    h, w = hdr.shape[:2]
+    if strength == 0:
+        return np.zeros_like(hdr)
+    L = np.asarray(light_dir, float)
+    L = L / max(np.linalg.norm(L), 1e-9)
+    lv = np.array([L @ g["right"], L @ g["up"], L @ g["fwd"]])
+    if lv[2] <= 0.05:                      # sun behind camera: no shafts
+        return np.zeros_like(hdr)
+    tan_half, aspect = g["tan_half"], w / h
+    sun_x = (lv[0] / (lv[2] * tan_half * aspect) * 0.5 + 0.5) * w
+    sun_y = (0.5 - lv[1] / (lv[2] * tan_half) * 0.5) * h
+    sky = ~np.isfinite(g["depth"])
+    # source = sky brightness only; geometry pixels emit nothing, which
+    # is what carves the shafts around occluders
+    source = np.where(sky[..., None], np.clip(hdr, 0.0, 4.0), 0.0)
+    ys, xs = np.mgrid[0:h, 0:w].astype(float)
+    acc = np.zeros_like(hdr)
+    weight = 0.0
+    for i in range(1, samples + 1):
+        frac = density * i / samples
+        sx = xs + (sun_x - xs) * frac
+        sy = ys + (sun_y - ys) * frac
+        wgt = decay ** i
+        acc += _bilinear(source, sx, sy) * wgt
+        weight += wgt
+    return acc / max(weight, 1e-9) * float(strength) * 0.35
+
+
+def _scene_from_dict(spec):
+    """Dict spec -> (Scene, Camera): items/camera/light plain dicts."""
+    if not isinstance(spec, dict) or "items" not in spec:
+        raise ValueError(
+            "dict input must be {'items': [...], 'camera': {...}, "
+            "'light': {...}} or {'scene': Scene, 'camera': Camera}")
+    scene = Scene()
+    builders = {"sphere": lambda it: sphere(it.get("radius", 0.5)),
+                "box": lambda it: box(tuple(it.get("size", (1, 1, 1)))),
+                "plane": lambda it: plane(it.get("size", 10.0)),
+                "cylinder": lambda it: cylinder(it.get("radius", 0.5),
+                                                it.get("height", 1.0))}
+    for item in spec["items"]:
+        shape = str(item.get("shape", "sphere")).lower()
+        if shape not in builders:
+            raise ValueError(f"unknown shape {shape!r}; "
+                             f"choose from {sorted(builders)}")
+        mat = PBRMaterial(item.get("color", "#b8bcc2"),
+                          roughness=item.get("roughness", 0.5),
+                          metallic=item.get("metallic", 0.0))
+        scene.add(builders[shape](item), mat,
+                  position=tuple(item.get("position", (0, 0.5, 0))),
+                  scale=item.get("scale", 1.0),
+                  rotate_y=item.get("rotate_y", 0.0))
+    light = spec.get("light") or {}
+    if light:
+        scene.light = DirectionalLight(
+            direction=tuple(light.get("direction", (0.4, 0.6, 0.3))),
+            intensity=light.get("intensity", 3.0))
+    cam = spec.get("camera") or {}
+    camera = Camera(position=tuple(cam.get("position", (0, 1.6, 4.5))),
+                    look_at=tuple(cam.get("look_at", (0, 0.5, 0))),
+                    fov_deg=cam.get("fov_deg", 45.0))
+    return scene, camera
+
+
+def _coerce_scene_camera(source, camera=None):
+    """Accepted render inputs: (Scene, Camera) tuple/list, a bare
+    Scene (+ camera= or default camera), {'scene':, 'camera':}, or a
+    dict spec {'items': [...]}.  Anything else raises with the forms."""
+    if isinstance(source, Scene):
+        return source, camera or Camera()
+    if isinstance(source, (tuple, list)) and len(source) == 2 \
+            and isinstance(source[0], Scene) \
+            and isinstance(source[1], Camera):
+        return source[0], camera or source[1]
+    if isinstance(source, dict) and "scene" in source:
+        return _coerce_scene_camera(source["scene"],
+                                    camera or source.get("camera"))
+    if isinstance(source, dict) and "items" in source:
+        scene, cam = _scene_from_dict(source)
+        return scene, camera or cam
+    raise ValueError(
+        "render input must be (Scene, Camera), a Scene, "
+        "{'scene': Scene, 'camera': Camera} or {'items': [...]} dict "
+        f"spec; got {type(source).__name__}")
+
+
+def render_png(source, path, width=960, height=540, camera=None, **kw):
+    """Raster-render any accepted input form to a PNG file.
+
+    Forms: ``(scene, camera)``, bare ``scene`` (+ ``camera=``),
+    ``{"scene":..., "camera":...}``, ``{"items":[...]}`` dict spec.
+    ``width``/``height`` set the resolution; ``transparent=True``
+    writes RGBA with a clear background; ``seed=`` makes the SSAO
+    kernel reproducible.  Extra kwargs pass to :func:`render`.
+    Returns the path written."""
+    if not str(path).lower().endswith(".png"):
+        raise ValueError(f"output path must end in .png, got {path!r}")
+    scene, cam = _coerce_scene_camera(source, camera)
+    out = render(scene, cam, width=width, height=height, **kw)
+    save_png(out["image"], path)
+    return path
+
+
+def preview_render(source, camera=None, width=320, height=180, spp=1,
+                   seed=7, **kw):
+    """Fast preview render at ``spp`` samples per pixel (SSAA).
+
+    spp must be a perfect square (1, 4, 9, 16): the scene renders at
+    sqrt(spp)x resolution with SSAO/SSR/bloom/contact shadows off and
+    box-downsamples, so spp=1 is the fastest look and spp=4/16 trade
+    time for clean edges.  Returns dict(image, spp, scale,
+    render_width, render_height, elapsed_ms)."""
+    import time
+    scale = int(round(math.sqrt(spp))) if isinstance(spp, (int, float)) \
+        and spp >= 1 else 0
+    if scale < 1 or scale * scale != spp or spp > 16:
+        raise ValueError(f"spp must be one of 1, 4, 9, 16, got {spp!r}")
+    scene, cam = _coerce_scene_camera(source, camera)
+    kw.setdefault("ssao", False)
+    kw.setdefault("ssr", False)
+    kw.setdefault("bloom", False)
+    kw.setdefault("contact_shadows", False)
+    t0 = time.perf_counter()
+    out = render(scene, cam, width=width * scale, height=height * scale,
+                 seed=seed, **kw)
+    img = out["image"]
+    if scale > 1:
+        img = img.reshape(height, scale, width, scale, -1) \
+            .mean(axis=(1, 3)).round().astype(np.uint8)
+    return {"image": img, "spp": int(spp), "scale": scale,
+            "width": width, "height": height,
+            "render_width": width * scale, "render_height": height * scale,
+            "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2)}

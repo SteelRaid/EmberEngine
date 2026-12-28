@@ -208,10 +208,10 @@
     }
   },
   "files": {
-    "kelvin": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_breadth1_kelvin.png",
-    "noise": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_breadth1_noise.png",
-    "bezier": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_breadth1_bezier.png",
-    "contact": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_breadth1_contact.png"
+    "kelvin": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_breadth1_kelvin.png",
+    "noise": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_breadth1_noise.png",
+    "bezier": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_breadth1_bezier.png",
+    "contact": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_breadth1_contact.png"
   },
   "checks_all_true": true,
   "seconds": 0.52,

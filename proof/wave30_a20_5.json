@@ -1,0 +1,478 @@
+{
+  "proof": "wave30 A20-5 film_one_call composes real engine systems",
+  "elapsed_s": 104.1,
+  "film_a": {
+    "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave30_a20_5.mp4",
+    "seconds": 1.0,
+    "fps": 12,
+    "frames": 12,
+    "width": 320,
+    "height": 180,
+    "bytes": 71291,
+    "systems": {
+      "scene_items": [
+        {
+          "shape": "sphere",
+          "at": [
+            0,
+            0,
+            0.55
+          ],
+          "color": null,
+          "material": "gold"
+        },
+        {
+          "shape": "box",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "color": "terracotta",
+          "material": null
+        },
+        {
+          "shape": "column",
+          "at": [
+            -2.6,
+            1.1,
+            0
+          ],
+          "color": null,
+          "material": "stone"
+        },
+        {
+          "shape": "column",
+          "at": [
+            2.6,
+            1.1,
+            0
+          ],
+          "color": null,
+          "material": "stone"
+        },
+        {
+          "shape": "vase",
+          "at": [
+            1.7,
+            -0.7,
+            0
+          ],
+          "color": "lapis",
+          "material": "glossy"
+        }
+      ],
+      "scene_materials_lights": {
+        "lighting": "sunset",
+        "sun_direction": [
+          -0.8951496342466804,
+          -0.41741512964387284,
+          0.15643446504023087
+        ],
+        "sun_power": 3.2,
+        "sun_color": [
+          1.0,
+          0.62,
+          0.38
+        ],
+        "module": "materials.light_rig + materials.material"
+      },
+      "camera": {
+        "move": "orbit",
+        "view": "hero",
+        "fov": 40.0,
+        "eye_first": [
+          1.0592,
+          -8.8842,
+          4.0937
+        ],
+        "eye_last": [
+          7.4865,
+          -4.8992,
+          4.0937
+        ],
+        "module": "scene_easy.camera_path"
+      },
+      "scatter_instances": 70,
+      "scatter": {
+        "on": true,
+        "instances": 70,
+        "meshes": 70,
+        "module": "scatter.scatter_instances"
+      },
+      "cloth_flag": true,
+      "cloth": {
+        "on": true,
+        "particles": 117,
+        "module": "cloth.flag"
+      },
+      "particles_motes": 68,
+      "particles": {
+        "on": true,
+        "peak_alive": 68,
+        "preset": "sparks",
+        "module": "physics.Emitter"
+      },
+      "physics_ball": {
+        "on": true,
+        "trail": [
+          [
+            2.1375,
+            0.6917,
+            3.1489
+          ],
+          [
+            2.075,
+            0.6833,
+            3.0297
+          ],
+          [
+            2.0125,
+            0.675,
+            2.8423
+          ],
+          [
+            1.95,
+            0.6667,
+            2.5869
+          ],
+          [
+            1.8875,
+            0.6583,
+            2.2633
+          ],
+          [
+            1.825,
+            0.65,
+            1.8716
+          ],
+          [
+            1.7625,
+            0.6417,
+            1.4117
+          ],
+          [
+            1.7,
+            0.6333,
+            0.8837
+          ],
+          [
+            1.6375,
+            0.625,
+            0.32
+          ],
+          [
+            1.5875,
+            0.6183,
+            0.6061
+          ],
+          [
+            1.5375,
+            0.6117,
+            0.8241
+          ],
+          [
+            1.4875,
+            0.605,
+            0.974
+          ]
+        ],
+        "module": "physics.World"
+      },
+      "animation_hero_bob_m": [
+        0.0,
+        0.0333,
+        0.0667,
+        0.1,
+        0.1333,
+        0.1667,
+        0.2,
+        0.1667,
+        0.1333,
+        0.1,
+        0.0667,
+        0.0333
+      ],
+      "animation": {
+        "on": true,
+        "hero": 0,
+        "bob_m": 0.2,
+        "spin_deg": 150.0,
+        "module": "animation.Track"
+      },
+      "fog_volume": true,
+      "fog": {
+        "on": true,
+        "mean_transmittance": [
+          0.8023,
+          0.8023,
+          0.8027,
+          0.8035,
+          0.804,
+          0.8034,
+          0.8006,
+          0.7956,
+          0.7913,
+          0.7918,
+          0.7921,
+          0.7922
+        ],
+        "module": "volumetrics.fog_field/render"
+      },
+      "compositor_grade": true,
+      "grade": {
+        "on": true,
+        "preset": "warm_film",
+        "module": "compositor.apply_preset"
+      },
+      "title": true,
+      "audio_wav": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave30_a20_5_audio.wav",
+      "audio": {
+        "on": true,
+        "module": "audio_render.mix_audio",
+        "mean_db": -31.8
+      },
+      "encoder": {
+        "module": "encoder_pipe.encode_frames",
+        "frames": 12
+      },
+      "renderer": {
+        "module": "pbr_raster.render"
+      }
+    }
+  },
+  "film_a_streams": [
+    {
+      "codec_name": "h264",
+      "codec_type": "video",
+      "width": 320,
+      "height": 180,
+      "r_frame_rate": "12/1"
+    },
+    {
+      "codec_name": "aac",
+      "codec_type": "audio",
+      "r_frame_rate": "0/0"
+    }
+  ],
+  "ablation_mean_abs_pixel_diff_vs_all_on": {
+    "scatter": 0.8629,
+    "cloth": 0.529,
+    "particles": 1.1451,
+    "physics": 0.2226,
+    "animation": 0.4428,
+    "fog": 8.8982,
+    "grade": 12.2828,
+    "title": 10.0211
+  },
+  "audio_ablation": {
+    "all_on_wav": "/tmp/wave30_base_audio.wav",
+    "all_on_streams": [
+      "h264",
+      "aac"
+    ],
+    "audio_off_wav": null,
+    "audio_off_streams": [
+      "h264"
+    ]
+  },
+  "film_b": {
+    "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave30_a20_5_spec_b.mp4",
+    "seconds": 0.75,
+    "fps": 8,
+    "frames": 6,
+    "width": 256,
+    "height": 144,
+    "bytes": 26782,
+    "systems": {
+      "scene_items": [
+        {
+          "shape": "cone",
+          "at": [
+            -0.9,
+            0,
+            0
+          ],
+          "color": "teal",
+          "material": "glossy"
+        },
+        {
+          "shape": "torus",
+          "at": [
+            1.5,
+            0.3,
+            0.25
+          ],
+          "color": null,
+          "material": "copper"
+        },
+        {
+          "shape": "box",
+          "at": [
+            0.4,
+            1.4,
+            0
+          ],
+          "color": "cream",
+          "material": null
+        }
+      ],
+      "scene_materials_lights": {
+        "lighting": "morning",
+        "sun_direction": [
+          0.8793865724523174,
+          0.4100646932131911,
+          0.24192189559966773
+        ],
+        "sun_power": 2.6,
+        "sun_color": [
+          1.0,
+          0.78,
+          0.58
+        ],
+        "module": "materials.light_rig + materials.material"
+      },
+      "camera": {
+        "move": "push",
+        "view": "low",
+        "fov": 46.0,
+        "eye_first": [
+          3.5686,
+          -7.1372,
+          1.471
+        ],
+        "eye_last": [
+          2.3196,
+          -4.6392,
+          1.2711
+        ],
+        "module": "scene_easy.camera_path"
+      },
+      "scatter_instances": 25,
+      "scatter": {
+        "on": true,
+        "instances": 25,
+        "meshes": 25,
+        "module": "scatter.scatter_instances"
+      },
+      "cloth_flag": true,
+      "cloth": {
+        "on": true,
+        "particles": 117,
+        "module": "cloth.flag"
+      },
+      "particles_motes": 87,
+      "particles": {
+        "on": true,
+        "peak_alive": 87,
+        "preset": "snow",
+        "module": "physics.Emitter"
+      },
+      "physics_ball": {
+        "on": true,
+        "trail": [
+          [
+            -2.0875,
+            0.5,
+            2.685
+          ],
+          [
+            -1.975,
+            0.5,
+            2.4168
+          ],
+          [
+            -1.8625,
+            0.5,
+            1.9953
+          ],
+          [
+            -1.75,
+            0.5,
+            1.4205
+          ],
+          [
+            -1.6375,
+            0.5,
+            0.6924
+          ],
+          [
+            -1.525,
+            0.5,
+            0.26
+          ]
+        ],
+        "module": "physics.World"
+      },
+      "animation_hero_bob_m": [
+        0.0,
+        0.0333,
+        0.0667,
+        0.1,
+        0.0667,
+        0.0333
+      ],
+      "animation": {
+        "on": true,
+        "hero": 0,
+        "bob_m": 0.1,
+        "spin_deg": 60.0,
+        "module": "animation.Track"
+      },
+      "fog_volume": true,
+      "fog": {
+        "on": true,
+        "mean_transmittance": [
+          0.8875,
+          0.8851,
+          0.8779,
+          0.8735,
+          0.8734,
+          0.8734
+        ],
+        "module": "volumetrics.fog_field/render"
+      },
+      "compositor_grade": true,
+      "grade": {
+        "on": true,
+        "preset": "cool_night",
+        "module": "compositor.apply_preset"
+      },
+      "title": true,
+      "audio_wav": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave30_a20_5_spec_b_audio.wav",
+      "audio": {
+        "on": true,
+        "module": "audio_render.mix_audio",
+        "mean_db": -33.4
+      },
+      "encoder": {
+        "module": "encoder_pipe.encode_frames",
+        "frames": 6
+      },
+      "renderer": {
+        "module": "pbr_raster.render"
+      }
+    }
+  },
+  "film_b_streams": [
+    {
+      "codec_name": "h264",
+      "codec_type": "video",
+      "width": 256,
+      "height": 144,
+      "r_frame_rate": "8/1"
+    },
+    {
+      "codec_name": "aac",
+      "codec_type": "audio",
+      "r_frame_rate": "0/0"
+    }
+  ],
+  "spec_a_vs_b_mean_abs_pixel_diff": 84.5928,
+  "contact_sheet": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave30_a20_5_contact.png",
+  "limits": [
+    "Renderer is pbr_raster (CPU PBR raster), not pathtrace/GL; fog is a half-res volumetrics ray-march composited via transmittance/scattering AOVs.",
+    "Title is a PIL caption card, not an engine text system; audio source is a synth pad mixed by audio_render.",
+    "No rigging/hair/fluid/geometry-nodes/VSE/tracking in this call; composition covers scene/materials/textures/lights/scatter/cloth/rigid/particles/animation/camera/volume/compositor/audio/encoder."
+  ]
+}

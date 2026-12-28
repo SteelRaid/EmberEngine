@@ -1,0 +1,509 @@
+{
+ "wave": 30,
+ "sub": "A17-1",
+ "bar": "one Blender-exported glTF/FBX/USD asset carrying animation+camera+materials+skin, per-leg fidelity metrics vs source values (wave29 adjudication)",
+ "checks": {
+  "provenance": {
+   "asset": "wave30_a17_1_asset.glb",
+   "bytes": 337284,
+   "sha256": "4d0bbceea31d3ecfb28fec0680c4144be389576e09534b6771fd725808e6f1eb",
+   "generator": "Khronos glTF Blender I/O v5.3.43",
+   "blender_version": "5.3.0",
+   "licence": "CC0-1.0 (authored in Blender for EmberEngine wave30 A17-1 proof; source .blend shipped beside the .glb)",
+   "source_blend": "wave30_a17_1_source.blend",
+   "source_blend_bytes": 240136,
+   "source_blend_sha256": "4e8b3bb71decf40fcc91a18058c136bfdeac989a5d4a544c8a9b6f4905e38bc6",
+   "authoring_script": "proof_wave30_a17_1_blender.py",
+   "why_authored": "no existing single file carries all four legs: CesiumMan generator=COLLADA2GLTF, Knight.glb (Blender I/O v1.7.33) has 0 cameras, Fox has no camera (wave29 adjudication A17-1)",
+   "glb_chunk_counts": {
+    "cameras": 1,
+    "skins": 1,
+    "animations": 1,
+    "materials": 5,
+    "images": 1,
+    "nodes": 22,
+    "extensions_used": [
+     "KHR_materials_emissive_strength",
+     "KHR_lights_punctual"
+    ]
+   }
+  },
+  "geometry": {
+   "loader_vertices": 4439,
+   "source_vertices": 3909,
+   "note": "exporter splits vertices at UV/material seams",
+   "loader_faces": 7700,
+   "source_triangles": 7700,
+   "bounds_loader": [
+    [
+     -0.8700000047683716,
+     0.0,
+     -0.3499999940395355
+    ],
+    [
+     0.8700000047683716,
+     2.0149998664855957,
+     0.22999992966651917
+    ]
+   ],
+   "bounds_source_gltf": [
+    [
+     -0.87,
+     0.0,
+     -0.35
+    ],
+    [
+     0.87,
+     2.015,
+     0.23
+    ]
+   ],
+   "bounds_max_err_m": 1.3351440442121998e-07,
+   "rest_vertex_set_nn": {
+    "src_to_loader": {
+     "rms_m": 4.533518292043134e-07,
+     "p95_m": 6.571089965955935e-07,
+     "max_m": 7.900997254156605e-07
+    },
+    "loader_to_src": {
+     "rms_m": 4.3218071563891123e-07,
+     "p95_m": 6.542050762128707e-07,
+     "max_m": 7.900997254156605e-07
+    }
+   }
+  },
+  "camera": {
+   "name": "HeroCamera",
+   "type": "perspective",
+   "loader_position": [
+    2.5999999046325684,
+    1.899999976158142,
+    4.599999904632568
+   ],
+   "source_position_gltf": [
+    2.5999999046325684,
+    1.899999976158142,
+    4.599999904632568
+   ],
+   "position_err_m": 0.0,
+   "forward_loader": [
+    -0.4858117130935592,
+    -0.15882310287253468,
+    -0.8595127697800897
+   ],
+   "forward_source_gltf": [
+    -0.48581165038008906,
+    -0.15882310259071103,
+    -0.8595128052789176
+   ],
+   "forward_angle_err_deg": 4.182619578303747e-06,
+   "yfov_loader_rad": 0.5829136371612549,
+   "yfov_source_angle_y_rad": 0.5829136371612549,
+   "yfov_err_rad": 0.0,
+   "aspect_loader": 1.7777777777777777,
+   "znear_err_m": 0.0,
+   "zfar_err_m": 0.0,
+   "lens_mm_source": 40.0
+  },
+  "lights": [
+   {
+    "name": "KeySun",
+    "type": "directional",
+    "color": [
+     1,
+     0.9200000166893005,
+     0.800000011920929
+    ],
+    "color_err_vs_source": 0.0,
+    "intensity_loader": 2049,
+    "energy_source_blender": 3.0,
+    "note": "glTF punctual intensity is candela/lux-scaled by the exporter, not Blender watts; colour/type/presence are the fidelity claim"
+   },
+   {
+    "name": "RimPoint",
+    "type": "point",
+    "color": [
+     0.44999998807907104,
+     0.6499999761581421,
+     1
+    ],
+    "color_err_vs_source": 0.0,
+    "intensity_loader": 3261.0847839529356,
+    "energy_source_blender": 60.0,
+    "note": "glTF punctual intensity is candela/lux-scaled by the exporter, not Blender watts; colour/type/presence are the fidelity claim"
+   }
+  ],
+  "materials": {
+   "ArmourSteel": {
+    "base_color_loader": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "base_color_source": [
+     0.550000011920929,
+     0.6200000047683716,
+     0.7200000286102295,
+     1.0
+    ],
+    "base_color_err": null,
+    "base_color_note": "textured: exporter writes factor white, colour lives in the texture (measured below)",
+    "metallic_err": 0.0,
+    "roughness_err": 0.0,
+    "emissive_x_strength_loader": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "emissive_x_strength_source": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "emissive_err": 0.0,
+    "double_sided_loader": false,
+    "double_sided_source": false,
+    "has_base_color_texture": true,
+    "faces": 2940
+   },
+   "LeatherDark": {
+    "base_color_loader": [
+     0.07999999821186066,
+     0.05999999865889549,
+     0.05000000074505806,
+     1
+    ],
+    "base_color_source": [
+     0.07999999821186066,
+     0.05999999865889549,
+     0.05000000074505806,
+     1.0
+    ],
+    "base_color_err": 0.0,
+    "base_color_note": "",
+    "metallic_err": 0.0,
+    "roughness_err": 0.0,
+    "emissive_x_strength_loader": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "emissive_x_strength_source": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "emissive_err": 0.0,
+    "double_sided_loader": false,
+    "double_sided_source": false,
+    "has_base_color_texture": false,
+    "faces": 1136
+   },
+   "GoldTrim": {
+    "base_color_loader": [
+     0.8299999833106995,
+     0.550000011920929,
+     0.11999999731779099,
+     1
+    ],
+    "base_color_source": [
+     0.8299999833106995,
+     0.550000011920929,
+     0.11999999731779099,
+     1.0
+    ],
+    "base_color_err": 0.0,
+    "base_color_note": "",
+    "metallic_err": 0.0,
+    "roughness_err": 0.0,
+    "emissive_x_strength_loader": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "emissive_x_strength_source": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "emissive_err": 0.0,
+    "double_sided_loader": false,
+    "double_sided_source": false,
+    "has_base_color_texture": false,
+    "faces": 3440
+   },
+   "VisorGlow": {
+    "base_color_loader": [
+     0.019999999552965164,
+     0.05000000074505806,
+     0.05999999865889549,
+     1
+    ],
+    "base_color_source": [
+     0.019999999552965164,
+     0.05000000074505806,
+     0.05999999865889549,
+     1.0
+    ],
+    "base_color_err": 0.0,
+    "base_color_note": "",
+    "metallic_err": 0.0,
+    "roughness_err": 0.0,
+    "emissive_x_strength_loader": [
+     0.20000000298023224,
+     1.7999999523162842,
+     1.7000000476837158
+    ],
+    "emissive_x_strength_source": [
+     0.20000000298023224,
+     1.7999999523162842,
+     1.7000000476837158
+    ],
+    "emissive_err": 0.0,
+    "double_sided_loader": false,
+    "double_sided_source": false,
+    "has_base_color_texture": false,
+    "faces": 12
+   },
+   "ClothCrimson": {
+    "base_color_loader": [
+     0.44999998807907104,
+     0.029999999329447746,
+     0.05000000074505806,
+     1
+    ],
+    "base_color_source": [
+     0.44999998807907104,
+     0.029999999329447746,
+     0.05000000074505806,
+     1.0
+    ],
+    "base_color_err": 0.0,
+    "base_color_note": "",
+    "metallic_err": 0.0,
+    "roughness_err": 0.0,
+    "emissive_x_strength_loader": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "emissive_x_strength_source": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "emissive_err": 0.0,
+    "double_sided_loader": true,
+    "double_sided_source": true,
+    "has_base_color_texture": false,
+    "faces": 172
+   }
+  },
+  "texture": {
+   "name": "wave30_a17_1_texture_source",
+   "mime": "image/png",
+   "loader_size": [
+    256,
+    256
+   ],
+   "source_size": [
+    256,
+    256
+   ],
+   "mean_abs_pixel_diff_vs_source_png": 0.0,
+   "max_abs_pixel_diff": 0.0,
+   "unique_colours": 5
+  },
+  "skin": {
+   "joints_loader": [
+    "root",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "thigh.R",
+    "shin.R",
+    "foot.R"
+   ],
+   "joints_source": [
+    "root",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "thigh.R",
+    "shin.R",
+    "foot.R"
+   ],
+   "joint_names_match_source": true,
+   "joint_count": 17,
+   "inverse_bind_matrices": 17,
+   "weight_sum_max_err": 8.940696716308594e-08,
+   "verts_multi_influence_frac": 0.9612525343545844,
+   "max_influences_per_vert": 3,
+   "mean_influences_per_vert": 2.204100022527596
+  },
+  "animation": {
+   "name": "Wave30Salute",
+   "name_source": "Wave30Salute",
+   "channels": 51,
+   "channels_by_path": {
+    "translation": 17,
+    "rotation": 17,
+    "scale": 17
+   },
+   "duration_s": 2.0,
+   "source_duration_s": 2.0,
+   "target_joints_animated": 17
+  },
+  "skin_animation_pose_fidelity": {
+   "t=0.0s_frame1": {
+    "src_to_loader": {
+     "rms_m": 5.012685373490393e-07,
+     "p95_m": 7.790205376307321e-07,
+     "max_m": 9.920677318556985e-07
+    },
+    "loader_to_src": {
+     "rms_m": 4.825561678995698e-07,
+     "p95_m": 7.68095970069351e-07,
+     "max_m": 9.920677318556985e-07
+    }
+   },
+   "t=0.5s_frame13": {
+    "src_to_loader": {
+     "rms_m": 5.34362420976907e-07,
+     "p95_m": 7.814785238500981e-07,
+     "max_m": 1.0763745577919355e-06
+    },
+    "loader_to_src": {
+     "rms_m": 5.339054515446177e-07,
+     "p95_m": 7.841970350454894e-07,
+     "max_m": 1.0763745577919355e-06
+    }
+   },
+   "t=1.0s_frame25": {
+    "src_to_loader": {
+     "rms_m": 5.457596888830549e-07,
+     "p95_m": 8.101158762560136e-07,
+     "max_m": 1.112419268625057e-06
+    },
+    "loader_to_src": {
+     "rms_m": 5.506756391161562e-07,
+     "p95_m": 8.211535217429749e-07,
+     "max_m": 1.112419268625057e-06
+    }
+   },
+   "t=1.5s_frame37": {
+    "src_to_loader": {
+     "rms_m": 5.390062895975936e-07,
+     "p95_m": 7.917261167390928e-07,
+     "max_m": 1.091034989830128e-06
+    },
+    "loader_to_src": {
+     "rms_m": 5.45277192672444e-07,
+     "p95_m": 8.06868805165877e-07,
+     "max_m": 1.091034989830128e-06
+    }
+   },
+   "t=2.0s_frame49": {
+    "src_to_loader": {
+     "rms_m": 5.342660114905571e-07,
+     "p95_m": 7.825668477780174e-07,
+     "max_m": 1.1568340861172961e-06
+    },
+    "loader_to_src": {
+     "rms_m": 5.298540421894572e-07,
+     "p95_m": 7.82976093937711e-07,
+     "max_m": 1.1568340861172961e-06
+    }
+   }
+  },
+  "pose_delta_t0_to_t1": {
+   "source_mean_m": 0.34583419095702783,
+   "loader_mean_m": 0.3482308144551211,
+   "source_max_m": 1.58272972920837,
+   "loader_max_m": 1.5827292162963122,
+   "mean_err_m": 0.0023966234980932755
+  },
+  "camera_projection_fidelity": {
+   "t=0.0s": {
+    "centroid_err_px_640x360": 0.8615498645656918,
+    "bbox_max_err_px_640x360": 1.958170105353929e-05
+   },
+   "t=1.0s": {
+    "centroid_err_px_640x360": 0.8132513460569913,
+    "bbox_max_err_px_640x360": 6.0346756111329114e-05
+   },
+   "t=2.0s": {
+    "centroid_err_px_640x360": 0.7407454036591288,
+    "bbox_max_err_px_640x360": 2.4807251065794844e-05
+   }
+  },
+  "camera_projection_note": "bbox err ~1e-5 px is the camera fidelity metric; centroid err ~0.8px is vertex-split weighting (exporter duplicates seam vertices), not camera error",
+  "render": {
+   "proof_png": "wave30_a17_1.png",
+   "size": [
+    1280,
+    720
+   ],
+   "through": "imported HeroCamera (yfov/aspect/position from file)",
+   "light": "imported KeySun direction",
+   "panels": [
+    {
+     "label": "t=0.0s rest, imported camera",
+     "nonbg_px": 14184
+    },
+    {
+     "label": "t=1.0s salute, imported camera",
+     "nonbg_px": 13414
+    },
+    {
+     "label": "t=2.0s arms up, imported camera",
+     "nonbg_px": 14439
+    },
+    {
+     "label": "t=1.0s texture OFF ablation",
+     "nonbg_px": 13414
+    }
+   ],
+   "texture_off_ablation_px_diff_gt8": 6828
+  },
+  "thresholds": {
+   "camera_position_err_m_lt": 0.0001,
+   "camera_forward_angle_err_deg_lt": 0.01,
+   "yfov_err_rad_lt": 1e-05,
+   "material_factor_err_lt": 1e-05,
+   "texture_mean_abs_diff_lt": 1.0,
+   "weight_sum_max_err_lt": 1e-05,
+   "pose_nn_rms_m_lt": 0.005,
+   "pose_nn_max_m_lt": 0.02,
+   "worst_pose_nn_rms_m": 5.506756391161562e-07,
+   "worst_pose_nn_max_m": 1.1568340861172961e-06
+  }
+ },
+ "limits": [
+  "asset authored in Blender for this proof (CC0), not a third-party download: no known third-party single file carries camera+skin+animation+materials together; provenance is the shipped .blend + authoring script + generator string, all re-runnable",
+  "glTF leg only: FBX/USD legs of A17-1 are not re-proven here; A17-3 library state unchanged",
+  "render is the engine's painter path through the imported camera, not a Blender Cycles reference render; fidelity is measured on data (pose/camera/material/texture), pixels are the visual check",
+  "light intensity units differ by design (Blender watts vs glTF candela/lux); colour/type/direction measured"
+ ]
+}

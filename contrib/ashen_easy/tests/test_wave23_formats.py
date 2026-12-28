@@ -103,10 +103,26 @@ class TestWave23Formats(unittest.TestCase):
 
     def test_wave23_bad_export_error(self):
         with tempfile.TemporaryDirectory() as td:
-            for target in ("cube.blend", "cube.xyz123"):
-                with self.assertRaises(F.FormatUnavailable):
-                    F.save_model(cube(), Path(td) / target)
-                self.assertFalse((Path(td) / target).exists())
+            # Unknown extension: always refused, no file written.
+            with self.assertRaises(F.FormatUnavailable):
+                F.save_model(cube(), Path(td) / "cube.xyz123")
+            self.assertFalse((Path(td) / "cube.xyz123").exists())
+            # Wave34: .blend export is real via Blender when present
+            # (verified by loading it back: 12 faces, unit extent up
+            # to axis conversion); absent -> FormatUnavailable.
+            try:
+                F.save_model(cube(), Path(td) / "cube.blend")
+            except F.FormatUnavailable:
+                self.assertFalse((Path(td) / "cube.blend").exists())
+            else:
+                self.assertGreater(
+                    (Path(td) / "cube.blend").stat().st_size, 0)
+                back = F.load_model(Path(td) / "cube.blend")
+                self.assertEqual((back.format, back.face_count),
+                                 ("blend", 12))
+                lo, hi = back.bounds()
+                for i in range(3):
+                    self.assertAlmostEqual(hi[i] - lo[i], 1.0, places=5)
 
     def test_wave23_to_ashen_mesh_expanded(self):
         mesh = cube().to_ashen_mesh()

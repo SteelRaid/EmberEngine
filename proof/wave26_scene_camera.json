@@ -1,0 +1,680 @@
+{
+ "wave": 26,
+ "area": "1 Scene & Objects + 2 Camera",
+ "baseline_breadth": 874,
+ "advanced": "104/120",
+ "reconstructed_pass_areas_1_2": "86/120",
+ "reconstruction": "checklist PASS 29 + wave20 12 + wave21 16 + wave22 3 + wave23 scene-camera 12 + wave25 scene 6 + shot framing 6 + cheat_sheet vocabulary/preview counts bounds plan 2 = 86",
+ "candidate_rows": 34,
+ "rows": [
+  {
+   "area": "1 Scene & Objects",
+   "parent": "Primitive objects",
+   "row": "box and cube",
+   "api": "EasyScene.add box/cube",
+   "named_test": "test_wave26_box_and_cube",
+   "metrics": {
+    "box_extent": [
+     2.0,
+     3.0,
+     4.0
+    ],
+    "cube_extent": [
+     2.0,
+     2.0,
+     2.0
+    ]
+   },
+   "check": true
+  },
+  {
+   "area": "1 Scene & Objects",
+   "parent": "Primitive objects",
+   "row": "cylinder and cone",
+   "api": "EasyScene.add",
+   "named_test": "test_wave26_cylinder_and_cone",
+   "metrics": {
+    "cyl_extent": [
+     2.0,
+     2.0,
+     3.0
+    ],
+    "cone_extent": [
+     2.0,
+     2.0,
+     3.0
+    ],
+    "cone_top_max_x": 0.001
+   },
+   "check": true
+  },
+  {
+   "area": "1 Scene & Objects",
+   "parent": "Primitive objects",
+   "row": "sphere and ball",
+   "api": "EasyScene.add",
+   "named_test": "test_wave26_sphere_and_ball",
+   "metrics": {
+    "extents": [
+     [
+      3.0,
+      3.0,
+      3.0
+     ],
+     [
+      3.0,
+      3.0,
+      3.0
+     ]
+    ]
+   },
+   "check": true
+  },
+  {
+   "area": "1 Scene & Objects",
+   "parent": "Transforms",
+   "row": "scale xyz",
+   "api": "EasyScene.add(scale=(x,y,z))",
+   "named_test": "test_wave26_scale_xyz",
+   "metrics": {
+    "height": 4.0,
+    "transform_diag": [
+     2.0,
+     3.0,
+     4.0
+    ]
+   },
+   "check": true
+  },
+  {
+   "area": "1 Scene & Objects",
+   "parent": "Describe / inspect scene",
+   "row": "bounds report",
+   "api": "EasyScene.bounds_report",
+   "named_test": "test_wave26_bounds_report",
+   "metrics": {
+    "bounds": {
+     "min": [
+      -4.0,
+      -1.0,
+      0.0
+     ],
+     "max": [
+      4.0,
+      2.0,
+      2.0
+     ],
+     "center": [
+      0.0,
+      0.5,
+      1.0
+     ],
+     "size": [
+      8.0,
+      3.0,
+      2.0
+     ]
+    },
+    "per_object": 2
+   },
+   "check": true
+  },
+  {
+   "area": "1 Scene & Objects",
+   "parent": "Ground & environment object",
+   "row": "ground color",
+   "api": "EasyScene.ground",
+   "named_test": "test_wave26_ground_color",
+   "metrics": {
+    "describe": {
+     "ground_color": "terracotta",
+     "ground_material": "matte"
+    },
+    "color": "#bc552c"
+   },
+   "check": true
+  },
+  {
+   "area": "1 Scene & Objects",
+   "parent": "Ground & environment object",
+   "row": "ground material",
+   "api": "EasyScene.ground",
+   "named_test": "test_wave26_ground_material",
+   "metrics": {
+    "describe": {
+     "ground_color": "stone",
+     "ground_material": "glossy"
+    },
+    "roughness": 0.15
+   },
+   "check": true
+  },
+  {
+   "area": "1 Scene & Objects",
+   "parent": "Ground & environment object",
+   "row": "infinite ground horizon",
+   "api": "EasyScene.infinite_ground/ground(infinite=True)",
+   "named_test": "test_wave26_infinite_ground_horizon",
+   "metrics": {
+    "ground_size": 2000.0,
+    "horizon_distance": 1000.0,
+    "built_extent_x": 2000.0
+   },
+   "check": true
+  },
+  {
+   "area": "1 Scene & Objects",
+   "parent": "Examples / starter scenes",
+   "row": "map_short example",
+   "api": "examples_easy.example_scene('map_short')",
+   "named_test": "test_wave26_map_short_example",
+   "metrics": {
+    "objects": 23,
+    "mesh_parts": 24,
+    "camera": "top",
+    "lighting": "noon",
+    "render": {
+     "width": 1080,
+     "height": 1920,
+     "fps": 30,
+     "duration_s": 12
+    }
+   },
+   "check": true
+  },
+  {
+   "area": "1 Scene & Objects",
+   "parent": "Examples / starter scenes",
+   "row": "film_shot example",
+   "api": "examples_easy.example_scene('film_shot')",
+   "named_test": "test_wave26_film_shot_example",
+   "metrics": {
+    "objects": 18,
+    "mesh_parts": 27,
+    "camera": "low",
+    "lighting": "dramatic",
+    "render": {
+     "width": 1920,
+     "height": 1080,
+     "fps": 24,
+     "duration_s": 8
+    }
+   },
+   "check": true
+  },
+  {
+   "area": "1 Scene & Objects",
+   "parent": "Examples / starter scenes",
+   "row": "product example",
+   "api": "examples_easy.example_scene('product')",
+   "named_test": "test_wave26_product_example",
+   "metrics": {
+    "objects": 10,
+    "mesh_parts": 11,
+    "camera": "close",
+    "lighting": "studio",
+    "render": {
+     "width": 1600,
+     "height": 1200,
+     "fps": 30
+    }
+   },
+   "check": true
+  },
+  {
+   "area": "1 Scene & Objects",
+   "parent": "Examples / starter scenes",
+   "row": "city example",
+   "api": "examples_easy.example_scene('city')",
+   "named_test": "test_wave26_city_example",
+   "metrics": {
+    "objects": 51,
+    "mesh_parts": 52,
+    "camera": "wide",
+    "lighting": "morning",
+    "render": {
+     "width": 1920,
+     "height": 1080,
+     "fps": 30
+    }
+   },
+   "check": true
+  },
+  {
+   "area": "1 Scene & Objects",
+   "parent": "Examples / starter scenes",
+   "row": "example spec JSON",
+   "api": "example_spec_json/load_example_spec_json",
+   "named_test": "test_wave26_example_spec_json",
+   "metrics": {
+    "json_bytes": 12698,
+    "loaded_objects": 51
+   },
+   "check": true
+  },
+  {
+   "area": "1 Scene & Objects",
+   "parent": "Examples / starter scenes",
+   "row": "check all examples",
+   "api": "examples_easy.check_examples",
+   "named_test": "test_wave26_check_all_examples",
+   "metrics": {
+    "ok": true,
+    "objects": {
+     "map_short": 23,
+     "film_shot": 18,
+     "product": 10,
+     "city": 51
+    }
+   },
+   "check": true
+  },
+  {
+   "area": "2 Camera",
+   "parent": "Camera creation",
+   "row": "look-at target",
+   "api": "make_camera(target=)",
+   "named_test": "test_wave26_look_at_target",
+   "metrics": {
+    "target": [
+     1.0,
+     2.0,
+     3.0
+    ]
+   },
+   "check": true
+  },
+  {
+   "area": "2 Camera",
+   "parent": "Camera creation",
+   "row": "custom eye override",
+   "api": "make_camera(eye=)",
+   "named_test": "test_wave26_custom_eye_override",
+   "metrics": {
+    "eye": [
+     4.0,
+     -7.0,
+     3.0
+    ]
+   },
+   "check": true
+  },
+  {
+   "area": "2 Camera",
+   "parent": "Camera creation",
+   "row": "default hero view",
+   "api": "EasyScene.camera_pose",
+   "named_test": "test_wave26_default_hero_view",
+   "metrics": {
+    "view": "hero",
+    "eye": [
+     4.466430399385808,
+     -7.203919999009367,
+     3.725646399583934
+    ],
+    "target": [
+     0.0,
+     0.0,
+     0.7
+    ],
+    "fov": 40.0
+   },
+   "check": true
+  },
+  {
+   "area": "2 Camera",
+   "parent": "View presets",
+   "row": "hero view",
+   "api": "VIEW_PRESETS['hero']",
+   "named_test": "test_wave26_hero_view",
+   "metrics": {
+    "eye": [
+     4.466,
+     -7.204,
+     3.726
+    ],
+    "fov": 40
+   },
+   "check": true
+  },
+  {
+   "area": "2 Camera",
+   "parent": "View presets",
+   "row": "camera views differ",
+   "api": "make_camera per preset",
+   "named_test": "test_wave26_camera_views_differ",
+   "metrics": {
+    "views": {
+     "hero": [
+      4.466,
+      -7.204,
+      3.726
+     ],
+     "front": [
+      0.0,
+      -8.79,
+      2.634
+     ],
+     "side": [
+      8.731,
+      0.0,
+      2.883
+     ],
+     "back": [
+      3.133,
+      7.833,
+      3.833
+     ],
+     "low": [
+      4.015,
+      -8.029,
+      1.342
+     ],
+     "top": [
+      2.067,
+      -2.894,
+      8.968
+     ],
+     "close": [
+      4.147,
+      -7.539,
+      3.339
+     ],
+     "wide": [
+      4.776,
+      -6.823,
+      4.111
+     ],
+     "portrait": [
+      0.0,
+      -1.594,
+      9.558
+     ],
+     "dramatic": [
+      3.689,
+      -8.199,
+      1.11
+     ]
+    }
+   },
+   "check": true
+  },
+  {
+   "area": "2 Camera",
+   "parent": "View presets",
+   "row": "portrait map view",
+   "api": "VIEW_PRESETS['portrait'] alias portrait_map",
+   "named_test": "test_wave26_portrait_map_view",
+   "metrics": {
+    "eye": [
+     0.0,
+     -1.772,
+     9.842
+    ],
+    "fov": 38,
+    "aspect": "9:16"
+   },
+   "check": true
+  },
+  {
+   "area": "2 Camera",
+   "parent": "View presets",
+   "row": "low dramatic wide",
+   "api": "VIEW_PRESETS['dramatic'] alias low_dramatic_wide",
+   "named_test": "test_wave26_low_dramatic_wide",
+   "metrics": {
+    "eye": [
+     3.689,
+     -8.199,
+     1.11
+    ],
+    "fov": 55,
+    "hero_eye_z": 3.726
+   },
+   "check": true
+  },
+  {
+   "area": "2 Camera",
+   "parent": "Camera animation paths",
+   "row": "orbit path",
+   "api": "animation.orbit",
+   "named_test": "test_wave26_orbit_path",
+   "metrics": {
+    "eye_t0": [
+     10.0,
+     0.0,
+     1.0
+    ],
+    "eye_t4": [
+     0.0,
+     10.0,
+     1.0
+    ]
+   },
+   "check": true
+  },
+  {
+   "area": "2 Camera",
+   "parent": "Camera animation paths",
+   "row": "dolly path",
+   "api": "animation.dolly/DollyPath",
+   "named_test": "test_wave26_dolly_path",
+   "metrics": {
+    "distances": [
+     12.0,
+     9.0,
+     6.0
+    ],
+    "fov": 40
+   },
+   "check": true
+  },
+  {
+   "area": "2 Camera",
+   "parent": "Camera animation paths",
+   "row": "path sample frames",
+   "api": "CameraPath.sample_frames",
+   "named_test": "test_wave26_path_sample_frames",
+   "metrics": {
+    "frames": 49,
+    "first": [
+     0,
+     0.0
+    ],
+    "last_frame": 48
+   },
+   "check": true
+  },
+  {
+   "area": "2 Camera",
+   "parent": "Camera constraints",
+   "row": "look-at constraint",
+   "api": "LookAtConstraint",
+   "named_test": "test_wave26_look_at_constraint",
+   "metrics": {
+    "target": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "check": true
+  },
+  {
+   "area": "2 Camera",
+   "parent": "Camera constraints",
+   "row": "follow constraint",
+   "api": "FollowConstraint",
+   "named_test": "test_wave26_follow_constraint",
+   "metrics": {
+    "eye": [
+     10.0,
+     -6.0,
+     2.0
+    ],
+    "target": [
+     10.0,
+     0.0,
+     0.0
+    ]
+   },
+   "check": true
+  },
+  {
+   "area": "2 Camera",
+   "parent": "Camera constraints",
+   "row": "influence weight",
+   "api": "LookAtConstraint(influence=)",
+   "named_test": "test_wave26_influence_weight",
+   "metrics": {
+    "half_target": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "check": true
+  },
+  {
+   "area": "2 Camera",
+   "parent": "Camera constraints",
+   "row": "constraint stack order",
+   "api": "apply_constraints",
+   "named_test": "test_wave26_constraint_stack_order",
+   "metrics": {
+    "follow_then_look": [
+     10.0,
+     0.0,
+     3.0
+    ],
+    "look_then_follow": [
+     10.0,
+     0.0,
+     0.0
+    ]
+   },
+   "check": true
+  },
+  {
+   "area": "2 Camera",
+   "parent": "Camera constraints",
+   "row": "moving target track",
+   "api": "Shot+LookAtConstraint(callable)",
+   "named_test": "test_wave26_moving_target_track",
+   "metrics": {
+    "targets": [
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      4.0,
+      0.0,
+      1.0
+     ],
+     [
+      8.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   "check": true
+  },
+  {
+   "area": "2 Camera",
+   "parent": "Camera constraints",
+   "row": "aim offset",
+   "api": "LookAtConstraint(offset=)",
+   "named_test": "test_wave26_aim_offset",
+   "metrics": {
+    "target": [
+     1.0,
+     0.0,
+     1.6
+    ]
+   },
+   "check": true
+  },
+  {
+   "area": "2 Camera",
+   "parent": "Multi-camera / markers bind",
+   "row": "multiple cameras",
+   "api": "Timeline.add_camera",
+   "named_test": "test_wave26_multiple_cameras",
+   "metrics": {
+    "cameras": {
+     "Wide": {
+      "eye": [
+       6.0,
+       -9.0,
+       4.0
+      ],
+      "target": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "fov": 40.0
+     },
+     "Close": {
+      "eye": [
+       2.0,
+       -3.0,
+       1.5
+      ],
+      "target": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "fov": 32.0
+     }
+    }
+   },
+   "check": true
+  },
+  {
+   "area": "2 Camera",
+   "parent": "Multi-camera / markers bind",
+   "row": "camera switch at marker",
+   "api": "Timeline.bind_camera/camera_at",
+   "named_test": "test_wave26_camera_switch_at_marker",
+   "metrics": {
+    "camera_at_47": null,
+    "camera_at_48": "Close"
+   },
+   "check": true
+  },
+  {
+   "area": "2 Camera",
+   "parent": "Multi-camera / markers bind",
+   "row": "active camera select",
+   "api": "Timeline.set_active_camera",
+   "named_test": "test_wave26_active_camera_select",
+   "metrics": {
+    "active": "Close"
+   },
+   "check": true
+  },
+  {
+   "area": "2 Camera",
+   "parent": "Multi-camera / markers bind",
+   "row": "camera per strip",
+   "api": "Timeline.set_strip_camera/Strip.camera",
+   "named_test": "test_wave26_camera_per_strip",
+   "metrics": {
+    "resolve_0": "Wide",
+    "resolve_60": "Close",
+    "restored_b": "Close"
+   },
+   "check": true
+  }
+ ],
+ "checks_all_true": true,
+ "contact_sheet": "proof/wave26_scene_camera_contact.png",
+ "seconds": 0.32,
+ "heavy_render": false,
+ "speed_note": "easy-API dict/math ops, no Ashen-main equivalent to ratio against; no op measured slower than main in this area (material construct 0.959x wave25, other area, unchanged)"
+}

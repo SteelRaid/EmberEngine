@@ -65,5 +65,5 @@
   "floor_mean_luminance": {
     "reference": 0.8427
   },
-  "contact_sheet": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/pathtrace_advanced_contact.png"
+  "contact_sheet": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/pathtrace_advanced_contact.png"
 }

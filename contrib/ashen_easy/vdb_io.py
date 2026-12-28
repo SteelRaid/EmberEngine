@@ -6,8 +6,14 @@ root -> 32^3 internal -> 16^3 internal -> 8^3 leaf), written from the
 format description, not copied code.  Files it writes follow that layout
 (magic, grid descriptors with real byte offsets, metadata, AffineMap
 transform, topology pass then leaf-buffer pass) so OpenVDB-based tools
-(Blender/Houdini) are expected to open them; that cross-tool open is NOT
-verified here (no Blender/OpenVDB binary available) and is not claimed.
+(Blender/Houdini) are expected to open them. Wave26 verified the
+reverse direction against real third-party files (Houdini-written
+OpenVDB sample models, Blosc + active-mask + half-float): magic,
+fixed 36-byte UUID, transform-map layouts (scale maps store cached
+inverses) and Blosc1 payloads are now read as OpenVDB writes them;
+pre-wave26 ashen files (reversed magic, length-prefixed UUID) still
+read via compat paths. Cross-tool open of ashen-written files in
+Blender/Houdini is still NOT verified and is not claimed.
 
     from vdb_io import VDBGrid, write_vdb, read_vdb, grid_from_dense
 
@@ -37,8 +43,11 @@ Supported, for real:
     UnitaryAndTranslationMap (all reduced to a 4x4 matrix),
     generic metadata (unknown types kept as raw bytes).
 
+Blosc1 payloads are decompressed in-module (byte-shuffle, split
+streams, LZ4/LZ4HC via python-lz4 or liblz4, Snappy via libsnappy,
+zlib); Blosc bit-shuffle and blosclz/zstd codecs raise honestly.
 Honest limits -- these raise :class:`UnsupportedVDBError`, never a
-silent misread: Blosc compression (no blosc library here), point-data
+silent misread: point-data
 / point-index grids, bool/mask grids, instanced grids (instance
 parent != 0), NonlinearFrustumMap transforms, file versions outside
 220-225, non-5-4-3 trees.  Inactive (non-active) voxel values inside
@@ -51,6 +60,7 @@ from __future__ import annotations
 
 import math
 import struct
+from array import array
 import uuid
 import zlib
 from dataclasses import dataclass, field
@@ -70,7 +80,8 @@ __all__ = [
     "load_volume_vdb", "external_lib_hint", "EXTERNAL_LIB_HINT",
 ]
 
-MAGIC = b" VDB\x00\x00\x00\x00"          # 0x56444220 as i64 LE
+MAGIC = b" BDV\x00\x00\x00\x00"          # 0x56444220 as i64 LE (verified vs real OpenVDB file wave26)
+_LEGACY_MAGIC = b" VDB\x00\x00\x00\x00"  # pre-wave26 writer bug; read-only compat
 FILE_VERSION = 224                        # multipass IO, widely readable
 _LIBRARY = (10, 0)
 COMPRESS_NONE, COMPRESS_ZIP = 0, 0x1
@@ -89,7 +100,7 @@ _TYPES = {
 }
 _HALFABLE = {"float", "vec3s", "double", "vec3d"}
 _CLASSES = {"level set", "fog volume", "unknown"}
-_MAX_VOXELS = 4_000_000     # shot-scale guard, keeps RAM honest
+_MAX_VOXELS = 8_000_000     # RAM guard (real fire.vdb density is 4.46M)
 
 
 class VDBError(Exception):
@@ -711,11 +722,162 @@ def _write_payload(w, payload, compression):
     w.raw(payload)
 
 
-def _read_payload(r, nbytes, compression, what="value buffer"):
-    if compression & COMPRESS_BLOSC:
+def _lz4_block_decompress(data, size):
+    try:
+        import lz4.block
+        out = lz4.block.decompress(data, uncompressed_size=size)
+        if len(out) != size:
+            raise VDBError(f"LZ4 block gave {len(out)}, expected {size}")
+        return out
+    except ImportError:
+        pass
+    import ctypes
+    for name in ("liblz4.so.1", "liblz4.so"):
+        try:
+            lib = ctypes.CDLL(name)
+            break
+        except OSError:
+            continue
+    else:
         raise UnsupportedVDBError(
-            "Blosc-compressed .vdb (no blosc library here); "
-            "re-export with zip or no compression")
+            "Blosc/LZ4 .vdb needs python-lz4 or liblz4 (neither found)")
+    out = ctypes.create_string_buffer(size)
+    n = lib.LZ4_decompress_safe(data, out, len(data), size)
+    if n != size:
+        raise VDBError(f"LZ4 block decompressed to {n}, expected {size}")
+    return out.raw
+
+
+def _snappy_decompress(data, size):
+    import ctypes
+    for name in ("libsnappy.so.1", "libsnappy.so"):
+        try:
+            lib = ctypes.CDLL(name)
+            break
+        except OSError:
+            continue
+    else:
+        raise UnsupportedVDBError(
+            "Blosc/Snappy .vdb needs libsnappy (not found)")
+    out = ctypes.create_string_buffer(size)
+    out_len = ctypes.c_size_t(size)
+    rc = lib.snappy_raw_uncompress(data, len(data), out,
+                                   ctypes.byref(out_len))
+    if rc != 0 or out_len.value != size:
+        raise VDBError("Snappy block decompression failed")
+    return out.raw
+
+
+def _blosc_decompress(data, expected):
+    """Blosc1 chunk -> raw bytes (wave26, for real external .vdb).
+
+    Header: version, versionlz, flags, typesize, nbytes, blocksize,
+    cbytes. Flags: 0x1 byte-shuffle, 0x2 memcpyed (stored raw),
+    0x4 bit-shuffle, 0x10 dont-split, codec = flags>>5
+    (0 blosclz, 1 lz4, 2 snappy, 3 zlib, 4 zstd, 5 lz4hc).
+    Non-memcpyed: int32 bstarts[nblocks], then per block one stream
+    (dont-split) or typesize streams, each int32 csize + codec data;
+    shuffle is undone per block. Bit-shuffle / blosclz / zstd raise
+    UnsupportedVDBError honestly rather than misreading."""
+    if len(data) < 16:
+        raise VDBError("truncated Blosc chunk")
+    _ver, _verlz, flags, typesize = data[0], data[1], data[2], data[3]
+    nbytes, blocksize, cbytes = struct.unpack_from("<iii", data, 4)
+    if nbytes != expected:
+        raise VDBError(f"Blosc nbytes {nbytes} != expected {expected}")
+    if cbytes != len(data):
+        raise VDBError(f"Blosc cbytes {cbytes} != payload {len(data)}")
+    if flags & 0x2:  # memcpyed: raw bytes follow the header
+        return data[16:16 + nbytes]
+    if flags & 0x4:
+        raise UnsupportedVDBError("Blosc bit-shuffle .vdb not supported")
+    codec = (flags >> 5) & 0x7
+    if blocksize <= 0:
+        raise VDBError(f"bad Blosc blocksize {blocksize}")
+    nblocks = (nbytes + blocksize - 1) // blocksize
+    if len(data) < 16 + 4 * nblocks:
+        raise VDBError("truncated Blosc bstarts")
+    bstarts = struct.unpack_from(f"<{nblocks}i", data, 16)
+    out = bytearray()
+    for b in range(nblocks):
+        blen = min(blocksize, nbytes - b * blocksize)
+        pos = bstarts[b]
+        # Blosc does not split a trailing block <= typesize (wave26:
+        # 998-byte chunk = 996 split + 2 raw single-stream).
+        streams = 1 if (flags & 0x10 or blen <= typesize) \
+            else max(1, typesize)
+        block = bytearray()
+        for _ in range(streams):
+            if pos + 4 > len(data):
+                raise VDBError("truncated Blosc stream size")
+            csize = struct.unpack_from("<i", data, pos)[0]
+            pos += 4
+            chunk = data[pos:pos + csize]
+            if len(chunk) != csize or csize < 0:
+                raise VDBError("truncated Blosc stream")
+            pos += csize
+            # Stream uncompressed size: whole block, or one byte plane.
+            if streams == 1:
+                usize = blen
+            else:
+                usize = blen // typesize + (1 if len(block) < blen % typesize
+                                            else 0)
+            if csize == usize and codec == 0:
+                block += chunk
+            elif codec in (1, 5):  # lz4 / lz4hc (same block format)
+                # A stored-raw stream has csize == usize and is not
+                # valid LZ4 in general; Blosc marks those by csize
+                # covering the raw bytes only when incompressible --
+                # try LZ4 first, fall back to raw on exact size.
+                try:
+                    block += _lz4_block_decompress(chunk, usize)
+                except Exception:
+                    if csize == usize:
+                        block += chunk
+                    else:
+                        raise
+            elif codec == 2:
+                block += _snappy_decompress(chunk, usize)
+            elif codec == 3:
+                block += zlib.decompress(chunk)
+            else:
+                raise UnsupportedVDBError(
+                    f"Blosc codec {codec} .vdb not supported "
+                    "(blosclz/zstd need a real Blosc library)")
+        if len(block) != blen:
+            raise VDBError(f"Blosc block {b}: {len(block)} != {blen}")
+        if flags & 0x1 and typesize > 1:  # undo byte shuffle
+            nfull = blen // typesize
+            un = bytearray(blen)
+            for j in range(typesize):
+                plane = block[j * nfull:(j + 1) * nfull]
+                un[j:nfull * typesize:typesize] = plane
+            un[nfull * typesize:] = block[nfull * typesize:]
+            block = un
+        out += block
+    if len(out) != nbytes:
+        raise VDBError(f"Blosc decompressed {len(out)} != {nbytes}")
+    return bytes(out)
+
+
+def _read_payload(r, nbytes, compression, what="value buffer",
+                  empty_written=True):
+    if compression & COMPRESS_BLOSC:
+        if nbytes == 0 and not empty_written:
+            # Half-float buffers: OpenVDB HalfWriter returns early on
+            # count<1, writing no size prefix (verified smoke.vdb).
+            # Full-precision buffers DO write size+16B empty Blosc
+            # chunk (verified smoke2.vdb/fire.vdb wave26) -- reading
+            # nothing there desyncs every following node.
+            return b""
+        size = r.unpack("q")[0]
+        if size < 0:
+            if -size != nbytes:
+                raise VDBError(f"{what}: raw size {-size} != {nbytes}")
+            return r.take(nbytes, what)
+        if size > 512_000_000:
+            raise VDBError(f"{what}: implausible blosc size {size}")
+        return _blosc_decompress(r.take(size, what), nbytes)
     if compression & COMPRESS_ZIP:
         size = r.unpack("q")[0]
         if size == 0 and nbytes == 0:
@@ -759,7 +921,9 @@ def _read_buffer(r, total, active_bits, background, value_type, half,
         and code != 6 and file_version >= 222
     count = len(active_bits) if mask_compressed else total
     data = _read_payload(r, count * _value_size(value_type, half),
-                         compression)
+                         compression,
+                         empty_written=not (half
+                                            and value_type in _HALFABLE))
     kept = _unpack_values(data, count, value_type, half)
     if not mask_compressed:
         return kept
@@ -855,7 +1019,7 @@ def write_vdb(path, grids, compression="active_mask", half=False,
     w.u32(FILE_VERSION)
     w.u32(_LIBRARY[0]); w.u32(_LIBRARY[1])
     w.u8(1)                        # grid offsets are present
-    w.string(str(uuid.uuid4()))
+    w.raw(str(uuid.uuid4()).encode())  # fixed 36-byte UUID (real OpenVDB layout, wave26)
     _write_metadata(w, dict(file_metadata or {}))
     w.u32(len(grids))
     for grid in grids:
@@ -911,9 +1075,18 @@ def _write_metadata_entry(w, name, value):
 
 
 # ------------------------------------------------------------------- read
-def _read_transform(r):
-    """Return 4x4 row-major matrix (row-vector convention)."""
-    kind = r.string()
+def _read_transform(r, kind=None):
+    """Return 4x4 row-major matrix (row-vector convention).
+
+    Layouts are the real OpenVDB serialisations (verified wave26 vs a
+    Houdini-written file + OpenVDB Maps.h): scale maps also store
+    voxelSize/inverse/inverse-squared/inverse-twice caches (15 doubles
+    ScaleMap, 18 ScaleTranslateMap: translation first), UnitaryMap
+    stores a full AffineMap matrix, compound maps ("A:B") store the
+    acceleration AffineMap then each sub-map. Pre-wave26 code read
+    only scale+translation and desynced on real files."""
+    if kind is None:
+        kind = r.string()
 
     def mat(scale=(1, 1, 1), trans=(0, 0, 0), linear=None):
         if linear is None:
@@ -923,27 +1096,31 @@ def _read_transform(r):
                 linear[6], linear[7], linear[8], 0,
                 trans[0], trans[1], trans[2], 1.0)
 
-    if kind == "AffineMap":
+    def vec3():
+        return tuple(r.f64() for _ in range(3))
+
+    if ":" in kind:  # CompoundMap: affine cache, then sub-maps
+        matrix = tuple(r.f64() for _ in range(16))
+        for sub in kind.split(":"):
+            _read_transform(r, sub)
+        return matrix
+    if kind in ("AffineMap", "UnitaryMap"):
         return tuple(r.f64() for _ in range(16))
     if kind in ("UniformScaleMap", "ScaleMap"):
-        scale = tuple(r.f64() for _ in range(3))
+        scale = vec3()
+        for _ in range(4):
+            vec3()  # voxelSize, invScale, invScaleSqr, invTwiceScale
         return mat(scale=scale)
     if kind == "TranslationMap":
-        return mat(trans=tuple(r.f64() for _ in range(3)))
+        return mat(trans=vec3())
     if kind in ("ScaleTranslateMap", "UniformScaleTranslateMap"):
-        scale = tuple(r.f64() for _ in range(3))
-        trans = tuple(r.f64() for _ in range(3))
+        trans, scale = vec3(), vec3()
+        for _ in range(4):
+            vec3()  # voxelSize, invScale, invScaleSqr, invTwiceScale
         return mat(scale=scale, trans=trans)
-    if kind == "UnitaryMap":
-        return mat(linear=tuple(r.f64() for _ in range(9)))
-    if kind == "UnitaryAndTranslationMap":
-        linear = tuple(r.f64() for _ in range(9))
-        trans = tuple(r.f64() for _ in range(3))
-        return mat(trans=trans, linear=linear)
     raise UnsupportedVDBError(
-        f"transform map {kind!r} not supported (frustum/compound maps "
+        f"transform map {kind!r} not supported (frustum maps "
         "need a full OpenVDB); grid data not read")
-
 
 def _read_tree(r, value_type, half, compression, file_version):
     buffer_count = r.u32()
@@ -1001,7 +1178,10 @@ def _read_tree(r, value_type, half, compression, file_version):
                 lx, ly, lz = lower >> 8, (lower >> 4) & 15, lower & 15
                 origin = (ubase[0] + lx * 8, ubase[1] + ly * 8,
                           ubase[2] + lz * 8)
-                leaves.append((origin, leaf_bits))
+                # array('H'), not list of ints: topology pass holds
+                # every leaf's bits while the voxel dict grows in the
+                # buffer pass (wave26 RSS: ~150 MB saved on fire.vdb).
+                leaves.append((origin, array("H", leaf_bits)))
     for origin, _bits in leaves:   # buffer pass, same DFS order
         active_bits = _read_mask(r, 512)
         values = _read_buffer(r, 512, active_bits, background,
@@ -1029,7 +1209,7 @@ def _expand_tile(voxels, base, span, value):
 
 def _parse_header(r):
     magic = r.take(8, "magic")
-    if magic != MAGIC:
+    if magic not in (MAGIC, _LEGACY_MAGIC):
         raise VDBError(f"not a .vdb file (magic {magic!r})")
     version = r.u32()
     if not 220 <= version <= 225:
@@ -1037,7 +1217,15 @@ def _parse_header(r):
             f"file version {version} outside supported 220-225")
     library = (r.u32(), r.u32())
     has_offsets = r.u8()
-    file_uuid = r.string()
+    # Real OpenVDB: fixed 36-byte UUID, no length prefix (verified vs
+    # Houdini-written smoke.vdb, wave26). Pre-wave26 ashen files used a
+    # length-prefixed string; accept both, distinguished by UUID shape.
+    peek = r.data[r.pos:r.pos + 36]
+    if len(peek) == 36 and peek[8:9] == b"-" and peek[13:14] == b"-" \
+            and peek[18:19] == b"-" and peek[23:24] == b"-":
+        file_uuid = r.take(36, "uuid").decode("utf-8", "replace")
+    else:
+        file_uuid = r.string()
     file_meta = _read_metadata(r)
     grid_count = r.u32()
     if grid_count > 10_000:
@@ -1077,9 +1265,14 @@ def read_vdb_header(path):
     return header
 
 
-def read_vdb(path):
-    """Read all grids -> {name: VDBGrid}.  See module docstring for
-    the supported subset; unsupported features raise, naming them."""
+def read_vdb(path, only=None):
+    """Read grids -> {name: VDBGrid}.  See module docstring for
+    the supported subset; unsupported features raise, naming them.
+
+    ``only`` (iterable of grid names) reads just those grids, skipping
+    the others via descriptor byte offsets -- for multi-grid external
+    files (fire.vdb density+temperature = 8.6M voxels) this keeps peak
+    RAM at one sparse dict instead of all of them (wave26)."""
     data = Path(path).read_bytes()
     r = _Reader(data)
     header = _parse_header(r)
@@ -1093,6 +1286,13 @@ def read_vdb(path):
                 f"grid {name!r} is an instance of grid "
                 f"{instance_parent}; instanced grids not supported")
         _desc, _start, _end = r.u64(), r.u64(), r.u64()
+        if only is not None and name not in only:
+            if not (r.pos < _end <= len(data)):
+                raise UnsupportedVDBError(
+                    f"selective read of {sorted(only)} needs grid "
+                    f"offsets; {name!r} end {_end} unusable")
+            r.pos = _end
+            continue
         half = tree_type.endswith("_HalfFloat")
         core = tree_type[:-len("_HalfFloat")] if half else tree_type
         parts = core.split("_")
@@ -1106,10 +1306,6 @@ def read_vdb(path):
                 f"grid {name!r} value type {value_type!r} not supported "
                 f"(supported: {sorted(_TYPES)})")
         compression = r.u32()
-        if compression & COMPRESS_BLOSC:
-            raise UnsupportedVDBError(
-                f"grid {name!r} is Blosc-compressed (no blosc library "
-                "here); re-export with zip or no compression")
         if compression & ~0x7:
             raise VDBError(f"grid {name!r}: unknown compression "
                            f"flags {compression:#x}")
@@ -1123,13 +1319,23 @@ def read_vdb(path):
         # voxel size / origin recovered from the matrix when axis-aligned
         voxel_size = math.sqrt(matrix[0] ** 2 + matrix[1] ** 2 +
                                matrix[2] ** 2) or 1.0
-        grids[name] = VDBGrid(
-            name, voxels, value_type=value_type, voxel_size=voxel_size,
-            origin=(matrix[12], matrix[13], matrix[14]),
-            background=background, grid_class=grid_class,
-            metadata={k: v for k, v in meta.items()
-                      if k not in ("class", "name")},
-            matrix=matrix)
+        # Trusted construction: _read_tree already produced int-coord
+        # keys and coerced values; VDBGrid.__post_init__ would copy
+        # the whole sparse dict (doubling peak RAM on external files).
+        grid = object.__new__(VDBGrid)
+        grid.name = name
+        grid.voxels = voxels
+        grid.value_type = value_type
+        grid.voxel_size = voxel_size
+        grid.origin = (matrix[12], matrix[13], matrix[14])
+        grid.background = _coerce(background, value_type, "background")
+        grid.grid_class = grid_class
+        grid.metadata = {
+            k: (f"<{len(v)}-byte blob omitted>" if isinstance(v, bytes)
+                and len(v) > 1_000_000 else v)
+            for k, v in meta.items() if k not in ("class", "name")}
+        grid.matrix = tuple(float(v) for v in matrix)
+        grids[name] = grid
     return grids
 
 

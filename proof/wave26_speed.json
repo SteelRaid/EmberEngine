@@ -1,0 +1,270 @@
+{
+  "wave": "wave26_speed",
+  "upstream_commit": "5a0eb6f",
+  "material_construct_fix": {
+    "Material construct": 2.474,
+    "Material construct default": 2.175,
+    "Material construct core fields": 1.627
+  },
+  "material_was_wave25": 0.959,
+  "vs_main_ops_median": {
+    "triangles grid 1058tri": 1.204,
+    "box 1x2x3": 26.816,
+    "prism hexagon": 1.173,
+    "cylinder sides48": 3.264,
+    "lathe 4row sides48": 7.569,
+    "ring 96x10": 13.396,
+    "Mesh construct 3000verts": 5.649,
+    "packing _geometry 40obj": 9.401,
+    "scene load colonnade": 24.913,
+    "scene load courtyard": 7.666,
+    "scene load mobile": 11.443,
+    "scene load meridian (cold, cache cleared)": 2.318,
+    "Scene build 40 adds (mesh+mat prebuilt)": 16.395,
+    "Material construct": 2.474,
+    "Material construct default": 2.175,
+    "Material construct core fields": 1.627,
+    "Material.linear_rgb (prebuilt)": 68.667
+  },
+  "vs_main_below_1x": [],
+  "fork_only": {
+    "Texture construct 64x64": {
+      "median_us": 46.2,
+      "budget_us": 50,
+      "within_budget": true,
+      "blocks_us": [
+        42.08,
+        16.29,
+        50.73,
+        50.32
+      ]
+    },
+    "Texture.transform_uvs 10k": {
+      "median_us": 1104.46,
+      "budget_us": 1000,
+      "within_budget": false,
+      "blocks_us": [
+        1643.07,
+        353.69,
+        1130.62,
+        1078.31
+      ]
+    },
+    "triangles with uvs grid 1058tri": {
+      "median_us": 408.79,
+      "budget_us": 400,
+      "within_budget": false,
+      "blocks_us": [
+        140.61,
+        426.01,
+        391.58,
+        426.46
+      ]
+    },
+    "packing textured 1 box": {
+      "median_us": 58.32,
+      "budget_us": 200,
+      "within_budget": true,
+      "blocks_us": [
+        58.69,
+        57.21,
+        313.99,
+        57.94
+      ]
+    },
+    "Material construct full PBR validation": {
+      "median_us": 3.79,
+      "budget_us": 10,
+      "within_budget": true,
+      "blocks_us": [
+        21.36,
+        3.85,
+        3.74,
+        3.67
+      ]
+    }
+  },
+  "rust_ops_median": {
+    "pathtrace render 48x27 spp2 d2": 7.857,
+    "cloth flag 25x15 6f x10sub": 35.993,
+    "cloth small 9x7 6f x2sub": 4.608,
+    "particles physics 120 balls x30": 39.427,
+    "particles physics 3 balls x60": 0.996,
+    "particles physics 1 ball x60 (gated)": 1.007,
+    "liquid sph 3f": 5.837,
+    "liquid flip 3f": 6.565,
+    "scatter 20000 rect": 13.664,
+    "scatter 2000 min_dist=0.8": 679.634,
+    "formats obj save+load 12482f": 4.332,
+    "formats stl save+load 12482f": 10.42,
+    "image blur 256x256 sigma2": 1.495,
+    "image blur axis 256x256 sigma2": 1.369,
+    "image resize 256->128 bilinear": 1.63,
+    "image resize 256->512 bilinear": 5.728,
+    "image resize 256->128 nearest": 2.659
+  },
+  "rust_below_1x": [
+    "particles physics 3 balls x60"
+  ],
+  "rust_no_kernel": [],
+  "render_cache_all_off_720p": {
+    "meridian sequence": {
+      "median": 3.447,
+      "min": 4.016,
+      "up_med_ms": 2020.29,
+      "fork_med_ms": 586.03,
+      "pixdiff_max": 87.0,
+      "pixdiff_n": 223221
+    },
+    "meridian same-frame": {
+      "median": 3.363,
+      "min": 3.298,
+      "up_med_ms": 1692.06,
+      "fork_med_ms": 503.17,
+      "pixdiff_max": 86.0,
+      "pixdiff_n": 221345
+    },
+    "colonnade sequence": {
+      "median": 2.557,
+      "min": 3.067,
+      "up_med_ms": 513.02,
+      "fork_med_ms": 200.61,
+      "pixdiff_max": 52.0,
+      "pixdiff_n": 158390
+    },
+    "colonnade same-frame": {
+      "median": 2.654,
+      "min": 3.5,
+      "up_med_ms": 518.92,
+      "fork_med_ms": 195.56,
+      "pixdiff_max": 52.0,
+      "pixdiff_n": 158390
+    },
+    "mobile sequence": {
+      "median": 3.473,
+      "min": 3.696,
+      "up_med_ms": 505.22,
+      "fork_med_ms": 145.47,
+      "pixdiff_max": 66.0,
+      "pixdiff_n": 134215
+    },
+    "mobile same-frame": {
+      "median": 2.756,
+      "min": 3.65,
+      "up_med_ms": 511.36,
+      "fork_med_ms": 185.54,
+      "pixdiff_max": 63.0,
+      "pixdiff_n": 132884
+    },
+    "courtyard sequence": {
+      "median": 2.503,
+      "min": 3.288,
+      "up_med_ms": 433.03,
+      "fork_med_ms": 173.0,
+      "pixdiff_max": 57.0,
+      "pixdiff_n": 162903
+    },
+    "courtyard same-frame": {
+      "median": 2.556,
+      "min": 3.349,
+      "up_med_ms": 433.13,
+      "fork_med_ms": 169.47,
+      "pixdiff_max": 57.0,
+      "pixdiff_n": 162903
+    }
+  },
+  "render_all_off_below_3x_median": [
+    "colonnade sequence",
+    "colonnade same-frame",
+    "mobile same-frame",
+    "courtyard sequence",
+    "courtyard same-frame"
+  ],
+  "render_framecache_off_shipped_caches_720p": {
+    "meridian sequence": {
+      "median": 4.259,
+      "min": 3.833,
+      "up_med_ms": 1898.89,
+      "fork_med_ms": 445.9,
+      "pixdiff_max": 87.0,
+      "pixdiff_n": 223221
+    },
+    "meridian same-frame": {
+      "median": 5.076,
+      "min": 4.373,
+      "up_med_ms": 2051.91,
+      "fork_med_ms": 404.24,
+      "pixdiff_max": 86.0,
+      "pixdiff_n": 221345
+    },
+    "colonnade sequence": {
+      "median": 3.4,
+      "min": 4.437,
+      "up_med_ms": 611.29,
+      "fork_med_ms": 179.78,
+      "pixdiff_max": 52.0,
+      "pixdiff_n": 158390
+    },
+    "colonnade same-frame": {
+      "median": 3.314,
+      "min": 4.424,
+      "up_med_ms": 591.9,
+      "fork_med_ms": 178.61,
+      "pixdiff_max": 52.0,
+      "pixdiff_n": 158390
+    },
+    "mobile sequence": {
+      "median": 3.469,
+      "min": 4.223,
+      "up_med_ms": 671.96,
+      "fork_med_ms": 193.72,
+      "pixdiff_max": 66.0,
+      "pixdiff_n": 134215
+    },
+    "mobile same-frame": {
+      "median": 3.257,
+      "min": 4.417,
+      "up_med_ms": 581.54,
+      "fork_med_ms": 178.55,
+      "pixdiff_max": 63.0,
+      "pixdiff_n": 132884
+    },
+    "courtyard sequence": {
+      "median": 2.884,
+      "min": 4.016,
+      "up_med_ms": 521.34,
+      "fork_med_ms": 180.8,
+      "pixdiff_max": 57.0,
+      "pixdiff_n": 162903
+    },
+    "courtyard same-frame": {
+      "median": 3.234,
+      "min": 4.29,
+      "up_med_ms": 592.64,
+      "fork_med_ms": 183.24,
+      "pixdiff_max": 57.0,
+      "pixdiff_n": 162903
+    }
+  },
+  "render_framecache_off_below_3x_median": [
+    "courtyard sequence"
+  ],
+  "notes": [
+    "ABBA median, llvmpipe LP_NUM_THREADS=1, load at render starts recorded in component JSONs; median ratios on small scenes dip <3 under swarm load while min ratios all >3.07 cache-all-off and >3.83 framecache-off",
+    "Full cache-on NOT claimed: frame-cache hits ~1ms are trivial, excluded",
+    "Pixel diff vs upstream nonzero (fork PBR shading differs): max channel 52-87, 132884-223221/921600 px differ; not pixel-identical",
+    "RAM not measured this wave, reduction last, still not below main per wave25",
+    "Tests: test_wave26_speed 11 OK, compositor 83 OK, rust_accel 6 OK, wave26_lights_materials 14 OK"
+  ],
+  "component_proofs": [
+    "wave26_speed_main.json",
+    "wave26_speed_rust.json",
+    "wave26_speed_render.json",
+    "wave26_speed_render_framecache_off.json"
+  ],
+  "rust_gated_to_python_approx_1x": [
+    "particles physics 3 balls x60 (0.996)",
+    "particles physics 1 ball x60 (1.007)"
+  ],
+  "rust_below_1x_non_gated": []
+}

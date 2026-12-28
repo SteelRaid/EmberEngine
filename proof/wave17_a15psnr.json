@@ -27,7 +27,7 @@
   },
   "backend_info": {
     "rust_available": true,
-    "rust_path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/_ashen_pathtrace.so",
+    "rust_path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/_ashen_pathtrace.so",
     "rust_version": 1,
     "rust_features": [
       "sah_bvh",

@@ -1,8 +1,11 @@
 """Wave16 formats: glTF/USD/OBJ permissive import, spec-conformant
-export, round-trip fidelity.  No Blender/pxr/trimesh/assimp in this
-environment (checked in proof); fixtures are hand-authored to the
-specs / exporter layouts, ground truth is analytic.  FBX/.blend are
-never faked: .blend/USDC refuse with FormatUnavailable.
+export, round-trip fidelity.  Fixtures are hand-authored to the
+specs / exporter layouts, ground truth is analytic.  FBX/.blend/USDC
+are never faked (wave34): .blend/USDC import+export go through real
+Blender/pxr when present (roundtrip verified), corrupt files raise
+ValueError naming Blender/pxr (never raw RuntimeError/
+ErrorException), and with the library absent they refuse with
+FormatUnavailable + hint.
 
 Run: python3 -m pytest contrib/ashen_easy/tests/test_formats_wave16.py -q
  or: python3 contrib/ashen_easy/tests/test_formats_wave16.py
@@ -279,25 +282,39 @@ def test_fidelity_report_names_dropped_channel():
 
 
 def test_never_fake_blend_usdc():
-    import importlib.util as iu
     with tempfile.TemporaryDirectory() as td:
         d = Path(td)
-        if iu.find_spec("pxr") is None:
-            (d / "x.usdc").write_bytes(b"PXR-USDC" + b"\0" * 64)
-            try:
-                F.load_model(d / "x.usdc"); assert False
-            except F.FormatUnavailable as e:
-                assert "usd-core" in str(e)
-        if iu.find_spec("trimesh") is None:
-            (d / "x.blend").write_bytes(b"BLENDER-v405" + b"\0" * 256)
-            try:
-                F.load_model(d / "x.blend"); assert False
-            except F.FormatUnavailable:
-                pass
-        # Export never invents a writer either.
+        # Corrupt USDC: ValueError naming pxr when present (incl.
+        # extlib pylibs route), FormatUnavailable when absent.
+        (d / "x.usdc").write_bytes(b"PXR-USDC" + b"\0" * 64)
+        try:
+            F.load_model(d / "x.usdc"); assert False
+        except (ValueError, F.FormatUnavailable) as e:
+            assert "usd-core" in str(e), e
+        # Corrupt .blend: ValueError naming Blender/assimp when a
+        # real importer is present, FormatUnavailable when neither
+        # is -- never a raw RuntimeError.
+        (d / "x.blend").write_bytes(b"BLENDER-v405" + b"\0" * 256)
+        try:
+            F.load_model(d / "x.blend"); assert False
+        except F.FormatUnavailable:
+            pass
+        except ValueError as e:
+            assert "assimp" in str(e) or "blender" in str(e).lower(), e
+        # Wave34: export is real via Blender when present -- verify
+        # by loading back (hero: 4 faces, extent 2x1x1.5 up to axis
+        # conversion); absent -> FormatUnavailable, never faked.
         for ext in ("blend", "usdc"):
             try:
-                F.save_model(hero(), d / f"x.{ext}"); assert False
+                F.save_model(hero(), d / f"x.{ext}")
+                assert (d / f"x.{ext}").stat().st_size > 0, ext
+                back = F.load_model(d / f"x.{ext}")
+                assert back.format == ext and back.face_count == 4, \
+                    (ext, back.format, back.face_count)
+                lo, hi = back.bounds()
+                extent = sorted(hi[i] - lo[i] for i in range(3))
+                assert all(abs(a - b) < 1e-5 for a, b in
+                           zip(extent, (1.0, 1.5, 2.0))), (ext, extent)
             except F.FormatUnavailable:
                 pass
 

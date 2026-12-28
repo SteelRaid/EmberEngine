@@ -71,7 +71,7 @@ class TestRoundTrip(VDBTestCase):
     def test_magic_and_header_offsets(self):
         write_vdb(self.path, VDBGrid("density", {(0, 0, 0): 1.0}))
         data = self.path.read_bytes()
-        self.assertEqual(data[:8], b" VDB\x00\x00\x00\x00")
+        self.assertEqual(data[:8], b" BDV\x00\x00\x00\x00")  # real OpenVDB magic (wave26)
         self.assertEqual(struct.unpack("<I", data[8:12])[0], 224)
         header = read_vdb_header(self.path)
         self.assertEqual(header["grid_count"], 1)
@@ -154,7 +154,10 @@ class TestHonestFailures(VDBTestCase):
         with self.assertRaises(VDBError):
             read_vdb(self.path)
 
-    def test_blosc_flag_rejected_by_name(self):
+    def test_blosc_flag_on_non_blosc_payload_rejected(self):
+        # Wave26: Blosc payloads are really decompressed; a file whose
+        # flag claims Blosc but whose payload is not a Blosc chunk
+        # must fail loudly, never silently misread.
         write_vdb(self.path, VDBGrid("density", {(0, 0, 0): 1.0}),
                   compression="none")
         data = bytearray(self.path.read_bytes())
@@ -163,7 +166,7 @@ class TestHonestFailures(VDBTestCase):
         pos = header["grids"][0]["descriptor_offset"]
         data[pos:pos + 4] = struct.pack("<I", vdb_io.COMPRESS_BLOSC)
         self.path.write_bytes(bytes(data))
-        with self.assertRaises(UnsupportedVDBError) as ctx:
+        with self.assertRaises(vdb_io.VDBError) as ctx:
             read_vdb(self.path)
         self.assertIn("Blosc", str(ctx.exception))
 

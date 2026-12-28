@@ -1,0 +1,324 @@
+{
+ "wave": "wave26_gaps",
+ "started_ist": "2026-12-28T08:51:19.940764+05:30",
+ "object_animation": {
+  "checks": {
+   "delta_composed_location": true,
+   "quaternion_slerp_45deg": true,
+   "hide_stepped": true,
+   "custom_eased_below_linear": true,
+   "serialization_exact": true,
+   "matrix_basis_translation": true
+  },
+  "sample_t1": {
+   "location": [
+    2.0,
+    0.0,
+    1.0
+   ],
+   "rotation_euler": [
+    0.0,
+    0.0,
+    45.00000000000001
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "hide_render": false,
+   "custom": {
+    "charge": 2.5
+   }
+  },
+  "gaps_closed": [
+   "delta transforms",
+   "quaternion slerp",
+   "axis-angle",
+   "hide_render/viewport keying",
+   "custom property keying",
+   "matrix_basis/world",
+   "serialization round-trip"
+  ],
+  "still_no": [
+   "Euler orders other than XYZ",
+   "constraint-stack evaluation in this module",
+   "shape-key / material-node keying"
+  ]
+ },
+ "video": {
+  "checks": {
+   "prores4444_alpha": true,
+   "prores_corner_alpha_0": true,
+   "prores_center_alpha_255": true,
+   "vp9_alpha_mode": true,
+   "metadata_title": true,
+   "bt709_tagged": true,
+   "h264_alpha_raises_honest": true
+  },
+  "prores_pix_fmt": "yuva444p12le",
+  "gaps_closed": [
+   "alpha/transparent background (was silently flattened)",
+   "container metadata",
+   "BT.709 colour tags",
+   "audio_bitrate",
+   "preset validation"
+  ],
+  "still_no": [
+   "alpha + text strip (drawtext kills alpha)",
+   "subtitle burn-in/mux in video_render",
+   "two-pass / target-filesize encode",
+   "HDR10 metadata"
+  ]
+ },
+ "formats_verify": {
+  "checks": {
+   "fbx_usda_usdz_roundtrip_8v_12f": true,
+   "fbx_ascii_roundtrip": true,
+   "blend_external_no_export": true,
+   "usdc_external_no_export": true
+  },
+  "roundtrips": {
+   "cube.fbx": [
+    8,
+    12
+   ],
+   "cube.usda": [
+    8,
+    12
+   ],
+   "cube.usdz": [
+    8,
+    12
+   ]
+  },
+  "status": {
+   "blend": {
+    "status": "external",
+    "library": "assimp (pyassimp + libassimp)",
+    "can_export": false,
+    "detect": "blend",
+    "load_error": "FormatUnavailable: blend import needs an external library (assimp via pyassimp + libassimp); install: apt install libassimp5 && pip install pyassimp"
+   },
+   "usdc": {
+    "status": "external",
+    "library": "pxr (usd-core)",
+    "can_export": false,
+    "detect": "usdc",
+    "load_error": "FormatUnavailable: USD binary (USDC) import needs an external library (pxr (usd-core)); install: pip install usd-core."
+   }
+  },
+  "env_libraries": {
+   "pxr": false,
+   "pyassimp": false,
+   "trimesh": false
+  },
+  "formats_worker_proof": {
+   "present": true,
+   "libraries": {
+    "assimp": "5.3.1 libassimp5 (BSD-3) + pyassimp 5.2.5, libassimp.so 7.2MB",
+    "pxr_usd_core": "usd-core 26.11 (Modified Apache-2.0), installed 208MB (pxr 156MB + libs 52MB) -- exceeds 100MB cap if vendored; optional external dep, not in repo",
+    "openexr": "3.5.5 (BSD-3), .so 4.7MB",
+    "trimesh": "5.2.6 (MIT), 4.5MB, cross-check only",
+    "pygltflib": "1.16.5 (MIT), cross-check only",
+    "alembic_cpp": "NOT installed: no PyPI wheel, no apt libalembic in Ubuntu noble; native Ogawa verified on Blender exports instead",
+    "tinyusdz": "blocked by execution-risk check, not used"
+   },
+   "blend_suzanne_verts": 7872,
+   "fbx_spider_verts": 4104,
+   "usdc_elephant_verts": 1972,
+   "candidate_flips_breadth": [
+    "BVH root translation",
+    "vertex colors (mesh conversion)",
+    "skin weights import",
+    "camera import",
+    "light import",
+    "scene hierarchy import",
+    "material animation",
+    "shape keys import",
+    "exr sequence"
+   ]
+  },
+  "verdict": "FBX native binary+ASCII YES; Blend/USDC import external-only (assimp/pxr absent in this env, present in formats worker proof), export NO"
+ },
+ "ram_profile_only": {
+  "method": "child peak RSS (VmHWM), median of 3 processes per leg",
+  "results": {
+   "bare_python": {
+    "peak_rss_mib": 10.7,
+    "runs_mib": [
+     10.7,
+     10.7,
+     10.8
+    ],
+    "over_bare_mib": 0.0
+   },
+   "import_animation": {
+    "peak_rss_mib": 41.1,
+    "runs_mib": [
+     40.9,
+     41.1,
+     41.3
+    ],
+    "over_bare_mib": 30.4
+   },
+   "import_object_animation": {
+    "peak_rss_mib": 41.0,
+    "runs_mib": [
+     40.7,
+     41.0,
+     41.0
+    ],
+    "over_bare_mib": 30.3
+   },
+   "import_formats": {
+    "peak_rss_mib": 41.8,
+    "runs_mib": [
+     30.3,
+     41.8,
+     41.9
+    ],
+    "over_bare_mib": 31.1
+   },
+   "import_ashen_easy_package": {
+    "peak_rss_mib": 40.0,
+    "runs_mib": [
+     32.3,
+     40.0,
+     40.1
+    ],
+    "over_bare_mib": 29.3
+   },
+   "import_animation_flat_no_package_init": {
+    "peak_rss_mib": 13.6,
+    "runs_mib": [
+     13.5,
+     13.6,
+     13.6
+    ],
+    "over_bare_mib": 2.9
+   },
+   "import_object_animation_flat": {
+    "peak_rss_mib": 13.7,
+    "runs_mib": [
+     13.7,
+     13.7,
+     13.8
+    ],
+    "over_bare_mib": 3.0
+   },
+   "import_ashen_core_main": {
+    "peak_rss_mib": 36.7,
+    "runs_mib": [
+     35.0,
+     36.7,
+     37.6
+    ],
+    "over_bare_mib": 26.0
+   },
+   "object_anim_bake_10k_frames": {
+    "peak_rss_mib": 55.4,
+    "runs_mib": [
+     50.5,
+     55.4,
+     55.6
+    ],
+    "over_bare_mib": 44.7
+   },
+   "formats_cube_fbx_roundtrip": {
+    "peak_rss_mib": 42.6,
+    "runs_mib": [
+     42.5,
+     42.6,
+     42.6
+    ],
+    "over_bare_mib": 31.9
+   }
+  },
+  "finding": "package __init__ (golden path) costs most of the import RSS; flat submodule import avoids it",
+  "note": "measure only; no RAM optimization this wave (reduction LAST per Heitik)"
+ },
+ "finished_ist": "2026-12-28T08:53:18.943071+05:30",
+ "all_checks_pass": true,
+ "a14_2_beauty_attempt": {
+  "candidate": [
+   "A14-2 EYE ONLY - no flip claimed"
+  ],
+  "camera": {
+   "pos": [
+    -6.0,
+    -16.0,
+    3.2
+   ],
+   "look": [
+    0.5,
+    4.0,
+    5.6
+   ],
+   "fov": 44
+  },
+  "hero": {
+   "mean_rgb": [
+    156.2,
+    139.6,
+    107.8
+   ],
+   "saturation": 52.19,
+   "black_frac": 0.0,
+   "lum_p5_p50_p95": [
+    69.3,
+    141.7,
+    170.0
+   ]
+  },
+  "original": {
+   "mean_rgb": [
+    138.9,
+    134.6,
+    119.9
+   ],
+   "saturation": 29.29,
+   "black_frac": 0.0,
+   "lum_p5_p50_p95": [
+    84.0,
+    135.7,
+    172.3
+   ]
+  },
+  "wave24": {
+   "mean_rgb": [
+    174.9,
+    163.6,
+    138.1
+   ],
+   "saturation": 38.26,
+   "black_frac": 0.0,
+   "lum_p5_p50_p95": [
+    110.3,
+    165.0,
+    190.7
+   ]
+  },
+  "hero_s": 13.89,
+  "peak_rss_mib": 525.1,
+  "scene_counts": {
+   "teeth": 72,
+   "dentils": 192,
+   "balusters": 78,
+   "columns": 16,
+   "towers": 4,
+   "windows": 18,
+   "banners": 8,
+   "foliage_blobs": 16
+  },
+  "checks": {
+   "hero_1920x1080": true,
+   "not_black": true,
+   "contrast_p95_p5_over_wave24": true
+  },
+  "limits": [
+   "beauty by eye; metrics supporting only",
+   "same wave21 geometry; camera/palette/grade changed, trees removed"
+  ]
+ }
+}

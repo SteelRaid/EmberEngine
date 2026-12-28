@@ -1,0 +1,656 @@
+{
+ "wave": 26,
+ "area": "18 Output/Video/Timeline (VSE)",
+ "baseline": {
+  "breadth": "874/1038",
+  "advanced": "104/120",
+  "a18_4_wave21_e2e_fps": 1.586,
+  "a18_4_wave21_encode_only_fps": 4.48
+ },
+ "rows": [
+  {
+   "parent": "Batch queue / resume",
+   "sub_feature": "batch add persists dedupe",
+   "api": "BatchQueue.add",
+   "named_test": "test_batch_add_persists_dedupe",
+   "metrics": {
+    "same_id": true,
+    "total": 1,
+    "reloaded_status": "pending"
+   }
+  },
+  {
+   "parent": "Batch queue / resume",
+   "sub_feature": "collision refused",
+   "api": "BatchQueue.add",
+   "named_test": "test_collision_refused",
+   "metrics": {
+    "error": "output '/tmp/tmp72vueyty/a.mp4' is already queued by job 'a-386aac49' with different inputs; refusing to overwrite it silently",
+    "total_after": 1
+   }
+  },
+  {
+   "parent": "Batch queue / resume",
+   "sub_feature": "failed retry asked",
+   "api": "BatchQueue.resume",
+   "named_test": "test_failed_retry_asked",
+   "metrics": {
+    "resume_default": 0,
+    "resume_retry_failed": [
+     "b-88e0655d"
+    ]
+   }
+  },
+  {
+   "parent": "Batch queue / resume",
+   "sub_feature": "run_all fake runner",
+   "api": "BatchQueue.run_all",
+   "named_test": "test_run_all_fake_runner",
+   "metrics": {
+    "rendered": [
+     "ok-642a7fbd"
+    ],
+    "failed_now": [
+     "bad-7f31e2ec"
+    ],
+    "ok_bytes": 5,
+    "second_run_rendered": []
+   }
+  },
+  {
+   "parent": "Batch queue / resume",
+   "sub_feature": "corrupt manifest safe",
+   "api": "BatchQueue",
+   "named_test": "test_corrupt_manifest_safe",
+   "metrics": {
+    "error": "manifest /tmp/tmp72vueyty/corrupt.json is not valid JSON: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)",
+    "file_unchanged": true
+   }
+  },
+  {
+   "parent": "ffmpeg mux builder",
+   "sub_feature": "mux validation",
+   "api": "mux_command",
+   "named_test": "test_mux_validation",
+   "metrics": {
+    "rejected": 6,
+    "of": 6,
+    "errors": [
+     "out must end in .mp4/.mov/.mkv/.webm/.m4v, got 'x.gif'",
+     "frames must be a %06d-style image pattern, a video, or a still image; got 'notes.txt'",
+     "duration_s must be > 0, got -1",
+     "crf must be an int 0..51, got 52",
+     "video codec 'libx264' not legal in .webm; choose from ['libvpx', 'libvpx-vp9']",
+     "audio codec 'libopus' not legal in .mp4; choose from ['aac', 'libmp3lame']"
+    ]
+   }
+  },
+  {
+   "parent": "Transitions",
+   "sub_feature": "transition aliases",
+   "api": "resolve_transition_kind/TRANSITION_ALIASES",
+   "named_test": "test_transition_aliases",
+   "metrics": {
+    "aliases": {
+     "dissolve": "crossfade",
+     "fade": "crossfade",
+     "xfade": "crossfade",
+     "cross": "crossfade",
+     "cross_fade": "crossfade",
+     "alpha_cross": "crossfade",
+     "gamma": "gamma_cross",
+     "gamma_crossfade": "gamma_cross",
+     "gamma_dissolve": "gamma_cross",
+     "slide": "wipe"
+    },
+    "resolved": {
+     "dissolve": "crossfade",
+     "fade": "crossfade",
+     "xfade": "crossfade",
+     "cross": "crossfade",
+     "cross_fade": "crossfade",
+     "alpha_cross": "crossfade",
+     "gamma": "gamma_cross",
+     "gamma_crossfade": "gamma_cross",
+     "gamma_dissolve": "gamma_cross",
+     "slide": "wipe"
+    },
+    "timeline_kind": "crossfade",
+    "validate": []
+   }
+  },
+  {
+   "parent": "Video / audio formats",
+   "sub_feature": "exr sequence",
+   "api": "write_exr_sequence/read_exr_sequence/exr_sequence_to_video",
+   "named_test": "test_exr_sequence_encode_decode_and_video",
+   "metrics": {
+    "frames": 12,
+    "width": 1280,
+    "height": 720,
+    "pixel_type": "half",
+    "compression": "zip",
+    "exr_bytes_each": [
+     285995,
+     316569,
+     314721,
+     298628,
+     290774,
+     285887,
+     283049,
+     279560,
+     277032,
+     271773,
+     260294,
+     240289
+    ],
+    "decode_max_abs_err": 0.0009765625,
+    "hdr_peak_R_decoded": 3.84375,
+    "video_ok": true,
+    "video_probe": {
+     "width": 1280,
+     "height": 720,
+     "nb_frames": 12,
+     "fps": 30.0,
+     "codec": "h264"
+    },
+    "contact": "wave26_exr_contact.jpg",
+    "video": "wave26_exr_seq_1280x720.mp4"
+   }
+  }
+ ],
+ "contact_sheet": "wave26_output_contact.jpg",
+ "rows_flipped_candidate": 8,
+ "a18_4": {
+  "loadavg_start": [
+   1.19580078125,
+   3.9599609375,
+   2.6728515625
+  ],
+  "cpu_count": 4,
+  "rust_available": true,
+  "source_frames": 12,
+  "convert_bench_4k": [
+   {
+    "width": 3840,
+    "height": 2160,
+    "threads": 1,
+    "repeats": 5,
+    "ms_median": 110.38,
+    "ms_all": [
+     204.96,
+     105.18,
+     110.38,
+     162.5,
+     108.97
+    ],
+    "rust": true,
+    "gb_per_s_in": 0.23
+   },
+   {
+    "width": 3840,
+    "height": 2160,
+    "threads": 2,
+    "repeats": 5,
+    "ms_median": 97.19,
+    "ms_all": [
+     97.19,
+     107.02,
+     97.63,
+     87.58,
+     31.92
+    ],
+    "rust": true,
+    "gb_per_s_in": 0.26
+   },
+   {
+    "width": 3840,
+    "height": 2160,
+    "threads": 4,
+    "repeats": 5,
+    "ms_median": 85.81,
+    "ms_all": [
+     85.81,
+     91.51,
+     24.13,
+     82.95,
+     87.04
+    ],
+    "rust": true,
+    "gb_per_s_in": 0.29
+   }
+  ],
+  "encode_only": [
+   {
+    "variant": "rgb_t2",
+    "input_pix_fmt": "rgb24",
+    "threads": 2,
+    "convert_threads": 0,
+    "x264_params": null,
+    "crf": 18,
+    "frames": 12,
+    "wall_s": 3.098,
+    "ms_per_frame": 258.2,
+    "fps": 3.87,
+    "probe_frames": 12,
+    "file_bytes": 578984
+   },
+   {
+    "variant": "rgb_t4",
+    "input_pix_fmt": "rgb24",
+    "threads": 4,
+    "convert_threads": 0,
+    "x264_params": null,
+    "crf": 18,
+    "frames": 12,
+    "wall_s": 2.523,
+    "ms_per_frame": 210.2,
+    "fps": 4.76,
+    "probe_frames": 12,
+    "file_bytes": 587640
+   },
+   {
+    "variant": "yuv_t4_sliced",
+    "input_pix_fmt": "yuv420p",
+    "threads": 4,
+    "convert_threads": 2,
+    "x264_params": "sliced-threads=1:rc-lookahead=0:bframes=0",
+    "crf": 18,
+    "frames": 12,
+    "wall_s": 2.896,
+    "ms_per_frame": 241.4,
+    "fps": 4.14,
+    "probe_frames": 12,
+    "file_bytes": 616377
+   },
+   {
+    "variant": "yuv_t4_sliced_crf23",
+    "input_pix_fmt": "yuv420p",
+    "threads": 4,
+    "convert_threads": 2,
+    "x264_params": "sliced-threads=1:rc-lookahead=0:bframes=0",
+    "crf": 23,
+    "frames": 12,
+    "wall_s": 2.515,
+    "ms_per_frame": 209.6,
+    "fps": 4.77,
+    "probe_frames": 12,
+    "file_bytes": 393750
+   },
+   {
+    "variant": "yuv_t2_sliced",
+    "input_pix_fmt": "yuv420p",
+    "threads": 2,
+    "convert_threads": 1,
+    "x264_params": "sliced-threads=1:rc-lookahead=0:bframes=0",
+    "crf": 18,
+    "frames": 12,
+    "wall_s": 2.967,
+    "ms_per_frame": 247.3,
+    "fps": 4.04,
+    "probe_frames": 12,
+    "file_bytes": 606753
+   }
+  ],
+  "e2e": [
+   {
+    "profile": "wave21_max_lp3_rgb",
+    "config": {
+     "samples": 1,
+     "shadow_size": 256,
+     "preset": "ultrafast",
+     "tune": "zerolatency",
+     "threads": 1,
+     "lp_threads": 3,
+     "input_pix_fmt": "rgb24",
+     "convert_threads": 0,
+     "x264_params": null,
+     "async_writer": true,
+     "queue_frames": 1,
+     "faststart": true,
+     "tradeoff": "wave21 baseline: rgb24 pipe, ffmpeg converts"
+    },
+    "frames": 12,
+    "out": "wave26_e2e_wave21_max_lp3_rgb.mp4",
+    "device": {
+     "GL_VENDOR": "Mesa",
+     "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+     "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+     "GL_MAX_TEXTURE_SIZE": "16384",
+     "GL_MAX_SAMPLES": "4"
+    },
+    "lp_num_threads": "3",
+    "render_ms_median": 814.1,
+    "wall_s": 13.478,
+    "wall_ms_per_frame": 1123.2,
+    "wall_fps": 0.89,
+    "probe": {
+     "width": 3840,
+     "height": 2160,
+     "nb_frames": 12,
+     "fps": 60.0,
+     "codec": "h264"
+    },
+    "file_bytes": 603892,
+    "verdict": {
+     "wall_ms_per_frame": 1123.2,
+     "wall_fps": 0.89,
+     "realtime_budget_ms": 16.667,
+     "realtime_60fps": false,
+     "slowdown_vs_realtime": 67.4,
+     "verdict": "offline only: 60 fps container, render+encode is not realtime on this GPU-less machine"
+    }
+   },
+   {
+    "profile": "wave26_lp3_yuv",
+    "config": {
+     "samples": 1,
+     "shadow_size": 256,
+     "preset": "ultrafast",
+     "tune": "zerolatency",
+     "threads": 1,
+     "lp_threads": 3,
+     "input_pix_fmt": "yuv420p",
+     "convert_threads": 1,
+     "x264_params": "sliced-threads=1:rc-lookahead=0:bframes=0",
+     "async_writer": true,
+     "queue_frames": 1,
+     "faststart": false,
+     "tradeoff": "no MSAA, shadow 256, x264 ultrafast crf=18, bt709 yuv420p pipe, no faststart moov"
+    },
+    "frames": 12,
+    "out": "wave26_e2e_wave26_lp3_yuv.mp4",
+    "device": {
+     "GL_VENDOR": "Mesa",
+     "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+     "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+     "GL_MAX_TEXTURE_SIZE": "16384",
+     "GL_MAX_SAMPLES": "4"
+    },
+    "lp_num_threads": "3",
+    "render_ms_median": 708.6,
+    "wall_s": 11.008,
+    "wall_ms_per_frame": 917.3,
+    "wall_fps": 1.09,
+    "probe": {
+     "width": 3840,
+     "height": 2160,
+     "nb_frames": 12,
+     "fps": 60.0,
+     "codec": "h264"
+    },
+    "file_bytes": 632760,
+    "verdict": {
+     "wall_ms_per_frame": 917.3,
+     "wall_fps": 1.09,
+     "realtime_budget_ms": 16.667,
+     "realtime_60fps": false,
+     "slowdown_vs_realtime": 55.0,
+     "verdict": "offline only: 60 fps container, render+encode is not realtime on this GPU-less machine"
+    }
+   },
+   {
+    "profile": "wave26_lp3_yuv",
+    "config": {
+     "samples": 1,
+     "shadow_size": 256,
+     "preset": "ultrafast",
+     "tune": "zerolatency",
+     "threads": 1,
+     "lp_threads": 3,
+     "input_pix_fmt": "yuv420p",
+     "convert_threads": 1,
+     "x264_params": "sliced-threads=1:rc-lookahead=0:bframes=0",
+     "async_writer": true,
+     "queue_frames": 1,
+     "faststart": false,
+     "tradeoff": "no MSAA, shadow 256, x264 ultrafast crf=18, bt709 yuv420p pipe, no faststart moov"
+    },
+    "frames": 12,
+    "out": "wave26_e2e_wave26_lp3_yuv.mp4",
+    "device": {
+     "GL_VENDOR": "Mesa",
+     "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+     "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+     "GL_MAX_TEXTURE_SIZE": "16384",
+     "GL_MAX_SAMPLES": "4"
+    },
+    "lp_num_threads": "3",
+    "render_ms_median": 639.8,
+    "wall_s": 9.099,
+    "wall_ms_per_frame": 758.3,
+    "wall_fps": 1.319,
+    "probe": {
+     "width": 3840,
+     "height": 2160,
+     "nb_frames": 12,
+     "fps": 60.0,
+     "codec": "h264"
+    },
+    "file_bytes": 632760,
+    "verdict": {
+     "wall_ms_per_frame": 758.3,
+     "wall_fps": 1.319,
+     "realtime_budget_ms": 16.667,
+     "realtime_60fps": false,
+     "slowdown_vs_realtime": 45.5,
+     "verdict": "offline only: 60 fps container, render+encode is not realtime on this GPU-less machine"
+    }
+   }
+  ],
+  "best_e2e": {
+   "profile": "wave26_lp3_yuv",
+   "wall_fps": 1.319,
+   "wall_ms_per_frame": 758.3,
+   "realtime_60fps": false,
+   "slowdown_vs_realtime": 45.5
+  },
+  "loadavg_end": [
+   1.30322265625,
+   3.3857421875,
+   2.5771484375
+  ],
+  "e2e_abba_extra": [
+   {
+    "profile": "wave26_lp3_yuv",
+    "config": {
+     "samples": 1,
+     "shadow_size": 256,
+     "preset": "ultrafast",
+     "tune": "zerolatency",
+     "threads": 1,
+     "lp_threads": 3,
+     "input_pix_fmt": "yuv420p",
+     "convert_threads": 1,
+     "x264_params": "sliced-threads=1:rc-lookahead=0:bframes=0",
+     "async_writer": true,
+     "queue_frames": 1,
+     "faststart": false,
+     "tradeoff": "no MSAA, shadow 256, x264 ultrafast crf=18, bt709 yuv420p pipe, no faststart moov"
+    },
+    "frames": 12,
+    "out": "wave26_e2e_wave26_lp3_yuv.mp4",
+    "device": {
+     "GL_VENDOR": "Mesa",
+     "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+     "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+     "GL_MAX_TEXTURE_SIZE": "16384",
+     "GL_MAX_SAMPLES": "4"
+    },
+    "lp_num_threads": "3",
+    "render_ms_median": 616.8,
+    "wall_s": 10.515,
+    "wall_ms_per_frame": 876.2,
+    "wall_fps": 1.141,
+    "probe": {
+     "width": 3840,
+     "height": 2160,
+     "nb_frames": 12,
+     "fps": 60.0,
+     "codec": "h264"
+    },
+    "file_bytes": 632760,
+    "verdict": {
+     "wall_ms_per_frame": 876.2,
+     "wall_fps": 1.141,
+     "realtime_budget_ms": 16.667,
+     "realtime_60fps": false,
+     "slowdown_vs_realtime": 52.6,
+     "verdict": "offline only: 60 fps container, render+encode is not realtime on this GPU-less machine"
+    }
+   },
+   {
+    "profile": "wave21_max_lp3_rgb",
+    "config": {
+     "samples": 1,
+     "shadow_size": 256,
+     "preset": "ultrafast",
+     "tune": "zerolatency",
+     "threads": 1,
+     "lp_threads": 3,
+     "input_pix_fmt": "rgb24",
+     "convert_threads": 0,
+     "x264_params": null,
+     "async_writer": true,
+     "queue_frames": 1,
+     "faststart": true,
+     "tradeoff": "wave21 baseline: rgb24 pipe, ffmpeg converts"
+    },
+    "frames": 12,
+    "out": "wave26_e2e_wave21_max_lp3_rgb.mp4",
+    "device": {
+     "GL_VENDOR": "Mesa",
+     "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+     "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+     "GL_MAX_TEXTURE_SIZE": "16384",
+     "GL_MAX_SAMPLES": "4"
+    },
+    "lp_num_threads": "3",
+    "render_ms_median": 778.1,
+    "wall_s": 11.664,
+    "wall_ms_per_frame": 972.0,
+    "wall_fps": 1.029,
+    "probe": {
+     "width": 3840,
+     "height": 2160,
+     "nb_frames": 12,
+     "fps": 60.0,
+     "codec": "h264"
+    },
+    "file_bytes": 603892,
+    "verdict": {
+     "wall_ms_per_frame": 972.0,
+     "wall_fps": 1.029,
+     "realtime_budget_ms": 16.667,
+     "realtime_60fps": false,
+     "slowdown_vs_realtime": 58.3,
+     "verdict": "offline only: 60 fps container, render+encode is not realtime on this GPU-less machine"
+    }
+   },
+   {
+    "profile": "wave26_lp3_yuv",
+    "config": {
+     "samples": 1,
+     "shadow_size": 256,
+     "preset": "ultrafast",
+     "tune": "zerolatency",
+     "threads": 1,
+     "lp_threads": 3,
+     "input_pix_fmt": "yuv420p",
+     "convert_threads": 1,
+     "x264_params": "sliced-threads=1:rc-lookahead=0:bframes=0",
+     "async_writer": true,
+     "queue_frames": 1,
+     "faststart": false,
+     "tradeoff": "no MSAA, shadow 256, x264 ultrafast crf=18, bt709 yuv420p pipe, no faststart moov"
+    },
+    "frames": 12,
+    "out": "wave26_e2e_wave26_lp3_yuv.mp4",
+    "device": {
+     "GL_VENDOR": "Mesa",
+     "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+     "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+     "GL_MAX_TEXTURE_SIZE": "16384",
+     "GL_MAX_SAMPLES": "4"
+    },
+    "lp_num_threads": "3",
+    "render_ms_median": 754.6,
+    "wall_s": 11.299,
+    "wall_ms_per_frame": 941.5,
+    "wall_fps": 1.062,
+    "probe": {
+     "width": 3840,
+     "height": 2160,
+     "nb_frames": 12,
+     "fps": 60.0,
+     "codec": "h264"
+    },
+    "file_bytes": 632760,
+    "verdict": {
+     "wall_ms_per_frame": 941.5,
+     "wall_fps": 1.062,
+     "realtime_budget_ms": 16.667,
+     "realtime_60fps": false,
+     "slowdown_vs_realtime": 56.5,
+     "verdict": "offline only: 60 fps container, render+encode is not realtime on this GPU-less machine"
+    }
+   },
+   {
+    "profile": "wave21_max_lp3_rgb",
+    "config": {
+     "samples": 1,
+     "shadow_size": 256,
+     "preset": "ultrafast",
+     "tune": "zerolatency",
+     "threads": 1,
+     "lp_threads": 3,
+     "input_pix_fmt": "rgb24",
+     "convert_threads": 0,
+     "x264_params": null,
+     "async_writer": true,
+     "queue_frames": 1,
+     "faststart": true,
+     "tradeoff": "wave21 baseline: rgb24 pipe, ffmpeg converts"
+    },
+    "frames": 12,
+    "out": "wave26_e2e_wave21_max_lp3_rgb.mp4",
+    "device": {
+     "GL_VENDOR": "Mesa",
+     "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+     "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+     "GL_MAX_TEXTURE_SIZE": "16384",
+     "GL_MAX_SAMPLES": "4"
+    },
+    "lp_num_threads": "3",
+    "render_ms_median": 599.2,
+    "wall_s": 8.429,
+    "wall_ms_per_frame": 702.4,
+    "wall_fps": 1.424,
+    "probe": {
+     "width": 3840,
+     "height": 2160,
+     "nb_frames": 12,
+     "fps": 60.0,
+     "codec": "h264"
+    },
+    "file_bytes": 603892,
+    "verdict": {
+     "wall_ms_per_frame": 702.4,
+     "wall_fps": 1.424,
+     "realtime_budget_ms": 16.667,
+     "realtime_60fps": false,
+     "slowdown_vs_realtime": 42.1,
+     "verdict": "offline only: 60 fps container, render+encode is not realtime on this GPU-less machine"
+    }
+   }
+  ],
+  "loadavg_abba_end": [
+   9.23388671875,
+   5.08642578125,
+   3.2177734375
+  ],
+  "interpretation": "Render-bound: render median 600-814ms/frame across runs under swarm load (loadavg up to ~9.8, 1.5 shared CPUs), encode-only best 4.77fps (yuv420p crf23 t4) / 4.76fps (rgb24 crf18 t4) / 4.14fps (yuv420p crf18 t4 incl Rust convert). Same-session e2e wave26 1.06-1.32fps vs wave21 profile 0.89-1.42fps: load noise dominates, no e2e speedup claimed. Realtime 4K60 NO (best 758ms vs 16.667ms budget, 45.5x). A18-4 does NOT flip.",
+  "advanced_flip": false
+ },
+ "breadth_candidate": "+8 rows (874->882 if adjudicator accepts all)"
+}

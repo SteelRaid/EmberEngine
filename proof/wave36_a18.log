@@ -1,0 +1,88 @@
+wave36 A18-4 4K60 frames/run=120 rounds=3 loadavg=(1.61376953125, 2.82421875, 2.6865234375) cpus=4
+compiled wave34_4k60_raster.rs in 5.3s
+  render+pipe-to-/dev/null pool2: 306.3 fps
+  frame hashes differ (motion): True
+HW encoder attempts at native 4K:
+  hw h264_vaapi     available=False [VAAPI @ 0x56279f8c6d00] No VA display found for device /dev/dri/renderD128.
+  hw h264_nvenc     available=False [h264_nvenc @ 0x5a67f012a1c0] Cannot load libcuda.so.1
+  hw h264_qsv       available=False [h264_qsv @ 0x612f19ed41c0] Error creating a MFX session: -9.
+  hw hevc_vaapi     available=False [VAAPI @ 0x590e82d6ed00] No VA display found for device /dev/dri/renderD128.
+  hw hevc_nvenc     available=False [hevc_nvenc @ 0x5ca0706361c0] Cannot load libcuda.so.1
+  hw hevc_qsv       available=False [hevc_qsv @ 0x5ea1266f51c0] Error creating a MFX session: -9.
+  hw h264_v4l2m2m   available=False [h264_v4l2m2m @ 0x57e4b56061c0] Could not find a valid device
+encode-only round 0 loadavg=(1.51904296875, 2.763671875, 2.66796875)
+  control_rt_crf28_t4         37.81 fps cpu=2.33s
+  sliced_threads1             52.16 fps cpu=1.72s
+  tune_zerolatency            48.25 fps cpu=1.78s
+  tune_fastdecode             48.63 fps cpu=1.88s
+  t2                          50.83 fps cpu=1.69s
+  t8                          46.44 fps cpu=1.91s
+  cqp24                       54.59 fps cpu=1.56s
+  cqp24_sliced_slices4        64.77 fps cpu=1.38s
+  cqp24_sliced_slices6_t6     61.60 fps cpu=1.43s
+  cqp28_TRADEOFF              58.44 fps cpu=1.56s
+  mpeg4_q5_TRADEOFF           66.43 fps cpu=1.30s
+encode-only round 1 loadavg=(1.3583984375, 2.68896484375, 2.64404296875)
+  control_rt_crf28_t4         47.38 fps cpu=1.78s
+  mpeg4_q5_TRADEOFF           58.13 fps cpu=1.45s
+  cqp28_TRADEOFF              66.91 fps cpu=1.33s
+  cqp24_sliced_slices6_t6     60.48 fps cpu=1.43s
+  cqp24_sliced_slices4        67.04 fps cpu=1.30s
+  cqp24                       65.77 fps cpu=1.34s
+  t8                          43.54 fps cpu=2.01s
+  t2                          48.28 fps cpu=1.84s
+  tune_fastdecode             48.08 fps cpu=1.81s
+  tune_zerolatency            54.34 fps cpu=1.60s
+  sliced_threads1             54.30 fps cpu=1.64s
+encode-only round 2 loadavg=(1.12451171875, 2.57275390625, 2.6064453125)
+  tune_zerolatency            50.56 fps cpu=1.74s
+  tune_fastdecode             46.02 fps cpu=1.94s
+  t2                          48.73 fps cpu=1.75s
+  t8                          43.06 fps cpu=2.06s
+  cqp24                       60.19 fps cpu=1.50s
+  cqp24_sliced_slices4        59.27 fps cpu=1.50s
+  cqp24_sliced_slices6_t6     56.45 fps cpu=1.52s
+  cqp28_TRADEOFF              64.97 fps cpu=1.38s
+  mpeg4_q5_TRADEOFF           50.07 fps cpu=1.73s
+  control_rt_crf28_t4         45.92 fps cpu=1.95s
+  sliced_threads1             47.04 fps cpu=1.84s
+  repeat-frame ceiling DIAG (not counted): 71.9 fps
+  enc control_rt_crf28_t4        fps_med= 45.92 cpu_med=1.95s paired_cpu=1.000 37.1 KiB/f PSNR=49.455115
+  enc sliced_threads1            fps_med= 52.16 cpu_med=1.72s paired_cpu=0.923 37.4 KiB/f PSNR=49.44726
+  enc tune_zerolatency           fps_med= 50.56 cpu_med=1.74s paired_cpu=0.889 37.4 KiB/f PSNR=49.44726
+  enc tune_fastdecode            fps_med= 48.08 cpu_med=1.88s paired_cpu=0.991 37.1 KiB/f PSNR=49.455115
+  enc t2                         fps_med= 48.73 cpu_med=1.75s paired_cpu=0.897 37.1 KiB/f PSNR=49.455115
+  enc t8                         fps_med= 43.54 cpu_med=2.01s paired_cpu=1.054 37.1 KiB/f PSNR=49.455115
+  enc cqp24                      fps_med= 60.19 cpu_med=1.50s paired_cpu=0.756 38.8 KiB/f PSNR=49.701441
+  enc cqp24_sliced_slices4       fps_med= 64.77 cpu_med=1.38s paired_cpu=0.730 39.0 KiB/f PSNR=49.684158
+  enc cqp24_sliced_slices6_t6    fps_med= 60.48 cpu_med=1.43s paired_cpu=0.776 39.3 KiB/f PSNR=49.704631
+  enc cqp28_TRADEOFF             fps_med= 64.97 cpu_med=1.38s paired_cpu=0.705 24.1 KiB/f PSNR=46.725747
+  enc mpeg4_q5_TRADEOFF          fps_med= 58.13 cpu_med=1.45s paired_cpu=0.818 50.9 KiB/f PSNR=47.515031
+e2e round 0 loadavg=(1.0654296875, 2.46923828125, 2.57177734375)
+  control_rt_crf28_t4               40.14 fps  2.99s 36.2 KiB/f load=1.07
+  cqp24_t4                          52.58 fps  2.28s 37.5 KiB/f load=0.98
+  cqp24_sliced_slices4_t4           48.16 fps  2.49s 37.8 KiB/f load=0.98
+  cqp24_sliced_slices6_t6           46.44 fps  2.58s 38.0 KiB/f load=0.98
+  seg2_chunk30_t2_cqp24_sliced      44.14 fps  2.72s 41.2 KiB/f load=0.98
+e2e round 1 loadavg=(0.90283203125, 2.3642578125, 2.53466796875)
+  control_rt_crf28_t4               41.37 fps  2.90s 36.2 KiB/f load=0.90
+  seg2_chunk30_t2_cqp24_sliced      46.00 fps  2.61s 41.2 KiB/f load=0.90
+  cqp24_sliced_slices6_t6           50.23 fps  2.39s 38.0 KiB/f load=0.91
+  cqp24_sliced_slices4_t4           47.40 fps  2.53s 37.8 KiB/f load=0.91
+  cqp24_t4                          48.70 fps  2.46s 37.5 KiB/f load=1.00
+e2e round 2 loadavg=(0.998046875, 2.33544921875, 2.5234375)
+  cqp24_sliced_slices4_t4           56.41 fps  2.13s 37.8 KiB/f load=1.00
+  cqp24_sliced_slices6_t6           49.88 fps  2.41s 38.0 KiB/f load=1.08
+  seg2_chunk30_t2_cqp24_sliced      41.67 fps  2.88s 41.2 KiB/f load=1.08
+  control_rt_crf28_t4               42.66 fps  2.81s 36.2 KiB/f load=0.99
+  cqp24_t4                          48.18 fps  2.49s 37.5 KiB/f load=0.91
+
+summary headline e2e:
+  cqp24_sliced_slices6_t6          median= 49.88 best= 50.23 paired=1.169 38.0 KiB/f
+  cqp24_t4                         median= 48.70 best= 52.58 paired=1.177 37.5 KiB/f
+  cqp24_sliced_slices4_t4          median= 48.16 best= 56.41 paired=1.200 37.8 KiB/f
+  seg2_chunk30_t2_cqp24_sliced     median= 44.14 best= 46.00 paired=1.100 41.2 KiB/f
+  control_rt_crf28_t4              median= 41.37 best= 42.66 paired=1.000 36.2 KiB/f
+best headline: cqp24_sliced_slices6_t6 median=49.882 probe={'width': 3840, 'height': 2160, 'codec': 'h264', 'r_frame_rate': '60/1', 'nb_frames': 120}
+gap vs 60: 1.203x median
+verdict: NO: HW encoders all fail to open (no device/driver); tunes/sliced-threads measured; qp24+sliced is a real quality-matched gain but CPU x264 at 3840x2160 on this quota-shared GPU-less cell remains below 60fps e2e. Needs HW encoder / more CPU quota / accepted quality tradeoff.

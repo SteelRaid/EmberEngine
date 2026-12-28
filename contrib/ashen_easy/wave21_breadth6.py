@@ -80,9 +80,9 @@ def format_registry() -> dict[str, Any]:
         "external_names": [f.name for f in external],
         "native_extensions": sorted(f.extensions[0] for f in native),
     }
-    assert metrics["native_import"] == 14, metrics
-    assert metrics["native_export"] == 14, metrics
-    assert metrics["external"] == 2
+    assert metrics["native_import"] == 39, metrics
+    assert metrics["native_export"] == 38, metrics
+    assert metrics["external"] == 18
     assert all(f.install_hint for f in external)
     return metrics
 

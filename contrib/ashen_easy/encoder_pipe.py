@@ -54,15 +54,29 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Optional, Union
 
 __all__ = ["FfmpegPipe", "EncoderPipeError", "pipe_command",
+           "input_frame_bytes",
            "render_sequence_pipe", "encode_frames", "describe",
            "probe_video", "encode_resumable", "encode_batch_resumable",
            "encode_preset_resumable", "resume_status",
+           "REALTIME_X264_PARAMS", "realtime_encode_kwargs",
+           "encode_frames_parallel", "HW_ENCODERS", "hw_encode_kwargs",
+           "probe_hw_encoders",
            "estimate_file_size", "bitrate_for_target_size",
            "gif_commands", "thumbnail_command"]
 
 PathLike = Union[str, os.PathLike]
 
-_CODECS = {"libx264", "libx264rgb", "libx265", "libvpx-vp9", "ffv1"}
+_CODECS = {"libx264", "libx264rgb", "libx265", "libvpx-vp9", "ffv1",
+           "h264_vaapi", "h264_nvenc", "h264_qsv",
+           "hevc_vaapi", "hevc_nvenc", "hevc_qsv"}
+# Wave36 (A18-4): hardware encoders.  They are listed by this cell's
+# ffmpeg but every one fails to open here (no /dev/dri, no libcuda,
+# QSV MFX session error -- proof/wave36_a18.json), so they cannot flip
+# A18-4 on this machine; the kwargs/probe below make the path real on
+# hardware that has one (e.g. QSV on Heitik's N3060) instead of
+# rediscovering the flags per call site.
+HW_ENCODERS = ("h264_vaapi", "h264_nvenc", "h264_qsv",
+               "hevc_vaapi", "hevc_nvenc", "hevc_qsv")
 _X264_PRESETS = {"ultrafast", "superfast", "veryfast", "faster", "fast",
                  "medium", "slow", "slower", "veryslow", "placebo"}
 _X264_TUNES = {"film", "animation", "grain", "stillimage", "psnr",
@@ -107,6 +121,8 @@ def _validate(width: int, height: int, fps: float, crf: int,
         raise ValueError(f"fps must be 1..240, got {fps}")
     if codec not in _CODECS:
         raise ValueError(f"codec must be one of {sorted(_CODECS)}, got {codec!r}")
+    if codec in HW_ENCODERS and not 0 <= crf <= 51:
+        raise ValueError(f"quality (crf arg) must be 0..51, got {crf}")
     if codec in ("libx264", "libx264rgb", "libx265") and not 0 <= crf <= 51:
         raise ValueError(f"crf must be 0..51, got {crf}")
     if preset is not None and codec.startswith("libx26") \
@@ -117,13 +133,218 @@ def _validate(width: int, height: int, fps: float, crf: int,
         raise ValueError(f"out must end in {sorted(_OUT_EXTS)}, got {out!r}")
 
 
+_INPUT_PIX_FMTS = {"rgb24": 3, "yuv420p": None, "nv12": None}
+# x264-params keys allowed through the easy API (speed/quality knobs;
+# anything else is refused so a typo cannot silently change the encode).
+_X264_PARAM_KEYS = {"sliced-threads", "rc-lookahead", "bframes", "ref",
+                    "subme", "trellis", "weightp", "mbtree", "aq-mode",
+                    "cabac", "deblock", "no-deblock", "keyint", "min-keyint",
+                    "scenecut", "threads", "lookahead-threads",
+                    "sync-lookahead", "psy-rd", "psy", "me", "merange",
+                    "partitions", "8x8dct", "fast-pskip", "mixed-refs",
+                    "aud", "ssim", "direct", "thread-input", "chroma-me", "qp",
+                    "slices", "deadzone-intra", "deadzone-inter", "b-adapt"}
+
+# Wave35 (A18-4): fastest measured crf28 libx264 parameter set for
+# native-4K realtime encode.  Two wave33/34 mistakes are fixed here:
+# ``deblock=0`` does NOT disable the deblock filter -- x264 parses it
+# as alpha=0 and re-enables deblocking (options line showed
+# ``deblock=1:0:0``) that the ultrafast preset had off; the correct
+# spelling is ``no-deblock=1`` (``deblock=0:0:0``).  ``chroma-me=0``
+# skips chroma motion search (luma ME still runs).  Everything else
+# is the wave33/34 "fast" stack: no lookahead/B-frames/RD/psy/AQ/
+# cabac/partitions, dia ME range 4, ref=1, scenecut off, long GOP.
+REALTIME_X264_PARAMS = (
+    "rc-lookahead=0:bframes=0:subme=0:ref=1:me=dia:merange=4:trellis=0:"
+    "aq-mode=0:mbtree=0:sync-lookahead=0:scenecut=0:keyint=600:cabac=0:"
+    "no-deblock=1:partitions=none:8x8dct=0:weightp=0:psy=0:"
+    "thread-input=1:lookahead-threads=1:fast-pskip=1:mixed-refs=0:"
+    "aud=0:ssim=0:direct=spatial:chroma-me=0")
+
+
+def realtime_encode_kwargs(*, threads: int = 4, crf: int = 28,
+                           slices: Optional[int] = None,
+                           sliced_threads: bool = False,
+                           qp: Optional[int] = None) -> dict[str, Any]:
+    """Kwargs for :class:`FfmpegPipe`/:func:`pipe_command`: realtime encode.
+
+    Ultrafast preset + :data:`REALTIME_X264_PARAMS`, yuv420p in/out
+    (caller converts RGB->YUV420p, halving pipe bytes vs rgb24) and
+    ``faststart=False`` (no moov-rewrite pass at close).  ``slices``
+    optionally splits each frame into N slices in ONE standard h264
+    stream (unlike strip-parallel encodes, which cannot merge).
+    Quality is crf-matched to the wave33/34 headline config; this is
+    a speed profile, not a quality cut -- see proof/wave35_a18.json
+    for measured fps/PSNR on the GPU-less cell (still < 60fps at
+    native 3840x2160 there; no HW encoder).
+
+    Wave36: ``qp=24, sliced_threads=True, slices=6, threads=6`` is the fastest
+    measured quality-matched variant -- constant-QP rate control
+    skips CRF's per-MB QP adaptation.  On the wave33-36 scene qp24
+    scored PSNR 49.68-49.70 vs crf28's 49.455 at +5% KiB/frame with
+    ~0.70x the encode CPU-seconds (paired, proof/wave36_a18.json).
+    qp<->crf equivalence is content-dependent, so qp is opt-in and
+    crf stays the default; verify PSNR on new content before
+    treating qp24 as "crf28 quality" there.
+
+    Wave38: under ``sliced_threads=True`` the ``slices`` value is
+    IGNORED by x264 -- one slice per thread, so ``threads`` sets the
+    slice count (slices=3/5/8/12 at threads=6 produced bit-identical
+    output to slices=6; threads=3/5/8 changed the bitstream).
+    ``slices`` only bites without sliced-threads.  Also measured
+    paired vs the qp24/slices6/t6 control (PSNR-gated, native 4K):
+    merange=1/2 bit-identical with no CPU gain, input
+    probesize/analyzeduration + fps_mode passthrough +
+    filter_threads=1 within noise, nv12 input +16% CPU (deinterleave),
+    thread_queue_size rejected by ffmpeg 9 on stdin.  No counted
+    encode gain beyond noise; A18-4 stays NO on the quota-shared
+    GPU-less cell (proof/wave38_a18.json).
+
+    Wave39: the remaining routes were measured paired PSNR-gated
+    (proof/wave39_a18.json, 3 sessions): lookahead-threads=0 is
+    PSNR/size-identical and suggestive (paired CPU 0.92-1.00
+    encode-only, 0.93-0.94 e2e) but inside the bit-identical noise
+    floor, so NOT shipped as a proven gain; thread-input=0,
+    low_delay, threads=4/12 and frame-threading give nothing
+    counted; -fflags nobuffer corrupts frame alignment (PSNR
+    40.4, rejected); segment-parallel is 1.15-1.30x CPU / slower
+    wall on the quota cell (spin contention -- it remains a
+    multi-core-machine option via encode_frames_parallel);
+    all-intra keyint=1 is +4.6x KiB/frame (diagnostic only);
+    file-input vs stdin pipe bounds pipe-copy cost at ~0-6% CPU,
+    so a direct-libx264-FFI path cannot close the 1.203x gap
+    either; alt codecs at matched-or-better PSNR are all slower
+    (SVT-AV1 p13 4.3-4.6x CPU, VP9 realtime 3.1-3.2x, x265
+    ultrafast 5.1-5.5x, mpeg4 q3 1.04-1.06x at 1.9x size, mjpeg
+    1.45-1.63x at 5.8x size).  A18-4 stays NO: HW encoder, more
+    CPU quota, or an accepted quality tradeoff."""
+    if not isinstance(threads, int) or threads < 1:
+        raise ValueError(f"threads must be a positive int, got {threads!r}")
+    if slices is not None and (not isinstance(slices, int) or slices < 1):
+        raise ValueError(f"slices must be a positive int or None, got {slices!r}")
+    if qp is not None and (not isinstance(qp, int) or not 0 <= qp <= 51):
+        raise ValueError(f"qp must be an int 0..51 or None, got {qp!r}")
+    params = REALTIME_X264_PARAMS
+    if slices is not None:
+        params += f":slices={slices}"
+    if sliced_threads:
+        params += ":sliced-threads=1"
+    kw: dict[str, Any] = {"codec": "libx264", "preset": "ultrafast",
+                          "crf": crf, "threads": threads,
+                          "input_pix_fmt": "yuv420p",
+                          "pix_fmt": "yuv420p", "faststart": False,
+                          "x264_params": params}
+    if qp is not None:
+        kw["qp"] = qp
+    return kw
+
+
+def hw_encode_kwargs(encoder: str, *, quality: int = 28,
+                     vaapi_device: str = "/dev/dri/renderD128"
+                     ) -> dict[str, Any]:
+    """Kwargs for :class:`FfmpegPipe`/:func:`pipe_command`: HW encode.
+
+    ``encoder`` is one of :data:`HW_ENCODERS`; ``quality`` is the
+    encoder's constant-quality knob (nvenc ``-cq``, vaapi ``-qp``,
+    qsv ``-global_quality``), roughly crf-scale, fastest preset each.
+    Input stays yuv420p (caller converts as for realtime); vaapi
+    additionally needs the hwupload filter + device, carried in the
+    returned ``video_filter``/``hw_device`` kwargs.  Whether the
+    encoder can actually open is a runtime fact -- check with
+    :func:`probe_hw_encoders` first; on a GPU-less cell every entry
+    reports unavailable with ffmpeg's reason (wave36)."""
+    if encoder not in HW_ENCODERS:
+        raise ValueError(f"encoder must be one of {list(HW_ENCODERS)}, "
+                         f"got {encoder!r}")
+    if not isinstance(quality, int) or not 0 <= quality <= 51:
+        raise ValueError(f"quality must be an int 0..51, got {quality!r}")
+    kw: dict[str, Any] = {"codec": encoder, "crf": quality,
+                          "input_pix_fmt": "yuv420p",
+                          "faststart": False}
+    if encoder.endswith("_vaapi"):
+        kw.update(pix_fmt="vaapi", video_filter="format=nv12,hwupload",
+                  hw_device=vaapi_device)
+    elif encoder.endswith("_qsv"):
+        kw.update(pix_fmt="nv12")
+    else:  # nvenc takes system-memory yuv420p directly
+        kw.update(pix_fmt="yuv420p")
+    return kw
+
+
+def probe_hw_encoders(ffmpeg: str = "ffmpeg",
+                      vaapi_device: str = "/dev/dri/renderD128",
+                      timeout_s: float = 20.0) -> dict[str, Any]:
+    """Actually open each HW encoder on a 3-frame 320x240 clip.
+
+    ``ffmpeg -encoders`` listing an encoder proves nothing (this
+    cell lists vaapi/nvenc/qsv and none can open).  Returns
+    ``{encoder: {"available": bool, "error": last stderr line}}``;
+    never raises for a missing device/driver."""
+    if shutil.which(ffmpeg) is None:
+        return {e: {"available": False, "error": f"{ffmpeg} not on PATH"}
+                for e in HW_ENCODERS}
+    out: dict[str, Any] = {}
+    for encoder in HW_ENCODERS:
+        kw = hw_encode_kwargs(encoder, vaapi_device=vaapi_device)
+        cmd = [ffmpeg, "-hide_banner", "-loglevel", "error", "-y"]
+        if kw.get("hw_device"):
+            cmd += ["-vaapi_device", kw["hw_device"]]
+        cmd += ["-f", "lavfi", "-i", "testsrc=size=320x240:rate=30",
+                "-frames:v", "3", "-an"]
+        if kw.get("video_filter"):
+            cmd += ["-vf", kw["video_filter"]]
+        cmd += ["-c:v", encoder, "-pix_fmt", kw["pix_fmt"],
+                "-f", "null", "-"]
+        try:
+            proc = subprocess.run(cmd, capture_output=True, text=True,
+                                  timeout=timeout_s)
+            err = proc.stderr.strip().splitlines()
+            out[encoder] = {"available": proc.returncode == 0,
+                            "error": "" if proc.returncode == 0
+                            else (err[-1][:300] if err else
+                                  f"exit {proc.returncode}")}
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            out[encoder] = {"available": False, "error": str(exc)[:300]}
+    return out
+
+
+def input_frame_bytes(width: int, height: int, input_pix_fmt: str) -> int:
+    """Bytes per raw frame for an input pixel format (yuv420p/nv12 are
+    half the pipe traffic of rgb24 at the same size -- wave26 4K path)."""
+    if input_pix_fmt == "rgb24":
+        return width * height * 3
+    if input_pix_fmt in ("yuv420p", "nv12"):
+        if width % 2 or height % 2:
+            raise ValueError(f"{input_pix_fmt} needs even dimensions, "
+                             f"got {width}x{height}")
+        return width * height * 3 // 2
+    raise ValueError(f"input_pix_fmt must be one of "
+                     f"{sorted(_INPUT_PIX_FMTS)}, got {input_pix_fmt!r}")
+
+
 def pipe_command(out: PathLike, width: int, height: int, *,
                  fps: float = 30, codec: str = "libx264", crf: int = 18,
                  preset: Optional[str] = "medium", pix_fmt: str = "yuv420p",
                  lossless: bool = False, threads: Optional[int] = None,
                  gop: Optional[int] = None, tune: Optional[str] = None,
-                 overwrite: bool = True, ffmpeg: str = "ffmpeg") -> list[str]:
-    """ffmpeg argv reading raw rgb24 frames from stdin (list, no shell)."""
+                 overwrite: bool = True, ffmpeg: str = "ffmpeg",
+                 input_pix_fmt: str = "rgb24",
+                 x264_params: Optional[str] = None,
+                 qp: Optional[int] = None,
+                 video_filter: Optional[str] = None,
+                 hw_device: Optional[str] = None,
+                 faststart: bool = True,
+                 audio: Optional[PathLike] = None,
+                 audio_codec: str = "aac") -> list[str]:
+    """ffmpeg argv reading raw frames from stdin (list, no shell).
+
+    ``input_pix_fmt='yuv420p'`` (wave26) halves pipe bytes vs rgb24 and
+    skips ffmpeg's rgb->yuv conversion when the caller converts (e.g.
+    the Rust kernel in wave26_4k60); colour is tagged bt709 either way,
+    so the converter must produce bt709 limited-range YUV.  The default
+    rgb24 path is unchanged.  ``x264_params`` is a validated
+    ``key=value:key=value`` string; ``faststart=False`` skips the moov
+    rewrite pass (faster finish, not streamable until downloaded)."""
     out_s = str(out)
     if lossless:
         codec, crf, pix_fmt = "libx264rgb", 0, "rgb24"
@@ -138,18 +359,65 @@ def pipe_command(out: PathLike, width: int, height: int, *,
                              f"got {tune!r}")
     if gop is not None and (not isinstance(gop, int) or gop < 1):
         raise ValueError(f"gop must be a positive int or None, got {gop!r}")
+    input_frame_bytes(width, height, input_pix_fmt)   # validates fmt
+    if lossless and input_pix_fmt != "rgb24":
+        raise ValueError("lossless=True is rgb24-only (libx264rgb); "
+                         "drop input_pix_fmt or lossless")
+    if qp is not None:
+        if codec not in ("libx264", "libx264rgb"):
+            raise ValueError(f"qp (constant-QP) needs libx264, got {codec!r}")
+        if not isinstance(qp, int) or not 0 <= qp <= 51:
+            raise ValueError(f"qp must be an int 0..51, got {qp!r}")
+    if video_filter is not None and (not isinstance(video_filter, str)
+                                     or not video_filter
+                                     or ";" in video_filter):
+        raise ValueError("video_filter must be a single filterchain string")
+    if x264_params is not None:
+        if codec not in ("libx264", "libx264rgb"):
+            raise ValueError(f"x264_params needs libx264, got {codec!r}")
+        for part in x264_params.split(":"):
+            key, eq, val = part.partition("=")
+            if not eq or key not in _X264_PARAM_KEYS or not val:
+                raise ValueError(
+                    f"bad x264_params entry {part!r}; keys allowed: "
+                    f"{sorted(_X264_PARAM_KEYS)}")
     cmd = [ffmpeg, "-hide_banner", "-loglevel", "error",
-           "-y" if overwrite else "-n",
-           "-f", "rawvideo", "-pix_fmt", "rgb24",
+           "-y" if overwrite else "-n"]
+    if hw_device is not None:
+        cmd += ["-vaapi_device", str(hw_device)]
+    cmd += [
+           "-f", "rawvideo", "-pix_fmt", input_pix_fmt,
            "-s", f"{width}x{height}", "-r", _fmt_num(fps),
-           "-i", "-", "-an",
-           "-c:v", codec]
-    if codec in ("libx264", "libx264rgb", "libx265"):
+           "-i", "-"]
+    if audio is not None:
+        # Second input: a finished audio file (e.g. audio_render mix),
+        # muxed in the same encode; -shortest bounds it to the video.
+        cmd += ["-i", str(audio), "-c:a", audio_codec, "-shortest"]
+    else:
+        cmd += ["-an"]
+    if video_filter is not None:
+        cmd += ["-vf", video_filter]
+    cmd += ["-c:v", codec]
+    if codec in HW_ENCODERS:
+        # Fastest preset + constant quality (crf arg carries it);
+        # flags per encoder family, see hw_encode_kwargs.
+        if codec.endswith("_nvenc"):
+            cmd += ["-preset", "p1", "-rc", "vbr", "-cq", str(crf),
+                    "-b:v", "0"]
+        elif codec.endswith("_qsv"):
+            cmd += ["-preset", "veryfast", "-global_quality", str(crf)]
+        else:  # vaapi
+            cmd += ["-qp", str(crf)]
+    elif codec in ("libx264", "libx264rgb", "libx265"):
         if preset is not None:
             cmd += ["-preset", preset]
         if tune is not None:
             cmd += ["-tune", tune]
-        cmd += ["-crf", str(crf)]
+        # qp (wave36 constant-QP) replaces -crf: emitting both would
+        # leave x264 in cqp anyway, but the argv should say one thing.
+        cmd += ["-qp", str(qp)] if qp is not None else ["-crf", str(crf)]
+        if x264_params is not None:
+            cmd += ["-x264-params", x264_params]
     elif codec == "libvpx-vp9":
         cmd += ["-b:v", "0", "-crf", str(crf)]
     if gop is not None:
@@ -163,7 +431,7 @@ def pipe_command(out: PathLike, width: int, height: int, *,
     cmd += ["-pix_fmt", pix_fmt, "-r", _fmt_num(fps),
             "-color_primaries", "bt709", "-color_trc", "bt709",
             "-colorspace", "bt709"]
-    if Path(out_s).suffix.lower() in (".mp4", ".mov", ".m4v"):
+    if faststart and Path(out_s).suffix.lower() in (".mp4", ".mov", ".m4v"):
         cmd += ["-movflags", "+faststart"]
     cmd.append(out_s)
     return cmd
@@ -184,7 +452,9 @@ class FfmpegPipe:
     def __init__(self, out: PathLike, width: int, height: int, **kw: Any):
         self.out = str(out)
         self.width, self.height = width, height
-        self.frame_bytes = width * height * 3
+        self.input_pix_fmt = kw.get("input_pix_fmt", "rgb24")
+        self.frame_bytes = input_frame_bytes(width, height,
+                                             self.input_pix_fmt)
         self.command = pipe_command(out, width, height, **kw)
         self.frames = 0
         self._proc: Optional[subprocess.Popen] = None
@@ -217,9 +487,15 @@ class FfmpegPipe:
         self._stderr = tempfile.TemporaryFile(prefix="ashen-ffmpeg-")
         self._started = time.perf_counter()
         try:
+            # bufsize=0 (wave38): raw unbuffered stdin.  The default
+            # buffered writer copies each frame (12.4 MB at 4K yuv420p)
+            # through Python's buffer before the pipe write; paired
+            # 30f 4K measurement: raw/os.write 0.89-0.92x child CPU,
+            # 1.10x wall fps vs buffered+flush, bit-identical output
+            # (proof/wave38_a18.json write_path_30f).
             self._proc = subprocess.Popen(self.command, stdin=subprocess.PIPE,
                                           stdout=subprocess.DEVNULL,
-                                          stderr=self._stderr)
+                                          stderr=self._stderr, bufsize=0)
             # wave18: a 64 KiB default pipe forces ~380 write/read
             # handoffs per 4K frame (24.9 MB); 1 MiB (the usual
             # /proc/sys/fs/pipe-max-size) cuts that to ~24. Best
@@ -305,7 +581,7 @@ class FfmpegPipe:
     # -- frames ------------------------------------------------------------
     def _frame_view(self, frame: Any) -> memoryview:
         shape = getattr(frame, "shape", None)
-        if shape is not None:
+        if shape is not None and self.input_pix_fmt == "rgb24":
             if tuple(shape) != (self.height, self.width, 3):
                 raise EncoderPipeError(
                     f"frame shape {tuple(shape)} != "
@@ -330,7 +606,8 @@ class FfmpegPipe:
         if view.nbytes != self.frame_bytes:
             raise EncoderPipeError(
                 f"frame is {view.nbytes} bytes, pipe needs "
-                f"{self.frame_bytes} ({self.width}x{self.height} rgb24)",
+                f"{self.frame_bytes} ({self.width}x{self.height} "
+                f"{self.input_pix_fmt})",
                 code="frame_size",
                 fix="check width/height match the rendered frame")
         if not view.c_contiguous:
@@ -346,8 +623,13 @@ class FfmpegPipe:
         view = self._frame_view(frame)
         try:
             assert self._proc.stdin is not None
-            self._proc.stdin.write(view)
-            self._proc.stdin.flush()  # encoder overlaps next render
+            # os.write loop on the raw fd (wave38, see open()): no
+            # buffered-writer copy, partial writes handled, and the
+            # encoder starts on the frame as soon as the pipe drains
+            # (overlaps the next render; no flush needed unbuffered).
+            fd = self._proc.stdin.fileno()
+            while view:
+                view = view[os.write(fd, view):]
         except (BrokenPipeError, OSError) as exc:
             tail = self._stderr_tail()
             self.abort()
@@ -376,6 +658,7 @@ def render_sequence_pipe(renderer: Any, frame_scene: Callable[[float], Any],
                          out: PathLike, count: int, *, fps: float = 24,
                          async_writer: bool = False,
                          queue_frames: int = 2,
+                         frame_convert: Optional[Callable[[Any], Any]] = None,
                          **kw: Any) -> dict[str, Any]:
     """Pipe counterpart of Ashen Core ``render_sequence`` (no PNG files).
 
@@ -395,6 +678,11 @@ def render_sequence_pipe(renderer: Any, frame_scene: Callable[[float], Any],
     frame order are unchanged, so the output is the same encode; the
     win is wall time only, and only where render and encode can
     actually run concurrently (separate CPU/GPU resources).
+
+    ``frame_convert(frame) -> bytes`` (wave26) runs on the writer
+    thread in async mode, so e.g. Rust rgb24->yuv420p conversion
+    overlaps the next render instead of serialising after it; pair
+    with ``input_pix_fmt='yuv420p'``.
     """
     if not isinstance(count, int) or count < 1:
         raise ValueError(f"count must be a positive int, got {count!r}")
@@ -409,13 +697,14 @@ def render_sequence_pipe(renderer: Any, frame_scene: Callable[[float], Any],
             f"renderer returned shape {shape}, need HxWx3 uint8",
             code="frame_shape", fix="check renderer.render output")
     height, width = int(shape[0]), int(shape[1])
+    convert = frame_convert or (lambda f: f)
     if not async_writer:
         with FfmpegPipe(out, width, height, fps=fps, **kw) as pipe:
-            pipe.write_frame(first)
+            pipe.write_frame(convert(first))
             del first
             for i in range(1, count):
                 scene, camera = frame_scene(i / fps)
-                pipe.write_frame(renderer.render(scene, camera))
+                pipe.write_frame(convert(renderer.render(scene, camera)))
         assert pipe.result is not None
         return pipe.result
 
@@ -430,7 +719,7 @@ def render_sequence_pipe(renderer: Any, frame_scene: Callable[[float], Any],
                     frame = frames_q.get()
                     if frame is None:
                         break
-                    pipe.write_frame(frame)
+                    pipe.write_frame(convert(frame))
         except BaseException as exc:  # surfaced on the render thread
             failure.append(exc)
             # Drain so a blocked producer can observe the failure.
@@ -487,6 +776,7 @@ def render_sequence_pipe(renderer: Any, frame_scene: Callable[[float], Any],
     result["queue_frames"] = queue_frames
     result["queue_ram_mb"] = round(
         queue_frames * width * height * 3 / (1024 * 1024), 1)
+    result["input_pix_fmt"] = kw.get("input_pix_fmt", "rgb24")
     return result
 
 
@@ -495,12 +785,26 @@ def describe() -> dict[str, Any]:
     return {"functions": ["FfmpegPipe", "pipe_command", "encode_frames",
                           "render_sequence_pipe", "estimate_file_size",
                           "bitrate_for_target_size", "gif_commands",
-                          "thumbnail_command"],
+                          "thumbnail_command", "realtime_encode_kwargs",
+                          "encode_frames_parallel"],
             "codecs": sorted(_CODECS), "x264_presets": sorted(_X264_PRESETS),
             "default": {"codec": "libx264", "crf": 18, "preset": "medium",
                         "pix_fmt": "yuv420p"},
             "lossless": "lossless=True -> libx264rgb crf=0 rgb24, pixel-exact",
             "input": "HxWx3 uint8 frames (Renderer.render output) or rgb24 bytes",
+            "realtime": "realtime_encode_kwargs(threads=4, crf=28) -> "
+                        "FfmpegPipe kwargs (ultrafast, no-deblock, "
+                        "chroma-me=0, yuv420p in/out); fastest "
+                        "quality-matched variant qp=24, "
+                        "sliced_threads=True, slices=6, threads=6 "
+                        "(wave36, "
+                        "PSNR-verified on the proof scene, +5% size); "
+                        "encode_frames_parallel(frame_at, out, count=..., "
+                        "workers=2, chunk_frames=30) segment-parallel",
+            "hw": "probe_hw_encoders() -> {encoder: available/error} "
+                  "(really opens each); hw_encode_kwargs('h264_qsv') "
+                  "-> FfmpegPipe kwargs for vaapi/nvenc/qsv where "
+                  "hardware exists",
             "resumable": "encode_resumable(frame_at, out, count=..., "
                          "chunk_frames=60) / encode_batch_resumable(jobs) / "
                          "encode_preset_resumable(frame_at, out, count, "
@@ -918,3 +1222,114 @@ def thumbnail_command(src: PathLike, out: PathLike, *,
     return ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
             "-ss", _fmt_num(at_s), "-i", str(src), "-frames:v", "1",
             "-vf", f"scale={width}:-2", str(out)]
+
+
+# --------------------------------------------------------------------------
+# Segment-parallel encode (wave35, A18-4)
+# --------------------------------------------------------------------------
+
+def encode_frames_parallel(frame_at: Callable[[int], Any], out: PathLike,
+                           width: int, height: int, *, count: int,
+                           fps: float = 60, workers: int = 2,
+                           chunk_frames: int = 30,
+                           **encode_kw: Any) -> dict[str, Any]:
+    """Encode ``count`` frames segment-parallel, concat into one file.
+
+    The frame range is split into ``chunk_frames``-sized chunks;
+    ``workers`` threads each render+encode chunks through their own
+    :class:`FfmpegPipe` (own ffmpeg/libx264), then segments are
+    stream-copy concatenated (no re-encode; concat time included in
+    ``elapsed_ms``).  This productises the wave34 segment config --
+    the fastest crf28 e2e measured then -- which previously existed
+    only in proof code.  Tradeoffs, stated: latency is one chunk
+    (throughput, not low-latency streaming) and each chunk starts on
+    an IDR, raising KiB/frame a few percent.  ``frame_at(i)`` is
+    called concurrently from worker threads and MUST be thread-safe
+    (pure function of ``i``, or internally locked).  Extra kwargs go
+    to :func:`pipe_command` per segment; pair with
+    :func:`realtime_encode_kwargs` (split its ``threads`` across
+    workers, e.g. workers=2 + threads=2 on 4 CPUs)."""
+    if not isinstance(count, int) or count < 1:
+        raise ValueError(f"count must be a positive int, got {count!r}")
+    if not isinstance(workers, int) or workers < 1:
+        raise ValueError(f"workers must be a positive int, got {workers!r}")
+    if not isinstance(chunk_frames, int) or chunk_frames < 1:
+        raise ValueError(
+            f"chunk_frames must be a positive int, got {chunk_frames!r}")
+    out_p = Path(str(out))
+    pipe_command(out_p, width, height, fps=fps, **encode_kw)  # validate now
+    chunks = [(i, min(chunk_frames, count - i))
+              for i in range(0, count, chunk_frames)]
+    started = time.perf_counter()
+    if workers == 1 or len(chunks) == 1:
+        with FfmpegPipe(out_p, width, height, fps=fps, **encode_kw) as pipe:
+            for i in range(count):
+                pipe.write_frame(frame_at(i))
+        elapsed = time.perf_counter() - started
+        return {"ok": True, "out": str(out_p), "frames": count,
+                "width": width, "height": height, "fps": fps,
+                "bytes": out_p.stat().st_size, "workers": 1,
+                "chunks": 1, "chunk_frames": chunk_frames,
+                "elapsed_ms": round(elapsed * 1000, 3),
+                "wall_fps": round(count / elapsed, 3)}
+    ext = out_p.suffix.lower() or ".mp4"
+    out_p.parent.mkdir(parents=True, exist_ok=True)
+    errors: list[BaseException] = []
+    with tempfile.TemporaryDirectory(prefix="ashen-seg-") as td:
+        work = Path(td)
+        segments = [work / f"seg_{idx:06d}{ext}" for idx in range(len(chunks))]
+        todo: "queue.Queue[int]" = queue.Queue()
+        for idx in range(len(chunks)):
+            todo.put(idx)
+
+        def worker() -> None:
+            while True:
+                try:
+                    idx = todo.get_nowait()
+                except queue.Empty:
+                    return
+                first, n = chunks[idx]
+                try:
+                    with FfmpegPipe(segments[idx], width, height, fps=fps,
+                                    **encode_kw) as pipe:
+                        for i in range(first, first + n):
+                            pipe.write_frame(frame_at(i))
+                except BaseException as exc:  # surfaced after join
+                    errors.append(exc)
+                    return
+
+        threads = [threading.Thread(target=worker, daemon=True)
+                   for _ in range(min(workers, len(chunks)))]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        if errors:
+            raise errors[0]
+        list_path = work / "concat.txt"
+        list_path.write_text(
+            "".join(f"file '{seg.resolve()}'\n" for seg in segments),
+            encoding="utf-8")
+        ffmpeg = encode_kw.get("ffmpeg", "ffmpeg")
+        final_part = out_p.with_name(out_p.stem + ".part" + ext)
+        cmd = [ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+               "-f", "concat", "-safe", "0", "-i", str(list_path),
+               "-c", "copy", str(final_part)]
+        proc = subprocess.run(cmd, capture_output=True, text=True)
+        if proc.returncode != 0:
+            final_part.unlink(missing_ok=True)
+            raise EncoderPipeError(
+                f"segment concat failed ({proc.returncode})",
+                code="concat_failed",
+                fix="check segment codec/container combination",
+                stderr_tail=proc.stderr.strip()[-2000:])
+        os.replace(final_part, out_p)
+    elapsed = time.perf_counter() - started
+    return {"ok": True, "out": str(out_p), "frames": count,
+            "width": width, "height": height, "fps": fps,
+            "bytes": out_p.stat().st_size, "workers": workers,
+            "chunks": len(chunks), "chunk_frames": chunk_frames,
+            "elapsed_ms": round(elapsed * 1000, 3),
+            "wall_fps": round(count / elapsed, 3),
+            "latency_tradeoff": f"first chunk ready after ~{chunk_frames} "
+                                "frames of encode; throughput config"}

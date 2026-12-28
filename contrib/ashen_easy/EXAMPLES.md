@@ -183,10 +183,11 @@ make_video({"lighting": spec["scene"]["lighting"],
             "camera": spec["scene"]["camera"], "items": spec["items"]},
            "map_short.mp4", seconds=4, fps=24, width=404, height=718,
            move="push")
-# Caps: max 1280x720 per side (so portrait fits under 720 tall), 900 frames.
+# Caps: width <= 1280 and height <= 720, 900 frames — so portrait video
+# maxes at 720 tall (404x718 above); 720x1280 is rejected with E_VIDEO.
 ```
 
-Or from the shell, no rendering: `python -m ashen_easy.examples_easy`
+Or from the shell, no rendering: `python3 -m ashen_easy.examples_easy`
 prints each example's counts and check result
 (`PYTHONPATH=contrib` from the repo root).
 
@@ -194,9 +195,10 @@ prints each example's counts and check result
 
 - Example `render` blocks are **hints** (size/fps/duration the scene was
   composed for); nothing renders until you call `render_png`/`make_video`.
-- `make_video` moves the camera only and caps at 720p/900 frames — a
-  full 1080×1920 Short render goes through `output.py`/`encoder_pipe.py`
-  frame pipelines, not the one-call video.
+- `make_video` moves the camera plus any item with an `animate` dict
+  (§9) and caps at 720p/900 frames — a full 1080×1920 Short render goes
+  through `output.py`/`encoder_pipe.py` frame pipelines, not the
+  one-call video.
 - Scenes are composed from easy shapes only; for real models use
   `formats.load_model(...)`, for named-object editing `scene_graph`.
 
@@ -224,4 +226,39 @@ spec = film_example_spec("vertical_short")
 assert spec["film"]["aspect"] == "9:16" and len(spec["shots"]) == 2
 scene, camera = make_scene(spec)       # framed by the film words
 assert plan_video(spec)["frames"] == 96
+```
+
+## 9. Animated film (objects move, not just the camera)
+
+One `animate` dict per item: `to`/`move` glide, `spin` degrees, `bob`
+metres, `grow` scale factor, optional `when: [start, end]` seconds and
+`easing`. `make_video` moves objects + camera together; a still shows
+the t=0 pose. Full tour: `help("animation")`, CHEAT_SHEET §7.
+
+```python
+from ashen_easy import check
+from ashen_easy.golden import plan_video
+from ashen_easy.scene_easy import animated_item
+
+film = {"lighting": "sunset", "ground": "sand", "camera": "hero",
+        "items": [
+    {"shape": "box", "size": [1, 1, 1], "at": [-3, 0, 0], "color": "red",
+     "name": "crate",
+     "animate": {"to": [3, 0, 2], "spin": 180, "when": [0.5, 4.5]}},
+    {"shape": "torus", "radius": 0.7, "tube": 0.22, "at": [0, 1.5, 2.2],
+     "rotate": [90, 0, 0], "material": "copper", "name": "ring",
+     "animate": {"spin": [0, 360, 0], "bob": 0.25}}]}
+assert check(film)["animated"] == ["crate", "ring"]
+plan = plan_video(film, "film.mp4", seconds=5, fps=24, move="orbit")
+assert plan["frames"] == 120 and plan["animated_items"] == 2
+assert animated_item(film["items"][0], 5, 5)["at"] == [3.0, 0.0, 2.0]
+```
+
+```python-render
+from ashen_easy import make_video
+# film = the dict above; objects + camera move together, 5s at 24fps
+make_video(film, "film.mp4", seconds=5, fps=24, width=640, height=360,
+           move="orbit")
+# Or from JSON, no Python: cli_easy.py video film.json -o film.mp4
+#   --seconds 5 --fps 24   (--dry-run prints the plan, renders nothing)
 ```

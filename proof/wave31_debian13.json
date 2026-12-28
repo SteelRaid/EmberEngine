@@ -1,0 +1,81 @@
+{
+ "wave": 31,
+ "worker": "DEBIAN13",
+ "method": "debootstrap trixie minbase + Debian python3/numpy/Pillow/moderngl + Mesa llvmpipe under Xvfb (glcontext X11 default), chroot",
+ "scope": "Debian 13 userland on host kernel; software GL; not kernel boot, not N3060 hardware",
+ "fixes": [
+  "renderer._vertex_array: bind only attributes the linked program kept (Debian Mesa optimizes out unused mirror in plain_nomirror; moderngl 5.12 KeyError, 42 test errors)",
+  "renderer._old_mesa + ASHEN_SHADOW_TOLERANCE=0.002 on Mesa<25.2 only: Debian Mesa 25.0.7 llvmpipe centroid+MSAA shadow acne (7 subtest failures; samples=1/host Mesa 25.2.8 clean, centroid removal breaks facet joins)"
+ ],
+ "render": {
+  "returncode": 0,
+  "wall_s": 1.44,
+  "stderr_tail": [],
+  "os_release": {
+   "PRETTY_NAME": "Debian GNU/Linux 13 (trixie)",
+   "NAME": "Debian GNU/Linux",
+   "VERSION_ID": "13",
+   "VERSION": "13 (trixie)",
+   "VERSION_CODENAME": "trixie",
+   "DEBIAN_VERSION_FULL": "13.8",
+   "ID": "debian",
+   "HOME_URL": "https://www.debian.org/",
+   "SUPPORT_URL": "https://www.debian.org/support",
+   "BUG_REPORT_URL": "https://bugs.debian.org/"
+  },
+  "python": "3.13.5",
+  "versions": {
+   "numpy": "2.2.4",
+   "Pillow": "11.1.0",
+   "moderngl": "5.12.0"
+  },
+  "gl": {
+   "GL_VENDOR": "Mesa",
+   "GL_RENDERER": "llvmpipe (LLVM 19.1.7, 256 bits)",
+   "GL_VERSION": "4.5 (Core Profile) Mesa 25.0.7-2+deb13u1"
+  },
+  "scene_objects": 748,
+  "render_s": 0.521,
+  "image": {
+   "shape": [
+    360,
+    640,
+    3
+   ],
+   "bytes": 175890,
+   "sha256": "a0832561b7b277fa90af2de81ba3df901333d2e29303855d3c83b5108b628f42",
+   "mean_rgb": [
+    139.64,
+    134.1,
+    120.84
+   ],
+   "std": 31.48,
+   "unique_colors": 11260,
+   "nonblack_frac": 1.0
+  },
+  "peak_rss_mib": 189.0
+ },
+ "tests": {
+  "core_discover": {
+   "returncode": 0,
+   "wall_s": 7.19,
+   "tail": [
+    "----------------------------------------------------------------------",
+    "Ran 49 tests in 6.514s",
+    "",
+    "OK (skipped=1)"
+   ]
+  },
+  "ordered": {
+   "returncode": 0,
+   "wall_s": 0.77,
+   "tail": [
+    "----------------------------------------------------------------------",
+    "Ran 3 tests in 0.268s",
+    "",
+    "OK"
+   ]
+  }
+ },
+ "verdict": "PASS"
+}

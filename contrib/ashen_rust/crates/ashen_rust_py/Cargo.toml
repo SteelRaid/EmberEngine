@@ -3,7 +3,7 @@ name = "ashen_rust_py"
 version = "0.1.0"
 edition = "2021"
 description = "PyO3 bindings for ashen_rust core (maturin builds this crate)"
-license = "MIT"
+license = "MIT OR Apache-2.0"
 
 [lib]
 name = "_core"

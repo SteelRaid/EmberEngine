@@ -1594,6 +1594,8 @@ class AssetLibrary:
                 raise AssetError(f"{p} is already cataloged as {other.id!r}. "
                                  "Remove that entry first, or relink to a "
                                  "different file.")
+        if asset.preview == asset.path:
+            asset.preview = rel  # texture self-preview follows the file
         asset.path = rel
         st = p.stat()
         asset.size, asset.modified = st.st_size, st.st_mtime
@@ -3021,7 +3023,9 @@ def describe() -> dict:
                           "fix_missing", "relink_references", "detect_type",
                           "instantiate", "catalog_tree", "make_thumbnail",
                           "make_thumbnails", "asset_dependencies",
-                          "open_libraries", "inspect_asset", "self_test"],
+                          "open_libraries", "inspect_asset", "self_test",
+                          "asset_types", "cheat_sheet", "describe",
+                          "hash_file"],
             "library_methods": ["search", "tree", "tree_text", "instantiate",
                                 "dependencies", "dependency_graph",
                                 "dependents", "dependency_report",
@@ -3034,7 +3038,15 @@ def describe() -> dict:
                                 "save_collection", "collections",
                                 "collection_assets", "validate",
                                 "favorite", "rate", "record_use",
-                                "bulk_edit"]}
+                                "bulk_edit", "get", "add_file",
+                                "add_folder", "remove", "merge",
+                                "refresh", "save", "stats", "tags",
+                                "categories", "add_tags", "remove_tags",
+                                "annotate", "missing", "relink",
+                                "auto_relink", "get_instance",
+                                "remove_instance", "duplicate_instance",
+                                "clear_instances",
+                                "manifest", "save_manifest"]}
 
 
 def cheat_sheet() -> str:
@@ -3083,6 +3095,8 @@ ashen_easy assets -- cheat sheet
   lib.validate()                           missing/untagged/unlicensed lint
   reg = open_libraries(["props/", "hdri/"])  search/check/duplicates across
   reg.search("chair"); reg.instantiate("props:chair", at=(1,0,0))
+  asset_types() / describe() / cheat_sheet()  types, API surface, this sheet
+  inspect_asset("hero.glb") / hash_file(p)  parsed detail / streamed SHA-256
 Types: model cad pointcloud volume scene animation material texture
        environment audio video font script lut other  (aliases: mesh, image, hdri, sound, movie...)
 Sidecars: chair.obj.json {"tags": [...], "description": "...", "author": "..."}

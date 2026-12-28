@@ -1,0 +1,111 @@
+{
+ "task": "wave34 A17-3 frozen set FBX/Alembic/Blend/USDC",
+ "verdict": "PASS",
+ "seconds": 30.5,
+ "frozen_set": {
+  "assimp": {
+   "available": true,
+   "route": "ctypes-libassimp",
+   "path": "/lib/x86_64-linux-gnu/libassimp.so.5",
+   "version": "5.2.5"
+  },
+  "alembic": {
+   "available": true,
+   "route": "abc-tool-subprocess",
+   "path": "~/workspace/wave27_external/abc_tool",
+   "version": "1.8.8"
+  },
+  "blender": {
+   "available": true,
+   "route": "blender-headless-bpy",
+   "path": "~/workspace/viral-shorts/tools/blender-5.3.0-linux-x64/blender",
+   "version": "5.3.0"
+  },
+  "pxr": {
+   "available": true,
+   "route": "pxr-python",
+   "path": "~/workspace/wave27_external/pylibs/pxr",
+   "version": "26.11"
+  }
+ },
+ "apt_candidates": {
+  "blender": "Candidate: 4.0.2+dfsg-1ubuntu8",
+  "libalembic-dev": "no apt entry",
+  "alembic": "Candidate: 1.13.1-3"
+ },
+ "registry": {
+  "libraries": [
+   "alembic",
+   "assimp",
+   "blender",
+   "embree",
+   "oidn",
+   "openexr",
+   "openvdb",
+   "pxr"
+  ],
+  "available": 8,
+  "total": 8,
+  "formats_import": 41,
+  "formats_export": 40,
+  "formats_total": 57
+ },
+ "checks": [
+  {
+   "name": "assimp_modern_blend_fails",
+   "pass": true,
+   "detail": "assimp could not import ~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave30_a17_1_source.blend: BLEND: BLENDER magic bytes are missing, couldn't find GZIP header either"
+  },
+  {
+   "name": "blend_import_blender",
+   "pass": true,
+   "detail": "3909v 7700f ['ArmourSteel', 'LeatherDark', 'GoldTrim', 'VisorGlow', 'ClothCrimson'] Blender 5.3.0 headless bpy (evaluated depsgraph)"
+  },
+  {
+   "name": "blend_export_reimport",
+   "pass": true,
+   "detail": "286553B -> 3909v 7700f"
+  },
+  {
+   "name": "usdc_blender_out_pxr_in",
+   "pass": true,
+   "detail": "magic=b'PXR-USDC' pxr 23100v 7700f via=pxr (usd-core)"
+  },
+  {
+   "name": "fbx_blender_out_assimp_native_in",
+   "pass": true,
+   "detail": "assimp 4439v/7700f native 4439v/7700f"
+  },
+  {
+   "name": "alembic_portable_route",
+   "pass": true,
+   "detail": "blender-alembic v5.3.0 ~/workspace/viral-shorts/tools/blender-5.3.0-linux-x64/blender"
+  },
+  {
+   "name": "alembic_blender_out_cross_read",
+   "pass": true,
+   "detail": "12210803B blender-dump 3909v/7700f native 23100v/7700f via=Alembic C++ (Blender 5.3.0 bpy.ops.wm.alembic_import)"
+  },
+  {
+   "name": "alembic_write_cube_portable",
+   "pass": true,
+   "detail": "3129B [{'name': 'cube', 'verts': 8, 'faces': 12}]"
+  },
+  {
+   "name": "alembic_abc_tool_reads_blender_abc",
+   "pass": true,
+   "detail": "abc_tool 3909v/4148 polygons (quads; 7700 triangulated) ogawa=True"
+  },
+  {
+   "name": "graceful_missing_refuses",
+   "pass": true,
+   "detail": "ashen_easy.extlib.ExtLibUnavailable: Blender (headless bpy) not installed (disabled via EMBER_EXTLIB_DISABLE); install: apt install blender, or the official Ble"
+  }
+ ],
+ "limits": [
+  "Blender route is evaluated geometry+materials; armature/animation/node graph not imported.",
+  "Autodesk FBX SDK still not installed; FBX proof is Blender+assimp+native cross-read.",
+  "Standalone Alembic C++ still has no apt/PyPI package (apt alembic = SQLAlchemy); portable route is Blender's bundled Alembic, else source build + abc_tool.",
+  "Blender bundle here is 1.3GB external, never vendored (100MB cap); apt blender is the portable install."
+ ]
+}

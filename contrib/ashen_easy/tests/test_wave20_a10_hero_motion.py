@@ -29,10 +29,9 @@ class ExternalRiggedHeroTests(unittest.TestCase):
         self.assertEqual(r["texture_px"], [1024, 1024])
         self.assertEqual((r["hero_vertices"], r["hero_triangles"]),
                          (4920, 5274))
-        # Ashen loader agrees on clips/skins; its merged Model drops
-        # JOINTS/WEIGHTS for this mixed file -- measured, not hidden.
+        # Ashen loader agrees on clips/skins, JOINTS/WEIGHTS included.
         self.assertEqual(r["formats_crosscheck"]["animations"], 76)
-        self.assertFalse(r["formats_crosscheck"]["has_skinning"])
+        self.assertTrue(r["formats_crosscheck"]["has_skinning"])
 
     def test_bind_pose_is_exact_and_clips_deform(self):
         h = self.hero

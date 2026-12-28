@@ -1,0 +1,131 @@
+{
+  "wave": "26_sdk",
+  "ok": true,
+  "rows": [
+    {
+      "name": "rust cargo test",
+      "api": "rust_cli cargo test --offline",
+      "metrics": {
+        "passed": 6,
+        "seconds": 0.49
+      },
+      "check": true
+    },
+    {
+      "name": "rust release build",
+      "api": "cargo build --release --offline",
+      "metrics": {
+        "binary_kb": 467
+      },
+      "check": true
+    },
+    {
+      "name": "parity corpus python/schema/rust",
+      "api": "validate_spec vs validate_scene_schema vs ember check",
+      "metrics": {
+        "corpus": 16,
+        "valid": 5,
+        "invalid": 11,
+        "agree": 16
+      },
+      "check": true
+    },
+    {
+      "name": "preview bounds parity",
+      "api": "ember preview vs cli_easy.preview_spec",
+      "metrics": {
+        "bounds": {
+          "min": [
+            -0.6,
+            -0.6,
+            1
+          ],
+          "max": [
+            0.6,
+            0.6,
+            2.2
+          ],
+          "note": "approx, ignoring rotate"
+        },
+        "scene_objects": 2
+      },
+      "check": true
+    },
+    {
+      "name": "embedded schema no drift",
+      "api": "ember schema vs scene_schema.schema_json",
+      "metrics": {
+        "scene_bytes": 15808,
+        "protocol_bytes": 1615
+      },
+      "check": true
+    },
+    {
+      "name": "typed builder check/preview",
+      "api": "sdk.Scene fluent builder",
+      "metrics": {
+        "items": 3,
+        "ok": true,
+        "bounds": {
+          "min": [
+            -2.16,
+            -1.0,
+            0
+          ],
+          "max": [
+            2.16,
+            1.0,
+            3.6
+          ],
+          "note": "approx, ignoring rotate"
+        }
+      },
+      "check": true
+    },
+    {
+      "name": "ember/1 protocol dispatch",
+      "api": "sdk.EmberClient + handle_request",
+      "metrics": {
+        "ok": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          false,
+          false
+        ],
+        "ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          null
+        ]
+      },
+      "check": true
+    },
+    {
+      "name": "SDK.md examples execute",
+      "api": "exec every ```python block in SDK.md",
+      "metrics": {
+        "blocks": 5,
+        "executed": 5
+      },
+      "check": true
+    },
+    {
+      "name": "python CLI schema/protocol",
+      "api": "cli_easy.py schema|protocol",
+      "metrics": {
+        "schema_rc": 0,
+        "protocol_rc": 0,
+        "protocol_reply_ok": true
+      },
+      "check": true
+    }
+  ],
+  "seconds": 2.99
+}

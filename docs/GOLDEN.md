@@ -3,6 +3,14 @@
 Everything an AI agent needs is on this page. Units: **metres, seconds,
 degrees**. Z-up, ground top at `z=0`, `at` is the object's **base**.
 
+**Status (2026-12-28, wave39):** breadth 1,036/1,038 and advanced
+118/120 confirmed (A14-2 beauty PASS by Heitik's eye 2026-12-28) (candidate 1,037 = opt-in `pixel_compat=True`,
+default off, ~upstream speed — not ≥3×, needs Heitik's ruling to
+confirm); **not Blender parity**.
+Still NO: real N3060 proof, A18-4 4K60 (gap 1.203×), A20-4 N3060. Courtyard
+sequence render 2.586× median wave38 (not ≥3× every scene);
+hero RAM default 0.9701× upstream. Full limits: STATUS.md.
+
 Run from the repo root with `PYTHONPATH=contrib` (rendering also needs the
 Python that has Ashen Core's deps: moderngl + Pillow, and a display — on a
 headless Linux box prefix with `xvfb-run -a`; `check` / `preview` /
@@ -42,10 +50,10 @@ same docs-only rule; renders `proof/wave17_easy_film.png` 960×540 +
 
 | Call | Does | Renders? |
 |---|---|---|
-| `check(spec)` | Validate. **Never raises** for a bad spec. Returns `{"ok", "errors": [{code, what, where, fix, try_this, message}], "warnings", "items", "video"}` — every error at once. | No |
+| `check(spec)` | Validate. **Never raises** for a bad spec. Returns `{"ok", "errors": [{code, what, where, fix, try_this, message}], "warnings", "items", "video", "film", "shots"}` — every error at once. | No |
 | `preview(spec)` | Dry-run summary: item/shape counts, approx bounds, render + video plan. Raises structured `EasyError` if invalid. | No |
 | `describe(x)` | Plain dict for a spec, an `EasyScene`, or a built `(scene, camera)`. | No |
-| `help()` / `help(topic)` | Cheat sheet text. Topics: `video json errors shapes colors materials lighting cameras textures render scene presets ground` (singular/plural both work). | No |
+| `help()` / `help(topic)` | Cheat sheet text. Topics: `video json errors shapes colors materials lighting cameras textures render scene presets ground film shots moves aspects easings` (singular/plural both work). | No |
 | `make_scene(spec)` | One call → real `(Scene, Camera)`. Then `render_png((scene, camera), "shot.png", w, h)`. | Builds only |
 | `make_video(spec, out, ...)` | One call → mp4. Returns `{"ok", "out", "frames", "fps", "seconds", "width", "height", "move", "bytes"}`. `dry_run=True` returns the plan only. | Yes |
 
@@ -65,7 +73,7 @@ same docs-only rule; renders `proof/wave17_easy_film.png` 960×540 +
 Top-level keys: `name, preset, lighting, ground, ground_size, camera`
 (name, or `{"view", "distance", "target", "fov"}`, or `{"eye", "target"}`),
 `target, distance, fov, width, height, output, items` (alias `objects`),
-`video`.
+`video`, `film`, `shots`.
 
 Item keys: `shape, at, color, material, size, radius, height, width, depth,
 tube, rotate, scale, shadow, sides, profile, name, texture, text`.
@@ -92,7 +100,22 @@ make_video(spec, "shot.mp4", seconds=2, fps=12, width=640, height=360, move="orb
 ```
 
 - Settings may live in the spec's `"video"` object; arguments override it.
-- `move`: `orbit` (50° sweep) | `push` (dolly in) | `rise` | `still`.
+- `move`: any of `still push pull dolly_in dolly_out orbit orbit_left
+  orbit_right arc crane_up crane_down rise pan_left pan_right tilt_up
+  tilt_down track_left track_right zoom_in zoom_out reveal flyover
+  spiral handheld` (`help("moves")`).
+- Film words in the spec: `"film": {"shot": "close_up", "move": "push",
+  "aspect": "9:16", "seconds": 3, "fps": 24, "subject_height": 1.9}`
+  frames `make_scene` and moves `make_video`; `"shots": [{...}, ...]`
+  is a timed shot list (`storyboard(spec)`, `plan_video(spec)` dry-run).
+  Shots: `extreme_wide wide full medium_wide medium medium_close
+  close_up extreme_close over_shoulder top_down low_angle aerial`
+  (aliases `ews/ws/long/fs/cowboy/mws/ms/mcu/cu/closeup/ecu/ots/
+  over_the_shoulder/birds_eye/hero_shot`). Aspects: `16:9 9:16 1:1 4:5
+  4:3 3:2 2.39:1 2.35:1 1.85:1 21:9` + `vertical/shorts/reels/square/
+  portrait/cinema/scope/widescreen/academy`. Easings: `linear ease_in
+  ease_out ease_in_out smooth`. CLI: `cli_easy.py presets
+  shots|moves|aspects|easings`, `cli_easy.py film scene.json`.
 - Light caps, enforced with a structured error: **max 1280×720, max 900
   frames**, even width/height, `seconds` in (0, 60], `fps` in [1, 60].
 - Needs ffmpeg on PATH + the renderer Python. Missing either → structured
@@ -104,7 +127,7 @@ make_video(spec, "shot.mp4", seconds=2, fps=12, width=640, height=360, move="orb
 `EasyError` (a `ValueError`) with `.code .what .where .fix .try_this` and
 `.to_dict()`:
 
-```python
+```text
 >>> check({"items": [{"shape": "sphre"}]})["errors"][0]["message"]
 'items[0]: unknown shape ... Did you mean ...'
 >>> make_scene([{"shape": "sphre"}])
@@ -127,6 +150,15 @@ renamed, unknown shape/color value replaced) and returns
   `render_png`/`make_video` raise `E_RENDERER` with the fix.
 - Video moves the camera only; object animation lives in `animation.py`.
 - This layer wraps Ashen Core; it copies none of it.
+- Agent runtime (`agent_runtime.py`) is a rule-grammar parser +
+  classical CV — no LLM/vision model. `save_state`/`load_state` are
+  Python-API only; a nested render that succeeds before a later
+  clause fails still leaves its PNG file (scene rolls back,
+  filesystem does not).
+- Formats are 39 native import / 38 native export; `.blend`/USDC
+  need external Blender/pxr (probe only), FBX ASCII carries texture
+  filenames only, and Blender/Autodesk SDK interop is unverified
+  (wave37 verified assimp interop only).
 
 ## Wave16 — beyond the golden path (opt-in modules)
 

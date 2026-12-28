@@ -1,0 +1,318 @@
+{
+ "detect": {
+  "assimp": {
+   "available": true,
+   "route": "ctypes-libassimp",
+   "libassimp": "/lib/x86_64-linux-gnu/libassimp.so.5.3.0",
+   "libassimp_bytes": 7547664,
+   "cli": "/usr/bin/assimp",
+   "cli_bytes": 117096,
+   "pyassimp": false,
+   "pyassimp_bytes": null,
+   "version": "5.3.0",
+   "licence": "BSD-3",
+   "install_hint": "apt install libassimp5 assimp-utils (pyassimp optional: pip install pyassimp)"
+  },
+  "alembic_cpp": {
+   "available": false,
+   "route": null,
+   "tool": null,
+   "tool_bytes": null,
+   "libAlembic_system": null,
+   "libAlembic_bytes": null,
+   "python_alembic_note": "pip 'alembic' is SQLAlchemy migrations, NOT this library; no PyPI wheel exists",
+   "licence": "BSD-3",
+   "install_hint": "build Alembic C++ from source (Ogawa; HDF5 optional), build wave27_abc_tool.cpp against it, set EMBER_EXTLIB_ALEMBIC_TOOL=<tool>"
+  },
+  "pxr_usd_core": {
+   "available": false,
+   "route": null,
+   "pxr_origin": null,
+   "pxr_bytes": null,
+   "usdcat_cli": null,
+   "usd_home_env": null,
+   "licence": "Modified Apache-2.0",
+   "install_hint": "pip install usd-core (~156MB installed; external only, never vendored under 100MB cap)"
+  },
+  "openexr": {
+   "available": false,
+   "python_module": false,
+   "shared_lib": null,
+   "route": "detection-only (no loader shim yet)",
+   "install_hint": "pip install OpenEXR / apt install libopenexr-dev"
+  },
+  "oidn": {
+   "available": false,
+   "python_module": false,
+   "shared_lib": null,
+   "route": "detection-only (no loader shim yet)",
+   "install_hint": "Intel Open Image Denoise release tarball"
+  },
+  "embree": {
+   "available": false,
+   "python_module": false,
+   "shared_lib": null,
+   "route": "detection-only (no loader shim yet)",
+   "install_hint": "Intel Embree release tarball"
+  },
+  "imath": {
+   "available": true,
+   "shared_lib": "libImath-3_1.so.29",
+   "route": "detection-only (Alembic/OpenEXR dependency)"
+  },
+  "size_tradeoff": {
+   "repo_cap_bytes": 104857600,
+   "libassimp_so_bytes_wave27": 7547664,
+   "pyassimp_mb_wave27": 1,
+   "libalembic_so_bytes_wave27": 2592872,
+   "alembic_install_mb_wave27": 5,
+   "pxr_mb_wave27": 156,
+   "pxr_pylibs_total_mb_wave27": 209,
+   "verdict": "assimp (+pyassimp) and Alembic C++ would each fit under the 100MB cap if vendored, pxr alone (156MB, 209MB with its Python libs) would not; vendoring all three is impossible under the cap.  Policy: vendor none of them -- detect optional system/user installs at runtime, ship only these shims (kilobytes).  Cost: Blend/USDC/HDF5-Alembic work only where the user installed the library; native parsers cover the rest and are never relabelled as the library."
+  }
+ },
+ "assimp": {
+  "version": "5.3.0",
+  "import_ext_count": 70,
+  "supports": {
+   "blend": true,
+   "fbx": true,
+   "obj": true,
+   "glb": true,
+   "gltf": true,
+   "dae": true,
+   "stl": true,
+   "ply": true,
+   "abc": false,
+   "usdc": false,
+   "usd": false
+  },
+  "export_formats": [
+   "collada",
+   "x",
+   "stp",
+   "obj",
+   "objnomtl",
+   "stl",
+   "stlb",
+   "ply",
+   "plyb",
+   "3ds",
+   "gltf2",
+   "glb2",
+   "gltf",
+   "glb",
+   "assbin",
+   "assxml",
+   "x3d",
+   "fbx",
+   "fbxa",
+   "3mf",
+   "pbrt",
+   "assjson"
+  ],
+  "load_obj": {
+   "verts": 20,
+   "faces": 12,
+   "meshes": 1,
+   "uvs": 20,
+   "normals": 20,
+   "dims": [
+    2.0,
+    3.0,
+    4.0
+   ],
+   "via": "assimp 5.3.0 (ctypes libassimp)"
+  },
+  "roundtrip": {
+   "stl": {
+    "bytes": 1227,
+    "verts": 8,
+    "faces": 12,
+    "dims": [
+     2.0,
+     3.0,
+     4.0
+    ],
+    "dims_sorted": [
+     2.0,
+     3.0,
+     4.0
+    ]
+   },
+   "ply": {
+    "bytes": 750,
+    "verts": 20,
+    "faces": 12,
+    "dims": [
+     2.0,
+     3.0,
+     4.0
+    ],
+    "dims_sorted": [
+     2.0,
+     3.0,
+     4.0
+    ]
+   },
+   "glb": {
+    "bytes": 2732,
+    "verts": 20,
+    "faces": 12,
+    "dims": [
+     2.0,
+     3.0,
+     4.0
+    ],
+    "dims_sorted": [
+     2.0,
+     3.0,
+     4.0
+    ]
+   },
+   "gltf": {
+    "bytes": 3607,
+    "verts": 20,
+    "faces": 12,
+    "dims": [
+     2.0,
+     3.0,
+     4.0
+    ],
+    "dims_sorted": [
+     2.0,
+     3.0,
+     4.0
+    ]
+   },
+   "fbx": {
+    "bytes": 17776,
+    "verts": 20,
+    "faces": 12,
+    "dims": [
+     2.0,
+     3.0,
+     4.0
+    ],
+    "dims_sorted": [
+     2.0,
+     3.0,
+     4.0
+    ]
+   },
+   "dae": {
+    "bytes": 4913,
+    "verts": 20,
+    "faces": 12,
+    "dims": [
+     2.0,
+     3.0,
+     4.0
+    ],
+    "dims_sorted": [
+     2.0,
+     3.0,
+     4.0
+    ]
+   },
+   "obj": {
+    "bytes": 590,
+    "verts": 20,
+    "faces": 12,
+    "dims": [
+     2.0,
+     3.0,
+     4.0
+    ],
+    "dims_sorted": [
+     2.0,
+     3.0,
+     4.0
+    ]
+   },
+   "3ds": {
+    "bytes": 1228,
+    "verts": 20,
+    "faces": 12,
+    "dims": [
+     2.0,
+     3.0,
+     4.0
+    ],
+    "dims_sorted": [
+     2.0,
+     3.0,
+     4.0
+    ]
+   },
+   "x3d": {
+    "bytes": 2445,
+    "verts": 20,
+    "faces": 12,
+    "dims": [
+     2.0,
+     3.0,
+     4.0
+    ],
+    "dims_sorted": [
+     2.0,
+     3.0,
+     4.0
+    ]
+   }
+  },
+  "roundtrip_good": [
+   "stl",
+   "ply",
+   "glb",
+   "gltf",
+   "fbx",
+   "dae",
+   "obj",
+   "3ds",
+   "x3d"
+  ],
+  "cli_convert": {
+   "bytes": 1227,
+   "faces": 12,
+   "dims": [
+    2.0,
+    3.0,
+    4.0
+   ]
+  }
+ },
+ "native_crosscheck_on_assimp_files": {
+  "glb": {
+   "verts": 36,
+   "faces": 12
+  },
+  "fbx": {
+   "verts": 20,
+   "faces": 12
+  },
+  "obj": {
+   "verts": 20,
+   "faces": 12
+  }
+ },
+ "alembic_cpp": {
+  "available": false,
+  "refusal": "Alembic C++ tool not installed (no abc_tool on PATH, EMBER_EXTLIB_ALEMBIC_TOOL unset). Build Alembic 1.8.x from source + wave27_abc_tool.cpp; native Ogawa parsing in formats.py is NOT the Alembic library and is not substituted here."
+ },
+ "pxr": {
+  "available": false,
+  "refusal": "OpenUSD pxr not installed; install: pip install usd-core (~156MB, external only). Native USDA parsing in formats.py is NOT pxr and is not substituted here."
+ },
+ "checks": {
+  "assimp_load_box": true,
+  "assimp_roundtrip_6plus": true,
+  "assimp_cli": true,
+  "native_reads_assimp_glb": true,
+  "alembic_absent_refuses": true,
+  "pxr_absent_refuses": true
+ },
+ "all_checks_pass": true,
+ "leg_s": 1.6,
+ "shim_bytes": 23865
+}

@@ -1,0 +1,524 @@
+{
+ "glb_bytes": 3672,
+ "vertex_colors": {
+  "colors": [
+   [
+    1.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0,
+    1.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   [
+    1.0,
+    1.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "unique": 4
+ },
+ "vertex_color_conversion": {
+  "convert": "{'source': '~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave29_area1617.glb', 'dest': '~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave29_area1617.ply', 'from",
+  "ply_colors": [
+   [
+    1.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0,
+    1.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   [
+    1.0,
+    1.0,
+    0.0,
+    1.0
+   ]
+  ]
+ },
+ "camera_import": [
+  {
+   "name": "Cam",
+   "type": "perspective",
+   "node": 2,
+   "yfov": 0.9,
+   "xfov": null,
+   "aspect": 1.78,
+   "znear": 0.1,
+   "zfar": 50,
+   "world_matrix": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    5,
+    0,
+    0,
+    0,
+    1
+   ],
+   "position": [
+    0,
+    0,
+    5
+   ]
+  }
+ ],
+ "light_import": [
+  {
+   "name": "Key",
+   "type": "spot",
+   "node": 3,
+   "color": [
+    1,
+    0.5,
+    0.25
+   ],
+   "intensity": 3,
+   "range": null,
+   "inner_cone": 0.2,
+   "outer_cone": 0.6,
+   "world_matrix": [
+    1,
+    0,
+    0,
+    2,
+    0,
+    1,
+    0,
+    3,
+    0,
+    0,
+    1,
+    4,
+    0,
+    0,
+    0,
+    1
+   ],
+   "position": [
+    2,
+    3,
+    4
+   ]
+  }
+ ],
+ "hierarchy_import": [
+  {
+   "name": "quad",
+   "parent": null,
+   "children": [],
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "world_matrix": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "mesh": 0,
+   "camera": null,
+   "light": null,
+   "skin": 0,
+   "weights": []
+  },
+  {
+   "name": "root",
+   "parent": null,
+   "children": [],
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "world_matrix": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "mesh": null,
+   "camera": null,
+   "light": null,
+   "skin": null,
+   "weights": []
+  },
+  {
+   "name": "Cam",
+   "parent": null,
+   "children": [],
+   "translation": [
+    0,
+    0,
+    5
+   ],
+   "rotation": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "world_matrix": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    5,
+    0,
+    0,
+    0,
+    1
+   ],
+   "mesh": null,
+   "camera": 0,
+   "light": null,
+   "skin": null,
+   "weights": []
+  },
+  {
+   "name": "Key",
+   "parent": null,
+   "children": [],
+   "translation": [
+    2,
+    3,
+    4
+   ],
+   "rotation": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "world_matrix": [
+    1,
+    0,
+    0,
+    2,
+    0,
+    1,
+    0,
+    3,
+    0,
+    0,
+    1,
+    4,
+    0,
+    0,
+    0,
+    1
+   ],
+   "mesh": null,
+   "camera": null,
+   "light": 0,
+   "skin": null,
+   "weights": []
+  }
+ ],
+ "material_animation": {
+  "t0": [
+   1.0,
+   0.0,
+   0.0,
+   1.0
+  ],
+  "t1": [
+   0.5,
+   0.0,
+   0.5,
+   1.0
+  ],
+  "t2": [
+   0.0,
+   0.0,
+   1.0,
+   1.0
+  ]
+ },
+ "shape_keys_import": {
+  "targets": [
+   {
+    "name": "lift",
+    "positions": [
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   }
+  ],
+  "weights": [
+   0.5
+  ],
+  "morph_v0": [
+   0.0,
+   0.0,
+   0.5
+  ]
+ },
+ "skin_weights_import": {
+  "joint_weights": [
+   [
+    0.75,
+    0.25,
+    0.0,
+    0.0
+   ],
+   [
+    0.75,
+    0.25,
+    0.0,
+    0.0
+   ],
+   [
+    0.75,
+    0.25,
+    0.0,
+    0.0
+   ],
+   [
+    0.75,
+    0.25,
+    0.0,
+    0.0
+   ]
+  ],
+  "joint_indices": [
+   [
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0
+   ]
+  ],
+  "pose_t0_v0": [
+   0.0,
+   0.0,
+   0.5
+  ],
+  "pose_t1_v0": [
+   2.0,
+   0.0,
+   0.5
+  ]
+ },
+ "bvh_root_translation": {
+  "f0": {
+   "hip": [
+    0.0,
+    100.0,
+    0.0
+   ],
+   "knee": [
+    0.0,
+    90.0,
+    0.0
+   ],
+   "knee_end": [
+    0.0,
+    80.0,
+    0.0
+   ]
+  },
+  "f1": {
+   "hip": [
+    50.0,
+    100.0,
+    -20.0
+   ],
+   "knee": [
+    50.0,
+    90.0,
+    -20.0
+   ],
+   "knee_end": [
+    60.0,
+    90.0,
+    -20.0
+   ]
+  }
+ },
+ "oidn_info": {
+  "available": true,
+  "binary": "~/workspace/tools/oidn-2.5.1.x86_64.linux/bin/oidnDenoise",
+  "version": "2.5.1",
+  "devices": [
+   "Device 0",
+   "Name: AMD EPYC 9D25 126-Core Processor",
+   "Type: CPU"
+  ],
+  "library": "~/workspace/tools/oidn-2.5.1.x86_64.linux/lib/libOpenImageDenoise.so"
+ },
+ "oidn": {
+  "psnr_noisy_db": 17.14,
+  "psnr_oidn_db": 29.39,
+  "shape": [
+   96,
+   128,
+   3
+  ],
+  "finite": true
+ },
+ "compositor_oidn_node": {
+  "last_backend": "oidn-external",
+  "alpha": 0.7
+ },
+ "exr_sequence": {
+  "frames_written": 6,
+  "files": [
+   "f_0001.exr:5667",
+   "f_0002.exr:6835",
+   "f_0003.exr:7477",
+   "f_0004.exr:7424",
+   "f_0005.exr:6938",
+   "f_0006.exr:5886"
+  ],
+  "magic": "762f3101",
+  "channels": [
+   "A",
+   "B",
+   "G",
+   "R"
+  ],
+  "size": [
+   64,
+   48
+  ],
+  "max_decode_err_half": 0.000960941142809979,
+  "hdr_max_R": 2.4140625
+ },
+ "exr_video": {
+  "result": "{'ok': True, 'returncode': 0, 'command': ['ffmpeg', '-hide_banner', '-y', '-framerate', '24', '-start_number', '1', '-i', '~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave29_area1617_exr/f_%04d.exr', '-filter_complex', '[0:v]scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=24,format=yuv420p[vout]', '-map', '[vout]', '-c:v', 'l",
+  "bytes": 110804,
+  "ffprobe": "{\n    \"streams\": [\n        {\n            \"width\": 1920,\n            \"height\": 1080,\n            \"nb_read_frames\": \"6\"\n        }\n    ]\n}"
+ }
+}

@@ -1,0 +1,54 @@
+packing _geometry 1obj                       up       75.1us fork      106.4us paired 0.692x median 0.706x min 1.554x
+Mesh construct 36verts                       up       11.1us fork        9.8us paired 0.727x median 1.132x min 1.143x
+Camera.look_at                               up        0.7us fork        0.6us paired 1.146x median 1.156x min 1.129x
+Camera direct construct                      up        0.6us fork        0.5us paired 1.198x median 1.180x min 1.188x
+vector array                                 up        2.9us fork        2.0us paired 1.201x median 1.465x min 1.286x
+save_png 640x360 noise                       up    96559.9us fork    64446.1us paired 1.514x median 1.498x min 2.016x
+Material construct                           up        2.4us fork        1.0us paired 1.540x median 2.430x min 1.847x
+triangles grid 1058tri                       up      184.7us fork      124.1us paired 1.544x median 1.488x min 1.603x
+cylinder sides8                              up       81.1us fork       39.3us paired 1.630x median 2.064x min 1.786x
+Material construct core fields               up        2.5us fork        1.4us paired 1.636x median 1.833x min 1.392x
+prism hexagon                                up       57.6us fork       34.0us paired 1.645x median 1.694x min 1.731x
+triangles 2tri                               up       46.6us fork       25.3us paired 1.881x median 1.839x min 1.873x
+_sun_matrix 36 positions                     up      280.5us fork      117.9us paired 2.133x median 2.379x min 2.321x
+Material construct default                   up        1.8us fork        0.9us paired 2.152x median 2.103x min 2.074x
+unit tuple                                   up        4.8us fork        1.9us paired 2.564x median 2.508x min 2.418x
+scene load meridian (cold, cache cleared)    up   254381.1us fork    81093.2us paired 2.672x median 3.137x min 7.265x
+prism triangle                               up       56.2us fork       21.2us paired 2.732x median 2.652x min 2.617x
+Material+linear_rgb cold colour              up       13.7us fork        5.3us paired 2.750x median 2.563x min 2.779x
+cylinder default                             up      201.0us fork       56.8us paired 3.504x median 3.538x min 3.322x
+save_png 1280x720 smooth                     up    82462.8us fork    19820.2us paired 3.540x median 4.161x min 5.598x
+Scene build 1 add                            up      455.3us fork      107.4us paired 3.554x median 4.238x min 3.684x
+lathe 4row sides48                           up      321.9us fork       71.7us paired 4.753x median 4.488x min 4.114x
+Camera.orbit                                 up       11.2us fork        2.3us paired 4.801x median 4.865x min 4.917x
+cylinder sides48                             up      330.7us fork       55.6us paired 4.909x median 5.949x min 3.874x
+Mesh construct 3000verts                     up       82.5us fork       18.1us paired 5.181x median 4.568x min 2.691x
+vector tuple                                 up        2.3us fork        0.6us paired 5.243x median 4.161x min 3.759x
+Camera.matrix                                up      115.6us fork       11.4us paired 5.264x median 10.143x min 9.556x
+packing _geometry 40obj                      up     4661.2us fork      770.2us paired 5.300x median 6.052x min 4.476x
+view_matrix                                  up      105.5us fork        7.7us paired 5.816x median 13.636x min 14.963x
+Sun custom                                   up       14.6us fork        1.4us paired 6.942x median 10.231x min 7.086x
+cylinder sides256                            up      651.0us fork      121.9us paired 7.021x median 5.339x min 5.259x
+Sun default                                  up       10.8us fork        1.4us paired 7.564x median 7.538x min 7.137x
+Scene build 40 adds scalar scale             up     2237.0us fork      218.5us paired 9.134x median 10.240x min 5.180x
+ring small 24x6                              up      372.9us fork       45.5us paired 9.216x median 8.189x min 5.959x
+box 1x2x3                                    up       64.5us fork        6.2us paired 9.526x median 10.445x min 9.263x
+triangles grid 7938tri (Rust expand)         up     1049.3us fork       93.2us paired 10.911x median 11.252x min 11.562x
+box default                                  up       68.5us fork        5.7us paired 11.478x median 12.014x min 9.146x
+Scene construct                              up       26.4us fork        1.8us paired 12.066x median 14.760x min 5.785x
+Scene build 40 adds                          up     2940.9us fork      210.5us paired 13.769x median 13.971x min 13.406x
+scene load courtyard                         up     9253.0us fork      360.2us paired 16.266x median 25.685x min 4.670x
+ring default 96x10                           up     2034.2us fork      159.1us paired 16.341x median 12.786x min 12.073x
+scene load colonnade                         up    10631.9us fork      402.2us paired 19.572x median 26.433x min 6.121x
+ring large 256x16                            up    12506.3us fork      609.2us paired 21.423x median 20.530x min 13.927x
+_sun_matrix 100k positions                   up    13153.3us fork      329.0us paired 23.692x median 39.982x min 22.363x
+scene load mobile                            up    29981.2us fork      782.0us paired 29.163x median 38.341x min 9.212x
+Material.linear_rgb (prebuilt)               up       21.5us fork        0.6us paired 37.884x median 39.018x min 62.533x
+Texture construct 64x64                      fork-only median       49.5us min 41.8us budget 50us ok=True
+Texture.transform_uvs 10k (Rust)             fork-only median       30.5us min 29.6us budget 1000us ok=True
+triangles with uvs grid 1058tri              fork-only median      437.9us min 412.6us budget 400us ok=False
+triangles with uvs grid 7938tri (Rust)       fork-only median      204.1us min 114.8us budget 1000us ok=True
+packing textured 1 box                       fork-only median      213.0us min 65.8us budget 200us ok=False
+Material construct full PBR validation       fork-only median       13.6us min 3.8us budget 10us ok=False
+46 comparable ops; below 1x paired median: ['Mesh construct 36verts', 'packing _geometry 1obj']
+JSON: ~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave35_speed_ops.json

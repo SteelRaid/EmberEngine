@@ -363,20 +363,26 @@ def test_gltf_sparse_accessor_hand_fixture():
                               (0.0, 1.0, 0.0)], m.vertices
 
 
-def test_cross_format_matrix_14_native():
+def test_cross_format_matrix_39_native():
+    # wave34: registry grew 14/2 -> 39 native / 18 external (wave28/33);
+    # matrix now covers every native mesh format. Point clouds
+    # (xyz/pts/pcd/las/trc) round-trip vertices with 0 faces, lws is
+    # import-only (can_export False), bvh skeleton-only.
     native = [f for f in F.supported_formats() if f.status != "external"]
     external = [f for f in F.supported_formats() if f.status == "external"]
-    assert len(native) == 14 and len(external) == 2
-    assert {f.extensions[0] for f in external} == {"usdc", "blend"}
+    assert len(native) == 39 and len(external) == 18
+    assert {"usdc", "blend"} <= {f.extensions[0] for f in external}
+    point_cloud = {"xyz", "pts", "pcd", "las", "trc"}
     with tempfile.TemporaryDirectory() as d:
         for info in native:
             ext = info.extensions[0]
-            if ext == "bvh":
-                continue  # skeleton-only, covered elsewhere
+            if ext == "bvh" or not info.can_export:
+                continue  # skeleton-only / import-only, covered elsewhere
             p = Path(d) / f"cube.{ext}"
             F.save_model(rich_cube(), p)
             m = F.load_model(p)
-            assert m.face_count == 12, (ext, m.face_count)
+            assert m.face_count == (0 if ext in point_cloud else 12), \
+                (ext, m.face_count)
             lo, hi = m.bounds()
             assert close(lo, (0, 0, 0), 1e-4) and close(hi, (1, 1, 1), 1e-4), \
                 (ext, lo, hi)

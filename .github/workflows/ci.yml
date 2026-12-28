@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  size-guard:
+    name: Repo size < 100MB
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fail if tracked tree reaches 100MB
+        run: |
+          bytes=$(git ls-files -z | xargs -0 du -cb | tail -1 | cut -f1)
+          echo "tracked bytes: $bytes"
+          python3 -c "import sys; b=int('$bytes'); print(f'{b/1e6:.2f} MB'); sys.exit(0 if b < 100_000_000 else 1)"
+
+  build-wheel:
+    name: Build wheel + sdist
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Build distributions
+        run: |
+          python -m pip install --upgrade pip build twine
+          python -m build
+          python -m twine check dist/*
+          ls -lh dist/
+      - name: Install wheel in clean venv and smoke-test
+        run: |
+          python -m venv /tmp/venv
+          /tmp/venv/bin/pip install --quiet dist/*.whl
+          /tmp/venv/bin/emberengine --version
+          /tmp/venv/bin/emberengine --info
+          /tmp/venv/bin/python -c "import emberengine; print(emberengine.__version__)"
+          # ashen_easy must be present in the wheel (file check, no GPU import)
+          /tmp/venv/bin/python -c "import importlib.util; s=importlib.util.find_spec('ashen_easy'); assert s and s.origin; print(s.origin)"
+      - uses: actions/upload-artifact@v4
+        if: matrix.python-version == '3.12'
+        with:
+          name: dist
+          path: dist/
+          retention-days: 14
+
+  lint:
+    name: Lint (new packaging code)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff pyyaml
+      - run: ruff check src/emberengine scripts/
+      - name: Validate workflow YAML
+        run: |
+          python -c "import glob,yaml; [yaml.safe_load(open(f)) for f in glob.glob('.github/workflows/*.yml')]; print('yaml ok')"
+
+  rust:
+    name: Rust core check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: contrib/ashen_rust
+      - name: cargo check (no release build in CI)
+        working-directory: contrib/ashen_rust
+        run: cargo check --workspace --locked || cargo check --workspace

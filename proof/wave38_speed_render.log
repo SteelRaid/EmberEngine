@@ -1,0 +1,10 @@
+meridian sequence: upstream med 812.8 min 633.6 ms | fork med 193.9 min 123.8 ms | 4.191x median 5.116x min load=(1.37744140625, 0.5205078125, 0.18896484375)
+meridian same-frame: upstream med 800.8 min 419.6 ms | fork med 179.1 min 125.1 ms | 4.470x median 3.353x min load=(1.44921875, 0.63623046875, 0.2392578125)
+colonnade sequence: upstream med 286.9 min 197.7 ms | fork med 85.9 min 26.0 ms | 3.341x median 7.608x min load=(1.12744140625, 0.6044921875, 0.23486328125)
+colonnade same-frame: upstream med 300.7 min 198.9 ms | fork med 89.3 min 26.9 ms | 3.367x median 7.402x min load=(0.94482421875, 0.5908203125, 0.236328125)
+mobile sequence: upstream med 196.6 min 119.5 ms | fork med 44.4 min 26.1 ms | 4.427x median 4.586x min load=(0.87353515625, 0.58740234375, 0.2392578125)
+mobile same-frame: upstream med 139.8 min 112.3 ms | fork med 38.1 min 25.9 ms | 3.667x median 4.328x min load=(0.88623046875, 0.60107421875, 0.24755859375)
+courtyard sequence: upstream med 209.9 min 114.1 ms | fork med 81.2 min 28.9 ms | 2.586x median 3.949x min load=(0.82373046875, 0.59765625, 0.25048828125)
+courtyard same-frame: upstream med 225.0 min 193.8 ms | fork med 79.7 min 29.1 ms | 2.824x median 6.648x min load=(0.64013671875, 0.56787109375, 0.24609375)
+below 3x median: ['courtyard sequence', 'courtyard same-frame']
+JSON: ~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave38_speed_render.json

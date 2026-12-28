@@ -9,71 +9,19 @@ Golden path (start here, docs in GOLDEN.md):
     scene, camera = make_scene(spec)        # dict | list | JSON | .json path
     make_video(spec, "shot.mp4", seconds=2, fps=12, move="orbit")
 
-Advanced submodules are exported lazily (PEP 562), so importing the
-golden path does not load them (or the Rust scatter lib) until used:
-``from ashen_easy import sss_advanced, volumetrics, fbx_io,
-rust_scatter`` loads each on first access.  Their names stay module-scoped on purpose -- flattening would
-collide (e.g. ``volumetrics.make_material``/``MATERIAL_PRESETS`` vs the
-golden-path ones).  Full module map: CHEAT_SHEET.md section 8.
+Every export is lazy (PEP 562, wave27 RAM): ``import ashen_easy``
+loads no submodule at all -- not golden/scene_easy (which pull the
+core scene/geometry stack and numpy), not text3d/mesh_ops/modifiers,
+not the advanced submodules.  Each name loads its owning submodule
+on first access and is cached in the package namespace, so
+``from ashen_easy import make_scene``, ``ashen_easy.make_scene`` and
+``from ashen_easy import *`` behave exactly as before; only the
+import-time RAM changes (measured in proof/wave27_ram.json).
+Advanced submodule names stay module-scoped on purpose -- flattening
+would collide (e.g. ``volumetrics.make_material``/``MATERIAL_PRESETS``
+vs the golden-path ones).  Full module map: CHEAT_SHEET.md section 8.
 """
 import importlib as _importlib
-from .golden import (
-    check,
-    describe,
-    fix_spec,
-    help,
-    help_easy,
-    load_spec,
-    make_video,
-    preview,
-)
-from .golden import make_scene
-from .scene_graph import (
-    IndexedMesh,
-    MaterialSlot,
-    SceneCollection,
-    SceneGraph,
-    SceneObject,
-    Transform,
-    box_mesh,
-    cylinder_mesh,
-    plane_mesh,
-    sphere_mesh,
-)
-from .modifiers import MODIFIER_TYPES, Modifier
-from .text3d import (
-    Font,
-    TextMesh,
-    TextObject,
-    available_fonts,
-    find_font,
-    load_font,
-    text_mesh,
-    text_object,
-)
-from .mesh_ops import (
-    MeshOpError,
-    boolean,
-    is_closed,
-    manifold_report,
-    mesh_volume,
-    remesh,
-    subdivide,
-)
-from .scene_easy import (
-    COLORS,
-    LIGHTING_PRESETS,
-    MATERIAL_PRESETS,
-    SHAPES,
-    VIEW_PRESETS,
-    EasyError,
-    EasyScene,
-    cheat_sheet,
-    make_camera,
-    make_material,
-    preset_scene,
-    render_png,
-)
 
 __all__ = [
     "COLORS", "LIGHTING_PRESETS", "MATERIAL_PRESETS", "SHAPES", "VIEW_PRESETS",
@@ -90,10 +38,58 @@ __all__ = [
     "cylinder_mesh", "sphere_mesh",
     # Lazy advanced submodules (loaded on first access, see __getattr__).
     "sss_advanced", "volumetrics", "fbx_io", "rust_scatter",
+    "fluid_volume", "volumes", "vdb_io",
+    "pbr_raster", "raster_scene", "raster_hero", "lightprobes",
+    "perf_render", "recovery",
+    # Phase 6 production: stable-API registry + plugin system (lazy).
+    "api_stability", "plugins", "infra", "__version__", "API_VERSION",
+    # AI-native: agent memory + frame metrics + self-correction (lazy).
+    "ai_native",
+    # Wave26 SDK: typed builder/client + JSON schema/protocol (lazy).
+    "sdk", "scene_schema",
+    # Wave26 AI sim control + digital twin (lazy).
+    "ai_twin",
+    # Wave26 AI director: shot planning/env/film/procedural world (lazy).
+    "ai_director",
+    # A17-3 unified runtime external-library registry (lazy).
+    "extlib",
+    # Wave33/34 unified agent loop: module + entry points (lazy).
+    "agent_runtime", "AgentSession", "AgentPolicy", "AgentRuntimeError",
+    "roadmap_audit", "verify_transcript",
 ]
 
+# Export name -> owning submodule.  Loaded on first access only.
+_LAZY_ATTRS = {}
+for _mod, _names in (
+    ("api_stability", ("API_VERSION", "__version__")),
+    ("golden", ("check", "describe", "fix_spec", "help", "help_easy",
+                "load_spec", "make_scene", "make_video", "preview")),
+    ("scene_graph", ("IndexedMesh", "MaterialSlot", "SceneCollection",
+                     "SceneGraph", "SceneObject", "Transform", "box_mesh",
+                     "cylinder_mesh", "plane_mesh", "sphere_mesh")),
+    ("modifiers", ("MODIFIER_TYPES", "Modifier")),
+    ("text3d", ("Font", "TextMesh", "TextObject", "available_fonts",
+                "find_font", "load_font", "text_mesh", "text_object")),
+    ("mesh_ops", ("MeshOpError", "boolean", "is_closed",
+                  "manifold_report", "mesh_volume", "remesh", "subdivide")),
+    ("agent_runtime", ("AgentPolicy", "AgentRuntimeError", "AgentSession",
+                       "roadmap_audit", "verify_transcript")),
+    ("scene_easy", ("COLORS", "LIGHTING_PRESETS", "MATERIAL_PRESETS",
+                    "SHAPES", "VIEW_PRESETS", "EasyError", "EasyScene",
+                    "cheat_sheet", "make_camera", "make_material",
+                    "preset_scene", "render_png")),
+):
+    for _name in _names:
+        _LAZY_ATTRS[_name] = _mod
+del _mod, _names, _name
+
 _LAZY_MODULES = frozenset(
-    {"sss_advanced", "volumetrics", "fbx_io", "rust_scatter"})
+    {"sss_advanced", "volumetrics", "fbx_io", "rust_scatter",
+     "fluid_volume", "volumes", "vdb_io", "pbr_raster",
+     "raster_scene", "raster_hero", "lightprobes", "perf_render",
+     "api_stability", "plugins", "recovery", "infra", "ai_native",
+     "sdk", "scene_schema", "ai_twin", "ai_director", "extlib",
+     "agent_runtime"})
 
 
 def __getattr__(name):
@@ -101,6 +97,11 @@ def __getattr__(name):
         module = _importlib.import_module(f".{name}", __name__)
         globals()[name] = module  # cache: later access skips __getattr__
         return module
+    owner = _LAZY_ATTRS.get(name)
+    if owner is not None:
+        value = getattr(_importlib.import_module(f".{owner}", __name__), name)
+        globals()[name] = value  # cache: later access skips __getattr__
+        return value
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 

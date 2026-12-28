@@ -1,0 +1,57 @@
+wave33 A18-4 4K60 e2e  frames/run=150 rounds=3 loadavg=(0.76025390625, 2.62548828125, 2.5400390625)
+compiled wave33_4k60_raster.rs in 8.9s
+  render-only rgb t1: 120.2 fps wall, median 5.781 ms
+  render-only yuv t1: 203.8 fps wall, median 2.891 ms
+  render-only rgb t2: 139.3 fps wall, median 3.944 ms
+  render-only yuv t2: 266.3 fps wall, median 2.014 ms
+  render-only rgb t4: 89.6 fps wall, median 5.595 ms
+  render-only yuv t4: 149.5 fps wall, median 3.038 ms
+  render+pipe-to-/dev/null pool2: 141.4 fps (12.44 MB/frame)
+  frame hashes differ (motion): True
+  HW probe: /dev/dri=False h264_nvenc rc=255 h264_vaapi rc=218 h264_qsv rc=171
+round 0 loadavg=(0.5, 2.41357421875, 2.4716796875)
+  prior_sliced_t4_seq_64k_crf28                 21.98 fps   6.82s    36.1 KiB/f  load=0.50
+  sliced_t4_pool2_1mb_crf28                     22.51 fps   6.66s    36.1 KiB/f  load=0.46
+  sliced_t8_pool2_1mb_crf28                     20.79 fps   7.22s    36.6 KiB/f  load=0.39
+  sliced_t4_pool3_1mb_crf28_fast                23.83 fps   6.30s    35.3 KiB/f  load=0.36
+  frame_t4_pool2_1mb_crf28                      24.09 fps   6.23s    35.9 KiB/f  load=0.33
+  frame_t6_pool2_1mb_crf28                      25.89 fps   5.79s    35.9 KiB/f  load=0.28
+  frame_t4_pool2_1mb_crf28_fast                 22.12 fps   6.78s    35.1 KiB/f  load=0.26
+  frame_t4_pool2_1mb_crf32_fast_TRADEOFF        24.93 fps   6.02s    20.9 KiB/f  load=0.23
+round 1 loadavg=(0.29638671875, 2.0556640625, 2.3447265625)
+  prior_sliced_t4_seq_64k_crf28                 23.12 fps   6.49s    36.1 KiB/f  load=0.30
+  frame_t4_pool2_1mb_crf32_fast_TRADEOFF        21.74 fps   6.90s    20.9 KiB/f  load=0.25
+  frame_t4_pool2_1mb_crf28_fast                 31.09 fps   4.82s    35.1 KiB/f  load=0.23
+  frame_t6_pool2_1mb_crf28                      30.74 fps   4.88s    35.9 KiB/f  load=0.21
+  frame_t4_pool2_1mb_crf28                      24.71 fps   6.07s    35.9 KiB/f  load=0.19
+  sliced_t4_pool3_1mb_crf28_fast                22.28 fps   6.73s    35.3 KiB/f  load=1.06
+  sliced_t8_pool2_1mb_crf28                     20.00 fps   7.50s    36.6 KiB/f  load=1.46
+  sliced_t4_pool2_1mb_crf28                     21.50 fps   6.98s    36.1 KiB/f  load=2.23
+round 2 loadavg=(2.69140625, 2.34765625, 2.42333984375)
+  sliced_t8_pool2_1mb_crf28                     21.46 fps   6.99s    36.6 KiB/f  load=2.69
+  sliced_t4_pool3_1mb_crf28_fast                29.68 fps   5.05s    35.3 KiB/f  load=3.63
+  frame_t4_pool2_1mb_crf28                      27.38 fps   5.48s    35.9 KiB/f  load=3.82
+  frame_t6_pool2_1mb_crf28                      27.44 fps   5.47s    35.9 KiB/f  load=3.99
+  frame_t4_pool2_1mb_crf28_fast                 27.61 fps   5.43s    35.1 KiB/f  load=4.64
+  frame_t4_pool2_1mb_crf32_fast_TRADEOFF        28.76 fps   5.22s    20.9 KiB/f  load=4.75
+  prior_sliced_t4_seq_64k_crf28                 24.57 fps   6.10s    36.1 KiB/f  load=5.09
+  sliced_t4_pool2_1mb_crf28                     30.03 fps   5.00s    36.1 KiB/f  load=5.48
+diagnostics/tradeoffs (120f, not counted toward headline):
+  sliced_t4_pool2_qp40_fast_TRADEOFF            41.82 fps   2.87s     3.9 KiB/f  load=5.60
+  mjpeg_q5_t4_DIAGNOSTIC                        33.08 fps   3.63s   177.1 KiB/f  load=5.47
+  mpeg4_q5_t4_DIAGNOSTIC                        36.48 fps   3.29s    49.2 KiB/f  load=6.00
+
+summary (median/best of interleaved rounds):
+  frame_t4_pool2_1mb_crf28_fast                median= 27.61 best= 31.09 35.1 KiB/f
+  frame_t6_pool2_1mb_crf28                     median= 27.44 best= 30.74 35.9 KiB/f
+  frame_t4_pool2_1mb_crf32_fast_TRADEOFF       median= 24.93 best= 28.76 20.9 KiB/f
+  frame_t4_pool2_1mb_crf28                     median= 24.71 best= 27.38 35.9 KiB/f
+  sliced_t4_pool3_1mb_crf28_fast               median= 23.83 best= 29.68 35.3 KiB/f
+  prior_sliced_t4_seq_64k_crf28                median= 23.12 best= 24.57 36.1 KiB/f
+  sliced_t4_pool2_1mb_crf28                    median= 22.51 best= 30.03 36.1 KiB/f
+  sliced_t8_pool2_1mb_crf28                    median= 20.79 best= 21.46 36.6 KiB/f
+
+best crf28 config: frame_t4_pool2_1mb_crf28_fast median=27.615 fps best-single(matched)=31.09 fps probe={'width': 3840, 'height': 2160, 'codec': 'h264', 'r_frame_rate': '60/1', 'nb_frames': 150}
+gap vs 60: 2.17x median, 36.2 ms/frame vs 16.667 budget
+verdict: NO: render+convert+pipe is realtime-capable, CPU x264 encode at 3840x2160 is the wall; no HW encoder on this box. Frame-thread x264 + pooled buffers + 1MiB pipe is the fastest honest crf28 pipeline found; still short of 60 (see gap).
+wrote ~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave33_4k60.json

@@ -2214,13 +2214,35 @@ class PoseLibrary:
 
     @classmethod
     def from_dict(cls, data):
+        if not isinstance(data, dict):
+            raise ValueError("PoseLibrary.from_dict needs a dict of poses")
         lib = cls()
         for name, pose in data.items():
-            lib._poses[_name(name, "pose name")] = {
-                bone: {"quaternion": tuple(e["quaternion"]),
-                       "location": tuple(e["location"]),
-                       "scale": tuple(e.get("scale", (1.0, 1.0, 1.0)))}
-                for bone, e in pose.items()}
+            if not isinstance(pose, dict):
+                raise ValueError(f"pose {name!r} must be a dict of bones")
+            clean = {}
+            for bone, e in pose.items():
+                try:
+                    entry = {"quaternion": tuple(float(v) for v in
+                                                 e["quaternion"]),
+                             "location": tuple(float(v) for v in
+                                               e["location"]),
+                             "scale": tuple(float(v) for v in
+                                            e.get("scale", (1.0, 1.0, 1.0)))}
+                except (KeyError, TypeError, ValueError) as exc:
+                    raise ValueError(
+                        f"pose {name!r} bone {bone!r}: bad entry {e!r} "
+                        f"({exc})") from None
+                if len(entry["quaternion"]) != 4 or \
+                        len(entry["location"]) != 3 or \
+                        len(entry["scale"]) != 3 or not all(
+                            math.isfinite(v) for part in entry.values()
+                            for v in part):
+                    raise ValueError(
+                        f"pose {name!r} bone {bone!r}: quaternion needs 4 "
+                        f"finite numbers, location/scale 3 each")
+                clean[bone] = entry
+            lib._poses[_name(name, "pose name")] = clean
         return lib
 
 

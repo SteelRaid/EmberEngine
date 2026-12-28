@@ -1,0 +1,389 @@
+{
+ "assimp": "/usr/bin/assimp",
+ "legs": {
+  "native_glb": {
+   "vertices": 8,
+   "faces": 4,
+   "normals": 8,
+   "uvs": 8,
+   "colors": 8,
+   "materials": 2,
+   "face_materials": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "images_with_bytes": 2,
+   "joints": [
+    "root",
+    "tip"
+   ],
+   "animations": 1,
+   "pose_moves": true
+  },
+  "assimp_info_glb": {
+   "rc": 0,
+   "lines": [
+    "Meshes:             2",
+    "Animations:         1",
+    "Textures (embed.):  2",
+    "Materials:          2",
+    "Bones:              4",
+    "Meshes:  (name) [vertices / bones / faces | primitive_types]"
+   ]
+  },
+  "native_gltf": {
+   "vertices": 8,
+   "faces": 4,
+   "normals": 8,
+   "uvs": 8,
+   "colors": 8,
+   "materials": 2,
+   "face_materials": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "images_with_bytes": 2,
+   "joints": [
+    "root",
+    "tip"
+   ],
+   "animations": 1,
+   "pose_moves": true
+  },
+  "native_fbx": {
+   "vertices": 8,
+   "faces": 4,
+   "normals": 8,
+   "uvs": 8,
+   "colors": 8,
+   "materials": 2,
+   "face_materials": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "images_with_bytes": 2,
+   "joints": [
+    "root",
+    "tip"
+   ],
+   "animations": 1,
+   "pose_moves": true
+  },
+  "assimp_info_fbx": {
+   "rc": 0,
+   "lines": [
+    "Meshes:             2",
+    "Animations:         1",
+    "Textures (embed.):  2",
+    "Materials:          2",
+    "Bones:              4",
+    "Meshes:  (name) [vertices / bones / faces | primitive_types]"
+   ]
+  },
+  "native_obj": {
+   "vertices": 8,
+   "faces": 4,
+   "normals": 8,
+   "uvs": 8,
+   "colors": 8,
+   "materials": 2,
+   "face_materials": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "images_with_bytes": 2,
+   "joints": [],
+   "animations": 0,
+   "pose_moves": false
+  },
+  "assimp_info_obj": {
+   "rc": 0,
+   "lines": [
+    "Meshes:             2",
+    "Animations:         0",
+    "Textures (embed.):  0",
+    "Materials:          2",
+    "Bones:              0",
+    "Meshes:  (name) [vertices / bones / faces | primitive_types]"
+   ]
+  },
+  "native_usda": {
+   "vertices": 8,
+   "faces": 4,
+   "normals": 8,
+   "uvs": 8,
+   "colors": 8,
+   "materials": 2,
+   "face_materials": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "images_with_bytes": 2,
+   "joints": [
+    "root",
+    "tip"
+   ],
+   "animations": 1,
+   "pose_moves": true
+  },
+  "native_usdz": {
+   "vertices": 8,
+   "faces": 4,
+   "normals": 8,
+   "uvs": 8,
+   "colors": 8,
+   "materials": 2,
+   "face_materials": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "images_with_bytes": 2,
+   "joints": [
+    "root",
+    "tip"
+   ],
+   "animations": 1,
+   "pose_moves": true
+  },
+  "native_dae": {
+   "vertices": 8,
+   "faces": 4,
+   "normals": 8,
+   "uvs": 8,
+   "colors": 8,
+   "materials": 2,
+   "face_materials": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "images_with_bytes": 2,
+   "joints": [
+    "root",
+    "tip"
+   ],
+   "animations": 1,
+   "pose_moves": true
+  },
+  "assimp_info_dae": {
+   "rc": 0,
+   "lines": [
+    "Meshes:             2",
+    "Animations:         1",
+    "Textures (embed.):  0",
+    "Materials:          2",
+    "Bones:              3",
+    "Meshes:  (name) [vertices / bones / faces | primitive_types]"
+   ]
+  },
+  "glb_to_dae": {
+   "vertices": 8,
+   "faces": 4,
+   "normals": 8,
+   "uvs": 8,
+   "colors": 8,
+   "materials": 2,
+   "face_materials": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "images_with_bytes": 2,
+   "joints": [
+    "root",
+    "tip"
+   ],
+   "animations": 1,
+   "pose_moves": true
+  },
+  "glb_to_usda": {
+   "vertices": 8,
+   "faces": 4,
+   "normals": 8,
+   "uvs": 8,
+   "colors": 8,
+   "materials": 2,
+   "face_materials": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "images_with_bytes": 2,
+   "joints": [
+    "root",
+    "tip"
+   ],
+   "animations": 1,
+   "pose_moves": true
+  },
+  "glb_to_usdz": {
+   "vertices": 8,
+   "faces": 4,
+   "normals": 8,
+   "uvs": 8,
+   "colors": 8,
+   "materials": 2,
+   "face_materials": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "images_with_bytes": 2,
+   "joints": [
+    "root",
+    "tip"
+   ],
+   "animations": 1,
+   "pose_moves": true
+  },
+  "glb_to_fbx": {
+   "vertices": 8,
+   "faces": 4,
+   "normals": 8,
+   "uvs": 8,
+   "colors": 8,
+   "materials": 2,
+   "face_materials": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "images_with_bytes": 2,
+   "joints": [
+    "root",
+    "tip"
+   ],
+   "animations": 1,
+   "pose_moves": true
+  },
+  "glb_to_obj": {
+   "vertices": 8,
+   "faces": 4,
+   "normals": 8,
+   "uvs": 8,
+   "colors": 8,
+   "materials": 2,
+   "face_materials": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "images_with_bytes": 2,
+   "joints": [],
+   "animations": 0,
+   "pose_moves": false
+  },
+  "assimp_collada_import": {
+   "vertices": 8,
+   "faces": 4,
+   "normals": 8,
+   "uvs": 8,
+   "colors": 8,
+   "materials": 2,
+   "face_materials": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "images_with_bytes": 2,
+   "joints": [
+    "root",
+    "tip"
+   ],
+   "animations": 0,
+   "pose_moves": false
+  },
+  "assimp_fbxa_import": {
+   "vertices": 8,
+   "faces": 4,
+   "normals": 8,
+   "uvs": 8,
+   "colors": 8,
+   "materials": 3,
+   "face_materials": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "images_with_bytes": 2,
+   "joints": [
+    "root",
+    "tip"
+   ],
+   "animations": 1,
+   "pose_moves": true
+  },
+  "assimp_obj_import": {
+   "vertices": 8,
+   "faces": 4,
+   "normals": 8,
+   "uvs": 8,
+   "colors": 8,
+   "materials": 2,
+   "face_materials": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "images_with_bytes": 0,
+   "joints": [],
+   "animations": 0,
+   "pose_moves": false
+  },
+  "assimp_gltf2_import": {
+   "vertices": 8,
+   "faces": 4,
+   "normals": 8,
+   "uvs": 8,
+   "colors": 8,
+   "materials": 3,
+   "face_materials": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "images_with_bytes": 2,
+   "joints": [
+    "root",
+    "tip"
+   ],
+   "animations": 1,
+   "pose_moves": true
+  }
+ },
+ "checks": {
+  "empty.usda": "ValueError: empty USDA layer in /tmp/w38proof_604y_rw7/empty.usda (0 bytes, no prims)",
+  "trunc.glb": "ValueError: truncated GLB /tmp/w38proof_604y_rw7/trunc.glb: b'JSON' chunk claims 3548 bytes, only 2240 remain",
+  "oob.obj": "ValueError: vertex index 99 out of range in OBJ /tmp/w38proof_604y_rw7/oob.obj (3 vertexs defined so far)",
+  "trunc.usda": "ValueError: truncated/corrupt USDA in /tmp/w38proof_604y_rw7/trunc.usda: unbalanced {} (1 vs 0)",
+  "garbage.dae": "ValueError: corrupt DAE XML in /tmp/w38proof_604y_rw7/garbage.dae: unclosed token: line 1, column 9",
+  "garbage.usdz": "ValueError: corrupt USDZ (not a zip package) in /tmp/w38proof_604y_rw7/garbage.usdz: File is not a zip file"
+ },
+ "registry": {
+  "native_import": 39,
+  "native_export": 38,
+  "ok": true
+ }
+}

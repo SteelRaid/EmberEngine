@@ -1,0 +1,12 @@
+cold cache=None (disclosed)                      up med     76.1us fork med     96.3us paired 0.822x median 0.790x min 0.803x
+cold cache-dict GEOMETRY_CACHE=0                 up med     78.5us fork med     72.3us paired 1.043x median 1.086x min 1.029x
+cold moved-miss cache-dict (shipped path)        up med     73.4us fork med     77.3us paired 0.939x median 0.949x min 0.956x
+SIMULATED fast _material_consts cache=None       up med    104.8us fork med    113.1us paired 0.962x median 0.926x min 0.968x
+SIMULATED lean _geometry cache=None              up med     76.4us fork med     76.5us paired 0.998x median 0.999x min 1.085x
+layout base f4 C-order (shipped)              paired 0.467x median 0.267x min 0.804x
+layout f4 F-order                             paired 0.751x median 0.730x min 0.771x
+layout f8 C-order                             paired 0.791x median 0.808x min 0.839x
+layout uvs None                               paired 0.833x median 0.846x min 0.829x
+steps min us: {'pos matmul (shared)': 8.65, 'normals matmul+norm (shared)': 27.84, '_material_consts fresh np.r_ (fork-only)': 16.83, 'fast consts fresh (simulated)': 4.61, 'upstream attrs np.r_ 7 (upstream-only)': 5.82, '30-col writes (fork)': 20.1, 'upstream column_stack 13col+astype': 19.45, '_rust_pack_lib gate check (fork)': 1.05, 'maps tuple+alpha+params (fork)': 1.53}
+pixel: {"fork_default": {"sha256": "4bf691e104b0cfdbadf9e81533021b966fff365ba91e18069e9eaf4423aa8ce1", "max_abs_diff_vs_upstream": 1, "pixels_differing_vs_upstream": 3385, "identical_to_upstream": false}, "fork_pixel_compat": {"sha256": "fad1aeaf7ee44f39e774be61da2e2df48b4f71b0f2f924969c93b525b6efa3e7", "max_abs_diff_vs_upstream": 0, "pixels_differing_vs_upstream": 0, "identical_to_upstream": true}, "upstream_sha256": "fad1aeaf7ee44f39e774be61da2e2df48b4f71b0f2f924969c93b525b6efa3e7", "shape": [180, 320, 3]}
+JSON: ~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave37_coldpack.json

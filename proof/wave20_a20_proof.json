@@ -72,7 +72,7 @@
  "describe_kind": "built",
  "video_dry_run": {
   "ok": true,
-  "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave20_a20_film_720p.mp4",
+  "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave20_a20_film_720p.mp4",
   "frames": 36,
   "fps": 12,
   "seconds": 3,

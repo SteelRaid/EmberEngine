@@ -30,11 +30,56 @@ def _mesh(positions, normals, uvs):
     return mesh
 
 
-def _expanded(points, faces, corner_uvs=None):
+# Wave34: large indexed expansions go through the Rust
+# ashen_expand_indexed kernel (bit-identical positions/normals/uvs,
+# same degenerate/finite rejection). The size gate keeps the Rust
+# library unloaded for small scenes (wave33 RAM leg); below it the
+# NumPy path below is already faster than upstream.
+_RUST_EXPAND_MIN_FACES = 4096
+
+
+def _expanded_rust(points, indices, vertex_uvs):
+    """Rust expansion, or None when the library is unavailable."""
+    from . import _rustpack
+    lib = _rustpack.lib()
+    if lib is None:
+        return None
+    points = np.ascontiguousarray(points, dtype='f4')
+    faces32 = np.ascontiguousarray(indices, dtype=np.uint32)
+    nf = len(faces32)
+    out_pos = np.empty((nf * 3, 3), dtype='f4')
+    out_nrm = np.empty((nf * 3, 3), dtype='f4')
+    if vertex_uvs is None:
+        uv_ptr = out_uv_ptr = None
+        out_uv = None
+    else:
+        vertex_uvs = np.ascontiguousarray(vertex_uvs, dtype='f4')
+        out_uv = np.empty((nf * 3, 2), dtype='f4')
+        uv_ptr, out_uv_ptr = vertex_uvs.ctypes.data, out_uv.ctypes.data
+    rc = lib.ashen_expand_indexed(
+        points.ctypes.data, len(points), faces32.ctypes.data, nf,
+        uv_ptr, out_pos.ctypes.data, out_nrm.ctypes.data, out_uv_ptr)
+    if rc == -2:
+        raise ValueError("degenerate triangle")
+    if rc == -5:
+        raise ValueError("Mesh vertices and normals must be finite with nonzero normals")
+    if rc != 0:
+        raise ValueError(f"ashen_expand_indexed error {rc}")
+    return _mesh(out_pos, out_nrm, out_uv)
+
+
+def _expanded(points, faces, corner_uvs=None, vertex_uvs=None):
     points = np.asarray(points, dtype='f4')
     indices = np.asarray(faces)
     if len(indices) == 0:
         raise ValueError("Mesh needs N×3 positions and normals with N divisible by three")
+    if len(indices) >= _RUST_EXPAND_MIN_FACES:
+        mesh = _expanded_rust(
+            points, indices, vertex_uvs if corner_uvs is None else None)
+        if mesh is not None:
+            if corner_uvs is not None:  # lathe seam UVs are per-corner
+                mesh.uvs = np.asarray(corner_uvs, dtype='f4').reshape(-1, 2)
+            return mesh
     if not np.isfinite(points).all():
         raise ValueError("Mesh vertices and normals must be finite with nonzero normals")
     poly = points[indices]
@@ -48,7 +93,12 @@ def _expanded(points, faces, corner_uvs=None):
     if lengths.min() < 1e-10:
         raise ValueError("degenerate triangle")
     normals /= lengths[:, None]
-    uvs = None if corner_uvs is None else np.asarray(corner_uvs, dtype='f4').reshape(-1, 2)
+    if corner_uvs is not None:
+        uvs = np.asarray(corner_uvs, dtype='f4').reshape(-1, 2)
+    elif vertex_uvs is not None:
+        uvs = np.asarray(vertex_uvs, dtype='f4')[indices].reshape(-1, 2)
+    else:
+        uvs = None
     return _mesh(poly.reshape(-1, 3), np.repeat(normals, 3, axis=0), uvs)
 
 
@@ -61,15 +111,15 @@ def triangles(vertices, faces, uvs=None):
     if indices.dtype.kind not in "iu" or (len(indices) and
             (indices.min() < 0 or indices.max() >= len(points))):
         raise ValueError("face index outside vertex array")
-    corner_uvs = None
+    vertex_uvs = None
     if uvs is not None:
         uv = np.asarray(uvs, dtype='f4')
         if uv.shape != (len(points), 2):
             raise ValueError("uvs must be one (u, v) per vertex")
         if not np.isfinite(uv).all():
             raise ValueError("Mesh uvs must be finite N×2, one (u, v) per corner")
-        corner_uvs = uv[indices]
-    return _expanded(points, indices, corner_uvs)
+        vertex_uvs = uv
+    return _expanded(points, indices, vertex_uvs=vertex_uvs)
 
 
 def prism(profile, depth):

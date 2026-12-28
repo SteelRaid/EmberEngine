@@ -5,6 +5,16 @@ build a scene. Deep dive: [GOLDEN.md](GOLDEN.md). Every `python` block on
 this page is executed by `tests/test_docs_easy.py` — if it is printed here,
 it runs as-is (no GPU/renderer needed for any of them).
 
+**Status (2026-12-28, wave39):** breadth 1,036/1,038 and advanced
+118/120 confirmed (A14-2 beauty PASS by Heitik's eye 2026-12-28) (candidate 1,037 = opt-in `pixel_compat=True`,
+default off, ~upstream speed — not ≥3×, needs Heitik's ruling to
+confirm); **not Blender parity**.
+Still NO: real N3060 proof, A18-4 4K60 (gap 1.203×), A20-4 N3060. Courtyard
+sequence render 2.586× median wave38 (not ≥3× every scene);
+hero RAM default 0.9701× upstream. Agent runtime is grammar + classical CV
+(no LLM/vision); `.blend`/USDC need external tools. Full counts and
+limits: `docs/STATUS.md` in the publish tree.
+
 **Setup:** run from the repo root with `PYTHONPATH=contrib`.
 **Conventions:** metres, seconds, degrees. Z-up, ground top at `z=0`,
 `at` is the object's **base** (not its centre). Camera looks toward +Y,
@@ -29,9 +39,9 @@ assert check(spec)["ok"], check(spec)          # validate, never raises
 print(preview(spec)["scene_objects"], "objects")  # dry-run, renders nothing
 scene, camera = make_scene(spec)               # real Ashen Core objects
 assert describe((scene, camera))["kind"] == "built"
-print(help("shapes"))                          # topics: video json errors
-                                               # shapes colors materials
-                                               # lighting cameras
+print(help("shapes"))                          # topics: video animation
+                                               # json errors shapes colors
+                                               # materials lighting cameras
 ```
 
 The six calls: `check(spec)` (all errors at once, never raises) ·
@@ -85,7 +95,7 @@ scene, camera = make_scene(items, lighting="studio", camera="close",
 
 | Key | Meaning |
 |---|---|
-| `shape` | `box cube cylinder cone sphere ball torus ring vase column prism roof` |
+| `shape` | `box cube cylinder cone sphere ball torus ring vase column prism roof text` (`text` takes `"text": "ASHEN"`) |
 | `at` | `[x, y, z]` of the **base**, metres |
 | `size` | `[width, depth, height]` (box/prism/roof); a number = cube |
 | `radius`, `height`, `tube`, `width`, `depth`, `sides` | shape dimensions |
@@ -94,6 +104,7 @@ scene, camera = make_scene(items, lighting="studio", camera="close",
 | `material` | preset name, a color, or `{"roughness":0..1, "metallic":.., "grain":.., "reflection":..}` |
 | `rotate` | `[x, y, z]` degrees · `scale` positive number (uniform) or `[x, y, z]` positive numbers (per-axis, e.g. `[1, 0.15, 1]` flattens y) · `shadow` bool |
 | `name` | label (shows up in `describe()`) · `texture` albedo from `textures.py` |
+| `animate` | object animation for `make_video` (§7): `{"to": [x,y,z]}` glide, `{"move": [dx,dy,dz]}`, `{"spin": deg}`, `{"bob": m}`, `{"grow": f}`, optional `"when": [start, end]` seconds + `"easing"` |
 
 - **Colors:** red orange terracotta gold yellow cream white black grey
   sage green teal blue sky lapis purple pink brown sand stone copper
@@ -181,7 +192,42 @@ Gallery, counts and tweak recipes: [EXAMPLES.md](EXAMPLES.md).
 ## 7. Render + video (needs the renderer Python: moderngl + Pillow)
 
 Not executed by the docs test — these need a display (headless Linux:
-prefix `xvfb-run -a`) and, for video, ffmpeg on PATH.
+prefix `xvfb-run -a`) and, for video, ffmpeg on PATH. No moderngl in
+your Python? `sh contrib/ashen_easy/install.sh` builds a `.venv-ember`
+with numpy + Pillow + moderngl; use that venv's python for this section.
+
+Objects animate with one `animate` dict per item — `make_video` moves
+the objects **and** the camera together. This block runs with no
+renderer (plan + per-time item maths); `help("animation")` is the tour:
+
+```python
+from ashen_easy import check, help
+from ashen_easy.golden import plan_video
+from ashen_easy.scene_easy import animated_item
+
+film = {"lighting": "morning", "ground": "teal", "camera": "hero",
+        "items": [
+    {"shape": "box", "size": [1, 1, 1], "at": [-3, 0, 0], "color": "red",
+     "name": "crate",
+     "animate": {"to": [3, 0, 2], "spin": 180, "when": [0.5, 4.5]}},
+    {"shape": "sphere", "radius": 0.5, "at": [0, 0, 3],
+     "material": "gold", "name": "ball",
+     "animate": {"bob": 0.4, "grow": 1.5}}]}
+assert check(film)["animated"] == ["crate", "ball"]
+plan = plan_video(film, "film.mp4", seconds=5, fps=24, move="orbit")
+assert plan["frames"] == 120 and plan["animated_items"] == 2
+crate = film["items"][0]
+assert animated_item(crate, 0, 5)["at"] == [-3.0, 0.0, 0.0]   # t=0 pose
+assert animated_item(crate, 2.5, 5)["at"] == [0.0, 0.0, 1.0]  # mid-glide
+assert animated_item(crate, 5, 5)["rotate"] == [0.0, 0.0, 180.0]
+print(help("animation").splitlines()[0])
+```
+
+`animate` keys: `to`/`move` glide · `spin` degrees (number = around z,
+`[x, y, z]` per axis) · `bob` metres sine (`cycles`, default 2) ·
+`grow` final scale factor · `when: [start, end]` seconds (default the
+whole video) · `easing` (§10). A still (`make_scene`/`render_png`)
+shows the t=0 pose. EasyScene items take `animate={...}` too.
 
 ```python-render
 from ashen_easy import make_scene, make_video, render_png
@@ -191,6 +237,8 @@ spec = {"lighting": "sunset", "items": [
 render_png(make_scene(spec), "shot.png", width=1280, height=720)
 make_video(spec, "shot.mp4", seconds=2, fps=12, width=640, height=360,
            move="orbit")   # orbit | push | rise | still
+# Same call on the film dict above renders the 5s object animation:
+# make_video(film, "film.mp4", seconds=5, fps=24, width=640, height=360)
 # Video caps (structured error if exceeded): max 1280x720, max 900 frames,
 # even width/height, seconds in (0, 60], fps in [1, 60].
 # dry_run=True returns the plan and renders nothing.
@@ -200,11 +248,20 @@ make_video(spec, "shot.mp4", seconds=2, fps=12, width=640, height=360,
 CLI (JSON specs, no Python needed):
 
 ```bash
-PYTHONPATH=contrib python contrib/ashen_easy/cli_easy.py check   scene.json
-PYTHONPATH=contrib python contrib/ashen_easy/cli_easy.py preview scene.json --json
-PYTHONPATH=contrib python contrib/ashen_easy/cli_easy.py render  scene.json -o shot.png
-PYTHONPATH=contrib python contrib/ashen_easy/cli_easy.py presets shapes
-# check/preview/render --dry-run need no GPU; exit 0 ok, 1 spec error, 2 usage
+cat > scene.json <<'JSON'
+{"lighting": "sunset", "ground": "sand", "camera": "hero", "items": [
+  {"shape": "box", "size": [2.4, 2.4, 0.5], "color": "terracotta"},
+  {"shape": "sphere", "radius": 0.7, "at": [0, 0, 0.5], "material": "gold"}]}
+JSON
+PYTHONPATH=contrib python3 contrib/ashen_easy/cli_easy.py check   scene.json
+PYTHONPATH=contrib python3 contrib/ashen_easy/cli_easy.py preview scene.json --json
+PYTHONPATH=contrib python3 contrib/ashen_easy/cli_easy.py render  scene.json -o shot.png --dry-run
+PYTHONPATH=contrib python3 contrib/ashen_easy/cli_easy.py video   scene.json -o shot.mp4 --seconds 5 --fps 24 --dry-run
+PYTHONPATH=contrib python3 contrib/ashen_easy/cli_easy.py presets shapes
+# check/preview/presets and render/video --dry-run need no GPU; drop
+# --dry-run (renderer Python + xvfb-run -a on headless Linux) to write
+# shot.png / shot.mp4. Items with "animate" move in the video.
+# Exit 0 ok, 1 spec error, 2 usage.
 ```
 
 ## 8. Module map — everything else in `contrib/ashen_easy/`
@@ -238,9 +295,15 @@ except ImportError:
 
 **Build scenes**
 `golden` one-call API (§1) + structured self-fix errors / `fix_spec`
-(§5) · `scene_easy` EasyScene/items/presets (per-axis `scale=[x,y,z]`
-accepted, §3) · `examples_easy` 4 gallery scenes · `cli_easy` JSON CLI
-(validator accepts the same scale forms, preview bounds scale per-axis) ·
+(§5) + `make_video`/`plan_video`/`help("animation")` object animation
+(§7) · `scene_easy` EasyScene/items/presets (per-axis `scale=[x,y,z]`
+accepted, §3; `validate_animate`/`animated_item(s)` per-time item
+maths) · `examples_easy` 4 gallery scenes · `cli_easy` JSON CLI
+(validator accepts the same scale forms + `animate`, preview bounds
+scale per-axis, `video` command renders mp4) ·
+`scene_film`/`scene_units`/`scene_builder_extra`/`golden_extra`/`cli_extra` lazy siblings of
+scene_easy/golden/cli_easy (wave33 cold-import RAM; same names re-export
+from the parents, loaded on first film/units/help/video/CLI use) ·
 `golden_unseen_example` runnable ≤30-line lighthouse demo written from
 GOLDEN.md + this sheet only (renders `proof/golden_unseen.png/.mp4` at
 import — run it as a script, do not import it) ·
@@ -344,7 +407,8 @@ cage/selected-to-active high-to-low, combined is one light + ambient
 visibility; GL PCSS soft shadows) ·
 `shadow_atlas` point/spot/area shadows for multilight (`shadows=True`,
 2048px atlas, 16 tiles: point=6 cube faces, spot/area=1) ·
-`textures` image + procedural textures (checker/noise/brick/gradient),
+`textures` image + procedural textures (checker/noise/brick/gradient/
+`two_color_mix(c1, c2, factor)` colours or per-pixel textures),
 HDRI environment · `pathtrace` CPU path tracer (spheres/planes/meshes,
 glass/IOR + caustics, MIS area/env lights, volumetrics, adaptive spp,
 ray visibility `Sphere(ray_visibility=RayVisibility(camera=False))` /
@@ -412,14 +476,29 @@ inverse views, .spi1d/.cube LUT parse/apply/bake, CDL .cc/.ccc;
 PyOpenColorIO 2.6 matching the Python math to ~3e-5, 21 LUTs;
 stdlib-only, not bit-identical to Blender's OCIO LUTs) ·
 `pbr_raster` CPU deferred PBR rasterizer, numpy only (GGX, split-sum
-IBL, SSAO/SSR/bloom, ACES; Y-up, no transparency/refraction) ·
+IBL, SSAO/SSR/bloom, ACES; Y-up; wave26: transmission refraction
+`PBRMaterial(transmission=1, ior=1.5, thickness=)`, contact shadows
+`render(contact_shadows=True)`, TAA `render_taa(scene, camera,
+frames=16)`, probes/light cache `bake_light_cache(scene, bounds)` +
+`render(probes=grid)`) · `raster_scene.load_external_scene(path)` /
+`render_external(path)` generic glTF scene (own camera/lights/
+materials, no glue) · `raster_hero.build_all_systems_scene(t)`
+all-systems raster hero with per-system toggles ·
 `pbr_raster_rust` Rust tile-parallel f32 backend for `pbr_raster`
 (same scene/camera in, same passes dict out: `render_rust(scene, camera,
 width=, height=)`, `available()`/`build_hint()`; build once with
 `sh rust/ashen_pbr_raster/build.sh`, missing .so raises with the build
 command instead of silently falling back; f32 vs Python f64 = within a
 couple of sRGB code values, not bit-for-bit; environment split-sum data
-still built/cached Python-side).
+still built/cached Python-side) · `perf_render` Phase-5 performance
+(`probe_gpu()`/`select_backend()` honest GPU detection — llvmpipe is
+software, never called GPU; `render_pbr_tiled(scene, camera, w, h,
+workers=4, mode="thread"|"process")` tile-parallel G-buffer shading,
+process mode = shared-memory distributed tiles;
+`DirtyTileRenderer(w, h).update(scene, camera)` re-shades only
+changed tiles; `progressive_pathtrace(...)` spp batches with delta
+stop; `benchmark_perf()` exact serial/thread/process + memory
+numbers; halo passes SSAO/SSR/bloom excluded from tiled scope).
 
 **Animate / simulate**
 `animation` keyframes, easing, clips/NLA mixing (14 blend modes, hold extrapolation, meta strips, tweak, bake), graph-editor data (FCurve Bezier handles, 13 interpolations, Cycles/Noise/Limits/Stepped/Generator/FNG/Envelope F-modifiers, Action), camera paths, shot ·
@@ -440,9 +519,13 @@ expression drivers (scripted/average/sum/min/max; single-property/transform-chan
 obstacles, outflow, reseed, state resume, disk bake cache) ·
 `liquid_surface` marching-cubes density/SDF surface + Taubin +
 vertex velocity/curvature + foam/spray/bubble secondaries · `volumes` fog/smoke/fire density fields ·
+`fluid_volume` MAC pressure-projected smoke/fire (multigrid Poisson,
+divergence numbers per step, 128^3 production preset) ·
 `vdb_io` OpenVDB read/write · `destruction` fracture (shatter/grid/impact/voronoi)/bonds/structural collapse/materials/refracture/debris ·
 `force_fields` turbulence/vortex/magnet/wind/attractor/harmonic/charge/drag/lennard-jones/curve-guide/boid/weighted · `disk_cache` resumable
-bake cache · `tracking` marker tracking (template NCC) + auto Shi-Tomasi/KLT
+bake cache · `recovery` automatic error detection/classification, retry +
+render/sim/format fallback ladders, atomic checkpoint-resume after crash,
+JSONL recovery log · `tracking` marker tracking (template NCC) + auto Shi-Tomasi/KLT
 optical flow, planar homography tracking, stabilization, camera
 solve/triangulate/bundle-adjust, matchmove from 2D tracks alone
 (`reconstruct`: essential bootstrap + PnP + sparse-LM BA with joint
@@ -890,6 +973,13 @@ ColorBalance+Vignette), `describe()`. Also fixed `scene_graph`
 `wave21_verdict(ms)`, `wave21_bottleneck(render_ms, encode_ms)`,
 `wave21_stated_time(ms)`, `wave21_describe()` (realtime 4K60 not
 claimed on llvmpipe + CPU x264; stage times measured, not assumed).
+`wave26_4k60` fastest GPU-less 4K60 pipe: Rust rgb24->yuv420p
+(`rgb24_to_yuv420p(frame)`, BT.709 limited, crate `wave26_rust_yuv/`),
+yuv420p pipe input (half bytes), x264 sliced-threads; realtime only
+if measured <=16.667ms/frame. `output.write_exr/read_exr/
+write_exr_sequence/read_exr_sequence/exr_sequence_to_video` real
+scanline EXR (half/float, zip/zips/none, HDR preserved);
+`timeline.resolve_transition_kind` + `TRANSITION_ALIASES`.
 `wave21_a07a08` big curves + curve scatter/animation + SVG curve import
 + F-curve bake: `catmull_rom_sample`, `arc_length_resample`,
 `curve_tube_fast`, `scatter_along_curve`, `follow_curve_pose`,
@@ -910,6 +1000,30 @@ instancing APIs (OBJ/PLY/OFF/ascii-STL, normals, mesh packing, Morton
 order): `available()`/`status()` per-kernel counts, Python fallback
 when unbuilt or `ASHEN_WAVE21_RUST=0`.
 
+**Wave26-28 modules** (additive; each module's docstring is its tour):
+
+- `ai_director` deterministic prompt/script filmmaking: `plan_shots`/`world_from_prompt`/`make_film` (keyword grammar, no LLM; procedural world/environment, software PBR render).
+- `ai_language` English/Hinglish grammar commands to scene ops (`AIScene.say`), JSON inspect/query, goal planning, and a tool registry with OpenAI/Anthropic export plus optional caller LLM hook (none bundled).
+- `ai_native` agent memory (JSON episodes/facts/decisions/lessons), classical frame measurement (no vision model), and diagnose/repair/`auto_fix_loop` against a numeric target.
+- `ai_twin` prompt-to-physics parameters with trace (`simulate`/`parse_prompt`, rule parser not LLM) plus `DigitalTwin` sensor/state sync into physics/EasyScene with predict/anomaly checks.
+- `infra` `Infra` facade for job queue/scheduler, resources, cache, assets, plugin events, structured logging, subprocess sandbox (not a security boundary), and deterministic mode.
+- `object_animation` Blender object-animation gaps: delta transforms, quaternion/axis-angle/Euler rotation modes, hide/custom-property keying, `matrix_basis`/`matrix_world`, JSON round-trip.
+- `scene_schema` generated JSON Schema (draft 2020-12) for the scene spec and `ember/1` agent protocol, with two-layer schema+semantic validation and never-raising `handle_request`.
+- `sdk` typed fluent `Scene` builder over the dict spec (`check`/`preview`/`save`/`build`) plus `EmberClient` for `ember/1` request envelopes.
+- `server` one-process MCP (stdio + HTTP), REST, and WebSocket live updates over the golden tools/CPU render (localhost, size/render caps, optional bearer token, approximated shapes named).
+- `wave27_final_gaps` A14-2 beauty scene/grade (eye only, no self-flip), A18-4 half-res dirty-tile incremental 4K, and A17-3 external-library status (Alembic/assimp/pxr, none vendored).
+- `wave28_beauty` A14-2 beauty rework on the wave27 builder: closer composition, richer palette/light, bloom/vignette grade (`build_variant`/`grade28`; eye call, no flip claim).
+- `wave28_extlib` optional real external libraries: assimp/Alembic C++/OpenUSD pxr loaders and OpenEXR/OIDN/Embree detection via `detect()`, raising with an install hint instead of faking native parsers as libraries.
+- `extlib` (A17-3) unified runtime registry for assimp/pxr/OIDN/OpenVDB/Embree/Alembic/OpenEXR: `extlib.detect()`/`load(name)` (graceful `ExtLibUnavailable` + hint, never vendored, never native-parser substitution), functional handles (Embree intersect, OIDN denoise, OpenVDB sphere, OpenEXR header/write/read, pxr/assimp mesh, Alembic dump), `extlib.register(api)` plugin extensions `extlib:<name>` for available libs only. Docs/proof: `EXTLIB.md`, `proof_a17_3_extlib.py`.
+- `wave28_incr` fused Rust dirty-tile incremental 4K (`IncrementalFrame`): persistent RGB/YUV buffers, changed tiles bilinear-upscaled and converted; static-camera only, realtime 4K60 not claimed.
+- `wave28_incr_tests` unittest/pytest suite for `wave28_incr` (keyframe/update YUV exactness, thread identity, Python fallback, bad args; run as a script, not a library).
+- `wave28_ram` measure-only fork-vs-upstream peak-RSS ABBA recheck (paired statistics/bootstrap CI, tree snapshot+hash) writing `wave28_ram.json`/`.md`; no RAM reduction applied.
+- `wave28_speed_abba` script for main-render ABBA, fork vs upstream (meridian/colonnade/mobile/courtyard at 720p, explicit cache mode, exit 1 if any median is below 3x).
+- `agent_runtime` closed AI-agent loop wiring ai_language/ai_native/ai_director/infra/server/plugins into one budgeted, permission-gated plan→inspect→render→measure→fix→remember cycle.
+- `n3060_kit` real-Celeron-N3060 proof kit: collects CPU/RAM/OS/GL info and ABBA-renders the A20 hero scene fork vs upstream in fresh subprocesses (see N3060_KIT.md); verdict stays candidate-only off real hardware.
+- `wave31_beauty` A14-2 beauty candidate on the wave28 scene builder (composition/palette/light rework; eye call, no self-flip claim).
+- `wave33_video` object-animation frame loop with no 720p cap: ObjectAnimation tracks + encoder pipe + restore-on-error, closing the camera-only `golden.make_video` gap.
+
 ## 9. Honest limits (do not claim past these)
 
 - Stock Ashen Core renders **one sun** + ambient; point/spot/area rigs
@@ -921,8 +1035,10 @@ when unbuilt or `ASHEN_WAVE21_RUST=0`.
   to occluders can leak at grazing angles).
 - No emissive/transparency/refraction channel in core materials:
   "glow"/"glass" presets are honest approximations (see `materials.py`).
-- `make_video` moves the **camera only**; object animation is
-  `animation.py` + your frame loop. Video is capped at 720p/900 frames.
+- `make_video` moves the camera plus any item with an `animate` dict
+  (§7: glide/spin/bob/grow over a `when` window — one motion per item,
+  no keyframe tracks; full keyframes are `animation.py` + your frame
+  loop). Video is capped at 720p/900 frames.
 - `check`/`preview`/`describe`/`help`/`make_scene` need no GPU;
   `render_png`/`make_video` raise a structured `E_RENDERER` error with
   the fix when moderngl/Pillow/ffmpeg are missing.
@@ -988,3 +1104,35 @@ CLI, pure validation: `cli_easy.py film scene.json [--json]`,
 `cli_easy.py presets shots|moves|aspects`. SceneGraph:
 `g.frame_camera()`, `g.add_shot_camera("CU", "close_up", move="push")`,
 `g.camera_rig()`, `g.bounds()`, `g.stats()`, `g.group(...)`, `g.isolate(...)`.
+
+## 11. Production: stable API, plugins, asset matrix (wave26 Phase 6)
+
+Full page: PRODUCTION.md (its python blocks execute in tests).
+Modules: `api_stability` (semver registry, deprecation, snapshot diff,
+asset matrix), `plugins` (directory/entry-point loader, hooks,
+extensions, disable/unload). Also in the module map: `fluid_volume`, `blend_usdc_probe`,
+`raster_scene`, `raster_hero`, `perf_render`, `project_state`,
+`recovery`, `reliability` (lazy/production submodules).
+
+```python
+import ashen_easy
+from ashen_easy import api_stability as api, plugins
+
+assert ashen_easy.__version__ == "1.0.0"
+assert "make_scene" in {e["name"] for e in api.list_api("stable")}
+assert {e["name"] for e in api.list_api("experimental")} == {"AgentPolicy","AgentRuntimeError","AgentSession","agent_runtime","roadmap_audit","verify_transcript"}
+matrix = api.asset_compatibility_matrix(
+    plugin_formats=plugins.manager.plugin_format_extensions())
+assert matrix["summary"]["roundtrip"] >= 30
+assert plugins.emit("scene_created", "x") == [] or True  # hooks fire here
+print(matrix["summary"])
+```
+
+## wave27_easyapi (AREA20)
+`wave27_easyapi`: plain-English builder (`build_from_english`), RAM
+measurement (`peak_ram_mb`, `ram_median_max`, `ram_vs_main`,
+`idle_ram_report`, `scene_ram_budget`, `clear_memory_caches` --
+measurement only, RAM reduction last), platform (`platform_report`,
+`headless_render`, `llvmpipe_render`, `install.sh --check`), one-call
+all-systems film (`film_one_call`, A20-5), real-footage planar tracking
++ CG lock (`track_real_footage`, `cg_lock_overlay`, A20-6).

@@ -1,0 +1,703 @@
+{
+ "wave": 26,
+ "areas": [
+  7,
+  8
+ ],
+ "generated_ist": "2026-12-28T08:09:38+05:30",
+ "baseline_exact": "868/1038 breadth, 104/120 advanced (wave25 reconstruction; 874 headline double-counts 6)",
+ "candidate_flips": 29,
+ "candidate_rows": [
+  {
+   "area": 7,
+   "parent": "Curve to mesh ribbon/tube",
+   "sub_feature": "bevel profile",
+   "before": "GAP",
+   "api": "curves.bevel_profile/curve_mesh",
+   "test": "test_wave26_bevel_profile",
+   "metrics": {
+    "profile_sides_res4": 16,
+    "square": [
+     [
+      -0.5,
+      -0.5
+     ],
+     [
+      0.5,
+      -0.5
+     ],
+     [
+      0.5,
+      0.5
+     ],
+     [
+      -0.5,
+      0.5
+     ]
+    ],
+    "tube_volume": 3.1214,
+    "cylinder_volume": 3.1416
+   },
+   "notes": [
+    "16-gon on r=0.5 circle; swept tube vol ~= pi r^2 L"
+   ]
+  },
+  {
+   "area": 7,
+   "parent": "Curve to mesh ribbon/tube",
+   "sub_feature": "curve resolution",
+   "before": "GAP",
+   "api": "curves.sample_at_resolution/curve_mesh",
+   "test": "test_wave26_curve_resolution",
+   "metrics": {
+    "length_by_resolution_u": {
+     "1": 6.0,
+     "2": 9.6047,
+     "4": 10.4604,
+     "12": 10.7025,
+     "48": 10.7307
+    },
+    "true_length": 10.7325,
+    "mesh_vertices_12x16": 208
+   },
+   "notes": [
+    "segments per spline segment; length converges from below"
+   ]
+  },
+  {
+   "area": 7,
+   "parent": "MeshData from curves",
+   "sub_feature": "expanded positions",
+   "before": "API ONLY",
+   "api": "MeshData.expanded_positions",
+   "test": "test_wave26_expanded_positions",
+   "metrics": {
+    "faces": 12,
+    "expanded": 36,
+    "first_face": [
+     [
+      -1.0,
+      -0.25,
+      1.0
+     ],
+     [
+      -1.0,
+      -0.25,
+      0.0
+     ],
+     [
+      1.0,
+      -0.25,
+      0.0
+     ]
+    ]
+   },
+   "notes": [
+    "3 verts per face in draw order, like core Mesh"
+   ]
+  },
+  {
+   "area": 7,
+   "parent": "MeshData from curves",
+   "sub_feature": "merged translated mesh",
+   "before": "API+TEST, NO INSPECTED PROOF",
+   "api": "MeshData.merged/translated",
+   "test": "test_wave26_merged_translated_mesh",
+   "metrics": {
+    "verts": 16,
+    "faces": 24,
+    "volume": 2.0,
+    "bounds_x": [
+     -0.5,
+     3.5
+    ]
+   },
+   "notes": [
+    "translated copy merged; volume doubles; original untouched"
+   ]
+  },
+  {
+   "area": 8,
+   "parent": "Clips / actions",
+   "sub_feature": "clip tracks channels",
+   "before": "API+TEST, NO INSPECTED PROOF",
+   "api": "Clip.tracks/sample",
+   "test": "test_wave26_clip_tracks_channels",
+   "metrics": {
+    "tracks": [
+     "arm",
+     "bob"
+    ],
+    "sample_0.5": {
+     "arm": 45.0,
+     "bob": 0.1
+    }
+   },
+   "notes": [
+    "named tracks sampled together as one dict"
+   ]
+  },
+  {
+   "area": 8,
+   "parent": "Clips / actions",
+   "sub_feature": "clip duration infer",
+   "before": "API+TEST, NO INSPECTED PROOF",
+   "api": "Clip.duration",
+   "test": "test_wave26_clip_duration_infer",
+   "metrics": {
+    "inferred": 3.0,
+    "explicit": 5.0
+   },
+   "notes": [
+    "duration = longest track end unless given"
+   ]
+  },
+  {
+   "area": 8,
+   "parent": "Clips / actions",
+   "sub_feature": "action library reuse",
+   "before": "GAP",
+   "api": "animation.ActionLibrary",
+   "test": "test_wave26_action_library_reuse",
+   "metrics": {
+    "library_at_12": 0.5,
+    "edited_copy_at_12": 99.0,
+    "names": [
+     "walk"
+    ]
+   },
+   "notes": [
+    "deep-copy instantiate per object; library entry unmutated"
+   ]
+  },
+  {
+   "area": 8,
+   "parent": "Clips / actions",
+   "sub_feature": "pose basics unpack",
+   "before": "API+TEST, NO INSPECTED PROOF",
+   "api": "CameraPose.__iter__/to_camera_kwargs",
+   "test": "test_wave26_pose_basics_unpack",
+   "metrics": {
+    "eye": [
+     0.0,
+     -8.0,
+     3.0
+    ],
+    "target": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "fov": 50.0,
+    "distance": 8.2462
+   },
+   "notes": [
+    "unpacks to (eye, target, fov) for Ashen Camera.look_at"
+   ]
+  },
+  {
+   "area": 8,
+   "parent": "Object transform animation",
+   "sub_feature": "location keyframes",
+   "before": "GAP",
+   "api": "ObjectTransformAnimation.key_location",
+   "test": "test_wave26_location_keyframes",
+   "metrics": {
+    "at_0": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "at_1": [
+     2.0,
+     0.0,
+     0.5
+    ],
+    "at_2": [
+     4.0,
+     0.0,
+     1.0
+    ]
+   },
+   "notes": [
+    "vector location keys, eased per segment"
+   ]
+  },
+  {
+   "area": 8,
+   "parent": "Object transform animation",
+   "sub_feature": "rotation keyframes",
+   "before": "GAP",
+   "api": "ObjectTransformAnimation.key_rotation",
+   "test": "test_wave26_rotation_keyframes",
+   "metrics": {
+    "z_at_0": 350.0,
+    "z_at_1_mod360": 0.0,
+    "z_at_2": 10.0
+   },
+   "notes": [
+    "350->10 deg shortest arc through 0, not 180"
+   ]
+  },
+  {
+   "area": 8,
+   "parent": "Object transform animation",
+   "sub_feature": "scale keyframes",
+   "before": "GAP",
+   "api": "ObjectTransformAnimation.key_scale",
+   "test": "test_wave26_scale_keyframes",
+   "metrics": {
+    "at_0": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "at_1": [
+     1.5,
+     1.0,
+     1.0
+    ],
+    "at_2": [
+     2.0,
+     1.0,
+     1.0
+    ]
+   },
+   "notes": [
+    "uniform or per-axis scale keys; zero refused"
+   ]
+  },
+  {
+   "area": 8,
+   "parent": "Object transform animation",
+   "sub_feature": "sample at time",
+   "before": "API ONLY",
+   "api": "Track.sample/ObjectTransformAnimation.sample",
+   "test": "test_wave26_sample_at_time",
+   "metrics": {
+    "track_at_1": 2.0,
+    "clamp_lo": 1.0,
+    "clamp_hi": 3.0,
+    "transform_at_1": {
+     "location": [
+      2.0,
+      0.0,
+      0.5
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      360.0
+     ],
+     "scale": [
+      1.5,
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "notes": [
+    "sample(t) all channels; ends clamp"
+   ]
+  },
+  {
+   "area": 8,
+   "parent": "Object transform animation",
+   "sub_feature": "bake to frames",
+   "before": "GAP",
+   "api": "ObjectTransformAnimation.bake_to_frames",
+   "test": "test_wave26_bake_to_frames",
+   "metrics": {
+    "frames": 49,
+    "first_t": 0.0,
+    "last_t": 2.0,
+    "mid_location": [
+     2.0,
+     0.0,
+     0.5
+    ]
+   },
+   "notes": [
+    "49 frames at 24fps for 2s, end frame included"
+   ]
+  },
+  {
+   "area": 8,
+   "parent": "Camera animation",
+   "sub_feature": "fly look ahead",
+   "before": "API+TEST, NO INSPECTED PROOF",
+   "api": "FlyPath.sample",
+   "test": "test_wave26_fly_look_ahead",
+   "metrics": {
+    "eye_mid": [
+     5.0,
+     0.0,
+     0.0
+    ],
+    "target_mid": [
+     5.8,
+     0.0,
+     0.0
+    ],
+    "target_end": [
+     10.799999999999999,
+     0.0,
+     0.0
+    ]
+   },
+   "notes": [
+    "gaze points ahead along path; end keeps heading"
+   ]
+  },
+  {
+   "area": 8,
+   "parent": "Camera animation",
+   "sub_feature": "map north-up invariants",
+   "before": "API+TEST, NO INSPECTED PROOF",
+   "api": "MapPath.sample",
+   "test": "test_wave26_map_north_up_invariants",
+   "metrics": {
+    "eye_x_equals_target_x_all": true,
+    "eye_mid": [
+     10.0,
+     -4.537386440559093,
+     42.5
+    ],
+    "target_mid": [
+     10.0,
+     20.0,
+     0.0
+    ]
+   },
+   "notes": [
+    "eye only south+up of target: north stays screen-up"
+   ]
+  },
+  {
+   "area": 8,
+   "parent": "Camera animation",
+   "sub_feature": "shot combines path",
+   "before": "API+TEST, NO INSPECTED PROOF",
+   "api": "Shot.sample",
+   "test": "test_wave26_shot_combines_path",
+   "metrics": {
+    "target": [
+     0.0,
+     40.0,
+     0.0
+    ],
+    "values": {
+     "z": 1.0
+    },
+    "duration": 4.0
+   },
+   "notes": [
+    "path + clip + constraint in one sample()"
+   ]
+  },
+  {
+   "area": 8,
+   "parent": "Camera animation",
+   "sub_feature": "static shot duration",
+   "before": "API+TEST, NO INSPECTED PROOF",
+   "api": "Shot duration inference",
+   "test": "test_wave26_static_shot_duration",
+   "metrics": {
+    "duration": 3.0,
+    "frames_10fps": 31,
+    "eye_fixed": [
+     0.0,
+     -5.0,
+     1.0
+    ]
+   },
+   "notes": [
+    "static pose + clip: duration from clip, camera fixed"
+   ]
+  },
+  {
+   "area": 8,
+   "parent": "Drivers",
+   "sub_feature": "driver error report",
+   "before": "GAP",
+   "api": "drivers.DriverSystem.report",
+   "test": "test_wave26_driver_error_report",
+   "metrics": {
+    "ok": false,
+    "errors": 1,
+    "good_value": 6.0,
+    "bad_error": "DriverError: driver Hero.rotation.z = '1 / 0' failed: float division by zero"
+   },
+   "notes": [
+    "broken driver reported, good one still applies, input intact"
+   ]
+  },
+  {
+   "area": 8,
+   "parent": "Motion paths / ghosting",
+   "sub_feature": "motion path points",
+   "before": "API+TEST, NO INSPECTED PROOF",
+   "api": "animation.motion_path",
+   "test": "test_wave26_motion_path_points",
+   "metrics": {
+    "points": [
+     [
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      1.0,
+      0.25,
+      0.0
+     ],
+     [
+      2.0,
+      1.0,
+      0.0
+     ],
+     [
+      3.0,
+      2.25,
+      0.0
+     ],
+     [
+      4.0,
+      4.0,
+      0.0
+     ]
+    ],
+    "total_length": 5.8971
+   },
+   "notes": [
+    "sampled points + segment lengths/speeds"
+   ]
+  },
+  {
+   "area": 8,
+   "parent": "Motion paths / ghosting",
+   "sub_feature": "onion skin ghosts",
+   "before": "GAP",
+   "api": "animation.onion_skin",
+   "test": "test_wave26_onion_skin_ghosts",
+   "metrics": {
+    "offsets": [
+     -2.0,
+     -1.0,
+     0.0,
+     1.0,
+     2.0
+    ],
+    "current": [
+     10.0,
+     0,
+     0
+    ]
+   },
+   "notes": [
+    "ghost poses before/after current frame"
+   ]
+  },
+  {
+   "area": 8,
+   "parent": "Motion paths / ghosting",
+   "sub_feature": "trajectory ribbon",
+   "before": "GAP",
+   "api": "animation.trajectory_ribbon",
+   "test": "test_wave26_trajectory_ribbon",
+   "metrics": {
+    "verts": 10,
+    "faces": 8,
+    "bounds": [
+     [
+      -0.048507125007266595,
+      -0.19402850002906638,
+      0.0
+     ],
+     [
+      4.173648628424892,
+      4.099227787671367,
+      0.0
+     ]
+    ]
+   },
+   "notes": [
+    "trail as renderable MeshData ribbon"
+   ]
+  },
+  {
+   "area": 8,
+   "parent": "Motion paths / ghosting",
+   "sub_feature": "velocity vectors",
+   "before": "GAP",
+   "api": "animation.velocity_vectors",
+   "test": "test_wave26_velocity_vectors",
+   "metrics": {
+    "speeds": [
+     1.0,
+     2.0,
+     3.0
+    ],
+    "velocities": [
+     [
+      1.0,
+      0.0,
+      0.0
+     ],
+     [
+      2.0,
+      0.0,
+      0.0
+     ],
+     [
+      3.0,
+      0.0,
+      0.0
+     ]
+    ]
+   },
+   "notes": [
+    "central-difference velocity per frame"
+   ]
+  },
+  {
+   "area": 8,
+   "parent": "Motion paths / ghosting",
+   "sub_feature": "keyframe markers list",
+   "before": "GAP",
+   "api": "animation.keyframe_markers",
+   "test": "test_wave26_keyframe_markers_list",
+   "metrics": {
+    "markers": [
+     {
+      "time": 0.0,
+      "channels": [
+       "arm",
+       "bob"
+      ]
+     },
+     {
+      "time": 0.5,
+      "channels": [
+       "bob"
+      ]
+     },
+     {
+      "time": 1.0,
+      "channels": [
+       "arm",
+       "bob"
+      ]
+     }
+    ]
+   },
+   "notes": [
+    "every keyed time + channels, sorted"
+   ]
+  },
+  {
+   "area": 8,
+   "parent": "Motion paths / ghosting",
+   "sub_feature": "path length report",
+   "before": "GAP",
+   "api": "animation.path_length_report",
+   "test": "test_wave26_path_length_report",
+   "metrics": {
+    "total_length": 3.1214,
+    "chord": 2.0,
+    "tortuosity": 1.5607,
+    "mean_speed": 0.9936
+   },
+   "notes": [
+    "semicircle: length ~= pi, tortuosity > 1.2"
+   ]
+  },
+  {
+   "area": 8,
+   "parent": "Time remap / retime",
+   "sub_feature": "strip speed change",
+   "before": "API+TEST, NO INSPECTED PROOF",
+   "api": "animation.retime_strip",
+   "test": "test_wave26_strip_speed_change",
+   "metrics": {
+    "before": [
+     1.0,
+     48
+    ],
+    "after_2x": [
+     2.0,
+     24
+    ],
+    "after_half": 96
+   },
+   "notes": [
+    "duration rescaled, source consumption invariant"
+   ]
+  },
+  {
+   "area": 8,
+   "parent": "Time remap / retime",
+   "sub_feature": "source frames needed",
+   "before": "API+TEST, NO INSPECTED PROOF",
+   "api": "timeline.Strip.source_frames_needed",
+   "test": "test_wave26_source_frames_needed",
+   "metrics": {
+    "trim": 10,
+    "duration_x_speed": 96,
+    "needed": 106.0
+   },
+   "notes": [
+    "trim + duration*speed source frames"
+   ]
+  },
+  {
+   "area": 8,
+   "parent": "Time remap / retime",
+   "sub_feature": "seconds frames roundtrip",
+   "before": "API+TEST, NO INSPECTED PROOF",
+   "api": "timeline.seconds_to_frames/frames_to_seconds",
+   "test": "test_wave26_seconds_frames_roundtrip",
+   "metrics": {
+    "2.5s_24fps": 60,
+    "back": 2.5
+   },
+   "notes": [
+    "seconds <-> frames exact roundtrip"
+   ]
+  },
+  {
+   "area": 8,
+   "parent": "Time remap / retime",
+   "sub_feature": "retime keyframes",
+   "before": "GAP",
+   "api": "animation.retime_keyframes",
+   "test": "test_wave26_retime_keyframes",
+   "metrics": {
+    "orig_duration": 2.0,
+    "slow_duration": 4.0,
+    "slow_at_2": 2.0
+   },
+   "notes": [
+    "key times scaled about pivot, values untouched"
+   ]
+  },
+  {
+   "area": 8,
+   "parent": "Time remap / retime",
+   "sub_feature": "reverse playback",
+   "before": "GAP",
+   "api": "animation.reverse_playback",
+   "test": "test_wave26_reverse_playback",
+   "metrics": {
+    "rev_at_0": 10.0,
+    "rev_at_2": 0.0,
+    "rev_at_1": 2.5
+   },
+   "notes": [
+    "reversed.sample(t) == orig.sample(2-t), easing flipped"
+   ]
+  }
+ ],
+ "proof_image": "proof/wave26_curves_animation.png",
+ "tests": "tests/test_wave26_curves_animation.py (29 tests)"
+}

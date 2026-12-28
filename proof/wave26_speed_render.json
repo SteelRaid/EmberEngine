@@ -1,0 +1,415 @@
+{
+  "wave": "wave26 main render ABBA, current tree, all scenes",
+  "upstream_commit": "5a0eb6f (git HEAD, extracted verbatim)",
+  "width": 1280,
+  "height": 720,
+  "frames_per_block": 5,
+  "rounds": 3,
+  "cache_off": true,
+  "cache_env": {
+    "ASHEN_GEOMETRY_CACHE": "0",
+    "ASHEN_GPU_CACHE": "0",
+    "ASHEN_SHADOW_CACHE": "0",
+    "ASHEN_FRAME_CACHE": "0"
+  },
+  "lp_num_threads": "1",
+  "method": "ABBA blocks (upstream,fork,fork,upstream) x3 rounds, 1 warmup frame per block, median/min ms; identical fork-built Scene/Camera objects fed to both renderers; software GL llvmpipe, ratios are the result; fork geometry/GPU/shadow/frame caches ALL OFF (env above), upstream has none",
+  "load_average_at_start": [
+    1.28271484375,
+    4.515625,
+    3.60302734375
+  ],
+  "results": {
+    "meridian sequence": {
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "fork_stats_last_block": {
+        "gpu_hits": 0,
+        "gpu_uploads": 6,
+        "gpu_reallocs": 6,
+        "shadow_hits": 0,
+        "shadow_draws": 6,
+        "prepass_draws": 0,
+        "plain_draws": 12,
+        "shadow_min_builds": 0,
+        "shadow_region_draws": 0,
+        "frames": 6,
+        "frame_hits": 0
+      },
+      "pixel_identical": false,
+      "pixel_diff": {
+        "identical": false,
+        "max_channel": 87.0,
+        "mean_abs_diff": 0.19762333622685185,
+        "pixels_differing": 223221,
+        "pixels_total": 921600,
+        "sha256_upstream": "a727e4e0b05eb9adec1b07dd0cc490a6fbb1498f96771e1a4bbd44243bd5db3b",
+        "sha256_fork": "295d71edb2ba29e8d7e3db7b4dd1f63432d41fa68de752552314aea71ac067a2"
+      },
+      "upstream": {
+        "median_ms": 2020.29,
+        "min_ms": 1705.65,
+        "max_ms": 2684.15,
+        "p25_ms": 1905.6,
+        "n": 30
+      },
+      "fork": {
+        "median_ms": 586.03,
+        "min_ms": 424.69,
+        "max_ms": 995.74,
+        "p25_ms": 507.27,
+        "n": 30
+      },
+      "speedup_median": 3.447,
+      "speedup_min": 4.016
+    },
+    "meridian same-frame": {
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "fork_stats_last_block": {
+        "gpu_hits": 0,
+        "gpu_uploads": 6,
+        "gpu_reallocs": 6,
+        "shadow_hits": 0,
+        "shadow_draws": 6,
+        "prepass_draws": 0,
+        "plain_draws": 12,
+        "shadow_min_builds": 0,
+        "shadow_region_draws": 0,
+        "frames": 6,
+        "frame_hits": 0
+      },
+      "pixel_identical": false,
+      "pixel_diff": {
+        "identical": false,
+        "max_channel": 86.0,
+        "mean_abs_diff": 0.18851888020833332,
+        "pixels_differing": 221345,
+        "pixels_total": 921600,
+        "sha256_upstream": "57e627ba6b0f67c685995059c409cb44a7fb9d375fb48716d1bb6613ac244efd",
+        "sha256_fork": "2c9d78e247cacae87c51d8db73ccbb12cf5bcb1ffe6db7ef94f0d7e186f9e240"
+      },
+      "upstream": {
+        "median_ms": 1692.06,
+        "min_ms": 1315.4,
+        "max_ms": 2280.36,
+        "p25_ms": 1509.96,
+        "n": 30
+      },
+      "fork": {
+        "median_ms": 503.17,
+        "min_ms": 398.84,
+        "max_ms": 3231.25,
+        "p25_ms": 479.7,
+        "n": 30
+      },
+      "speedup_median": 3.363,
+      "speedup_min": 3.298
+    },
+    "colonnade sequence": {
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "fork_stats_last_block": {
+        "gpu_hits": 0,
+        "gpu_uploads": 6,
+        "gpu_reallocs": 6,
+        "shadow_hits": 0,
+        "shadow_draws": 6,
+        "prepass_draws": 0,
+        "plain_draws": 6,
+        "shadow_min_builds": 0,
+        "shadow_region_draws": 0,
+        "frames": 6,
+        "frame_hits": 0
+      },
+      "pixel_identical": false,
+      "pixel_diff": {
+        "identical": false,
+        "max_channel": 52.0,
+        "mean_abs_diff": 0.10490813078703703,
+        "pixels_differing": 158390,
+        "pixels_total": 921600,
+        "sha256_upstream": "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf",
+        "sha256_fork": "4c89ca6ef460bc8608059e02e04035a959cb4e757493ec2bc38225f74d86dc0c"
+      },
+      "upstream": {
+        "median_ms": 513.02,
+        "min_ms": 393.53,
+        "max_ms": 984.81,
+        "p25_ms": 427.62,
+        "n": 30
+      },
+      "fork": {
+        "median_ms": 200.61,
+        "min_ms": 128.3,
+        "max_ms": 378.72,
+        "p25_ms": 196.66,
+        "n": 30
+      },
+      "speedup_median": 2.557,
+      "speedup_min": 3.067
+    },
+    "colonnade same-frame": {
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "fork_stats_last_block": {
+        "gpu_hits": 0,
+        "gpu_uploads": 6,
+        "gpu_reallocs": 6,
+        "shadow_hits": 0,
+        "shadow_draws": 6,
+        "prepass_draws": 0,
+        "plain_draws": 6,
+        "shadow_min_builds": 0,
+        "shadow_region_draws": 0,
+        "frames": 6,
+        "frame_hits": 0
+      },
+      "pixel_identical": false,
+      "pixel_diff": {
+        "identical": false,
+        "max_channel": 52.0,
+        "mean_abs_diff": 0.10490813078703703,
+        "pixels_differing": 158390,
+        "pixels_total": 921600,
+        "sha256_upstream": "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf",
+        "sha256_fork": "4c89ca6ef460bc8608059e02e04035a959cb4e757493ec2bc38225f74d86dc0c"
+      },
+      "upstream": {
+        "median_ms": 518.92,
+        "min_ms": 403.72,
+        "max_ms": 831.4,
+        "p25_ms": 491.02,
+        "n": 30
+      },
+      "fork": {
+        "median_ms": 195.56,
+        "min_ms": 115.34,
+        "max_ms": 327.84,
+        "p25_ms": 188.86,
+        "n": 30
+      },
+      "speedup_median": 2.654,
+      "speedup_min": 3.5
+    },
+    "mobile sequence": {
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "fork_stats_last_block": {
+        "gpu_hits": 0,
+        "gpu_uploads": 6,
+        "gpu_reallocs": 6,
+        "shadow_hits": 0,
+        "shadow_draws": 6,
+        "prepass_draws": 0,
+        "plain_draws": 6,
+        "shadow_min_builds": 0,
+        "shadow_region_draws": 3,
+        "frames": 6,
+        "frame_hits": 0
+      },
+      "pixel_identical": false,
+      "pixel_diff": {
+        "identical": false,
+        "max_channel": 66.0,
+        "mean_abs_diff": 0.21427119502314815,
+        "pixels_differing": 134215,
+        "pixels_total": 921600,
+        "sha256_upstream": "da4e94b08ee63ee4b08196cbce35c891abab23cbd0b56c7c497e58f5dd0082a5",
+        "sha256_fork": "0c0a2c7a0b335b07c4d8948a36b6129cc4084bc61b723ae4317dcdf197002add"
+      },
+      "upstream": {
+        "median_ms": 505.22,
+        "min_ms": 393.48,
+        "max_ms": 716.17,
+        "p25_ms": 434.31,
+        "n": 30
+      },
+      "fork": {
+        "median_ms": 145.47,
+        "min_ms": 106.45,
+        "max_ms": 204.72,
+        "p25_ms": 113.67,
+        "n": 30
+      },
+      "speedup_median": 3.473,
+      "speedup_min": 3.696
+    },
+    "mobile same-frame": {
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "fork_stats_last_block": {
+        "gpu_hits": 0,
+        "gpu_uploads": 6,
+        "gpu_reallocs": 6,
+        "shadow_hits": 0,
+        "shadow_draws": 6,
+        "prepass_draws": 0,
+        "plain_draws": 6,
+        "shadow_min_builds": 0,
+        "shadow_region_draws": 0,
+        "frames": 6,
+        "frame_hits": 0
+      },
+      "pixel_identical": false,
+      "pixel_diff": {
+        "identical": false,
+        "max_channel": 63.0,
+        "mean_abs_diff": 0.20483434606481482,
+        "pixels_differing": 132884,
+        "pixels_total": 921600,
+        "sha256_upstream": "8a166e42f1df843e0261d505a903c88be4f9218434cac7b3a5d8a70eb5f6ca6f",
+        "sha256_fork": "3b141f4ce2ec92187cf24758c9067799da30384b86c3f73540c9648f2b3b90d7"
+      },
+      "upstream": {
+        "median_ms": 511.36,
+        "min_ms": 407.95,
+        "max_ms": 867.96,
+        "p25_ms": 490.0,
+        "n": 30
+      },
+      "fork": {
+        "median_ms": 185.54,
+        "min_ms": 111.77,
+        "max_ms": 207.24,
+        "p25_ms": 125.86,
+        "n": 30
+      },
+      "speedup_median": 2.756,
+      "speedup_min": 3.65
+    },
+    "courtyard sequence": {
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "fork_stats_last_block": {
+        "gpu_hits": 0,
+        "gpu_uploads": 6,
+        "gpu_reallocs": 6,
+        "shadow_hits": 0,
+        "shadow_draws": 6,
+        "prepass_draws": 0,
+        "plain_draws": 6,
+        "shadow_min_builds": 0,
+        "shadow_region_draws": 0,
+        "frames": 6,
+        "frame_hits": 0
+      },
+      "pixel_identical": false,
+      "pixel_diff": {
+        "identical": false,
+        "max_channel": 57.0,
+        "mean_abs_diff": 0.09005931712962963,
+        "pixels_differing": 162903,
+        "pixels_total": 921600,
+        "sha256_upstream": "436586e7e0c71c370717fd33d5fe61d17e7252fed7ae2d75992bb6eebc306fc6",
+        "sha256_fork": "e9b507b710dbf751c589f3b5d546335de110dad7f2c78387c06b050d18183097"
+      },
+      "upstream": {
+        "median_ms": 433.03,
+        "min_ms": 395.39,
+        "max_ms": 698.05,
+        "p25_ms": 404.59,
+        "n": 30
+      },
+      "fork": {
+        "median_ms": 173.0,
+        "min_ms": 120.24,
+        "max_ms": 268.84,
+        "p25_ms": 125.22,
+        "n": 30
+      },
+      "speedup_median": 2.503,
+      "speedup_min": 3.288
+    },
+    "courtyard same-frame": {
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "fork_stats_last_block": {
+        "gpu_hits": 0,
+        "gpu_uploads": 6,
+        "gpu_reallocs": 6,
+        "shadow_hits": 0,
+        "shadow_draws": 6,
+        "prepass_draws": 0,
+        "plain_draws": 6,
+        "shadow_min_builds": 0,
+        "shadow_region_draws": 0,
+        "frames": 6,
+        "frame_hits": 0
+      },
+      "pixel_identical": false,
+      "pixel_diff": {
+        "identical": false,
+        "max_channel": 57.0,
+        "mean_abs_diff": 0.09005931712962963,
+        "pixels_differing": 162903,
+        "pixels_total": 921600,
+        "sha256_upstream": "436586e7e0c71c370717fd33d5fe61d17e7252fed7ae2d75992bb6eebc306fc6",
+        "sha256_fork": "e9b507b710dbf751c589f3b5d546335de110dad7f2c78387c06b050d18183097"
+      },
+      "upstream": {
+        "median_ms": 433.13,
+        "min_ms": 395.39,
+        "max_ms": 605.54,
+        "p25_ms": 406.05,
+        "n": 30
+      },
+      "fork": {
+        "median_ms": 169.47,
+        "min_ms": 118.05,
+        "max_ms": 208.69,
+        "p25_ms": 121.38,
+        "n": 30
+      },
+      "speedup_median": 2.556,
+      "speedup_min": 3.349
+    }
+  },
+  "scenes_below_3x_median": [
+    "colonnade sequence",
+    "colonnade same-frame",
+    "mobile same-frame",
+    "courtyard sequence",
+    "courtyard same-frame"
+  ]
+}

@@ -6,6 +6,7 @@ from contextlib import ExitStack
 from importlib.resources import files
 from itertools import product
 import os
+import weakref
 from pathlib import Path
 
 import moderngl as gl
@@ -50,10 +51,21 @@ _RUST_PACK_LIB = None
 _RUST_PACK_TRIED = False
 
 
-def _rust_pack_lib():
+# Wave27 RAM: loading the Rust pack library costs ~5 MiB RSS, which
+# only pays back on large scenes.  In auto mode it loads lazily once
+# a scene reaches this many vertices (built-in scenes are 8.6k+;
+# a small hero scene stays on the NumPy path, same output).
+_RUST_PACK_MIN_VERTS = 4096
+
+
+def _rust_pack_lib(total_verts=None):
     global _RUST_PACK_LIB, _RUST_PACK_TRIED
     mode = os.environ.get("ASHEN_RUST_PACK", "auto")
     if mode == "0":
+        return None
+    if (mode != "1" and _RUST_PACK_LIB is None
+            and total_verts is not None
+            and total_verts < _RUST_PACK_MIN_VERTS):
         return None
     if not _RUST_PACK_TRIED:
         _RUST_PACK_TRIED = True
@@ -99,12 +111,26 @@ def _material_consts(mat, cache):
     entry = cache.get(id(mat))
     if entry is not None and entry[0] is mat:
         return entry[1], entry[2], entry[3]
-    consts = np.r_[mat.linear_rgb(), mat.roughness, mat.metallic, mat.grain,
-                   mat.reflection, mat.emissive_rgb(),
-                   mat.alpha, mat.transmission, mat.emissive_strength,
-                   mat.alpha_cutoff, mat.ior, mat.normal_strength,
-                   mat.ao_strength, mat.thickness, mat.attenuation_rgb(),
-                   mat.occlusion]
+    # np.empty + slice assigns, not np.r_ (wave37 cold-pack: np.r_
+    # dispatch cost ~12us per fresh material on the cache=None path;
+    # values bit-identical to the np.r_ build).
+    consts = np.empty(22)
+    consts[0:3] = mat.linear_rgb()
+    consts[3] = mat.roughness
+    consts[4] = mat.metallic
+    consts[5] = mat.grain
+    consts[6] = mat.reflection
+    consts[7:10] = mat.emissive_rgb()
+    consts[10] = mat.alpha
+    consts[11] = mat.transmission
+    consts[12] = mat.emissive_strength
+    consts[13] = mat.alpha_cutoff
+    consts[14] = mat.ior
+    consts[15] = mat.normal_strength
+    consts[16] = mat.ao_strength
+    consts[17] = mat.thickness
+    consts[18:21] = mat.attenuation_rgb()
+    consts[21] = mat.occlusion
     if len(cache) >= 4096:
         cache.clear()
     consts_f4 = consts.astype('f4')
@@ -241,7 +267,7 @@ class _Casters(np.ndarray):
         return obj
 
 
-def _geometry(scene, cache=None, key=None):
+def _geometry(scene, cache=None, key=None, pixel_compat=False):
     """Split expanded vertices into opaque groups and transparent chunks.
 
     Returns (opaque, transparent, shadow casters). Opaque/mask vertices
@@ -257,8 +283,15 @@ def _geometry(scene, cache=None, key=None):
     above), else NumPy into the same preallocated slices. With a
     Renderer-owned ``cache`` dict, an unchanged scene returns the
     previous arrays untouched.
+
+    ``pixel_compat`` (Renderer(pixel_compat=True)): upstream scene
+    order, one opaque entry per instance (no grouping, no transparent
+    sort/blend, mask/double-sided/transmission/maps ignored exactly
+    as upstream ignores them), every casts_shadow instance casts,
+    NumPy packing only, no cache -- the packed arrays then match
+    upstream _geometry value for value.
     """
-    use_cache = cache is not None \
+    use_cache = cache is not None and not pixel_compat \
         and os.environ.get("ASHEN_GEOMETRY_CACHE", "1") != "0"
     if use_cache:
         if key is None:
@@ -267,26 +300,50 @@ def _geometry(scene, cache=None, key=None):
             _GEOMETRY_STATS["cache_hits"] += 1
             return cache["value"]
         _GEOMETRY_STATS["cache_misses"] += 1
+        # Wave31 A20-2 RAM: a miss means the old packed result will
+        # never be served again (single-entry cache); drop its pins
+        # BEFORE allocating the new pack so old+new packed arrays do
+        # not coexist at peak.  Renderer.render likewise unpins the
+        # GPU entry's result ref (buffers stay for reuse).  If
+        # packing raises, the cache is simply empty next frame.
+        cache.pop("value", None)
+        cache.pop("plain", None)
+        cache.pop("refs", None)
+        cache.pop("key", None)
     # Pass 1: group sizes / caster total, so pass 2 writes directly
     # into final arrays (no per-instance chunk + concatenate copies).
     groups, order, transparent_plan = {}, [], []
     group_params = {}
     caster_total = 0
     caster_cull_total = 0
-    for item in scene.objects:
+    total_verts = 0
+    for index, item in enumerate(scene.objects):
         mat, n = item.material, len(item.mesh.positions)
-        casts = item.casts_shadow and not mat.is_transparent
-        if casts and mat.alpha_mode == "opaque" and not mat.double_sided:
+        total_verts += n
+        casts = item.casts_shadow and (pixel_compat
+                                        or not mat.is_transparent)
+        if casts and not pixel_compat \
+                and mat.alpha_mode == "opaque" and not mat.double_sided:
             caster_cull_total += n
-        if mat.is_transparent:
-            transparent_plan.append((item, casts))
+        # surface_params once per item (wave37): carried in the plan
+        # so the transparent append in pass 2 does not recompute it.
+        params = _surface_params(mat)
+        if mat.is_transparent and not pixel_compat:
+            transparent_plan.append((item, casts, None, params))
         else:
-            params = _surface_params(mat)
-            gkey = tuple(id(m) for m in mat.maps) + (mat.alpha_mode,
-                                                     mat.double_sided, params)
+            maps = mat.maps
+            # All-None maps shortcut (wave37): one shared gkey head
+            # instead of a tuple of ids; all-None maps draw the same
+            # however many slots the material carries.
+            gkey = ("pixel_compat", index) if pixel_compat else \
+                ((None,) if maps.count(None) == len(maps)
+                 else tuple(id(m) for m in maps)) + (mat.alpha_mode,
+                                                     mat.double_sided,
+                                                     params)
             if gkey not in groups:
-                mode = mat.alpha_mode + ("_ds" if mat.double_sided else "")
-                groups[gkey] = [mat.maps, mode, 0, 0, True]
+                mode = "opaque" if pixel_compat else \
+                    mat.alpha_mode + ("_ds" if mat.double_sided else "")
+                groups[gkey] = [maps, mode, 0, 0, True]
                 group_params[gkey] = params
                 order.append(gkey)
             # Plain-group flag from materials (wave17), equivalent
@@ -297,14 +354,14 @@ def _geometry(scene, cache=None, key=None):
             # f32 rounding simply takes the surface path.
             if groups[gkey][4] and not (
                     mat.alpha_mode == "opaque"
-                    and all(m is None for m in mat.maps)
+                    and maps.count(None) == len(maps)
                     and params[3] is None
                     and mat.occlusion == 1.0
                     and (mat.emissive_strength == 0.0
                          or mat.emissive.lower().lstrip("#") == "000000")):
                 groups[gkey][4] = False
             groups[gkey][2] += n
-            transparent_plan.append((item, casts, gkey))
+            transparent_plan.append((item, casts, gkey, params))
         if casts:
             caster_total += n
     for gkey in order:
@@ -316,7 +373,7 @@ def _geometry(scene, cache=None, key=None):
     # Cull-eligible casters first, then the rest (see _Casters).
     caster_cursors = [0, caster_cull_total]
     transparent = []
-    lib = _rust_pack_lib()
+    lib = None if pixel_compat else _rust_pack_lib(total_verts)
     consts_cache = cache.setdefault("consts", {}) if cache is not None else {}
     mesh_cache = cache.setdefault("mesh_ptrs", {}) if cache is not None else {}
     transforms = positions = None
@@ -335,7 +392,7 @@ def _geometry(scene, cache=None, key=None):
         item, casts = plan[0], plan[1]
         mat, mesh = item.material, item.mesh
         n = len(mesh.positions)
-        if mat.is_transparent:
+        if mat.is_transparent and not pixel_compat:
             out = np.empty((n, 30), dtype='f4')
             out_ptr = out.ctypes.data
         else:
@@ -346,14 +403,15 @@ def _geometry(scene, cache=None, key=None):
         caster_slice = None
         caster_ptr = None
         if casts:
-            slot = 0 if (mat.alpha_mode == "opaque"
-                         and not mat.double_sided) else 1
+            slot = 0 if (pixel_compat or (mat.alpha_mode == "opaque"
+                         and not mat.double_sided)) else 1
             caster_offset = caster_cursors[slot]
             caster_cursors[slot] += n
             caster_slice = casters[caster_offset:caster_offset + n]
             caster_ptr = casters_ptr + caster_offset * 12  # 3 f32
         consts, consts_f4, consts_ptr = _material_consts(mat, consts_cache)
-        first_map = next((m for m in mat.maps if m is not None), None)
+        first_map = None if pixel_compat else next(
+            (m for m in mat.maps if m is not None), None)
         if first_map is not None:
             uvs = first_map.transform_uvs(
                 mesh.uvs if mesh.uvs is not None
@@ -362,7 +420,8 @@ def _geometry(scene, cache=None, key=None):
             uvs = mesh.uvs
         centroid = None
         if lib is not None:
-            cent = np.empty(3, dtype='f8') if mat.is_transparent else None
+            cent = np.empty(3, dtype='f8') \
+                if mat.is_transparent and not pixel_compat else None
             pos_ptr, normals_ptr, mesh_uv_ptr = _mesh_ptrs(mesh, mesh_cache)
             if first_map is not None:
                 uv_ptr = np.ascontiguousarray(uvs, dtype='f4').ctypes.data
@@ -383,7 +442,15 @@ def _geometry(scene, cache=None, key=None):
         else:
             pos = mesh.positions @ item.transform.T + item.position
             normals = mesh.normals @ np.linalg.inv(item.transform)
-            normals /= np.linalg.norm(normals, axis=1, keepdims=True)
+            if pixel_compat:
+                # Upstream form verbatim: packed arrays must match
+                # upstream value for value.
+                normals /= np.linalg.norm(normals, axis=1, keepdims=True)
+            else:
+                # Wave37: einsum length, bit-identical packed output
+                # on the measured scenes (proof wave37_coldpack).
+                normals /= np.sqrt(np.einsum(
+                    'ij,ij->i', normals, normals))[:, None]
             out[:, :3] = pos
             out[:, 3:6] = normals
             out[:, 6:13] = consts[:7]
@@ -392,16 +459,16 @@ def _geometry(scene, cache=None, key=None):
             if caster_slice is not None:
                 caster_slice[:] = pos
             _GEOMETRY_STATS["numpy_chunks"] += 1
-            if mat.is_transparent:
+            if mat.is_transparent and not pixel_compat:
                 centroid = pos.mean(axis=0)
-        if mat.is_transparent:
+        if mat.is_transparent and not pixel_compat:
             transparent.append((mat.maps, mat.alpha_mode, out, centroid,
-                                _surface_params(mat)))
+                                plan[3]))
     # Opaque entries: (maps, mode, vertices, surface_params).
     opaque = [(groups[k][0], groups[k][1], groups[k][5],
                group_params[k]) for k in order]
     result = (opaque, transparent, casters)
-    if cache is not None:
+    if cache is not None and not pixel_compat:
         # Plain flags for _gpu_geometry, keyed by result identity
         # (the ref pins the result so the id cannot be recycled).
         cache["plain"] = (result, [groups[k][4] for k in order])
@@ -433,6 +500,46 @@ void main() {}
 # plain program: same 120-byte stride, only the first 13 floats read.
 _PLAIN_FORMAT = "3f 3f 3f 3f 1f"  # compact: first 13 floats only
 _PLAIN_ATTRS = ("point", "normal", "pigment", "finish", "mirror")
+
+
+def _vertex_array(ctx, program, buf, fmt, attrs):
+    """VAO binding only attributes the linked program actually kept.
+
+    Some GLSL compilers (Debian 13 Mesa 25.0.7) optimize out inputs the
+    fragment stage does not use -- e.g. ``mirror`` in the ASHEN_NO_MIRROR
+    plain variant, or most inputs in the empty-fragment depth prepass --
+    and moderngl then raises KeyError for the missing attribute. Pad
+    those slots in the format instead of binding them; stride and the
+    surviving attributes are unchanged, so pixels are identical.
+    """
+    tokens = fmt.split()
+    slots = [i for i, tok in enumerate(tokens) if not tok.endswith("x")]
+    if len(slots) == len(attrs):
+        kept = []
+        for tok_i, name in zip(slots, attrs):
+            if name in program:
+                kept.append(name)
+            else:
+                tokens[tok_i] = f"{4 * int(tokens[tok_i][:-1])}x"
+        return ctx.vertex_array(program, [(buf, " ".join(tokens), *kept)])
+    return ctx.vertex_array(program, [(buf, fmt, *attrs)])
+
+
+def _old_mesa(info):
+    """True on Mesa < 25.2 (Debian 13 ships 25.0.7): its llvmpipe
+    centroid interpolation under MSAA is inconsistent enough to cause
+    shadow acne at the default shadow tolerance (see plain.frag).
+    The renderer raises ASHEN_SHADOW_TOLERANCE only there; Mesa
+    25.2.8, samples=1 and non-Mesa drivers are unaffected."""
+    version = str(info.get("GL_VERSION", ""))
+    marker = version.rfind("Mesa ")
+    if marker < 0:
+        return False
+    parts = version[marker + 5:].split(".")
+    try:
+        return (int(parts[0]), int(parts[1])) < (25, 2)
+    except (IndexError, ValueError):
+        return False
 
 # Shadow bounds precompute for the plane-aware exact visibility
 # early-out (see visibility() in the surface shaders): per 4x4 block
@@ -633,7 +740,7 @@ _KNOWN_RENDERER_ATTRS = frozenset((
     "caster_depth", "caster_slope", "shadow_target", "resolved",
     "target", "fallback_texture", "mirror_target", "scene_target",
     "shadow_min", "shadow_min_target", "mirror_texture",
-    "scene_texture"))
+    "scene_texture", "pixel_compat"))
 
 
 def _freeze_key(value):
@@ -720,6 +827,50 @@ def _sun_matrix(positions, direction, low=None, high=None):
     return proj @ view
 
 
+def _unit_compat(value, name):
+    """Upstream unit(): np.linalg.norm, not the fork's math.sqrt form
+    (the two can differ by 1 ulp, which can flip a shadow texel)."""
+    result = vector(value, name)
+    length = np.linalg.norm(result)
+    if length < 1e-9:
+        raise ValueError(f"{name} must have nonzero length")
+    return result / length
+
+
+def _view_matrix_compat(eye, target):
+    """Upstream view_matrix verbatim (np.cross / axes @ eye); the
+    fork's pure-math form can differ by ulps in the sun matrix."""
+    eye = vector(eye, "eye")
+    ahead = _unit_compat(vector(target, "target") - eye, "view direction")
+    up = (0, 1, 0) if abs(ahead[2]) > 0.999 else (0, 0, 1)
+    right = _unit_compat(np.cross(ahead, up), "camera right")
+    axes = np.array([right, np.cross(right, ahead), -ahead])
+    result = np.eye(4)
+    result[:3, :3], result[:3, 3] = axes, -axes @ eye
+    return result
+
+
+def _sun_matrix_compat(positions, direction):
+    """Upstream _sun_matrix verbatim for pixel_compat renders."""
+    if positions is None:
+        return np.eye(4)
+    low, high = positions.min(axis=0), positions.max(axis=0)
+    centre = (low + high) / 2
+    span = max(float(np.linalg.norm(high - low)), 1.0)
+    view = _view_matrix_compat(centre + direction * (span + 1), centre)
+    corners = np.array(list(product(*zip(low, high))))
+    light_space = corners @ view[:3, :3].T + view[:3, 3]
+    lower, upper = light_space.min(0), light_space.max(0)
+    pad = max(.12, span * .025)
+    lower -= pad
+    upper += pad
+    proj = np.eye(4)
+    proj[0, 0], proj[1, 1], proj[2, 2] = \
+        np.array([2., 2., -2.]) / (upper - lower)
+    proj[:3, 3] = -(upper + lower) / (upper - lower) * np.array([1, 1, -1])
+    return proj @ view
+
+
 def _parity_matrix(light, parity):
     """Sun matrix with depth remapped to a parity half-range.
 
@@ -742,10 +893,29 @@ def _parity_matrix(light, parity):
 
 
 class Renderer:
-    def __init__(self, width=1280, height=720, shadow_size=1536, samples=4):
+    def __init__(self, width=1280, height=720, shadow_size=1536, samples=4,
+                 pixel_compat=False):
+        """Offscreen renderer.
+
+        ``pixel_compat=True`` (default off) renders pixel-identically
+        to upstream Ashen (git HEAD) for upstream-expressible scenes:
+        exact pow tonemap/shine/rim, upstream grain hash, 3x3 box PCF
+        with derivative receiver gradient, exact sky, blit MSAA
+        resolve into RGBA targets, full-range shadow depths, scene
+        draw order, and no early-out / plain fastpath / depth prepass
+        / backface culling / Rust packing / frame, geometry, GPU,
+        shadow, light or uniform caches. Fork-only material features
+        (maps, emissive, AO, alpha modes, transmission, procedural)
+        are ignored in this mode, exactly as upstream ignores them.
+        It is slower than the default path; set it at construction
+        (shaders and targets are built for it). ASHEN_* speed toggles
+        do not override it. A contrib-swapped surface/sky program
+        voids the guarantee.
+        """
         if not all(isinstance(x,int) and x>0 for x in (width,height,shadow_size)) or samples not in (1,2,4):
             raise ValueError("positive integer dimensions and samples of 1, 2 or 4 required")
         self.width, self.height = width, height
+        self.pixel_compat = bool(pixel_compat)
         self._resources = ExitStack()
         try:
             self.ctx = self._keep(gl.create_standalone_context(require=330))
@@ -755,19 +925,33 @@ class Renderer:
             shaders = files("ashen_core").joinpath("shaders")
             # Early-out bounds are opt-in (wave15: net-negative on
             # llvmpipe, +4 ms courtyard, neutral elsewhere).
-            self._earlyout = os.environ.get(
+            self._earlyout = not self.pixel_compat and os.environ.get(
                 "ASHEN_SHADOW_EARLYOUT", "0") == "1"
+            self._old_mesa = not self.pixel_compat and _old_mesa(ctx.info)
             def program(stem, defines=()):
                 vertex = shaders.joinpath(stem + '.vert').read_text()
                 frag = shaders.joinpath(stem + '.frag').read_text()
                 head, sep, body = frag.partition("#version 330\n")
+                vhead, vsep, vbody = vertex.partition("#version 330\n")
                 extra = "".join(f"#define {d}\n" for d in defines)
+                if self.pixel_compat:
+                    extra += "#define ASHEN_PIXEL_COMPAT\n"
                 if self._earlyout:
                     extra += "#define ASHEN_EARLYOUT\n"
-                if os.environ.get("ASHEN_SHADOW_PARITY", "0") != "1":
+                if self.pixel_compat or os.environ.get(
+                        "ASHEN_SHADOW_PARITY", "0") != "1":
                     extra += "#define ASHEN_FULL_RANGE\n"
                 if os.environ.get("ASHEN_LIT_FASTPATH", "1") == "0":
                     extra += "#define ASHEN_NO_LIT_FASTPATH\n"
+                if self._old_mesa:
+                    extra += "#define ASHEN_SHADOW_TOLERANCE 0.002\n"
+                vertex = vhead + vsep + extra + vbody
+                if self.pixel_compat:
+                    # Upstream is GLSL 330; a 400 program can codegen
+                    # differently and break bit-exactness.
+                    return self._keep(ctx.program(
+                        vertex_shader=vertex,
+                        fragment_shader=head + sep + extra + body))
                 # Gather visibility needs GLSL 400; fall back to
                 # the 330 loop form where that fails to compile.
                 try:
@@ -779,30 +963,44 @@ class Renderer:
                     return self._keep(ctx.program(
                         vertex_shader=vertex,
                         fragment_shader=head + sep + extra + body))
-            self.surface = program('surface')
-            self.depth = self._keep(ctx.program(
-                vertex_shader=shaders.joinpath('depth.vert').read_text(),
-                fragment_shader=shaders.joinpath('depth.frag').read_text()))
-            self.sky = self._keep(ctx.program(
-                vertex_shader=shaders.joinpath('sky.vert').read_text(),
-                fragment_shader=shaders.joinpath('sky.frag').read_text()))
-            self.plain = program('plain')
+            # Wave31 A20-2 RAM: surface/plain_nomirror compile lazily
+            # (Renderer.__getattr__), like plain/minpass/prepass.  An
+            # all-plain scene draws only plain_nomirror and never
+            # pays the surface program; an all-textured/transparent
+            # or pixel_compat scene draws only surface.  Accessing
+            # renderer.surface still compiles+returns the stock
+            # program, and assigning one still wins (contrib swap).
+            if self.pixel_compat:
+                self.depth = program('depth')
+                self.sky = program('sky')
+            else:
+                self.depth = self._keep(ctx.program(
+                    vertex_shader=shaders.joinpath('depth.vert').read_text(),
+                    fragment_shader=shaders.joinpath('depth.frag').read_text()))
+                self.sky = self._keep(ctx.program(
+                    vertex_shader=shaders.joinpath('sky.vert').read_text(),
+                    fragment_shader=shaders.joinpath('sky.frag').read_text()))
+            # Wave27 RAM: plain (mirror variant), minpass and the
+            # depth-prepass programs compile lazily on first access
+            # (Renderer.__getattr__) -- a scene with no reflection
+            # plane, no early-out and no depth prepass never pays
+            # their ~1 MiB-each llvmpipe program cost.  Contrib code
+            # assigning renderer.plain etc. still wins: __getattr__
+            # only fires when the attribute is absent.
+            self._make_program = program
+            self._shaders = shaders
             # No-mirror plain variant: without the mirror discard,
             # llvmpipe/GPUs can depth-test before shading (early-z),
             # so occluded fragments skip the surface shader. Used
             # whenever the scene has no reflection plane.
-            self.plain_nomirror = program('plain', ("ASHEN_NO_MIRROR",))
-            self.minpass = self._keep(ctx.program(
-                vertex_shader=_MINPASS_VERT, fragment_shader=_MINPASS_FRAG))
-            self._minpass_vao = self._keep(ctx.vertex_array(self.minpass, []))
-            self._u_minpass = _uniforms(
-                self.minpass,
-                ("caster_depth_map", "caster_slope_map", "shadow_parity"))
+            # plain_nomirror: lazy too (see above); _gpu_geometry
+            # compiles it only for a frame with plain groups drawn
+            # without a reflection plane.
             # Shader MSAA resolve (see _RESOLVE_FRAG); None = blit.
             self._resolve = None
             self._resolve_vao = None
             self._u_resolve = {}
-            if samples > 1 and os.environ.get(
+            if samples > 1 and not self.pixel_compat and os.environ.get(
                     "ASHEN_SHADER_RESOLVE", "1") != "0":
                 try:
                     self._resolve = self._keep(ctx.program(
@@ -814,50 +1012,42 @@ class Renderer:
                         self._resolve, ("ms_map", "height_px"))
                 except Exception:
                     self._resolve = None
-            self._u_plain_nomirror = _uniforms(
-                self.plain_nomirror, _PLAIN_UNIFORMS)
-            self._u_plain = _uniforms(self.plain, _PLAIN_UNIFORMS)
             self.shadow_min = None
             self.shadow_min_target = None
             self._shadow_min_valid = False
             self._shadow_hit_streak = 0
-            # Same vertex shader as surface: gl_Position (hence depth)
+            # Depth-prepass programs: lazy (see above).  Same vertex
+            # shaders as surface/plain: gl_Position (hence depth)
             # must match bit for bit for the EQUAL depth test.
-            self.prepass = self._keep(ctx.program(
-                vertex_shader=shaders.joinpath('surface.vert').read_text(),
-                fragment_shader=_PREPASS_FRAG))
-            self._u_surface = _uniforms(self.surface, _SURFACE_UNIFORMS)
+            # _u_surface/_u_plain_nomirror: lazy with their programs.
             self._u_sky = _uniforms(self.sky, _SKY_UNIFORMS)
             self._u_depth = _uniforms(self.depth, ("sun_matrix",))
-            self._u_prepass = _uniforms(self.prepass, ("camera_matrix",))
-            # Plain-group prepass from the compact buffer: plain.vert
-            # computes gl_Position identically to surface.vert.
-            self.prepass_plain = self._keep(ctx.program(
-                vertex_shader=shaders.joinpath('plain.vert').read_text(),
-                fragment_shader=_PREPASS_FRAG))
-            self._u_prepass_plain = _uniforms(
-                self.prepass_plain, ("camera_matrix",))
             self.background = self._keep(ctx.vertex_array(self.sky, []))
             self.shadow = self._keep(ctx.depth_texture((shadow_size,shadow_size)))
             self.shadow.compare_func = ''
             self.shadow.filter = gl.NEAREST,gl.NEAREST
             self.shadow.repeat_x = self.shadow.repeat_y = False
-            # Per-texel caster data of the triangle that won the
-            # depth test, split for textureGather: exact f32 depth
-            # (R32F) + slope*256 (RG16F), 8 bytes/texel total.
-            self.caster_depth = self._keep(ctx.texture(
-                (shadow_size, shadow_size), 1, dtype="f4"))
-            self.caster_depth.filter = gl.NEAREST, gl.NEAREST
-            self.caster_depth.repeat_x = self.caster_depth.repeat_y = False
+            # Per-texel caster slope of the triangle that won the
+            # depth test (RG16F, 4 bytes/texel).  Wave27 RAM: the
+            # caster depth itself is read back from the shadow
+            # depth texture (caster_depth aliases it, compare off)
+            # instead of a duplicate R32F target -- 4 MiB saved at
+            # shadow 1024, 9 MiB at the 1536 default.  Depth24
+            # quantization (~6e-8) is far below the 2e-6 shadow
+            # tolerance; hero pixel hash is unchanged (wave27 proof).
+            self.caster_depth = self.shadow
             self.caster_slope = self._keep(ctx.texture(
                 (shadow_size, shadow_size), 2, dtype="f2"))
             self.caster_slope.filter = gl.NEAREST, gl.NEAREST
             self.caster_slope.repeat_x = self.caster_slope.repeat_y = False
             self.shadow_target = self._keep(ctx.framebuffer(
-                [self.caster_depth, self.caster_slope], self.shadow))
+                [self.caster_slope], self.shadow))
             # RGB targets: alpha is never read back, and RGB readback
             # avoids a per-pixel RGBA->RGB conversion in glReadPixels.
-            self.resolved = self._keep(ctx.simple_framebuffer((width,height),components=3))
+            # pixel_compat uses upstream's RGBA targets + blit resolve.
+            components = 4 if self.pixel_compat else 3
+            self.resolved = self._keep(ctx.simple_framebuffer(
+                (width, height), components=components))
             if samples == 1:
                 self.target = self.resolved
                 self._ms_texture = None
@@ -873,7 +1063,7 @@ class Renderer:
             else:
                 self._ms_texture = None
                 self.target = self._keep(ctx.simple_framebuffer(
-                    (width, height), components=3, samples=samples))
+                    (width, height), components=components, samples=samples))
             self.fallback_texture = self._keep(ctx.texture((1,1),3,bytes(3)))
             self.mirror_target = None
             self.scene_target = None
@@ -904,13 +1094,21 @@ class Renderer:
             self._light_cache = {}
             # Whole-frame memo (wave17): identical scene content +
             # camera + scene parameters return a copy of the last
-            # frame. ASHEN_FRAME_CACHE=0 disables.
+            # frame. ASHEN_FRAME_CACHE=0 disables.  Wave27 RAM: no
+            # stored copy (2.7 MiB at 720p) -- a weakref to the
+            # returned image plus its hash; a hit copies from the
+            # caller's still-live image after verifying it was not
+            # mutated, otherwise it simply re-renders.
             self._frame_key = None
-            self._frame_image = None
+            self._frame_image = None  # compat: external code clears it
+            self._frame_ref = None
+            self._frame_hash = None
             # Stock surface program identity (wave18): a swapped-in
             # contrib surface (IBL/lights/volume) must bypass the
             # plain fastpath, whose shader has none of its uniforms.
-            self._stock_surface = self.surface
+            # None until the stock surface first compiles (lazy);
+            # a surface assigned before that is a contrib swap.
+            self._stock_surface = None
             self._extra_uniform_cache = {}
             self._stats = {"gpu_hits": 0, "gpu_uploads": 0,
                            "gpu_reallocs": 0, "shadow_hits": 0,
@@ -925,6 +1123,57 @@ class Renderer:
     def _keep(self, resource):
         self._resources.callback(resource.release)
         return resource
+
+    def __getattr__(self, name):
+        # Lazy programs (wave27 RAM): compile + cache on first access.
+        make = self.__dict__.get("_make_program")
+        shaders = self.__dict__.get("_shaders")
+        ctx = self.__dict__.get("ctx")
+        if make is None or ctx is None:
+            raise AttributeError(name)
+        if name == "surface":
+            value = make('surface')
+            self.__dict__["_stock_surface"] = value
+        elif name == "plain_nomirror":
+            value = make('plain', ("ASHEN_NO_MIRROR",))
+        elif name == "_u_surface":
+            value = _uniforms(self.surface, _SURFACE_UNIFORMS)
+        elif name == "_u_plain_nomirror":
+            value = _uniforms(self.plain_nomirror, _PLAIN_UNIFORMS)
+        elif name == "plain":
+            value = make('plain')
+        elif name == "minpass":
+            value = self._keep(ctx.program(
+                vertex_shader=_MINPASS_VERT, fragment_shader=_MINPASS_FRAG))
+        elif name == "_minpass_vao":
+            value = self._keep(ctx.vertex_array(self.minpass, []))
+        elif name == "_u_minpass":
+            value = _uniforms(self.minpass, ("caster_depth_map",
+                              "caster_slope_map", "shadow_parity"))
+        elif name == "_u_plain":
+            value = _uniforms(self.plain, _PLAIN_UNIFORMS)
+        elif name == "prepass":
+            value = self._keep(ctx.program(
+                vertex_shader=shaders.joinpath('surface.vert').read_text(),
+                fragment_shader=_PREPASS_FRAG))
+        elif name == "prepass_plain":
+            value = self._keep(ctx.program(
+                vertex_shader=shaders.joinpath('plain.vert').read_text(),
+                fragment_shader=_PREPASS_FRAG))
+        elif name == "_u_prepass":
+            value = _uniforms(self.prepass, ("camera_matrix",))
+        elif name == "_u_prepass_plain":
+            value = _uniforms(self.prepass_plain, ("camera_matrix",))
+        else:
+            raise AttributeError(name)
+        self.__dict__[name] = value
+        if name in ("surface", "plain_nomirror", "plain", "prepass",
+                    "prepass_plain", "minpass"):
+            # Stock identity for the frame-memo key: uncompiled and
+            # compiled-stock are the same logical state, so a lazy
+            # compile between frames must not bust the memo.
+            self.__dict__.setdefault("_stock_programs", {})[name] = value
+        return value
 
     @property
     def stats(self):
@@ -950,6 +1199,7 @@ class Renderer:
         if hasattr(self, "_light_cache"):
             self._light_cache.clear()
         self._frame_key = self._frame_image = None
+        self._frame_ref = self._frame_hash = None
         if hasattr(self, "_extra_uniform_cache"):
             self._extra_uniform_cache.clear()
         self._shadow_key = self._shadow_refs = None
@@ -1072,11 +1322,16 @@ class Renderer:
         uniforms, so plain groups would ignore them. Stock
         surface, no override: material flags, pixel-identical
         to wave17."""
+        if getattr(self, "pixel_compat", False):
+            return [False] * len(opaque)
         override = self.__dict__.get("_plain_flags")
         if override is not None:
             return [bool(flag) for flag in override(opaque)]
-        if self.surface is not self.__dict__.get(
-                "_stock_surface", self.surface):
+        # Lazy surface: absent = stock not compiled yet (plain ok);
+        # present but not the stock program = contrib swap.
+        surface = self.__dict__.get("surface")
+        if surface is not None and surface is not self.__dict__.get(
+                "_stock_surface"):
             return [False] * len(opaque)
         cached_plain = self._geometry_cache.get("plain")
         if cached_plain is not None and cached_plain[0] is result \
@@ -1093,10 +1348,30 @@ class Renderer:
         extra attributes contrib attached to scene/renderer.
         None = a program cannot be introspected; bypass memo."""
         cache = self.__dict__.setdefault("_extra_uniform_cache", {})
-        programs = (self.surface, self.sky, self.plain,
-                    self.plain_nomirror, self.depth, self.prepass,
-                    self.prepass_plain, self.minpass,
+        # Lazy programs read via __dict__: introspecting state must
+        # not compile them (wave27/31 RAM).  Uncompiled-stock and
+        # compiled-stock map to one stable token (wave31: a lazy
+        # compile between frames is not a state change and must
+        # not bust the frame memo); a swapped-in program keeps its
+        # identity, and extra-uniform values are keyed either way.
+        d = self.__dict__
+        stock = d.get("_stock_programs", {})
+        lazy_names = ("surface", "plain", "plain_nomirror",
+                      "prepass", "prepass_plain", "minpass")
+        def token(name):
+            program = d.get(name)
+            if program is None or stock.get(name) is program:
+                return ("stock", name)
+            return program
+        programs = (d.get("surface"), self.sky, d.get("plain"),
+                    d.get("plain_nomirror"), self.depth, d.get("prepass"),
+                    d.get("prepass_plain"), d.get("minpass"),
                     getattr(self, "_resolve", None))
+        program_keys = (token("surface"), self.sky, token("plain"),
+                        token("plain_nomirror"), self.depth,
+                        token("prepass"), token("prepass_plain"),
+                        token("minpass"),
+                        getattr(self, "_resolve", None))
         known = (_SURFACE_UNIFORMS, _SKY_UNIFORMS, _PLAIN_UNIFORMS,
                  _PLAIN_UNIFORMS, ("sun_matrix",),
                  ("camera_matrix", "sun_matrix", "shadow_grad_u",
@@ -1108,6 +1383,9 @@ class Renderer:
                  ("ms_map", "height_px"))
         extras = []
         for program, names in zip(programs, known):
+            if program is None:  # lazy stock, not compiled: no extras
+                extras.append(())
+                continue
             state = _extra_uniform_state(program, names, cache)
             if state is None:
                 return None
@@ -1122,30 +1400,47 @@ class Renderer:
              if not name.startswith("_")
              and name not in _KNOWN_RENDERER_ATTRS),
             key=lambda kv: kv[0]))
-        return (programs, self.background,
+        return (program_keys, self.background,
                 "_plain_flags" in self.__dict__, tuple(extras),
                 scene_extra, renderer_extra)
 
-    def _gpu_geometry(self, result, opaque, transparent, casters):
+    def _gpu_geometry(self, result, opaque, transparent, casters,
+                      need_plain=False, need_prepass=False):
         """Persistent buffers/VAOs for one packed-geometry result.
 
         Hit (same result object from the geometry cache): zero upload,
         zero allocation. Miss with the same shapes as a cached entry:
         reuse its buffers/VAOs, rewrite only the data (no tobytes()
         copy; moderngl accepts the ndarray directly). Otherwise
-        allocate. Cache holds at most 3 entries / 384 MiB, LRU-evicted.
+        allocate. Cache holds at most 2 entries / 128 MiB, LRU-evicted
+        (wave27 RAM bound; a render sequence reuses one entry).
         Returns (entry, cached_bool).
         """
         self._gpu_clock += 1
-        use_cache = os.environ.get("ASHEN_GPU_CACHE", "1") != "0"
+        use_cache = not getattr(self, "pixel_compat", False) \
+            and os.environ.get("ASHEN_GPU_CACHE", "1") != "0"
         # VAOs are bound to the programs current at build time and
         # plain groups get a compact buffer with no surface VAO:
         # a hit/reuse is only valid for the same programs and the
         # same plain flags (wave18; a contrib install/restore or
         # plain override toggle must rebuild, not draw stale VAOs).
         plain_flags = self._desired_plain_flags(result, opaque)
-        programs = (self.surface, self.plain, self.plain_nomirror,
-                    self.prepass, self.prepass_plain, self.depth)
+        # Compile lazy variants only when this frame needs them
+        # (reflection -> plain mirror program; depth prepass opt-in;
+        # surface only for non-plain/transparent groups;
+        # plain_nomirror only for plain groups without reflection).
+        if need_plain:
+            _ = self.plain
+        if need_prepass:
+            _ = self.prepass, self.prepass_plain
+        if transparent or not all(plain_flags):
+            _ = self.surface
+        if any(plain_flags) and not need_plain:
+            _ = self.plain_nomirror
+        d = self.__dict__
+        programs = (d.get("surface"), d.get("plain"),
+                    d.get("plain_nomirror"),
+                    d.get("prepass"), d.get("prepass_plain"), self.depth)
         if use_cache:
             entry = self._gpu_cache.get(id(result))
             if entry is not None and entry["refs"] is result \
@@ -1190,36 +1485,53 @@ class Renderer:
         opaque_vaos, prepass_vaos, plain_vaos = [], [], []
         plain_nomirror_vaos = []
         for (_, _, vertices, *_), is_plain in zip(opaque, plain_flags):
+            fmt = _PLAIN_FORMAT if is_plain else _PLAIN_FORMAT + " 68x"
             if is_plain:
                 # Compact 52-byte stride (vs 120): less upload and
                 # vertex fetch; plain groups never draw via surface.
                 buf = make_buffer(np.ascontiguousarray(vertices[:, :13]))
-                plain = ctx.vertex_array(
-                    self.plain, [(buf, _PLAIN_FORMAT, *_PLAIN_ATTRS)])
-                plain_nomirror = ctx.vertex_array(
-                    self.plain_nomirror,
-                    [(buf, _PLAIN_FORMAT, *_PLAIN_ATTRS)])
-                pre = ctx.vertex_array(
-                    self.prepass_plain,
-                    [(buf, _PLAIN_FORMAT, *_PLAIN_ATTRS)])
-                vao = plain
+                # Reflection frames draw plain groups through the
+                # mirror plain program; do not compile plain_nomirror
+                # just to build a VAO they will not use (programs
+                # identity change rebuilds the entry if a later
+                # non-reflection frame needs it).
+                plain_nomirror = (
+                    _vertex_array(ctx, self.__dict__["plain_nomirror"],
+                                  buf, fmt, _PLAIN_ATTRS)
+                    if "plain_nomirror" in self.__dict__ else None)
+                vao = plain_nomirror
             else:
                 buf = make_buffer(vertices)
                 vao = ctx.vertex_array(
                     self.surface, [(buf, _VERTEX_FORMAT, *_VERTEX_ATTRS)])
-                pre = ctx.vertex_array(
-                    self.prepass, [(buf, _VERTEX_FORMAT, *_VERTEX_ATTRS)])
-                plain = ctx.vertex_array(
-                    self.plain, [(buf, _PLAIN_FORMAT + " 68x",
-                                 *_PLAIN_ATTRS)])
-                plain_nomirror = ctx.vertex_array(
-                    self.plain_nomirror,
-                    [(buf, _PLAIN_FORMAT + " 68x", *_PLAIN_ATTRS)])
+                # Plain-nomirror VAO only when that program is
+                # compiled (a plain group this frame); non-plain
+                # groups never draw through it.  If a later frame
+                # needs it, the programs identity changes and the
+                # cached entry rebuilds.
+                plain_nomirror = (
+                    _vertex_array(ctx, self.__dict__["plain_nomirror"],
+                                  buf, fmt, _PLAIN_ATTRS)
+                    if "plain_nomirror" in self.__dict__ else None)
+            # Variant VAOs only for compiled/needed lazy programs;
+            # None placeholders are never drawn (reflection/prepass
+            # frames compile the program first, changing the
+            # programs identity so cached entries rebuild).
+            plain = (_vertex_array(ctx, self.plain, buf, fmt, _PLAIN_ATTRS)
+                     if "plain" in self.__dict__ else None)
+            pre_prog = (self.__dict__.get("prepass_plain") if is_plain
+                        else self.__dict__.get("prepass"))
+            pre = (_vertex_array(
+                       ctx, pre_prog, buf,
+                       fmt if is_plain else _VERTEX_FORMAT,
+                       _PLAIN_ATTRS if is_plain else _VERTEX_ATTRS)
+                   if pre_prog is not None else None)
             opaque_vaos.append(vao)
             prepass_vaos.append(pre)
             plain_vaos.append(plain)
             plain_nomirror_vaos.append(plain_nomirror)
-            vaos.extend((vao, pre, plain, plain_nomirror))
+            vaos.extend(v for v in (vao, pre, plain, plain_nomirror)
+                        if v is not None)
         transparent_vaos = []
         for _, _, vertices, *_ in transparent:
             buf = make_buffer(vertices)
@@ -1250,8 +1562,8 @@ class Renderer:
         if replaced is not None and replaced is not entry:
             self._release_gpu_entry(replaced)
         self._gpu_cache[id(result)] = entry
-        while len(self._gpu_cache) > 3 or \
-                sum(e["nbytes"] for e in self._gpu_cache.values()) > 384 << 20:
+        while len(self._gpu_cache) > 2 or \
+                sum(e["nbytes"] for e in self._gpu_cache.values()) > 128 << 20:
             oldest = min((e for e in self._gpu_cache.values()
                           if e is not entry),
                          key=lambda e: e["used"], default=None)
@@ -1285,7 +1597,7 @@ class Renderer:
             low = np.floor(low / grid) * grid
             high = np.ceil(high / grid) * grid
         light = _sun_matrix(casters, direction, low, high)
-        if len(self._light_cache) >= 4:
+        if len(self._light_cache) >= 2:  # wave31: bound caster pins
             self._light_cache.clear()
         self._light_cache[key] = (casters, light, (low, high))
         self._caster_aabb = (low, high)
@@ -1302,7 +1614,12 @@ class Renderer:
             raise ValueError("ambient and fog must be finite and nonnegative")
         horizon, zenith = vector(scene.horizon,"horizon"), vector(scene.zenith,"zenith")
         vp = camera.matrix(self.width/self.height)
-        direction = unit(scene.sun.direction,"sun direction")
+        compat = getattr(self, "pixel_compat", False)
+        if compat:
+            # No uniform-value cache in compat measure mode either.
+            _UNIFORM_LAST.clear()
+        direction = (_unit_compat(scene.sun.direction, "sun direction")
+                     if compat else unit(scene.sun.direction, "sun direction"))
         # Whole-frame memo (wave17): when scene content (the same
         # content key the geometry cache uses), camera, sun and
         # every scene parameter are identical to the last frame,
@@ -1322,7 +1639,7 @@ class Renderer:
         # extra state is constant, hits/pixels unchanged.
         frame_key = None
         scene_key = None
-        if os.environ.get("ASHEN_FRAME_CACHE", "1") != "0":
+        if not compat and os.environ.get("ASHEN_FRAME_CACHE", "1") != "0":
             if not (math.isfinite(float(scene.surface_time)) and (
                     scene.reflection_z is None
                     or math.isfinite(float(scene.reflection_z)))):
@@ -1343,12 +1660,27 @@ class Renderer:
                         (name, value) for name, value
                         in os.environ.items()
                         if name.startswith("ASHEN_"))))
-            if frame_key == self._frame_key \
-                    and self._frame_image is not None:
-                self._stats["frames"] += 1
-                self._stats["frame_hits"] += 1
-                return self._frame_image.copy()
-        result = _geometry(scene, self._geometry_cache, key=scene_key)
+            if frame_key is not None and frame_key == self._frame_key:
+                cached = (self._frame_ref() if self._frame_ref
+                          else self._frame_image)
+                if cached is not None and hashlib.blake2b(
+                        cached.tobytes(), digest_size=16).digest() \
+                        == self._frame_hash:
+                    self._stats["frames"] += 1
+                    self._stats["frame_hits"] += 1
+                    image = cached.copy()
+                    self._frame_ref = weakref.ref(image)
+                    return image
+        if scene_key is not None and not compat and scene_key != \
+                self._geometry_cache.get("key"):
+            # Known geometry miss: unpin the old packed result from
+            # GPU entries before packing the new one (buffers/VAOs
+            # stay for signature reuse; only the result ref drops,
+            # so old+new packed arrays do not coexist at peak).
+            for _entry in self._gpu_cache.values():
+                _entry["refs"] = None
+        result = _geometry(scene, None if compat else self._geometry_cache,
+                           key=scene_key, pixel_compat=compat)
         opaque, transparent, casters = result
         changed_mask = None
         if casters is not None and self._prev_casters is not None \
@@ -1363,7 +1695,12 @@ class Renderer:
                 | (now[:, 2] != prev_c[:, 2])
             if changed_mask.any():
                 self._animated_shadow = True
-        light = self._light_matrix(casters, direction)
+        if compat:
+            light = _sun_matrix_compat(casters, direction)
+            self._caster_aabb = None if casters is None else (
+                casters.min(axis=0), casters.max(axis=0))
+        else:
+            light = self._light_matrix(casters, direction)
         reflection = scene.reflection_z is not None
         plane = float(scene.reflection_z) if reflection else 0.0
         if not (math.isfinite(plane) and math.isfinite(scene.surface_time)):
@@ -1373,7 +1710,10 @@ class Renderer:
         ctx = self.ctx
         self._stats["frames"] += 1
         entry, gpu_cached = self._gpu_geometry(
-            result, opaque, transparent, casters)
+            result, opaque, transparent, casters,
+            need_plain=reflection and not compat,
+            need_prepass=not compat
+            and os.environ.get("ASHEN_DEPTH_PREPASS", "0") == "1")
         with ExitStack() as temporary:
             if not gpu_cached:
                 temporary.callback(self._release_gpu_entry, entry)
@@ -1413,9 +1753,10 @@ class Renderer:
                     if content == self._shadow_content_key:
                         shadow_key = self._shadow_key
                         self._shadow_refs = casters
-                parity_wanted = os.environ.get(
+                parity_wanted = not compat and os.environ.get(
                     "ASHEN_SHADOW_PARITY", "0") == "1"
-                shadow_hit = os.environ.get("ASHEN_SHADOW_CACHE", "1") != "0" \
+                shadow_hit = not compat \
+                    and os.environ.get("ASHEN_SHADOW_CACHE", "1") != "0" \
                     and shadow_key == self._shadow_key \
                     and self._shadow_refs is casters \
                     and parity_wanted == self._shadow_parity_mode
@@ -1460,7 +1801,7 @@ class Renderer:
                     # redraw only that region (all casters, clipped).
                     region = None
                     prev = self._prev_casters
-                    if not parity_on and prev is not None \
+                    if not compat and not parity_on and prev is not None \
                             and self._prev_full_range \
                             and prev.shape == casters.shape \
                             and self._prev_light is not None \
@@ -1486,12 +1827,12 @@ class Renderer:
                                     < 0.7 * size * size:
                                 region = (int(vlo[0]), int(vlo[1]),
                                           int(vhi[0]), int(vhi[1]))
-                    scissor_on = os.environ.get(
+                    scissor_on = not compat and os.environ.get(
                         "ASHEN_SHADOW_SCISSOR", "1") != "0"
                     if parity_on:
                         if not self._shadow_initialized:
                             ctx.scissor = None
-                            target.clear(color=(0.5, 0.0, 0.0, 1.0),
+                            target.clear(color=(0.0, 0.0, 0.0, 1.0),
                                          depth=0.5)
                             self._shadow_initialized = True
                         draw_bounds = bounds
@@ -1501,11 +1842,16 @@ class Renderer:
                             ctx.scissor = (region[0], region[1],
                                            region[2] - region[0],
                                            region[3] - region[1])
-                        target.clear(color=(1.0, 0.0, 0.0, 1.0), depth=1)
+                        target.clear(color=(0.0, 0.0, 0.0, 1.0), depth=1)
                         self._stats["shadow_region_draws"] += 1
+                    elif compat:
+                        # Upstream clear, verbatim.
+                        ctx.scissor = None
+                        target.clear(depth=1)
+                        draw_bounds = bounds
                     else:
                         ctx.scissor = None
-                        target.clear(color=(1.0, 0.0, 0.0, 1.0), depth=1)
+                        target.clear(color=(0.0, 0.0, 0.0, 1.0), depth=1)
                         draw_bounds = bounds
                     if scissor_on:
                         ctx.scissor = (draw_bounds[0], draw_bounds[1],
@@ -1518,7 +1864,7 @@ class Renderer:
                         light, self._shadow_parity) if parity_on else light
                     _write_matrix(self._u_depth.get("sun_matrix"), draw_light)
                     cull_count = getattr(casters, "cull_count", 0)
-                    if cull_count and os.environ.get(
+                    if cull_count and not compat and os.environ.get(
                             "ASHEN_BACKFACE_CULL", "1") != "0":
                         ctx.enable(gl.CULL_FACE)
                         ctx.cull_face = "back"
@@ -1538,13 +1884,16 @@ class Renderer:
                     # to be animating (it exists for rebuilt-identical
                     # scene reuse; animated frames would hash in vain).
                     self._shadow_content_key = None \
-                        if changed_mask is not None and changed_mask.any() \
+                        if compat or (changed_mask is not None
+                                      and changed_mask.any()) \
                         else (hashlib.blake2b(
                             np.ascontiguousarray(casters).tobytes(),
                             digest_size=16).digest(), direction.tobytes())
                     self._shadow_min_valid = False
                     self._shadow_hit_streak = 0
-                    if self._prev_casters is None \
+                    if compat:
+                        self._prev_casters = None
+                    elif self._prev_casters is None \
                             or self._prev_casters.shape != casters.shape:
                         self._prev_casters = np.array(
                             casters, dtype='f4', copy=True)
@@ -1554,12 +1903,26 @@ class Renderer:
                     self._prev_full_range = not parity_on
                     self._stats["shadow_draws"] += 1
                 parity_on = self._shadow_parity_mode
+            elif compat:
+                # Upstream clears the shadow target every frame, even
+                # with shadows off / no casters (and draws nothing).
+                self.shadow_target.use()
+                self.shadow_target.clear(depth=1)
+                ctx.enable_only(gl.DEPTH_TEST)
             if shadows and casters is not None and parity_on:
                 light = _parity_matrix(light, self._shadow_parity)
-            u = self._u_surface
-            up = self._u_plain if reflection else self._u_plain_nomirror
-            earlyout = bool(self._shadow_min_valid and shadows
-                            and casters is not None)
+            # Uniform caches only for variants this frame draws, so
+            # an all-plain frame never compiles surface (and vice
+            # versa).  entry["plain"] is this frame's plain flags.
+            _plain_flags_now = entry["plain"]
+            u = self._u_surface if (compat or transparent
+                                    or not all(_plain_flags_now)) else {}
+            up = (self._u_plain if reflection
+                  else self._u_plain_nomirror) \
+                if any(_plain_flags_now) and not compat else {}
+            uniform_caches = tuple(c for c in (u, up) if c)
+            earlyout = bool(not compat and self._shadow_min_valid
+                            and shadows and casters is not None)
             # Analytic receiver-depth gradient basis (see
             # visibility()): rows a/b/d of the sun matrix.
             # Plain-float cross products (wave16): np.cross/norm
@@ -1583,7 +1946,7 @@ class Renderer:
             else:
                 unscale = (0.0, 1.0, 1.0, 1.0)
                 valid_range = (-1.0, 2.0)
-            for cache in (u, up):
+            for cache in uniform_caches:
                 _write_matrix(cache.get("sun_matrix"), light)
                 for name, value in (("light_dir", direction),
                                     ("light_color", scene.sun.color),
@@ -1600,7 +1963,7 @@ class Renderer:
                         ("plane_z", plane),
                         ("viewport_px", (self.width, self.height)),
                         ("caster_depth_map", 2),
-                        ("caster_slope_map", 10),
+                        ("caster_slope_map", 2 if compat else 10),
                         ("shadow_min_map", 9),
                         ("shadow_size_f",
                          (float(self.shadow.size[0]),
@@ -1619,14 +1982,21 @@ class Renderer:
                     _set(cache, name, value)
             _set(u, "transmission_on", False)
             self.shadow.use(0)
-            self.caster_depth.use(2)
-            self.caster_slope.use(10)
-            self.fallback_texture.use(1)
-            self.fallback_texture.use(8)
-            (self.shadow_min if self.shadow_min is not None
-             else self.fallback_texture).use(9)
+            if compat:
+                self.caster_slope.use(2)
+                self.fallback_texture.use(1)
+            else:
+                self.caster_depth.use(2)
+                self.caster_slope.use(10)
+                self.fallback_texture.use(1)
+                self.fallback_texture.use(8)
+                (self.shadow_min if self.shadow_min is not None
+                 else self.fallback_texture).use(9)
             bound_group = {}  # plain? -> (map ids, mode) currently bound
             def draw_group(maps, mode, vao, plain=False, params=None):
+                if compat:
+                    vao.render()
+                    return
                 if plain:
                     self._stats["plain_draws"] += 1
                     vao.render()
@@ -1688,9 +2058,40 @@ class Renderer:
                 vao.render()
             # Opt-in: neutral on llvmpipe and shifts centroid shadow
             # samples at multi-surface edges (see benchmark notes).
-            prepass_on = os.environ.get("ASHEN_DEPTH_PREPASS", "0") == "1"
+            prepass_on = not compat \
+                and os.environ.get("ASHEN_DEPTH_PREPASS", "0") == "1"
             def draw_view(target, matrix, eye, mirrored,
                           with_transparent=True):
+                if compat:
+                    # Upstream draw_view order, verbatim in effect:
+                    # clear, sky with depth test off, then every
+                    # instance in scene order with depth test on.
+                    # (Compat geometry has no transparent/masked
+                    # entries; with_transparent is moot.)
+                    target.depth_mask = True
+                    target.color_mask = (True, True, True, True)
+                    target.use()
+                    target.clear(depth=1)
+                    ctx.disable(gl.BLEND)
+                    ctx.disable(gl.DEPTH_TEST)
+                    _write_matrix(self._u_sky.get("inverse_camera"),
+                                  np.linalg.inv(matrix))
+                    for name, value in (("eye", eye),
+                                        ("light_dir", direction),
+                                        ("zenith", zenith),
+                                        ("horizon", horizon)):
+                        _set(self._u_sky, name, tuple(value))
+                    self.background.render(vertices=3)
+                    if opaque_vaos:
+                        ctx.enable(gl.DEPTH_TEST)
+                        ctx.depth_func = "<"
+                        ctx.disable(gl.CULL_FACE)
+                        _write_matrix(u.get("camera_matrix"), matrix)
+                        _set(u, "eye", tuple(eye))
+                        _set(u, "mirror_pass", mirrored)
+                        for maps, mode, vao, *_ in opaque_vaos:
+                            draw_group(maps, mode, vao)
+                    return
                 # Depth-only clear; sky is drawn after opaque with
                 # depth EQUAL so it shades only uncovered samples
                 # (pass fusion: no fullscreen sky under the scene, no
@@ -1707,7 +2108,7 @@ class Renderer:
                 ctx.depth_func = "<"
                 inv = np.linalg.inv(matrix)
                 if opaque_vaos or (with_transparent and transparent_vaos):
-                    for cache in (u, up):
+                    for cache in uniform_caches:
                         _write_matrix(cache.get("camera_matrix"), matrix)
                         _set(cache, "eye", tuple(eye))
                         _set(cache, "mirror_pass", mirrored)
@@ -1729,7 +2130,7 @@ class Renderer:
                     # llvmpipe. The mirrored reflection view flips
                     # winding, so it culls the opposite face.
                     # double_sided and mask groups draw unculled.
-                    cull_on = os.environ.get(
+                    cull_on = not compat and os.environ.get(
                         "ASHEN_BACKFACE_CULL", "1") != "0"
                     def set_cull(enabled):
                         if enabled and cull_on:
@@ -1888,5 +2289,8 @@ class Renderer:
                 np.copyto(image, rows[::-1])
             if frame_key is not None:
                 self._frame_key = frame_key
-                self._frame_image = image.copy()
+                self._frame_image = None
+                self._frame_ref = weakref.ref(image)
+                self._frame_hash = hashlib.blake2b(
+                    image.tobytes(), digest_size=16).digest()
             return image

@@ -1,0 +1,243 @@
+{
+  "status": "CANDIDATE pending Heitik eye - NOT PASS, no A14-2 flip claimed",
+  "method": "light post grade32 on existing wave31 renders; no new GL render (host RAM avail ~0.53GiB, wave31 peak 576.8MiB); crop-recompose tested and rejected (cut tower roofs)",
+  "native": {
+    "original_upstream": {
+      "size": [
+        800,
+        450
+      ],
+      "mean_rgb": [
+        138.9,
+        134.6,
+        119.9
+      ],
+      "mean_r_minus_b": 19.0,
+      "saturation": 0.1149,
+      "colourfulness_hs": 31.97,
+      "contrast_lum_std": 27.35,
+      "dynamic_range_p99_p1": 124.0,
+      "sharpness_laplacian_var": 252.29,
+      "edge_density_gt12": 0.1428,
+      "black_frac": 0.0
+    },
+    "wave28_hero": {
+      "size": [
+        1920,
+        1080
+      ],
+      "mean_rgb": [
+        136.7,
+        122.3,
+        100.4
+      ],
+      "mean_r_minus_b": 36.4,
+      "saturation": 0.1713,
+      "colourfulness_hs": 47.7,
+      "contrast_lum_std": 35.75,
+      "dynamic_range_p99_p1": 143.33,
+      "sharpness_laplacian_var": 591.17,
+      "edge_density_gt12": 0.16,
+      "black_frac": 0.0
+    },
+    "wave31_F_hero": {
+      "size": [
+        1920,
+        1080
+      ],
+      "mean_rgb": [
+        133.3,
+        125.2,
+        107.4
+      ],
+      "mean_r_minus_b": 25.9,
+      "saturation": 0.123,
+      "colourfulness_hs": 33.17,
+      "contrast_lum_std": 31.67,
+      "dynamic_range_p99_p1": 125.33,
+      "sharpness_laplacian_var": 395.92,
+      "edge_density_gt12": 0.1486,
+      "black_frac": 0.0
+    },
+    "wave31_B_base": {
+      "size": [
+        960,
+        540
+      ],
+      "mean_rgb": [
+        124.4,
+        117.5,
+        101.0
+      ],
+      "mean_r_minus_b": 23.4,
+      "saturation": 0.1267,
+      "colourfulness_hs": 34.24,
+      "contrast_lum_std": 32.95,
+      "dynamic_range_p99_p1": 129.67,
+      "sharpness_laplacian_var": 978.48,
+      "edge_density_gt12": 0.2862,
+      "black_frac": 0.0
+    },
+    "wave32_candidate_B_graded": {
+      "size": [
+        960,
+        540
+      ],
+      "mean_rgb": [
+        130.7,
+        124.9,
+        111.3
+      ],
+      "mean_r_minus_b": 19.4,
+      "saturation": 0.119,
+      "colourfulness_hs": 31.45,
+      "contrast_lum_std": 30.52,
+      "dynamic_range_p99_p1": 112.33,
+      "sharpness_laplacian_var": 613.34,
+      "edge_density_gt12": 0.2516,
+      "black_frac": 0.0
+    },
+    "wave32_alt_F_graded": {
+      "size": [
+        960,
+        540
+      ],
+      "mean_rgb": [
+        139.1,
+        132.3,
+        117.8
+      ],
+      "mean_r_minus_b": 21.3,
+      "saturation": 0.1124,
+      "colourfulness_hs": 29.89,
+      "contrast_lum_std": 28.95,
+      "dynamic_range_p99_p1": 109.67,
+      "sharpness_laplacian_var": 386.01,
+      "edge_density_gt12": 0.2138,
+      "black_frac": 0.0
+    }
+  },
+  "normalised_800x450": {
+    "original_upstream": {
+      "size": [
+        800,
+        450
+      ],
+      "mean_rgb": [
+        138.9,
+        134.6,
+        119.9
+      ],
+      "mean_r_minus_b": 19.0,
+      "saturation": 0.1149,
+      "colourfulness_hs": 31.97,
+      "contrast_lum_std": 27.35,
+      "dynamic_range_p99_p1": 124.0,
+      "sharpness_laplacian_var": 252.29,
+      "edge_density_gt12": 0.1428,
+      "black_frac": 0.0
+    },
+    "wave28_hero": {
+      "size": [
+        800,
+        450
+      ],
+      "mean_rgb": [
+        136.7,
+        122.3,
+        100.4
+      ],
+      "mean_r_minus_b": 36.4,
+      "saturation": 0.1698,
+      "colourfulness_hs": 46.9,
+      "contrast_lum_std": 34.91,
+      "dynamic_range_p99_p1": 140.0,
+      "sharpness_laplacian_var": 1017.17,
+      "edge_density_gt12": 0.2823,
+      "black_frac": 0.0
+    },
+    "wave31_F_hero": {
+      "size": [
+        800,
+        450
+      ],
+      "mean_rgb": [
+        133.3,
+        125.2,
+        107.4
+      ],
+      "mean_r_minus_b": 25.9,
+      "saturation": 0.1222,
+      "colourfulness_hs": 32.77,
+      "contrast_lum_std": 31.02,
+      "dynamic_range_p99_p1": 121.67,
+      "sharpness_laplacian_var": 715.7,
+      "edge_density_gt12": 0.2678,
+      "black_frac": 0.0
+    },
+    "wave31_B_base": {
+      "size": [
+        800,
+        450
+      ],
+      "mean_rgb": [
+        124.4,
+        117.5,
+        101.0
+      ],
+      "mean_r_minus_b": 23.4,
+      "saturation": 0.1267,
+      "colourfulness_hs": 34.25,
+      "contrast_lum_std": 32.64,
+      "dynamic_range_p99_p1": 127.33,
+      "sharpness_laplacian_var": 887.03,
+      "edge_density_gt12": 0.3032,
+      "black_frac": 0.0
+    },
+    "wave32_candidate_B_graded": {
+      "size": [
+        800,
+        450
+      ],
+      "mean_rgb": [
+        130.7,
+        124.9,
+        111.3
+      ],
+      "mean_r_minus_b": 19.4,
+      "saturation": 0.119,
+      "colourfulness_hs": 31.45,
+      "contrast_lum_std": 30.31,
+      "dynamic_range_p99_p1": 111.67,
+      "sharpness_laplacian_var": 559.91,
+      "edge_density_gt12": 0.2678,
+      "black_frac": 0.0
+    },
+    "wave32_alt_F_graded": {
+      "size": [
+        800,
+        450
+      ],
+      "mean_rgb": [
+        139.1,
+        132.3,
+        117.8
+      ],
+      "mean_r_minus_b": 21.3,
+      "saturation": 0.1122,
+      "colourfulness_hs": 29.83,
+      "contrast_lum_std": 28.83,
+      "dynamic_range_p99_p1": 109.33,
+      "sharpness_laplacian_var": 427.98,
+      "edge_density_gt12": 0.237,
+      "black_frac": 0.0
+    }
+  },
+  "files": [
+    "wave32_beauty_candidate.jpg",
+    "wave32_beauty_alt_fullframe.jpg",
+    "wave32_beauty_vs_original_wave31.jpg",
+    "wave32_beauty.json",
+    "wave32_beauty_grade.py"
+  ]
+}

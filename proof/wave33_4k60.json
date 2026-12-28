@@ -1,0 +1,544 @@
+{
+ "wave": 33,
+ "area": "A18-4 realtime 4K60",
+ "criterion": "e2e render+convert+encode wall fps at native 3840x2160, >=60 median to flip; headline is crf28 quality-matched configs only",
+ "scene": {
+  "objects": 655,
+  "tris_total": 10576,
+  "visible_tris": 5113,
+  "distinct_colors": 1390,
+  "non_sky_frac": 0.5577,
+  "upscaling": false,
+  "frame_repeat": false,
+  "half_res": false,
+  "convert": "fused per-face RGB->YUV420p in Rust render"
+ },
+ "machine": {
+  "cpu_count": 4,
+  "loadavg_end": [
+   5.76,
+   3.32,
+   2.76
+  ],
+  "ffmpeg": "ffmpeg version 9.1 Copyright (c) 2000-2026 the FFmpeg developers",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compile_s": 8.9,
+  "note": "shared cell; host contention swings wall fps ~2x in minutes, hence interleaved rounds + median"
+ },
+ "hw_encoder_probe": {
+  "dev_dri_exists": false,
+  "h264_nvenc": {
+   "rc": 255,
+   "error_tail": "[out#0/null @ 0x61a5fd094740] Nothing was written into output file, because at least one of its streams received no packets."
+  },
+  "h264_vaapi": {
+   "rc": 218,
+   "error_tail": "[out#0/null @ 0x63222b0f5740] Nothing was written into output file, because at least one of its streams received no packets."
+  },
+  "h264_qsv": {
+   "rc": 171,
+   "error_tail": "[out#0/null @ 0x5b18de54d740] Nothing was written into output file, because at least one of its streams received no packets."
+  }
+ },
+ "render_only": [
+  {
+   "kind": "rgb",
+   "threads": 1,
+   "frames": 240,
+   "wall_fps": 120.231,
+   "ms_median": 5.781,
+   "ms_p95": 32.553,
+   "ms_min": 5.062,
+   "checksum": 1030284014880
+  },
+  {
+   "kind": "yuv",
+   "threads": 1,
+   "frames": 240,
+   "wall_fps": 203.794,
+   "ms_median": 2.891,
+   "ms_p95": 26.728,
+   "ms_min": 2.695,
+   "checksum": 39360
+  },
+  {
+   "kind": "rgb",
+   "threads": 2,
+   "frames": 240,
+   "wall_fps": 139.34,
+   "ms_median": 3.944,
+   "ms_p95": 45.906,
+   "ms_min": 3.463,
+   "checksum": 1030284014880
+  },
+  {
+   "kind": "yuv",
+   "threads": 2,
+   "frames": 240,
+   "wall_fps": 266.328,
+   "ms_median": 2.014,
+   "ms_p95": 3.974,
+   "ms_min": 1.773,
+   "checksum": 39360
+  },
+  {
+   "kind": "rgb",
+   "threads": 4,
+   "frames": 240,
+   "wall_fps": 89.631,
+   "ms_median": 5.595,
+   "ms_p95": 59.075,
+   "ms_min": 2.775,
+   "checksum": 1030284014880
+  },
+  {
+   "kind": "yuv",
+   "threads": 4,
+   "frames": 240,
+   "wall_fps": 149.518,
+   "ms_median": 3.038,
+   "ms_p95": 55.477,
+   "ms_min": 1.854,
+   "checksum": 39360
+  }
+ ],
+ "render_plus_pipe_devnull_fps": 141.43,
+ "frame_sha256": {
+  "t0": "1691b36605a83979cf478bd14a1bfdc09ec9cbbdcb74e5d282332569d71ba350",
+  "t2": "9e199afaf09b7117b29c32451a295312fa1af2da213d17005d8ce3c9f83d1c9c"
+ },
+ "frame_motion_hash_differs": true,
+ "e2e_frames_per_run": 150,
+ "e2e_rounds": 3,
+ "e2e_runs": {
+  "prior_sliced_t4_seq_64k_crf28": [
+   {
+    "config": "prior_sliced_t4_seq_64k_crf28",
+    "frames": 150,
+    "wall_s": 6.824,
+    "wall_fps": 21.981,
+    "ms_per_frame": 45.49,
+    "file_bytes": 5543718,
+    "kib_per_frame": 36.1,
+    "pipe_bytes": null,
+    "loadavg_start": 0.5
+   },
+   {
+    "config": "prior_sliced_t4_seq_64k_crf28",
+    "frames": 150,
+    "wall_s": 6.489,
+    "wall_fps": 23.117,
+    "ms_per_frame": 43.26,
+    "file_bytes": 5543718,
+    "kib_per_frame": 36.1,
+    "pipe_bytes": null,
+    "loadavg_start": 0.3
+   },
+   {
+    "config": "prior_sliced_t4_seq_64k_crf28",
+    "frames": 150,
+    "wall_s": 6.104,
+    "wall_fps": 24.575,
+    "ms_per_frame": 40.69,
+    "file_bytes": 5543718,
+    "kib_per_frame": 36.1,
+    "pipe_bytes": null,
+    "loadavg_start": 5.09
+   }
+  ],
+  "sliced_t4_pool2_1mb_crf28": [
+   {
+    "config": "sliced_t4_pool2_1mb_crf28",
+    "frames": 150,
+    "wall_s": 6.665,
+    "wall_fps": 22.507,
+    "ms_per_frame": 44.43,
+    "file_bytes": 5543718,
+    "kib_per_frame": 36.1,
+    "pipe_bytes": 1048576,
+    "loadavg_start": 0.46
+   },
+   {
+    "config": "sliced_t4_pool2_1mb_crf28",
+    "frames": 150,
+    "wall_s": 6.976,
+    "wall_fps": 21.502,
+    "ms_per_frame": 46.51,
+    "file_bytes": 5543718,
+    "kib_per_frame": 36.1,
+    "pipe_bytes": 1048576,
+    "loadavg_start": 2.23
+   },
+   {
+    "config": "sliced_t4_pool2_1mb_crf28",
+    "frames": 150,
+    "wall_s": 4.995,
+    "wall_fps": 30.029,
+    "ms_per_frame": 33.3,
+    "file_bytes": 5543718,
+    "kib_per_frame": 36.1,
+    "pipe_bytes": 1048576,
+    "loadavg_start": 5.48
+   }
+  ],
+  "sliced_t8_pool2_1mb_crf28": [
+   {
+    "config": "sliced_t8_pool2_1mb_crf28",
+    "frames": 150,
+    "wall_s": 7.215,
+    "wall_fps": 20.79,
+    "ms_per_frame": 48.1,
+    "file_bytes": 5614526,
+    "kib_per_frame": 36.6,
+    "pipe_bytes": 1048576,
+    "loadavg_start": 0.39
+   },
+   {
+    "config": "sliced_t8_pool2_1mb_crf28",
+    "frames": 150,
+    "wall_s": 7.501,
+    "wall_fps": 19.998,
+    "ms_per_frame": 50.0,
+    "file_bytes": 5614526,
+    "kib_per_frame": 36.6,
+    "pipe_bytes": 1048576,
+    "loadavg_start": 1.46
+   },
+   {
+    "config": "sliced_t8_pool2_1mb_crf28",
+    "frames": 150,
+    "wall_s": 6.99,
+    "wall_fps": 21.458,
+    "ms_per_frame": 46.6,
+    "file_bytes": 5614526,
+    "kib_per_frame": 36.6,
+    "pipe_bytes": 1048576,
+    "loadavg_start": 2.69
+   }
+  ],
+  "sliced_t4_pool3_1mb_crf28_fast": [
+   {
+    "config": "sliced_t4_pool3_1mb_crf28_fast",
+    "frames": 150,
+    "wall_s": 6.296,
+    "wall_fps": 23.826,
+    "ms_per_frame": 41.97,
+    "file_bytes": 5420584,
+    "kib_per_frame": 35.3,
+    "pipe_bytes": 1048576,
+    "loadavg_start": 0.36
+   },
+   {
+    "config": "sliced_t4_pool3_1mb_crf28_fast",
+    "frames": 150,
+    "wall_s": 6.732,
+    "wall_fps": 22.282,
+    "ms_per_frame": 44.88,
+    "file_bytes": 5420584,
+    "kib_per_frame": 35.3,
+    "pipe_bytes": 1048576,
+    "loadavg_start": 1.06
+   },
+   {
+    "config": "sliced_t4_pool3_1mb_crf28_fast",
+    "frames": 150,
+    "wall_s": 5.054,
+    "wall_fps": 29.678,
+    "ms_per_frame": 33.7,
+    "file_bytes": 5420584,
+    "kib_per_frame": 35.3,
+    "pipe_bytes": 1048576,
+    "loadavg_start": 3.63
+   }
+  ],
+  "frame_t4_pool2_1mb_crf28": [
+   {
+    "config": "frame_t4_pool2_1mb_crf28",
+    "frames": 150,
+    "wall_s": 6.226,
+    "wall_fps": 24.091,
+    "ms_per_frame": 41.51,
+    "file_bytes": 5512280,
+    "kib_per_frame": 35.9,
+    "pipe_bytes": 1048576,
+    "loadavg_start": 0.33
+   },
+   {
+    "config": "frame_t4_pool2_1mb_crf28",
+    "frames": 150,
+    "wall_s": 6.071,
+    "wall_fps": 24.707,
+    "ms_per_frame": 40.47,
+    "file_bytes": 5512280,
+    "kib_per_frame": 35.9,
+    "pipe_bytes": 1048576,
+    "loadavg_start": 0.19
+   },
+   {
+    "config": "frame_t4_pool2_1mb_crf28",
+    "frames": 150,
+    "wall_s": 5.479,
+    "wall_fps": 27.375,
+    "ms_per_frame": 36.53,
+    "file_bytes": 5512280,
+    "kib_per_frame": 35.9,
+    "pipe_bytes": 1048576,
+    "loadavg_start": 3.82
+   }
+  ],
+  "frame_t6_pool2_1mb_crf28": [
+   {
+    "config": "frame_t6_pool2_1mb_crf28",
+    "frames": 150,
+    "wall_s": 5.794,
+    "wall_fps": 25.891,
+    "ms_per_frame": 38.62,
+    "file_bytes": 5512280,
+    "kib_per_frame": 35.9,
+    "pipe_bytes": 1048576,
+    "loadavg_start": 0.28
+   },
+   {
+    "config": "frame_t6_pool2_1mb_crf28",
+    "frames": 150,
+    "wall_s": 4.88,
+    "wall_fps": 30.738,
+    "ms_per_frame": 32.53,
+    "file_bytes": 5512280,
+    "kib_per_frame": 35.9,
+    "pipe_bytes": 1048576,
+    "loadavg_start": 0.21
+   },
+   {
+    "config": "frame_t6_pool2_1mb_crf28",
+    "frames": 150,
+    "wall_s": 5.466,
+    "wall_fps": 27.443,
+    "ms_per_frame": 36.44,
+    "file_bytes": 5512280,
+    "kib_per_frame": 35.9,
+    "pipe_bytes": 1048576,
+    "loadavg_start": 3.99
+   }
+  ],
+  "frame_t4_pool2_1mb_crf28_fast": [
+   {
+    "config": "frame_t4_pool2_1mb_crf28_fast",
+    "frames": 150,
+    "wall_s": 6.781,
+    "wall_fps": 22.12,
+    "ms_per_frame": 45.21,
+    "file_bytes": 5388204,
+    "kib_per_frame": 35.1,
+    "pipe_bytes": 1048576,
+    "loadavg_start": 0.26
+   },
+   {
+    "config": "frame_t4_pool2_1mb_crf28_fast",
+    "frames": 150,
+    "wall_s": 4.825,
+    "wall_fps": 31.09,
+    "ms_per_frame": 32.16,
+    "file_bytes": 5388204,
+    "kib_per_frame": 35.1,
+    "pipe_bytes": 1048576,
+    "loadavg_start": 0.23
+   },
+   {
+    "config": "frame_t4_pool2_1mb_crf28_fast",
+    "frames": 150,
+    "wall_s": 5.432,
+    "wall_fps": 27.615,
+    "ms_per_frame": 36.21,
+    "file_bytes": 5388204,
+    "kib_per_frame": 35.1,
+    "pipe_bytes": 1048576,
+    "loadavg_start": 4.64
+   }
+  ],
+  "frame_t4_pool2_1mb_crf32_fast_TRADEOFF": [
+   {
+    "config": "frame_t4_pool2_1mb_crf32_fast_TRADEOFF",
+    "frames": 150,
+    "wall_s": 6.016,
+    "wall_fps": 24.935,
+    "ms_per_frame": 40.1,
+    "file_bytes": 3209221,
+    "kib_per_frame": 20.9,
+    "pipe_bytes": 1048576,
+    "loadavg_start": 0.23
+   },
+   {
+    "config": "frame_t4_pool2_1mb_crf32_fast_TRADEOFF",
+    "frames": 150,
+    "wall_s": 6.898,
+    "wall_fps": 21.744,
+    "ms_per_frame": 45.99,
+    "file_bytes": 3209221,
+    "kib_per_frame": 20.9,
+    "pipe_bytes": 1048576,
+    "loadavg_start": 0.25
+   },
+   {
+    "config": "frame_t4_pool2_1mb_crf32_fast_TRADEOFF",
+    "frames": 150,
+    "wall_s": 5.215,
+    "wall_fps": 28.761,
+    "ms_per_frame": 34.77,
+    "file_bytes": 3209221,
+    "kib_per_frame": 20.9,
+    "pipe_bytes": 1048576,
+    "loadavg_start": 4.75
+   }
+  ]
+ },
+ "e2e_summary": {
+  "prior_sliced_t4_seq_64k_crf28": {
+   "crf28_quality_matched": true,
+   "median_fps": 23.117,
+   "best_fps": 24.575,
+   "runs_fps": [
+    21.981,
+    23.117,
+    24.575
+   ],
+   "kib_per_frame_median": 36.1
+  },
+  "sliced_t4_pool2_1mb_crf28": {
+   "crf28_quality_matched": true,
+   "median_fps": 22.507,
+   "best_fps": 30.029,
+   "runs_fps": [
+    22.507,
+    21.502,
+    30.029
+   ],
+   "kib_per_frame_median": 36.1
+  },
+  "sliced_t8_pool2_1mb_crf28": {
+   "crf28_quality_matched": true,
+   "median_fps": 20.79,
+   "best_fps": 21.458,
+   "runs_fps": [
+    20.79,
+    19.998,
+    21.458
+   ],
+   "kib_per_frame_median": 36.6
+  },
+  "sliced_t4_pool3_1mb_crf28_fast": {
+   "crf28_quality_matched": true,
+   "median_fps": 23.826,
+   "best_fps": 29.678,
+   "runs_fps": [
+    23.826,
+    22.282,
+    29.678
+   ],
+   "kib_per_frame_median": 35.3
+  },
+  "frame_t4_pool2_1mb_crf28": {
+   "crf28_quality_matched": true,
+   "median_fps": 24.707,
+   "best_fps": 27.375,
+   "runs_fps": [
+    24.091,
+    24.707,
+    27.375
+   ],
+   "kib_per_frame_median": 35.9
+  },
+  "frame_t6_pool2_1mb_crf28": {
+   "crf28_quality_matched": true,
+   "median_fps": 27.443,
+   "best_fps": 30.738,
+   "runs_fps": [
+    25.891,
+    30.738,
+    27.443
+   ],
+   "kib_per_frame_median": 35.9
+  },
+  "frame_t4_pool2_1mb_crf28_fast": {
+   "crf28_quality_matched": true,
+   "median_fps": 27.615,
+   "best_fps": 31.09,
+   "runs_fps": [
+    22.12,
+    31.09,
+    27.615
+   ],
+   "kib_per_frame_median": 35.1
+  },
+  "frame_t4_pool2_1mb_crf32_fast_TRADEOFF": {
+   "crf28_quality_matched": false,
+   "median_fps": 24.935,
+   "best_fps": 28.761,
+   "runs_fps": [
+    24.935,
+    21.744,
+    28.761
+   ],
+   "kib_per_frame_median": 20.9
+  }
+ },
+ "diagnostics_not_counted": {
+  "sliced_t4_pool2_qp40_fast_TRADEOFF": {
+   "config": "sliced_t4_pool2_qp40_fast_TRADEOFF",
+   "frames": 120,
+   "wall_s": 2.869,
+   "wall_fps": 41.82,
+   "ms_per_frame": 23.91,
+   "file_bytes": 474775,
+   "kib_per_frame": 3.9,
+   "pipe_bytes": 1048576,
+   "loadavg_start": 5.6
+  },
+  "mjpeg_q5_t4_DIAGNOSTIC": {
+   "config": "mjpeg_q5_t4_DIAGNOSTIC",
+   "frames": 120,
+   "wall_s": 3.628,
+   "wall_fps": 33.08,
+   "ms_per_frame": 30.23,
+   "file_bytes": 21764722,
+   "kib_per_frame": 177.1,
+   "pipe_bytes": 1048576,
+   "loadavg_start": 5.47
+  },
+  "mpeg4_q5_t4_DIAGNOSTIC": {
+   "config": "mpeg4_q5_t4_DIAGNOSTIC",
+   "frames": 120,
+   "wall_s": 3.289,
+   "wall_fps": 36.481,
+   "ms_per_frame": 27.41,
+   "file_bytes": 6046890,
+   "kib_per_frame": 49.2,
+   "pipe_bytes": 1048576,
+   "loadavg_start": 6.0
+  }
+ },
+ "best_crf28_config": "frame_t4_pool2_1mb_crf28_fast",
+ "best_crf28_median_fps": 27.615,
+ "best_crf28_single_run_fps": 31.09,
+ "best_config_probe": {
+  "width": 3840,
+  "height": 2160,
+  "codec": "h264",
+  "r_frame_rate": "60/1",
+  "nb_frames": 150
+ },
+ "prior_context": {
+  "t4_sliced_median_fps": 20.42,
+  "t4_sliced_best_fps": 22.15,
+  "wave31_median_fps": 17.937
+ },
+ "same_session_prior_config_median_fps": 23.117,
+ "speedup_vs_same_session_prior_median": 1.195,
+ "ms_per_frame_best_median": 36.21,
+ "realtime_budget_ms": 16.667,
+ "gap_vs_60_median_x": 2.173,
+ "gap_vs_60_best_single_x": 1.93,
+ "a18_4_pass_ready": false,
+ "verdict": "NO: render+convert+pipe is realtime-capable, CPU x264 encode at 3840x2160 is the wall; no HW encoder on this box. Frame-thread x264 + pooled buffers + 1MiB pipe is the fastest honest crf28 pipeline found; still short of 60 (see gap).",
+ "zero_copy_note": "shared buffer pool = zero extra copy inside renderer; ffmpeg rawvideo has no shm input and no libx264 headers exist for FFI, so one kernel pipe copy/frame remains"
+}

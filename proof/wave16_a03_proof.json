@@ -3,7 +3,7 @@
   "scene": "unseen chrome orrery atrium: chrome orb, 2 tilted gold/copper rings, roughness-gradient metal row x5, copper/gold flank spheres, 4 columns, 2 cones, 2 vases, back wall, stepped plinth, dark ground",
   "world": {
     "name": "orrery_atrium",
-    "source": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a03_world.hdr",
+    "source": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a03_world.hdr",
     "strength": 0.55,
     "rotation_deg": 25.0,
     "kelvin": null,
@@ -16,7 +16,7 @@
       256
     ]
   },
-  "world_hdr_file": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a03_world.hdr",
+  "world_hdr_file": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a03_world.hdr",
   "bake": {
     "env_size": [
       512,

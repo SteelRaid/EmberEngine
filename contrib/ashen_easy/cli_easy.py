@@ -9,6 +9,9 @@
                                                   materials|colors|shapes|
                                                   shots|moves|aspects|easings]
     python contrib/ashen_easy/cli_easy.py film    scene.json [--json]
+    python contrib/ashen_easy/cli_easy.py video   scene.json [-o shot.mp4]
+                                                  [--seconds 5] [--fps 24]
+                                                  [--move orbit] [--dry-run]
     python contrib/ashen_easy/cli_easy.py help [command]
 
 A scene spec is JSON -- an object, or a bare list of items::
@@ -36,7 +39,10 @@ Item keys: shape, at ([x,y,z] of the base, metres, Z-up), color, material
 (preset name, colour, or {"roughness": 0..1, ...}), size, radius, height,
 width, depth, tube, rotate ([x,y,z] degrees), scale (positive number for
 uniform scale, or [x,y,z] positive numbers for per-axis scale), shadow,
-sides, profile ([[x,z], ...] for prism/roof), name.
+sides, profile ([[x,z], ...] for prism/roof), name, animate (object
+animation for video: {"to": [x,y,z]} / {"move": [dx,dy,dz]} /
+{"spin": deg} / {"bob": m} / {"grow": f}, optional "when": [s, e] and
+"easing"; a still render shows the t=0 pose).
 
 Design notes
 ------------
@@ -52,9 +58,7 @@ Design notes
 """
 from __future__ import annotations
 
-import argparse
-import difflib
-import json
+import json  # argparse/difflib deferred to CLI/error paths (wave27 RAM)
 import math
 import os
 import sys
@@ -133,7 +137,7 @@ _TOP_KEYS = {"name", "preset", "lighting", "ground", "ground_size", "camera",
              "items", "objects", "video", "film", "shots"}
 _ITEM_KEYS = {"shape", "at", "color", "material", "size", "radius", "height",
               "width", "depth", "tube", "rotate", "scale", "shadow", "sides",
-              "profile", "name", "texture",
+              "profile", "name", "texture", "animate",
               "text", "font", "bevel", "align", "letter_spacing",
               "word_spacing", "line_spacing", "shear", "resolution"}
 _CAMERA_KEYS = {"view", "target", "distance", "fov", "eye"}
@@ -157,6 +161,7 @@ class SceneSpecError(ValueError):
 # so one `check` reports every problem.
 # ---------------------------------------------------------------------------
 def _suggest(word, options):
+    import difflib
     close = difflib.get_close_matches(str(word), list(options), n=1, cutoff=0.5)
     return f" Did you mean '{close[0]}'?" if close else ""
 
@@ -264,6 +269,52 @@ def _check_material(value, where, errors):
                       f"got {value!r}. Valid materials: {', '.join(MATERIALS)}.")
 
 
+_ANIMATE_KEYS = {"to", "move", "spin", "bob", "cycles", "grow",
+                 "when", "easing"}
+
+
+def _validate_animate(value, where, errors):
+    """Item "animate" object (object animation for make_video/CLI video).
+
+    Messages are shaped so golden._structured() recovers the exact
+    field (items[i].animate.to) plus a paste-able fix."""
+    awhere = f"{where}.animate"
+    example = '"animate": {"to": [3, 0, 2], "spin": 180}'
+    if not isinstance(value, dict) or not value:
+        errors.append(f"{awhere}: animate must be a non-empty object, "
+                      f"got {value!r}. Example: {example}.")
+        return
+    _unknown_keys(value, _ANIMATE_KEYS, awhere, errors)
+    if "to" in value and "move" in value:
+        errors.append(f"{awhere}: move cannot be combined with to "
+                      f"(absolute vs relative). Fix: keep one. "
+                      f"Example: {example}.")
+    if not any(k in value for k in ("to", "move", "spin", "bob", "grow")):
+        errors.append(f"{awhere}: animate needs a motion (to, move, "
+                      f"spin, bob or grow). Example: {example}.")
+    for key in ("to", "move"):
+        if key in value:
+            _check_vec3(value[key], key, awhere, errors, "[3, 0, 2]")
+    if "spin" in value and not _is_number(value["spin"]):
+        _check_vec3(value["spin"], "spin", awhere, errors, "[0, 0, 180]")
+    for key in ("bob", "cycles", "grow"):
+        if key in value:
+            _check_positive(value[key], key, awhere, errors,
+                            f'"{key}": 0.3' if key == "bob"
+                            else f'"{key}": 2')
+    if "when" in value:
+        when = value["when"]
+        if (not isinstance(when, (list, tuple)) or len(when) != 2
+                or not all(_is_number(v) for v in when)
+                or not 0 <= when[0] < when[1]):
+            errors.append(f"{awhere}: when must be [start, end] seconds "
+                          f"with 0 <= start < end, got {when!r}. "
+                          f"Example: \"when\": [0.5, 4.5].")
+    if "easing" in value:
+        _check_choice(str(value["easing"]).replace(" ", "_")
+                      .replace("-", "_"), EASINGS, "easing", awhere, errors)
+
+
 def _item_geometry(item):
     """(half_x, half_y, height) a validated item occupies, before rotate."""
     shape = item.get("shape", "box")
@@ -309,6 +360,8 @@ def _validate_item(item, index, errors, warnings):
                       f"\"color\": \"red\", \"at\": [0, 0, 0]}}.")
         return
     _unknown_keys(item, _ITEM_KEYS, where, errors)
+    if "animate" in item:
+        _validate_animate(item["animate"], where, errors)
     shape = _check_choice(item.get("shape", "box"), SHAPES, "shape", where, errors)
     if "at" in item:
         at = _check_vec3(item["at"], "at", where, errors)
@@ -426,35 +479,6 @@ def _validate_camera(spec, errors):
     return cam
 
 
-# ---------------------------------------------------------------------------
-# Load / validate / normalise / preview
-# ---------------------------------------------------------------------------
-def load_spec(path):
-    """Read a JSON scene spec from `path` ('-' = stdin). Raises SceneSpecError."""
-    try:
-        if path == "-":
-            text = sys.stdin.read()
-        else:
-            with open(path, "r", encoding="utf-8") as fh:
-                text = fh.read()
-    except OSError as exc:
-        raise SceneSpecError(f"Cannot read scene spec '{path}': {exc.strerror or exc}. "
-                             f"Fix: check the path, e.g. `check scene.json`.") from exc
-    try:
-        spec = json.loads(text)
-    except json.JSONDecodeError as exc:
-        raise SceneSpecError(
-            f"'{path}' is not valid JSON: {exc.msg} at line {exc.lineno}, "
-            f"column {exc.colno}. Fix that spot and re-run `check`.") from exc
-    if isinstance(spec, list):
-        spec = {"items": spec}
-    if not isinstance(spec, dict):
-        raise SceneSpecError(
-            f"Scene spec must be a JSON object (or a list of items), got "
-            f"{type(spec).__name__}. Example: {{\"items\": [{{\"shape\": \"sphere\"}}]}}.")
-    return spec
-
-
 def validate_spec(spec):
     """Return (errors, warnings) for a spec dict; empty errors == valid."""
     errors, warnings = [], []
@@ -557,45 +581,6 @@ def validate_spec(spec):
     return errors, warnings
 
 
-def _classify(message):
-    """Stable code for a validate_spec message (for structured check)."""
-    text = message.lower()
-    if "unknown key" in text:
-        return "E_UNKNOWN_KEY"
-    if "below the ground" in text:
-        return "W_BELOW_GROUND"
-    if "no items and no preset" in text:
-        return "W_EMPTY_SCENE"
-    if "size" in text or "radius" in text or "height" in text \
-            or "positive number" in text:
-        return "E_BAD_SIZE"
-    if "must be three" in text or ": at " in text:
-        return "E_BAD_POSITION"
-    return "E_SPEC"
-
-
-def check_spec(spec):
-    """Structured check(): {ok, errors, warnings} with stable codes.
-
-    Each entry is {code, message, suggestion} where suggestion is the
-    'Did you mean ...?' target for unknown keys/names, else None. This is
-    validate_spec() with machine-readable codes; messages are unchanged.
-    """
-    errors, warnings = validate_spec(spec)
-    def entries(messages):
-        out = []
-        for message in messages:
-            suggestion = None
-            marker = "Did you mean '"
-            if marker in message:
-                suggestion = message.split(marker, 1)[1].split("'", 1)[0]
-            out.append({"code": _classify(message), "message": message,
-                        "suggestion": suggestion})
-        return out
-    return {"ok": not errors, "errors": entries(errors),
-            "warnings": entries(warnings)}
-
-
 def normalize_spec(spec):
     """Spec with defaults filled in. Raises SceneSpecError if invalid."""
     if isinstance(spec, list):
@@ -625,283 +610,135 @@ def normalize_spec(spec):
     }
 
 
-def preview_spec(spec):
-    """Dry-run summary of a spec: counts, approx bounds, render plan.
 
-    Builds nothing, imports no renderer, writes no files.
-    Raises SceneSpecError if the spec is invalid.
-    """
-    norm = normalize_spec(spec)
-    items = norm["items"]
-    by_shape = {}
-    for item in items:
-        by_shape[item["shape"]] = by_shape.get(item["shape"], 0) + 1
-    if norm["preset"]:
-        object_count = _PRESET_OBJECTS[norm["preset"]]
-        bounds = None
+
+# Wave33 cold-import RAM: load_spec/check_spec/preview/film-plan and
+# the whole CLI live in cli_extra.py, compiled only on first use.
+# golden.make_scene needs only validate_spec/normalize_spec above,
+# so a cold hero import never compiles the CLI.  Every name below
+# re-exports from cli_easy exactly as before (PEP 562).
+_LAZY_EXTRA = frozenset(
+    {"load_spec", "_classify", "check_spec", "_preview_plan",
+     "preview_spec", "film_plan", "_render_real", "build_parser",
+     "_emit", "_fail", "_summary_lines"})
+
+
+def _extra():
+    """Import cli_extra: package, top-level, or by file path
+    (cli_easy loaded via spec_from_file_location, dir not on
+    sys.path).  The by-path arm first registers this module under
+    its own name so cli_extra's ``from cli_easy import ...`` binds
+    the very same SceneSpecError/etc. objects, not a second copy.
+    Either way cli_extra gets _parent_globals = this module's dict,
+    so main() resolves _render_real through here and a caller
+    patching cli_easy._render_real is honoured exactly as before."""
+    import importlib
+    import sys
+    if __package__:
+        module = importlib.import_module(".cli_extra", __package__)
+    elif "cli_extra" in sys.modules:
+        module = sys.modules["cli_extra"]
     else:
-        object_count = (0 if norm["ground"] is None else 1) + sum(
-            3 if item["shape"] == "column" else 1 for item in items)
-        bounds = None
-        for item in items:
-            at = item.get("at", [0, 0, 0])
-            half_x, half_y, height = _item_geometry(item)
-            lo = [at[0] - half_x, at[1] - half_y, at[2]]
-            hi = [at[0] + half_x, at[1] + half_y, at[2] + height]
-            bounds = [lo, hi] if bounds is None else [
-                [min(bounds[0][i], lo[i]) for i in range(3)],
-                [max(bounds[1][i], hi[i]) for i in range(3)]]
-        if bounds is not None:
-            bounds = {"min": [round(v, 4) for v in bounds[0]],
-                      "max": [round(v, 4) for v in bounds[1]],
-                      "note": "approx, ignoring rotate"}
-    return {
-        "ok": True,
-        "name": norm["name"],
-        "preset": norm["preset"],
-        "lighting": None if norm["preset"] else norm["lighting"],
-        "ground": None if norm["preset"] else norm["ground"],
-        "camera": norm["camera"],
-        "items": len(items),
-        "by_shape": by_shape,
-        "scene_objects": object_count,
-        "bounds": bounds,
-        "render": {"output": norm["output"], "width": norm["width"],
-                   "height": norm["height"]},
-        "warnings": norm["warnings"],
-        "film": film_plan(spec) if norm.get("film") else None,
-        "shots": ({"count": len(norm["shots"]),
-                   "total_seconds": sum(float(x.get("seconds", 4)) for x in norm["shots"])}
-                  if norm.get("shots") else None),
-    }
+        try:
+            module = importlib.import_module("cli_extra")
+        except ImportError:
+            import importlib.util
+            import types
+            if "cli_easy" not in sys.modules:
+                parent = types.ModuleType("cli_easy")
+                parent.__dict__.update(globals())
+                sys.modules["cli_easy"] = parent
+                sys.modules.setdefault(__name__, parent)
+            path = os.path.join(os.path.dirname(
+                os.path.abspath(__file__)), "cli_extra.py")
+            spec = importlib.util.spec_from_file_location(
+                "cli_extra", path)
+            module = importlib.util.module_from_spec(spec)
+            sys.modules["cli_extra"] = module
+            spec.loader.exec_module(module)
+    module._parent_globals = globals()
+    return module
 
 
-def film_plan(spec):
-    """Pure film plan from spec['film'] (no core import): camera numbers."""
-    film = dict((spec or {}).get("film") or {})
-    shot = _SHOT_ALIASES.get(str(film.get("shot", "medium")).strip().lower().replace(" ", "_"), str(film.get("shot", "medium")).strip().lower().replace(" ", "_"))
-    fill, lens, view = _SHOT_FILL.get(shot, _SHOT_FILL["medium"])
-    lens = float(film.get("lens_mm") or lens)
-    fov = round(math.degrees(2 * math.atan(24.0 / (2 * lens))), 3)
-    height = float(film.get("subject_height") or 1.8)
-    distance = round((height / fill / 2) / math.tan(math.radians(fov) / 2), 3)
-    aspect = str(film.get("aspect", "16:9"))
-    ratios = {"16:9": 16/9, "9:16": 9/16, "1:1": 1, "4:5": .8, "4:3": 4/3,
-              "3:2": 1.5, "2.39:1": 2.39, "2.35:1": 2.35, "1.85:1": 1.85,
-              "21:9": 21/9, "vertical": 9/16, "shorts": 9/16, "reels": 9/16,
-              "cinema": 2.39, "scope": 2.39, "square": 1, "portrait": .8,
-              "widescreen": 16/9, "academy": 4/3}
-    ratio = ratios.get(aspect.lower())
-    if ratio is None and ":" in aspect:
-        a, _, b = aspect.partition(":"); ratio = float(a) / float(b)
-    ratio = ratio or 16 / 9
-    h = 720; w = int(round(h * ratio)); w += w % 2
-    seconds, fps = float(film.get("seconds", 4)), film.get("fps", 24)
-    at = film.get("at") or [0, 0, 0]
-    return {"shot": shot, "move": film.get("move", "still"), "view": view,
-            "lens_mm": lens, "fov": fov, "distance": distance,
-            "target": [at[0], at[1], round(at[2] + height * 0.55, 3)],
-            "aspect": aspect, "width": w, "height": h,
-            "seconds": seconds, "fps": fps,
-            "frames": int(round(seconds * fps))}
+def __getattr__(name):
+    if name in _LAZY_EXTRA:
+        value = getattr(_extra(), name)
+        globals()[name] = value  # cache: later access skips __getattr__
+        return value
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
-# ---------------------------------------------------------------------------
-# Real render (the only path that imports scene_easy / Ashen Core)
-# ---------------------------------------------------------------------------
-def _render_real(norm, output, width, height):
-    """Build via scene_easy and render to PNG. Returns the output path."""
+def __dir__():
+    return sorted(set(globals()) | set(__all__) | set(_LAZY_EXTRA))
+
+
+_VIDEO_USAGE = """usage: ashen-easy video scene.json [-o shot.mp4] [--seconds 5]
+                       [--fps 24] [--width 640] [--height 360]
+                       [--move orbit] [--dry-run] [--json]
+
+Render a spec to mp4 (camera move + per-item "animate" object
+animation). Settings may live in the spec's "video"/"film" object;
+flags override them. --dry-run validates and prints the plan only
+(no GPU/renderer needed). Exit 0 ok, 1 spec/render error, 2 usage."""
+
+
+def _video_command(argv):
+    import argparse
+    parser = argparse.ArgumentParser(prog="ashen-easy video",
+                                     description=_VIDEO_USAGE)
+    parser.add_argument("spec", help="scene JSON path (or - for stdin)")
+    parser.add_argument("-o", "--out", default=None)
+    parser.add_argument("--seconds", type=float, default=None)
+    parser.add_argument("--fps", type=float, default=None)
+    parser.add_argument("--width", type=int, default=None)
+    parser.add_argument("--height", type=int, default=None)
+    parser.add_argument("--move", default=None)
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args(argv)
+    spec = args.spec
+    if spec == "-":
+        spec = sys.stdin.read()
     try:
-        from .scene_easy import make_scene, preset_scene, render_png
-    except ImportError:
-        # Run as a loose script: put contrib/ on the path and import the package.
-        contrib = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        if contrib not in sys.path:
-            sys.path.insert(0, contrib)
-        from ashen_easy.scene_easy import make_scene, preset_scene, render_png
-    if norm["preset"]:
-        scene_and_camera = preset_scene(norm["preset"])
+        if __package__:
+            from . import golden
+        else:  # run as a loose script: contrib/ is this file's parent
+            contrib = os.path.dirname(os.path.dirname(
+                os.path.abspath(__file__)))
+            if contrib not in sys.path:
+                sys.path.insert(0, contrib)
+            from ashen_easy import golden
+        result = golden.make_video(
+            spec, args.out, seconds=args.seconds, fps=args.fps,
+            width=args.width, height=args.height, move=args.move,
+            dry_run=args.dry_run)
+    except Exception as exc:  # EasyError/SceneSpecError/OSError: one line
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(result, indent=2, default=str))
+    elif result.get("dry_run"):
+        print(f"dry-run: {result['frames']} frames, {result['seconds']}s "
+              f"@ {result['fps']}fps, {result['width']}x{result['height']}, "
+              f"move={result['move']}, animated items="
+              f"{result.get('animated_items', 0)} -> {result['out']}")
     else:
-        cam = norm["camera"]
-        kwargs = {"lighting": norm["lighting"], "ground": norm["ground"],
-                  "ground_size": norm["ground_size"], "target": tuple(cam["target"]),
-                  "distance": cam["distance"], "fov": cam["fov"]}
-        kwargs["camera"] = tuple(cam["eye"]) if cam["eye"] else cam["view"]
-        scene_and_camera = make_scene(norm["items"], **kwargs)
-    parent = os.path.dirname(os.path.abspath(output))
-    os.makedirs(parent, exist_ok=True)
-    return render_png(scene_and_camera, output, width=width, height=height)
-
-
-# ---------------------------------------------------------------------------
-# CLI
-# ---------------------------------------------------------------------------
-def build_parser():
-    parser = argparse.ArgumentParser(
-        prog="ashen-easy",
-        description="Check, preview and render ashen_easy JSON scene specs. "
-                    "check/preview/render --dry-run never render or write files.")
-    parser.add_argument("--version", action="version",
-                        version=f"ashen-easy {__version__}")
-    sub = parser.add_subparsers(dest="command", metavar="command")
-
-    def spec_arg(p):
-        p.add_argument("spec", help="JSON scene spec file ('-' reads stdin)")
-        p.add_argument("--json", action="store_true",
-                       help="machine-readable JSON output")
-
-    p = sub.add_parser("check", help="validate a spec, report every error")
-    spec_arg(p)
-    p = sub.add_parser("preview", help="dry-run summary: counts, bounds, plan")
-    spec_arg(p)
-    p = sub.add_parser("render", help="render a spec to PNG (needs Ashen Core)")
-    spec_arg(p)
-    p.add_argument("-o", "--output", help="output PNG (default: spec output)")
-    p.add_argument("--width", type=int, help="image width (default: spec width)")
-    p.add_argument("--height", type=int, help="image height (default: spec height)")
-    p.add_argument("--dry-run", action="store_true",
-                   help="validate and show the plan; write nothing")
-    p = sub.add_parser("film", help="film plan (shot/move/lens) for a spec; renders nothing")
-    spec_arg(p)
-    p = sub.add_parser("presets", help="list preset vocabularies")
-    p.add_argument("kind", nargs="?", default="all",
-                   choices=["all"] + sorted(PRESETS),
-                   help="which list (default: all)")
-    p.add_argument("--json", action="store_true", help="machine-readable JSON output")
-    p = sub.add_parser("help", help="show help, optionally for one command")
-    p.add_argument("topic", nargs="?",
-                   choices=["check", "preview", "render", "presets", "film"],
-                   help="command to explain")
-    return parser
-
-
-def _emit(payload, as_json, human_lines):
-    if as_json:
-        print(json.dumps(payload, indent=2))
-    else:
-        for line in human_lines:
-            print(line)
-
-
-def _fail(errors, as_json, warnings=()):
-    if as_json:
-        print(json.dumps({"ok": False, "errors": list(errors),
-                          "warnings": list(warnings)}, indent=2))
-    else:
-        for warning in warnings:
-            print(f"warning: {warning}", file=sys.stderr)
-        for error in errors:
-            print(f"error: {error}", file=sys.stderr)
-    return 1
-
-
-def _summary_lines(preview):
-    lines = []
-    if preview["preset"]:
-        lines.append(f"preset: {preview['preset']}")
-    else:
-        cam = preview["camera"]
-        view = f"eye {cam['eye']}" if cam["eye"] else cam["view"]
-        lines += [f"lighting: {preview['lighting']}",
-                  f"ground: {preview['ground']}",
-                  f"camera: {view} distance={cam['distance']:g} "
-                  f"target={cam['target']}"
-                  + (f" fov={cam['fov']:g}" if cam["fov"] else "")]
-        shapes = ", ".join(f"{k} x{v}" for k, v in sorted(preview["by_shape"].items()))
-        lines.append(f"items: {preview['items']}" + (f" ({shapes})" if shapes else ""))
-    lines.append(f"scene objects: {preview['scene_objects']} (incl. ground/parts)")
-    if preview["bounds"]:
-        b = preview["bounds"]
-        lines.append(f"bounds (approx): min {b['min']}  max {b['max']}")
-    r = preview["render"]
-    lines.append(f"render plan: {r['output']}  {r['width']}x{r['height']}")
-    lines += [f"warning: {w}" for w in preview["warnings"]]
-    return lines
+        print(f"wrote {result['out']} ({result['frames']} frames, "
+              f"{result['seconds']}s @ {result['fps']}fps, "
+              f"{result.get('bytes', 0)} bytes)")
+    return 0
 
 
 def main(argv=None):
-    parser = build_parser()
-    args = parser.parse_args(argv)
-    if args.command is None:
-        parser.print_help()
-        return 2
-    if args.command == "help":
-        if args.topic:
-            # Re-dispatch to the subparser's own --help.
-            try:
-                parser.parse_args([args.topic, "--help"])
-            except SystemExit as exc:
-                return int(exc.code or 0)
-        parser.print_help()
+    """CLI entry: `video` is handled here, every other command is the
+    cli_extra CLI exactly as before."""
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["video"]:
+        return _video_command(argv[1:])
+    if argv[:2] == ["help", "video"]:
+        print(_VIDEO_USAGE)
         return 0
-    if args.command == "presets":
-        data = PRESETS if args.kind == "all" else {args.kind: PRESETS[args.kind]}
-        _emit({"ok": True, "presets": data}, args.json,
-              [f"{kind}: {', '.join(names)}" for kind, names in data.items()])
-        return 0
-
-    try:
-        spec = load_spec(args.spec)
-    except SceneSpecError as exc:
-        return _fail(exc.errors, args.json)
-    errors, warnings = validate_spec(spec)
-    if errors:
-        return _fail(errors, args.json, warnings)
-
-    if args.command == "check":
-        norm = normalize_spec(spec)
-        what = (f"preset '{norm['preset']}'" if norm["preset"]
-                else f"{len(norm['items'])} item(s)")
-        _emit({"ok": True, "spec": args.spec, "items": len(norm["items"]),
-               "preset": norm["preset"], "warnings": warnings}, args.json,
-              [f"ok: {args.spec} is valid ({what})"]
-              + [f"warning: {w}" for w in warnings])
-        return 0
-
-    preview = preview_spec(spec)
-    if args.command == "film":
-        plan = preview["film"] or film_plan(spec)
-        _emit({"ok": True, "film": plan, "shots": preview["shots"]}, args.json,
-              [f"shot: {plan['shot']}  move: {plan['move']}  lens: {plan['lens_mm']:g}mm"
-               f"  fov: {plan['fov']:g}  distance: {plan['distance']:g}m",
-               f"camera: {plan['view']} target={plan['target']}  "
-               f"{plan['width']}x{plan['height']} ({plan['aspect']})  "
-               f"{plan['frames']} frames @ {plan['fps']}fps"])
-        return 0
-    if args.command == "preview":
-        _emit(preview, args.json, _summary_lines(preview))
-        return 0
-
-    # render
-    norm = normalize_spec(spec)
-    output = args.output or norm["output"]
-    width = args.width if args.width is not None else norm["width"]
-    height = args.height if args.height is not None else norm["height"]
-    override_errors = []
-    if not str(output).lower().endswith(".png"):
-        override_errors.append(f"output must end in .png, got {output!r}. "
-                               f"Example: -o shot.png.")
-    for key, value in (("width", width), ("height", height)):
-        if not 16 <= value <= 8192:
-            override_errors.append(f"{key} must be 16..8192, got {value}.")
-    if override_errors:
-        return _fail(override_errors, args.json, warnings)
-    preview["render"] = {"output": output, "width": width, "height": height}
-    if args.dry_run:
-        preview["dry_run"] = True
-        _emit(preview, args.json,
-              ["dry-run: valid, nothing rendered or written."]
-              + _summary_lines(preview))
-        return 0
-    try:
-        written = _render_real(norm, output, width, height)
-    except Exception as exc:  # EasyError / renderer missing / IO: one clear line
-        return _fail([f"render failed: {exc}"], args.json, warnings)
-    _emit({"ok": True, "output": str(written), "width": width, "height": height,
-           "warnings": warnings}, args.json,
-          [f"rendered: {written} ({width}x{height})"]
-          + [f"warning: {w}" for w in warnings])
-    return 0
+    return _extra().main(argv)
 
 
 if __name__ == "__main__":

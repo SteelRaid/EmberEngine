@@ -1,0 +1,253 @@
+{
+  "wave": "wave26_rigid_soft",
+  "checks": {
+    "break_on_impact": true,
+    "constraint_break_force": true,
+    "cluster_fracture": true,
+    "emitter_fills_prewarm": true,
+    "explosion_hot_cools": true,
+    "temperature_field": true,
+    "buoyancy_hot_rises": true,
+    "mist_preset": true,
+    "fog_density_sample": true,
+    "bake_frames_dict": true,
+    "dict_roundtrip_volume": true,
+    "deterministic_seed": true,
+    "cache_compression": true,
+    "large_step_stable_capped": true,
+    "clear_reset": true
+  },
+  "all_checks": true,
+  "data": {
+    "break_on_impact": {
+      "at_threshold_detached": [],
+      "at_6ms_detached": [
+        1,
+        7,
+        13
+      ],
+      "energy": 32.0,
+      "damage": 64.0,
+      "integrity": 0.8695434169956359,
+      "bodies": 3
+    },
+    "constraint_break_force": {
+      "bonds": 54,
+      "strength_min": 3.999999999999999,
+      "strength_max": 40.00000000000001,
+      "below_min_broken": 0,
+      "above_max_broken": 54,
+      "collapsed_detached": [
+        1,
+        2,
+        4,
+        5,
+        7,
+        8,
+        10,
+        11,
+        13,
+        14,
+        16,
+        17,
+        19,
+        20,
+        22,
+        23,
+        25,
+        26
+      ]
+    },
+    "cluster_fracture": {
+      "clusters": [
+        {
+          "indices": [
+            0,
+            2,
+            8,
+            9,
+            12,
+            15,
+            16,
+            22
+          ],
+          "mass": 2.687016219102143,
+          "volume": 3.2244194629225715
+        },
+        {
+          "indices": [
+            5,
+            6,
+            13,
+            19,
+            20,
+            24,
+            25,
+            28
+          ],
+          "mass": 2.448476407817925,
+          "volume": 2.9381716893815097
+        },
+        {
+          "indices": [
+            1,
+            4,
+            18,
+            21,
+            23,
+            29,
+            30,
+            31
+          ],
+          "mass": 2.3369477059960038,
+          "volume": 2.804337247195204
+        },
+        {
+          "indices": [
+            3,
+            7,
+            10,
+            11,
+            14,
+            17,
+            26,
+            27
+          ],
+          "mass": 2.527559667083928,
+          "volume": 3.033071600500714
+        }
+      ],
+      "mass_sum": 10.0,
+      "volume_sum": 12.0,
+      "detached_cluster0": [
+        0,
+        2,
+        8,
+        9,
+        12,
+        15,
+        16,
+        22
+      ],
+      "shared_velocity": true
+    },
+    "emitter_fills_prewarm": {
+      "filled_before": 0,
+      "filled_after": 123,
+      "total_density": 16.347982419523287,
+      "centroid_z": 0.8645845833450129
+    },
+    "explosion_hot_cools": {
+      "max_temp_K": [
+        1600.0000000000002,
+        1026.2245834301111,
+        674.6251026346606,
+        489.2599917262503
+      ]
+    },
+    "temperature_field": {
+      "base_K": 1152.5497240800685,
+      "top_K": 293.1499999999999,
+      "outside_K": 293.15
+    },
+    "buoyancy_hot_rises": {
+      "z0": 0.9999999999999999,
+      "hot_z": 3.082975793534707,
+      "cold_z": 1.0001618570172155,
+      "no_buoyancy_z": 1.0001618570172153
+    },
+    "mist_preset": {
+      "filled": 2560,
+      "max_density": 0.3308836086850899
+    },
+    "fog_density_sample": {
+      "low_z0.5": 0.20972397541415272,
+      "high_z5": 0.06739167546076438
+    },
+    "bake_frames_dict": {
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "filled": [
+        0,
+        8,
+        12,
+        19,
+        20,
+        27,
+        32
+      ]
+    },
+    "dict_roundtrip_volume": {
+      "frames_back": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "density_equal": true
+    },
+    "deterministic_seed": {
+      "same_seed_equal": true,
+      "diff_seed_differs": true
+    },
+    "cache_compression": {
+      "raw_bytes": 184898,
+      "compressed_bytes": 6189,
+      "ratio": 0.033472509167216516,
+      "frames": 7
+    },
+    "large_step_stable_capped": {
+      "requested_dt": 30.0,
+      "simulated_dt": 1.0,
+      "capped": true,
+      "substeps": 20,
+      "max_density": 0.6291378037947793,
+      "max_temperature": 579.7770712292181,
+      "finite": true
+    },
+    "clear_reset": {
+      "frames": {},
+      "time": 0.0,
+      "filled": 0
+    }
+  },
+  "timings_s": {
+    "break_on_impact_s": 0.018,
+    "constraint_break_force_s": 0.073,
+    "cluster_fracture_s": 0.087,
+    "smoke_prewarm_s": 0.198,
+    "explosion_cools_s": 0.238,
+    "temperature_buoyancy_s": 0.505,
+    "mist_sample_s": 0.002,
+    "simcache_bake_s": 0.526,
+    "simcache_misc_s": 0.391
+  },
+  "total_s": 2.715,
+  "candidate_rows": [
+    "Destruction / fracture / break on impact",
+    "Destruction / fracture / constraint break force",
+    "Destruction / fracture / cluster fracture",
+    "Smoke simulation / emitter fills prewarm",
+    "Fire simulation / explosion hot cools",
+    "Fire simulation / temperature field",
+    "Fire simulation / buoyancy hot rises",
+    "Fog / atmosphere volume / mist preset",
+    "Fog / atmosphere volume / fog density sample",
+    "Sim cache unified / bake frames dict",
+    "Sim cache unified / dict roundtrip volume",
+    "Sim cache unified / clear reset",
+    "Sim cache unified / deterministic seed",
+    "Sim cache unified / large step stable capped",
+    "Sim cache unified / cache compression"
+  ]
+}

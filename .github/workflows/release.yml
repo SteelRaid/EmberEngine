@@ -1,0 +1,65 @@
+name: Release
+
+# Tag-driven only: pushing a v* tag builds, checks and publishes a GitHub
+# Release. PyPI upload is opt-in via the workflow_dispatch input and needs
+# the PYPI_API_TOKEN secret configured by the repo owner (never in repo).
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      publish_pypi:
+        description: "Also upload to PyPI (requires PYPI_API_TOKEN secret)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Verify tag matches pyproject version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          ver=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+          echo "tag=$tag pyproject=$ver"
+          test "$tag" = "$ver"
+      - name: Size guard (<100MB tracked)
+        run: |
+          bytes=$(git ls-files -z | xargs -0 du -cb | tail -1 | cut -f1)
+          python3 -c "import sys; b=int('$bytes'); print(f'{b/1e6:.2f} MB'); sys.exit(0 if b < 100_000_000 else 1)"
+      - name: Build + check distributions
+        run: |
+          python -m pip install --upgrade pip build twine
+          python -m build
+          python -m twine check dist/*
+          (cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+      - name: Smoke-test wheel in clean venv
+        run: |
+          python -m venv /tmp/venv
+          /tmp/venv/bin/pip install --quiet dist/*.whl
+          /tmp/venv/bin/emberengine --version
+      - name: Create GitHub Release with dist assets
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "EmberEngine $GITHUB_REF_NAME" \
+            --generate-notes
+      - name: Upload to PyPI (opt-in only)
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_pypi
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
+        run: python -m twine upload dist/*.whl dist/*.tar.gz

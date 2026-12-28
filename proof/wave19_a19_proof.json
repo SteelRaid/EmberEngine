@@ -257,7 +257,7 @@
       "thumbnails": [
         {
           "asset_id": "autumn-field-1k-038cc06f",
-          "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/.ashen-thumbs/autumn-field-1k-038cc06f.png",
+          "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/.ashen-thumbs/autumn-field-1k-038cc06f.png",
           "size": 128,
           "method": "placeholder",
           "source": null,
@@ -266,7 +266,7 @@
         },
         {
           "asset_id": "brass-pot-01-1k-6d808711",
-          "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/.ashen-thumbs/brass-pot-01-1k-6d808711.png",
+          "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/.ashen-thumbs/brass-pot-01-1k-6d808711.png",
           "size": 128,
           "method": "placeholder",
           "source": null,
@@ -275,55 +275,55 @@
         },
         {
           "asset_id": "brass-pot-01-arm-1k-20f1027d",
-          "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/.ashen-thumbs/brass-pot-01-arm-1k-20f1027d.png",
+          "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/.ashen-thumbs/brass-pot-01-arm-1k-20f1027d.png",
           "size": 128,
           "method": "image",
-          "source": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/models/brass_pot_01/textures/brass_pot_01_arm_1k.jpg",
+          "source": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/models/brass_pot_01/textures/brass_pot_01_arm_1k.jpg",
           "cached": false
         },
         {
           "asset_id": "brass-pot-01-diff-1k-91ec09f4",
-          "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/.ashen-thumbs/brass-pot-01-diff-1k-91ec09f4.png",
+          "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/.ashen-thumbs/brass-pot-01-diff-1k-91ec09f4.png",
           "size": 128,
           "method": "image",
-          "source": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/models/brass_pot_01/textures/brass_pot_01_diff_1k.jpg",
+          "source": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/models/brass_pot_01/textures/brass_pot_01_diff_1k.jpg",
           "cached": false
         },
         {
           "asset_id": "brass-pot-01-nor-gl-1k-af969aff",
-          "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/.ashen-thumbs/brass-pot-01-nor-gl-1k-af969aff.png",
+          "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/.ashen-thumbs/brass-pot-01-nor-gl-1k-af969aff.png",
           "size": 128,
           "method": "image",
-          "source": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/models/brass_pot_01/textures/brass_pot_01_nor_gl_1k.jpg",
+          "source": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/models/brass_pot_01/textures/brass_pot_01_nor_gl_1k.jpg",
           "cached": false
         },
         {
           "asset_id": "marble-01-diff-1k-f6fe5388",
-          "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/.ashen-thumbs/marble-01-diff-1k-f6fe5388.png",
+          "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/.ashen-thumbs/marble-01-diff-1k-f6fe5388.png",
           "size": 128,
           "method": "image",
-          "source": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/textures/marble_01/marble_01_diff_1k.jpg",
+          "source": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/textures/marble_01/marble_01_diff_1k.jpg",
           "cached": false
         },
         {
           "asset_id": "marble-01-nor-gl-1k-ea325bf7",
-          "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/.ashen-thumbs/marble-01-nor-gl-1k-ea325bf7.png",
+          "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/.ashen-thumbs/marble-01-nor-gl-1k-ea325bf7.png",
           "size": 128,
           "method": "image",
-          "source": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/textures/marble_01/marble_01_nor_gl_1k.jpg",
+          "source": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/textures/marble_01/marble_01_nor_gl_1k.jpg",
           "cached": false
         },
         {
           "asset_id": "marble-01-rough-1k-67db6a5c",
-          "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/.ashen-thumbs/marble-01-rough-1k-67db6a5c.png",
+          "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/.ashen-thumbs/marble-01-rough-1k-67db6a5c.png",
           "size": 128,
           "method": "image",
-          "source": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/textures/marble_01/marble_01_rough_1k.jpg",
+          "source": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/textures/marble_01/marble_01_rough_1k.jpg",
           "cached": false
         },
         {
           "asset_id": "wooden-stool-02-1k-fbe12588",
-          "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/.ashen-thumbs/wooden-stool-02-1k-fbe12588.png",
+          "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/.ashen-thumbs/wooden-stool-02-1k-fbe12588.png",
           "size": 128,
           "method": "placeholder",
           "source": null,
@@ -332,32 +332,32 @@
         },
         {
           "asset_id": "wooden-stool-02-arm-1k-110ba21c",
-          "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/.ashen-thumbs/wooden-stool-02-arm-1k-110ba21c.png",
+          "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/.ashen-thumbs/wooden-stool-02-arm-1k-110ba21c.png",
           "size": 128,
           "method": "image",
-          "source": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/models/wooden_stool_02/textures/wooden_stool_02_arm_1k.jpg",
+          "source": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/models/wooden_stool_02/textures/wooden_stool_02_arm_1k.jpg",
           "cached": false
         },
         {
           "asset_id": "wooden-stool-02-diff-1k-056e8c09",
-          "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/.ashen-thumbs/wooden-stool-02-diff-1k-056e8c09.png",
+          "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/.ashen-thumbs/wooden-stool-02-diff-1k-056e8c09.png",
           "size": 128,
           "method": "image",
-          "source": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/models/wooden_stool_02/textures/wooden_stool_02_diff_1k.jpg",
+          "source": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/models/wooden_stool_02/textures/wooden_stool_02_diff_1k.jpg",
           "cached": false
         },
         {
           "asset_id": "wooden-stool-02-nor-gl-1k-45f62ef8",
-          "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/.ashen-thumbs/wooden-stool-02-nor-gl-1k-45f62ef8.png",
+          "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/.ashen-thumbs/wooden-stool-02-nor-gl-1k-45f62ef8.png",
           "size": 128,
           "method": "image",
-          "source": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/models/wooden_stool_02/textures/wooden_stool_02_nor_gl_1k.jpg",
+          "source": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/models/wooden_stool_02/textures/wooden_stool_02_nor_gl_1k.jpg",
           "cached": false
         }
       ]
     },
     "catalog_sheet": {
-      "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_catalog_sheet.png",
+      "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_catalog_sheet.png",
       "count": 12,
       "columns": 6,
       "rows": 2,
@@ -374,7 +374,7 @@
       ]
     },
     "verify_pack": {
-      "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_cc0_library.ashenpack",
+      "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_cc0_library.ashenpack",
       "ok": true,
       "errors": [],
       "extra": [],

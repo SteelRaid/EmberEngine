@@ -515,6 +515,26 @@ class Driver:
             self._tree = _parse(self.expression)
         return self
 
+    def report(self, state, frame=0.0, fps=24.0):
+        """Error report for this driver: never raises for an evaluation
+        failure -- returns {ok, target, expression, value|error,
+        variables, dependencies, mute} so a broken driver is reported
+        (Blender driver error report) instead of killing evaluation."""
+        base = {"target": self.target, "expression": self.expression,
+                "driver_type": self.driver_type, "mute": self.mute,
+                "dependencies": self.dependencies}
+        if self.mute:
+            return {**base, "ok": True, "value": None, "variables": {}}
+        try:
+            variables = {n: variable_value(src, state, frame)
+                         for n, src in self.variables.items()}
+            return {**base, "ok": True, "variables": variables,
+                    "value": self.value(state, frame, fps)}
+        except Exception as exc:  # report, do not propagate
+            return {**base, "ok": False, "variables": {},
+                    "value": None,
+                    "error": f"{type(exc).__name__}: {exc}"}
+
     def debug(self, state, frame=0.0, fps=24.0):
         """Driver debug info: variable values + result at ``frame``."""
         return {"target": self.target, "expression": self.expression,
@@ -588,6 +608,39 @@ class DriverSystem:
             d = self._drivers[target]
             set_channel(out, target, d.value(out, frame, fps))
         return out
+
+    def report(self, state, frame=0.0, fps=24.0):
+        """Whole-system driver error report, evaluated in dependency
+        order on a copy: good drivers apply, broken ones are reported
+        and leave their channel unchanged, cycles are reported.
+        Returns {ok, frame, errors, drivers:[...], state}."""
+        out = _norm_state(copy.deepcopy(state))
+        reports = []
+        try:
+            order = self._order()
+        except DriverError as exc:
+            for d in self._drivers.values():
+                r = d.report(out, frame, fps)
+                if not d.mute:
+                    r = {**r, "ok": False, "value": None,
+                         "error": f"DriverError: {exc}"}
+                reports.append(r)
+            return {"ok": False, "frame": float(frame),
+                    "errors": sum(1 for r in reports if not r["ok"]),
+                    "drivers": reports, "state": out}
+        for target in order:
+            d = self._drivers[target]
+            r = d.report(out, frame, fps)
+            reports.append(r)
+            if r["ok"] and r["value"] is not None:
+                set_channel(out, target, r["value"])
+        for d in self._drivers.values():
+            if d.mute:
+                reports.append(d.report(out, frame, fps))
+        return {"ok": all(r["ok"] for r in reports),
+                "frame": float(frame),
+                "errors": sum(1 for r in reports if not r["ok"]),
+                "drivers": reports, "state": out}
 
     def sample_frames(self, state, frames, fps=24.0):
         return [self.evaluate(state, f, fps) for f in frames]

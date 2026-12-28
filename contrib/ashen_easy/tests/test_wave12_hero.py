@@ -35,6 +35,25 @@ class TestWave12Integration(unittest.TestCase):
         with self.assertRaises(ValueError):
             cm.patch_agx_fragment("#version 330\nvoid main() {}")
 
+    def test_agx_patch_real_surface_both_mains(self):
+        # Regression (wave37): real surface.frag has a fast main
+        # (cubic-gamma tonemap) and an ASHEN_PIXEL_COMPAT #else main
+        # (pow tonemap).  Patching only the pow line left the compiled
+        # fast branch on the stock display transform.
+        frag = (Path(__file__).resolve().parents[3] / "Ashen Core" / "src"
+                / "ashen_core" / "shaders" / "surface.frag").read_text()
+        patched = cm.patch_agx_fragment(frag)
+        self.assertNotIn("1.0-exp(-max(radiance", patched)
+        self.assertNotIn("1.259852", patched)
+        self.assertEqual(patched.count("vec3 rgb = ashen_agx(radiance);"), 2)
+        # ashen_agx defined once, before the compat conditional, so
+        # both mains can call it.
+        self.assertEqual(patched.count("vec3 ashen_agx(vec3 radiance)"), 1)
+        self.assertLess(patched.index("vec3 ashen_agx(vec3 radiance)"),
+                        patched.index("#ifndef ASHEN_PIXEL_COMPAT\nvoid main()"))
+        with self.assertRaises(ValueError):
+            cm.patch_agx_fragment(patched)
+
     def test_multilight_and_agx_compose_both_orders(self):
         for patched in (ml.patch_surface_fragment(cm.patch_agx_fragment(STOCK)),
                         cm.patch_agx_fragment(ml.patch_surface_fragment(STOCK))):

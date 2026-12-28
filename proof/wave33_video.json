@@ -1,0 +1,242 @@
+{
+  "wave": "wave33_video",
+  "gap": "golden.make_video camera-only, capped 1280x720/900 frames; object animation needed a hand-rolled loop",
+  "golden_1080p_rejection": {
+    "code": "E_VIDEO",
+    "message": "width must be an integer 16..1280 (720p cap), got 1920. Fix: stay at or under 1280. Try: width=640"
+  },
+  "checks": {
+    "golden_make_video_rejects_1080p": true,
+    "plan_accepts_1080p_and_1800_frames": true,
+    "probe_1920x1080_48_frames": true,
+    "camera_fixed": true,
+    "hero_world_x_moved_5_2m": true,
+    "hero_red_centroid_crosses_frame": true,
+    "captured_frames_differ": true,
+    "scene_state_restored": true
+  },
+  "all_checks_pass": true,
+  "contact_sheet": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave33_video_contact.png",
+  "report": {
+    "ok": true,
+    "path": "EasyScene/(scene,camera) + ObjectAnimation tracks -> instance position/transform per frame -> Ashen Core Renderer -> encoder_pipe.FfmpegPipe (ffmpeg libx264)",
+    "golden_make_video_note": "not used: camera-only, capped 1280x720/900 frames",
+    "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave33_video_1920x1080_48.mp4",
+    "width": 1920,
+    "height": 1080,
+    "frames": 48,
+    "fps": 24,
+    "duration_s": 2.0,
+    "samples": 4,
+    "shadow_size": 1536,
+    "camera": "fixed",
+    "absolute_location": false,
+    "animated_objects": [
+      "Hero",
+      "Orb"
+    ],
+    "object_positions_first_last": {
+      "Hero": [
+        [
+          -2.6,
+          0.0,
+          0.55
+        ],
+        [
+          2.6,
+          0.0,
+          1.65
+        ]
+      ],
+      "Orb": [
+        [
+          2.6,
+          0.9,
+          0.35
+        ],
+        [
+          -2.6,
+          0.9,
+          0.75
+        ]
+      ]
+    },
+    "device": {
+      "GL_VENDOR": "Mesa",
+      "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+      "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+      "GL_MAX_TEXTURE_SIZE": "16384",
+      "GL_MAX_SAMPLES": "4"
+    },
+    "plan": {
+      "ok": true,
+      "width": 1920,
+      "height": 1080,
+      "frames": 48,
+      "fps": 24,
+      "duration_s": 2.0,
+      "samples": 4,
+      "shadow_size": 1536,
+      "pixels": 2073600,
+      "pixels_vs_720p": 2.25,
+      "raw_rgb_frame_mb": 5.93,
+      "raw_sequence_mb": 284.8,
+      "golden_make_video_cap": "1280x720, 900 frames, camera-only (golden.py) -- not applied here",
+      "exceeds_golden_cap": true,
+      "realtime": "not claimed; render_animated_video measures seconds/frame and reports the verdict"
+    },
+    "first_frame_s": 0.421,
+    "steady_frame_s_mean": 0.412,
+    "steady_frame_s_min": 0.225,
+    "steady_frame_s_max": 0.689,
+    "render_total_s": 19.77,
+    "total_wall_s": 26.52,
+    "render_fps_measured": 2.43,
+    "realtime_at_container_fps": false,
+    "rss_peak_mb": 273.5,
+    "rss_peak_delta_mb": 237.9,
+    "file_bytes": 137279,
+    "sha256": "1f77863b0b0ed997c4147c1f40661ded4b4118c4ae27e2c78b5e85e3e1af6a10",
+    "captured_frames": [
+      {
+        "frame": 0,
+        "t_s": 0.0,
+        "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave33_video_1920x1080_48_frame0000.png",
+        "bytes": 179687,
+        "sha256": "5794ec14ec1f2579c3846f1d1c60eee22b16c28fba3943730a4592e6ca03704f",
+        "hero_red_centroid": {
+          "x": 673.6,
+          "y": 377.9,
+          "red_pixels": 3951
+        }
+      },
+      {
+        "frame": 12,
+        "t_s": 0.5,
+        "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave33_video_1920x1080_48_frame0012.png",
+        "bytes": 181846,
+        "sha256": "5b22b9afaf04bbce1c60eb207cef74f16d5f5866229f84e2b1e1e63467e11f41",
+        "hero_red_centroid": {
+          "x": 705.9,
+          "y": 416.8,
+          "red_pixels": 11317
+        }
+      },
+      {
+        "frame": 24,
+        "t_s": 1.0,
+        "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave33_video_1920x1080_48_frame0024.png",
+        "bytes": 183048,
+        "sha256": "d4cf83a69c6c74003d66868c795d09b0585c9e4cdb924b3c647ae649387368c3",
+        "hero_red_centroid": {
+          "x": 973.4,
+          "y": 343.9,
+          "red_pixels": 4765
+        }
+      },
+      {
+        "frame": 36,
+        "t_s": 1.5,
+        "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave33_video_1920x1080_48_frame0036.png",
+        "bytes": 189674,
+        "sha256": "ccab2984a9f3509332e3d40b877749007cf31e3f2b854b57a6c33f5f608daaef",
+        "hero_red_centroid": {
+          "x": 1249.0,
+          "y": 312.8,
+          "red_pixels": 5425
+        }
+      },
+      {
+        "frame": 47,
+        "t_s": 1.9583,
+        "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave33_video_1920x1080_48_frame0047.png",
+        "bytes": 183925,
+        "sha256": "ad5c197abcf643a30190b9c8fccff9e0044c15e6688f6c97c30ddfec2117661d",
+        "hero_red_centroid": {
+          "x": 1344.3,
+          "y": 302.1,
+          "red_pixels": 5661
+        }
+      }
+    ],
+    "captured_diff": {
+      "frames": [
+        0,
+        47
+      ],
+      "mean_abs_diff": 4.3,
+      "changed_pixel_fraction": 0.0867,
+      "max_abs_diff": 138
+    },
+    "encoder": {
+      "ok": true,
+      "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave33_video_1920x1080_48.mp4",
+      "frames": 48,
+      "width": 1920,
+      "height": 1080,
+      "bytes": 137279,
+      "elapsed_ms": 25790.609,
+      "ms_per_frame": 537.304,
+      "command": [
+        "ffmpeg",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-y",
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "rgb24",
+        "-s",
+        "1920x1080",
+        "-r",
+        "24",
+        "-i",
+        "-",
+        "-an",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "medium",
+        "-crf",
+        "18",
+        "-threads",
+        "2",
+        "-pix_fmt",
+        "yuv420p",
+        "-r",
+        "24",
+        "-color_primaries",
+        "bt709",
+        "-color_trc",
+        "bt709",
+        "-colorspace",
+        "bt709",
+        "-movflags",
+        "+faststart",
+        "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave33_video_1920x1080_48.mp4"
+      ]
+    },
+    "probe": {
+      "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave33_video_1920x1080_48.mp4",
+      "codec": "h264",
+      "width": 1920,
+      "height": 1080,
+      "pix_fmt": "yuv420p",
+      "fps": 24.0,
+      "r_frame_rate": "24/1",
+      "nb_frames": 48,
+      "duration_s": 2.0,
+      "bytes": 137279
+    },
+    "scene_state_restored": true
+  },
+  "honest_limits": [
+    "offline render: steady_frame_s_mean is measured; realtime_at_container_fps is reported, not claimed",
+    "48 frames proved; >900 frames accepted by plan/validation but not rendered here (time), no cap in code",
+    "no audio, motion blur, shape-key or material keying",
+    "location keys are offsets from rest unless absolute_location=True",
+    "software-GL (llvmpipe) numbers on this VM; a real GPU / N3060 will differ"
+  ],
+  "total_wall_s": 31.8
+}

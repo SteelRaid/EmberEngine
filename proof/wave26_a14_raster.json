@@ -1,0 +1,379 @@
+{
+ "wave": 26,
+ "area": "14 Raster",
+ "baseline": {
+  "breadth": "874/1038",
+  "advanced": "104/120"
+ },
+ "budget_predeclared": {
+  "wall_s_max": 1800,
+  "render_s_max_each": 300,
+  "rss_mib_max": 2048
+ },
+ "breadth_implemented": [
+  "transmission/ior/thickness material + screen-space refraction pass in pbr_raster core",
+  "TAA accumulator (Halton jitter, reprojection, neighbourhood clamp) + render_taa",
+  "contact shadows (directional + point-light march)",
+  "probe/light-cache bake from raster scene (SH grid, DDGI distance, save/load) sampled in render()",
+  "generic external glTF scene loader (raster_scene)",
+  "all-systems raster hero builder (raster_hero)"
+ ],
+ "exact_flips_candidate": [
+  "A14-1",
+  "A14-3",
+  "A14-5",
+  "A14-6"
+ ],
+ "no_flip_claimed": [
+  "A14-2 beauty (adjudicator eye)"
+ ],
+ "ram_note": "RAM reduction last; not touched",
+ "hero": {
+  "candidate": [
+   "A14-1",
+   "A14-3",
+   "A14-5"
+  ],
+  "hero": {
+   "size": [
+    1280,
+    720
+   ],
+   "unique_colours": 132204,
+   "mean_rgb": [
+    159.4,
+    134.0,
+    120.4
+   ],
+   "black_frac": 0.0,
+   "saturation": 0.2221
+  },
+  "counts": {
+   "knight_triangles": 5274,
+   "knight_travel_x": 6.612,
+   "cloth": {
+    "particles": 308,
+    "cols": 22,
+    "rows": 14,
+    "pinned": 14,
+    "torn": 0,
+    "thickness": 0.01,
+    "pressure": 0.0,
+    "time": 1.2,
+    "mean_strain": 0.002,
+    "max_strain": 0.013,
+    "kinetic_energy": 0.269
+   },
+   "scatter_instances": 150,
+   "scatter_triangles": 7200,
+   "point_lights": 2,
+   "scene_items": 31,
+   "scene_triangles": 16358,
+   "volume_cells": 12800,
+   "volume_filled": 1639
+  },
+  "systems_on": [
+   "character",
+   "cloth",
+   "scatter",
+   "volume",
+   "transmission",
+   "multilight",
+   "pbr_maps"
+  ],
+  "probe_grid": {
+   "resolution": [
+    5,
+    4,
+    4
+   ],
+   "probes": 80,
+   "valid_probes": 80,
+   "spacing_m": [
+    2.25,
+    1.0,
+    2.0
+   ],
+   "visibility": true,
+   "memory_bytes": 28880
+  },
+  "bake_s": 24.0,
+  "light_cache_file": "wave26_a14_light_cache.npz",
+  "light_cache_bytes": 28939,
+  "taa": {
+   "frames": 10,
+   "alpha": 0.14,
+   "history_valid_frac": 0.8974,
+   "edge_energy_raw": 8.745,
+   "edge_energy_taa": 5.802
+  },
+  "taa_10_frames_s": 471.71,
+  "ablation_render_s": {
+   "ssr_off": 48.29,
+   "ssao_off": 52.89,
+   "contact_off": 44.32,
+   "transmission_off": 32.2,
+   "probes_off": 42.01,
+   "character_off": 44.82,
+   "cloth_off": 51.8,
+   "scatter_off": 53.1,
+   "multilight_off": 48.92,
+   "pbr_maps_off": 54.47
+  },
+  "ablations_720p": {
+   "taa_off": {
+    "mean_abs_diff": 3.6,
+    "changed_frac_gt8": 0.1059
+   },
+   "volume_off": {
+    "mean_abs_diff": 0.34,
+    "changed_frac_gt8": 0.0106
+   },
+   "compositor_off": {
+    "mean_abs_diff": 8.64,
+    "changed_frac_gt8": 0.7269
+   },
+   "ssr_off": {
+    "mean_abs_diff": 5.99,
+    "changed_frac_gt8": 0.2089
+   },
+   "ssao_off": {
+    "mean_abs_diff": 4.98,
+    "changed_frac_gt8": 0.1597
+   },
+   "contact_off": {
+    "mean_abs_diff": 5.48,
+    "changed_frac_gt8": 0.1898
+   },
+   "transmission_off": {
+    "mean_abs_diff": 6.55,
+    "changed_frac_gt8": 0.1531
+   },
+   "probes_off": {
+    "mean_abs_diff": 5.91,
+    "changed_frac_gt8": 0.2778
+   },
+   "character_off": {
+    "mean_abs_diff": 9.18,
+    "changed_frac_gt8": 0.175
+   },
+   "cloth_off": {
+    "mean_abs_diff": 6.54,
+    "changed_frac_gt8": 0.1558
+   },
+   "scatter_off": {
+    "mean_abs_diff": 14.03,
+    "changed_frac_gt8": 0.2173
+   },
+   "multilight_off": {
+    "mean_abs_diff": 10.21,
+    "changed_frac_gt8": 0.5425
+   },
+   "pbr_maps_off": {
+    "mean_abs_diff": 13.35,
+    "changed_frac_gt8": 0.3825
+   }
+  },
+  "pass_fractions": {
+   "ssr_weight_gt001": 0.2293,
+   "transmission_weight_gt001": 0.0291,
+   "contact_lt098": 0.0354,
+   "volume_alpha_gt005": 0.0136
+  },
+  "checks": {
+   "hero_1280x720": true,
+   "hero_rich_not_black": true,
+   "knight_cc0_blender_exported": true,
+   "ssr_weight_material": true,
+   "transmission_weight_material": true,
+   "contact_shadow_material": true,
+   "ssao_varies": true,
+   "probe_irradiance_present": true,
+   "volume_alpha_material": true,
+   "taa_history_valid": true,
+   "taa_edge_not_worse": true,
+   "bake_within_budget": true,
+   "taa_within_budget": true,
+   "each_ablation_render_within_budget": true,
+   "ablation_ssr_off_moves_pixels": true,
+   "ablation_ssao_off_moves_pixels": true,
+   "ablation_contact_off_moves_pixels": true,
+   "ablation_transmission_off_moves_pixels": true,
+   "ablation_probes_off_moves_pixels": true,
+   "ablation_taa_off_moves_pixels": true,
+   "ablation_character_off_moves_pixels": true,
+   "ablation_cloth_off_moves_pixels": true,
+   "ablation_scatter_off_moves_pixels": true,
+   "ablation_volume_off_moves_pixels": true,
+   "ablation_multilight_off_moves_pixels": true,
+   "ablation_pbr_maps_off_moves_pixels": true,
+   "ablation_compositor_off_moves_pixels": true
+  },
+  "all_checks_pass": true,
+  "limits": [
+   "transmission is screen-space refraction (Eevee class)",
+   "probes are a static one-bounce bake; re-bake/update_probe after scene edits (Eevee light-cache behaviour)",
+   "TAA alpha 0.14, neighbourhood clamp; disocclusion rejected by depth, sky uses current frame",
+   "volume raymarched over raster depth, nearest-cell sampling"
+  ],
+  "leg_s": 1061.23,
+  "peak_rss_mib": 1686.8
+ },
+ "external": {
+  "candidate": [
+   "A14-6"
+  ],
+  "hero": {
+   "size": [
+    1280,
+    720
+   ],
+   "unique_colours": 111976,
+   "mean_rgb": [
+    107.7,
+    127.1,
+    132.1
+   ],
+   "black_frac": 0.0004,
+   "saturation": 0.1281
+  },
+  "source": {
+   "url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/PlaysetLightTest/glTF-Binary/PlaysetLightTest.glb",
+   "sha256": "69bce5a89553139d0cb804213929009689178e977ec3839f7bf08d235d612371",
+   "bytes": 16434220,
+   "licence": "CC BY-NC-SA 4.0 (Inter IKEA Systems B.V.); file kept in /tmp, not redistributed in repo",
+   "name": "PlaysetLightTest (Khronos glTF Sample Assets)"
+  },
+  "info": {
+   "path": "/tmp/wave26_a14/PlaysetLightTest.glb",
+   "generator": "Khronos glTF Blender I/O v4.0.43",
+   "copyright": "Copyright \u00a9 Inter IKEA Systems B.V. 2024",
+   "nodes": 11,
+   "meshes": 6,
+   "primitives_rendered": 6,
+   "triangles": 129693,
+   "materials": 6,
+   "textures": 19,
+   "images": 19,
+   "cameras_in_file": 1,
+   "camera": {
+    "source": "file camera node",
+    "name": "Camera",
+    "yfov_deg": 22.9,
+    "position": [
+     -0.006,
+     1.123,
+     2.203
+    ]
+   },
+   "lights": [
+    {
+     "type": "directional",
+     "name": "directional_light_1",
+     "raw_intensity": 512.25,
+     "scaled_intensity": 2.2
+    },
+    {
+     "type": "point",
+     "name": "LEDlight",
+     "raw_intensity": 1500.0000192775694,
+     "scaled_intensity": 6.4422
+    }
+   ],
+   "lights_in_file": 2,
+   "light_scale": 0.004294777940458761,
+   "animations_in_file": 0,
+   "skins_in_file": 0,
+   "bounds": [
+    [
+     -0.665,
+     0.0,
+     -0.665
+    ],
+    [
+     0.665,
+     0.328,
+     0.665
+    ]
+   ],
+   "limits": [
+    "bind pose (no skin/animation evaluation here)",
+    "spot cone approximated as point light",
+    "alphaMode BLEND/MASK rendered opaque",
+    "neutral dark studio env (file lights dominate)"
+   ]
+  },
+  "hero_s": 34.56,
+  "lights_off_s": 32.1,
+  "ablations_720p": {
+   "lights_off": {
+    "mean_abs_diff": 76.53,
+    "changed_frac_gt8": 0.5478
+   },
+   "blank": {
+    "mean_abs_diff": 80.95,
+    "changed_frac_gt8": 0.9996
+   }
+  },
+  "checks": {
+   "hero_1280x720": true,
+   "hero_rich_not_black": true,
+   "file_camera_used": true,
+   "file_lights_used": true,
+   "blender_exported": true,
+   "sha256_asserted": true,
+   "lights_off_moves_pixels": true,
+   "blank_moves_pixels": true,
+   "within_budget": true
+  },
+  "all_checks_pass": true,
+  "leg_s": 80.79,
+  "peak_rss_mib": 1412.3
+ },
+ "beauty": {
+  "candidate": [
+   "A14-2 EYE ONLY - no flip claimed"
+  ],
+  "hero": {
+   "size": [
+    1920,
+    1080
+   ],
+   "unique_colours": 36250,
+   "mean_rgb": [
+    166.3,
+    148.3,
+    108.7
+   ],
+   "black_frac": 0.0,
+   "saturation": 0.2684
+  },
+  "original_saturation": 0.1149,
+  "hero_s": 3.47,
+  "scene_counts": {
+   "teeth": 72,
+   "dentils": 192,
+   "balusters": 78,
+   "columns": 16,
+   "towers": 4,
+   "windows": 18,
+   "banners": 8,
+   "foliage_blobs": 16
+  },
+  "checks": {
+   "hero_1920x1080": true,
+   "within_budget": true,
+   "not_black": true
+  },
+  "all_checks_pass": true,
+  "limits": [
+   "beauty by adjudicator eye; metrics supporting",
+   "wave21 geometry, trees removed, closer camera, saturated teal/gold kept (wave24 muted failed)"
+  ],
+  "leg_s": 10.55,
+  "peak_rss_mib": 552.4
+ },
+ "wall_s_sum_legs": 1152.57,
+ "peak_rss_mib_max_leg": 1686.8,
+ "budget_met": true
+}

@@ -25,11 +25,13 @@ grid 24x24x16 (9,216 cells, ~150 KB for both fields); numpy (an Ashen
 Core dependency) accelerates stepping when importable, with a pure
 stdlib fallback for small grids.
 
-Honest limits: there is no pressure projection / incompressibility
-solver and no vorticity confinement -- velocity is analytic (wind +
+Honest limits: this module has no pressure projection -- velocity is
+analytic (wind +
 buoyancy from temperature + seeded sinusoidal turbulence), so this
 looks like drifting fog, rising smoke and licking flame, but it will
 not roll up into proper mushroom clouds or interact with colliders.
+For the real incompressible solver (MAC grid, pressure projection,
+production 128^3 preset) use ``fluid_volume.PressureFluid``.
 Density is one combined field: in a fire, hot dense cells read as
 flame and cooled dense cells read as smoke (that is how ``color``
 decides), there is no separate fuel/soot chemistry.  Keep grids small
@@ -1264,3 +1266,300 @@ def make_volume(preset="smoke", **kw):
             f"unknown volume preset {preset!r}; choose from {sorted(PRESETS)}"
         ) from None
     return factory(**kw)
+
+
+# ================================================================ wave26
+# Area 12 remaining rows: explicit density/temperature sampling names
+# and the unified sim cache (bake frames dict, dict roundtrip,
+# clear/reset, deterministic seed, large-step cap, compression).
+Volume.density_at = Volume.sample
+"""Trilinear fog/smoke density at a world position (alias of sample)."""
+Volume.temperature_at = Volume.sample_temperature
+"""Trilinear temperature (K) at a world position."""
+
+
+class SimCache:
+    """Unified bake cache for a :class:`Volume` sim.
+
+    One object for the whole cache workflow::
+
+        cache = SimCache(smoke(seed=3))
+        frames = cache.bake_frames(1.0, fps=12)   # {frame: {...}}
+        vol_at_6 = cache.frame_volume(6)          # Volume snapshot
+        blob = cache.compress()                   # zlib bytes
+        cache2 = SimCache.decompress(blob)        # identical frames
+        cache.clear()                             # frames + field reset
+
+    Frames store the full volume dict (fields + params + emitters),
+    so any frame reconstructs exactly via ``Volume.from_dict`` and
+    the whole cache round-trips through ``to_dict``/``from_dict``
+    (JSON-safe) or compressed bytes.  Same seed + same bake calls
+    => identical frames (the underlying sim is deterministic).
+    """
+
+    def __init__(self, volume, max_step=1.0):
+        if not isinstance(volume, Volume):
+            raise TypeError(f"SimCache needs a Volume, got "
+                            f"{type(volume).__name__}")
+        self.volume = volume
+        self.seed = volume.seed
+        self.max_step = _num(max_step, "max_step", lo=1e-6)
+        self.frames = {}
+
+    def _snapshot(self):
+        stats = self.volume.stats()
+        return {"time": self.volume.time,
+                "volume": self.volume.to_dict(),
+                "stats": {"filled": stats.filled,
+                          "total_density": stats.total_density,
+                          "max_density": stats.max_density,
+                          "max_temperature": stats.max_temperature,
+                          "centroid": list(stats.centroid)}}
+
+    def bake_frames(self, duration, fps=12):
+        """Step the sim and record frames; returns the frames dict
+        ``{frame_index: {time, volume, stats}}`` (frame 0 = state
+        before stepping, then one frame per 1/fps)."""
+        duration = _num(duration, "duration", lo=0.0)
+        fps = _num(fps, "fps", lo=1e-6)
+        self.frames = {0: self._snapshot()}
+        for frame in range(1, int(round(duration * fps)) + 1):
+            self.volume.step(1.0 / fps)
+            self.frames[frame] = self._snapshot()
+        return self.frames
+
+    def frame_volume(self, frame):
+        """Reconstruct the Volume exactly as baked at ``frame``."""
+        import copy
+        return Volume.from_dict(copy.deepcopy(self.frames[int(frame)]
+                                              ["volume"]))
+
+    def step(self, dt):
+        """Advance with a hard cap: at most ``max_step`` seconds per
+        call, substepped so no substep exceeds 1/20 s -- a huge
+        ``dt`` stays stable and capped instead of exploding or
+        silently simulating minutes.  Returns what actually ran."""
+        dt = _num(dt, "dt", lo=0.0)
+        simulated = min(dt, self.max_step)
+        substeps = max(1, math.ceil(simulated / 0.05)) if simulated else 0
+        if simulated:
+            self.volume.step(simulated, substeps=substeps)
+        stats = self.volume.stats()
+        return {"requested_dt": dt, "simulated_dt": simulated,
+                "capped": simulated < dt, "substeps": substeps,
+                "max_density": stats.max_density,
+                "max_temperature": stats.max_temperature,
+                "finite": all(math.isfinite(d)
+                              for d in self.volume.density)}
+
+    def clear(self):
+        """Drop all baked frames and reset the field + clock."""
+        self.frames = {}
+        self.volume.reset()
+        return self
+
+    reset = clear
+
+    def to_dict(self):
+        return {"seed": self.seed, "max_step": self.max_step,
+                "volume": self.volume.to_dict(),
+                "frames": {str(i): f for i, f in self.frames.items()}}
+
+    @classmethod
+    def from_dict(cls, data):
+        cache = cls(Volume.from_dict(data["volume"]),
+                    max_step=data.get("max_step", 1.0))
+        cache.frames = {int(i): f
+                        for i, f in data.get("frames", {}).items()}
+        return cache
+
+    def compress(self, level=9):
+        """Whole cache as zlib-compressed JSON bytes.  Density /
+        temperature fields are already rounded in ``to_dict``, and
+        empty space compresses hard, so a baked cache is far
+        smaller than its raw JSON."""
+        import json
+        import zlib
+        raw = json.dumps(self.to_dict(), separators=(",", ":")).encode()
+        return zlib.compress(raw, int(level))
+
+    @classmethod
+    def decompress(cls, blob):
+        import json
+        import zlib
+        return cls.from_dict(json.loads(zlib.decompress(blob).decode()))
+
+    def compression_stats(self):
+        import json
+        raw = json.dumps(self.to_dict(), separators=(",", ":")).encode()
+        blob = self.compress()
+        return {"raw_bytes": len(raw), "compressed_bytes": len(blob),
+                "ratio": len(blob) / len(raw) if raw else 1.0,
+                "frames": len(self.frames)}
+
+
+__all__ += ["SimCache"]
+
+
+# ================================================================ wave27
+# Area 13 remaining rows: public advection step, preset params +
+# preset validation (make_volume now validates through these).
+def _volume_advect(self, dt):
+    """Advection only: semi-Lagrangian transport by wind + buoyancy +
+    turbulence for ``dt`` seconds (no emission, diffusion or decay).
+
+    This is the transport stage of :meth:`Volume.step` exposed on its
+    own, so a caller can advect a baked field without also fading or
+    spreading it.  Substeps cap each transport at 0.05 s, matching
+    ``step``; the clock advances.  Returns ``self``.
+    """
+    dt = _num(dt, "dt", lo=0.0)
+    if dt == 0.0:
+        return self
+    substeps = min(60, max(1, math.ceil(dt / 0.05)))
+    h = dt / substeps
+    for _ in range(substeps):
+        self._advect(h)
+        self.time += h
+    return self
+
+
+Volume.advect = _volume_advect
+Volume.sample_density = Volume.sample
+"""Trilinear density at a world position (explicit name for sample)."""
+
+_PRESET_ALIASES = {"ground-fog": "ground_fog", "chimney": "chimney_smoke"}
+# kwargs a preset factory accepts directly or forwards to Volume(**kw)
+_VOLUME_KW = {"size", "resolution", "origin", "tint", "diffusion",
+              "dissipation", "cooling", "buoyancy", "wind", "turbulence",
+              "extinction", "ambient", "max_density", "boundary", "seed"}
+_PRESET_EXTRA_KW = {"density", "height", "position", "radius", "rate",
+                    "temperature"}
+_NONNEG_KW = {"density", "rate", "temperature", "diffusion",
+              "dissipation", "cooling", "turbulence", "extinction",
+              "ambient"}
+_POSITIVE_KW = {"radius", "max_density"}
+
+
+def _preset_name(preset):
+    if not isinstance(preset, str):
+        raise ValueError(
+            f"unknown volume preset {preset!r}; choose from {sorted(PRESETS)}")
+    key = preset.strip().lower().replace(" ", "_")
+    key = _PRESET_ALIASES.get(key, key)
+    if key not in PRESETS:
+        raise ValueError(
+            f"unknown volume preset {preset!r}; choose from {sorted(PRESETS)}")
+    return key
+
+
+def validate_preset(preset="smoke", **kw):
+    """Validate a preset name + params without building the volume.
+
+    Returns ``{"ok": True, "preset": name, "params": {...}}`` (params
+    JSON-serialisable).  Raises ValueError naming every problem: unknown
+    preset, unknown param (with the valid list), negative density/rate/
+    temperature, non-positive radius/size, resolution outside 2..96 or
+    over the cell cap, bad boundary, non-integer seed.
+    """
+    name = _preset_name(preset)
+    valid = _VOLUME_KW | _PRESET_EXTRA_KW
+    errors = []
+    bad = sorted(set(kw) - valid)
+    if bad:
+        errors.append(f"unknown param(s) {bad} for preset {name!r}; "
+                      f"valid params: {sorted(valid)}")
+    for key in sorted(set(kw) & _NONNEG_KW):
+        try:
+            _num(kw[key], key, lo=0.0)
+        except (TypeError, ValueError) as exc:
+            errors.append(str(exc))
+    for key in sorted(set(kw) & _POSITIVE_KW):
+        try:
+            _num(kw[key], key, lo=1e-6)
+        except (TypeError, ValueError) as exc:
+            errors.append(str(exc))
+    if "size" in kw:
+        try:
+            size = _vec(kw["size"], "size")
+            if any(s <= 0 for s in size):
+                errors.append(f"size must be positive, got {kw['size']!r}")
+        except ValueError as exc:
+            errors.append(str(exc))
+    if "resolution" in kw:
+        try:
+            res = tuple(int(r) for r in kw["resolution"])
+            if len(res) != 3 or any(r < 2 or r > 96 for r in res):
+                errors.append(
+                    f"resolution axes must be 2..96, got {kw['resolution']!r}")
+            elif res[0] * res[1] * res[2] > _MAX_CELLS:
+                errors.append(
+                    f"resolution {res} exceeds {_MAX_CELLS} cells (low RAM)")
+        except (TypeError, ValueError):
+            errors.append(
+                f"resolution must be three ints, got {kw['resolution']!r}")
+    if "boundary" in kw and kw["boundary"] not in ("open", "closed"):
+        errors.append(
+            f"boundary must be 'open' or 'closed', got {kw['boundary']!r}")
+    if "seed" in kw and (isinstance(kw["seed"], bool)
+                         or not isinstance(kw["seed"], int)):
+        errors.append(f"seed must be an int, got {kw['seed']!r}")
+    if errors:
+        raise ValueError(f"invalid volume preset {name!r}: "
+                         + "; ".join(errors))
+    params = {k: (list(v) if isinstance(v, tuple) else v)
+              for k, v in sorted(kw.items())}
+    return {"ok": True, "preset": name, "params": params}
+
+
+def preset_params(preset=None):
+    """Default params of one preset (or all): signature defaults plus
+    the actual built volume's size/resolution/physics/emitters, so
+    **kw-only presets (mist, campfire, ...) still report real values.
+    JSON-serialisable; unknown preset raises like make_volume."""
+    import inspect
+
+    def one(name):
+        factory = PRESETS[name]
+        defaults = {}
+        for pname, param in inspect.signature(factory).parameters.items():
+            if param.kind in (param.VAR_KEYWORD, param.VAR_POSITIONAL):
+                continue
+            if param.default is not inspect.Parameter.empty:
+                value = param.default
+                defaults[pname] = (list(value) if isinstance(value, tuple)
+                                   else value)
+        vol = factory()
+        return {
+            "preset": name,
+            "defaults": defaults,
+            "volume": {
+                "size": list(vol.size), "resolution": list(vol.resolution),
+                "tint": list(vol.tint), "diffusion": vol.diffusion,
+                "dissipation": vol.dissipation, "cooling": vol.cooling,
+                "buoyancy": vol.buoyancy, "wind": list(vol.wind),
+                "turbulence": vol.turbulence,
+                "extinction": vol.extinction, "boundary": vol.boundary,
+            },
+            "emitters": [{"position": list(e.position),
+                          "radius": e.radius, "rate": e.rate,
+                          "temperature": e.temperature}
+                         for e in vol.emitters],
+            "initial_max_density": vol.stats().max_density,
+            "initial_max_temperature": vol.stats().max_temperature,
+        }
+
+    if preset is None:
+        return {name: one(name) for name in sorted(PRESETS)}
+    return one(_preset_name(preset))
+
+
+def _make_volume_validated(preset="smoke", **kw):
+    """make_volume with preset validation (wave27): name normalised
+    (case/space/alias), params validated before building."""
+    checked = validate_preset(preset, **kw)
+    return PRESETS[checked["preset"]](**kw)
+
+
+make_volume = _make_volume_validated
+__all__ += ["preset_params", "validate_preset"]

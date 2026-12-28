@@ -1,0 +1,345 @@
+{
+ "wave": 26,
+ "area": "3 Lights&World + 4 Materials",
+ "baseline_breadth": "874/1038",
+ "baseline_advanced": "104/120",
+ "reconstructed": {
+  "area3": "51/60",
+  "area4": "61/66"
+ },
+ "rows": [
+  {
+   "area": 3,
+   "parent": "Point light",
+   "sub_feature": "range cutoff",
+   "named_test": "test_wave26_point_range_cutoff",
+   "metrics": {
+    "range_m": 5.0,
+    "factors": [
+     1.0,
+     0.9922,
+     0.8789,
+     0.4673,
+     0.0,
+     0.0
+    ],
+    "beyond": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  {
+   "area": 3,
+   "parent": "Point light",
+   "sub_feature": "power watts",
+   "named_test": "test_wave26_point_power_watts",
+   "metrics": {
+    "watts": [
+     0,
+     30,
+     60,
+     120
+    ],
+    "irradiance": [
+     0.0,
+     3.3296,
+     6.6593,
+     13.3185
+    ],
+    "candela_60w": 4.7746
+   }
+  },
+  {
+   "area": 3,
+   "parent": "World / sky / HDRI",
+   "sub_feature": "HDRI spec",
+   "named_test": "test_wave26_world_hdri_spec",
+   "metrics": {
+    "path": "studio.hdr",
+    "format": "hdr",
+    "strength": 1.2,
+    "rotation_deg": 10.0,
+    "visible": true,
+    "is_hdri": true
+   }
+  },
+  {
+   "area": 3,
+   "parent": "World / sky / HDRI",
+   "sub_feature": "world strength",
+   "named_test": "test_wave26_world_strength",
+   "metrics": {
+    "strengths": [
+     0.0,
+     0.5,
+     1.0,
+     2.0
+    ],
+    "sky60": [
+     [
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.1,
+      0.21,
+      0.34
+     ],
+     [
+      0.2,
+      0.42,
+      0.68
+     ],
+     [
+      0.4,
+      0.84,
+      1.36
+     ]
+    ]
+   }
+  },
+  {
+   "area": 3,
+   "parent": "Light rigs",
+   "sub_feature": "rig roles key fill rim",
+   "named_test": "test_wave26_rig_roles_key_fill_rim",
+   "metrics": {
+    "roles": {
+     "fill": [
+      "fill",
+      80.0
+     ],
+     "key": [
+      "key",
+      224.0
+     ],
+     "rim": [
+      "rim",
+      352.0
+     ]
+    }
+   }
+  },
+  {
+   "area": 3,
+   "parent": "Light rigs",
+   "sub_feature": "rig roundtrip JSON",
+   "named_test": "test_wave26_rig_roundtrip_json",
+   "metrics": {
+    "json_chars": 4081,
+    "dict_equal": true,
+    "roles": [
+     "fill",
+     "key",
+     "rim"
+    ],
+    "irradiance": [
+     12.1351,
+     11.5948,
+     10.9234
+    ]
+   }
+  },
+  {
+   "area": 3,
+   "parent": "Lighting presets",
+   "sub_feature": "preset vocabulary list",
+   "named_test": "test_wave26_lighting_preset_vocabulary",
+   "metrics": {
+    "vocabulary": [
+     "dramatic",
+     "morning",
+     "noon",
+     "overcast",
+     "studio",
+     "sunset"
+    ],
+    "sun_powers": {
+     "dramatic": 2.8,
+     "morning": 2.0,
+     "noon": 2.2,
+     "overcast": 0.9,
+     "studio": 2.0,
+     "sunset": 1.9
+    }
+   }
+  },
+  {
+   "area": 3,
+   "parent": "Lighting presets",
+   "sub_feature": "custom sun override",
+   "named_test": "test_wave26_custom_sun_override",
+   "metrics": {
+    "direction": [
+     1.0,
+     0.0,
+     0.2
+    ],
+    "power": 3.5,
+    "ambient": 0.3,
+    "preset_power": 1.9
+   }
+  },
+  {
+   "area": 3,
+   "parent": "Volumetric light / fog light",
+   "sub_feature": "fog density",
+   "named_test": "test_wave26_fog_density",
+   "metrics": {
+    "densities": [
+     0.0,
+     0.01,
+     0.045,
+     0.09
+    ],
+    "surviving_at_20m": [
+     1.0,
+     0.8187,
+     0.4066,
+     0.1653
+    ],
+    "visibility_m": [
+     null,
+     299.6,
+     66.6,
+     33.3
+    ]
+   }
+  },
+  {
+   "area": 4,
+   "parent": "Atmosphere & looks on material",
+   "sub_feature": "apply to rig",
+   "named_test": "test_wave26_look_apply_to_rig",
+   "metrics": {
+    "sun_before": [
+     1.0,
+     0.97,
+     0.9
+    ],
+    "sun_after": [
+     1.0825,
+     0.97,
+     0.801
+    ],
+    "horizon_before": [
+     0.72,
+     0.82,
+     0.88
+    ],
+    "horizon_after": [
+     0.8055341250048,
+     0.8371720770048,
+     0.7859697090048
+    ],
+    "ambient": [
+     0.45,
+     0.459
+    ]
+   }
+  },
+  {
+   "area": 4,
+   "parent": "Atmosphere & looks on material",
+   "sub_feature": "atmosphere apply",
+   "named_test": "test_wave26_atmosphere_apply",
+   "metrics": {
+    "fog": 0.045,
+    "horizon": [
+     0.78,
+     0.8,
+     0.82
+    ],
+    "zenith": [
+     0.62,
+     0.66,
+     0.7
+    ],
+    "rig_fog": 0.045
+   }
+  },
+  {
+   "area": 4,
+   "parent": "Transparency / alpha material",
+   "sub_feature": "alpha preserved",
+   "named_test": "test_wave26_alpha_preserved",
+   "metrics": {
+    "alpha": 0.35,
+    "rgba": [
+     1.0,
+     0.0,
+     0.0,
+     0.35
+    ],
+    "roundtrip_alpha": 0.35,
+    "blend_alpha": 0.6,
+    "over_blue": [
+     0.35,
+     0.0,
+     0.65,
+     1.0
+    ]
+   }
+  },
+  {
+   "area": 4,
+   "parent": "Transparency / alpha material",
+   "sub_feature": "premultiplied alpha",
+   "named_test": "test_wave26_premultiplied_alpha",
+   "metrics": {
+    "straight": [
+     1.0,
+     0.5,
+     0.0,
+     0.5
+    ],
+    "premultiplied": [
+     0.5,
+     0.25,
+     0.0,
+     0.5
+    ],
+    "unpremultiplied": [
+     1.0,
+     0.5,
+     0.0,
+     0.5
+    ],
+    "over_equal": true
+   }
+  },
+  {
+   "area": 4,
+   "parent": "Transparency / alpha material",
+   "sub_feature": "translucent background",
+   "named_test": "test_wave26_translucent_background",
+   "metrics": {
+    "fg": [
+     1,
+     0,
+     0,
+     0.5
+    ],
+    "bg": [
+     0,
+     0,
+     1,
+     0.5
+    ],
+    "out": [
+     0.6666666666666666,
+     0.0,
+     0.3333333333333333,
+     0.75
+    ]
+   }
+  }
+ ],
+ "row_count": 14,
+ "checks_all_true": true,
+ "seconds": 0.973,
+ "proof_png": "wave26_lights_materials.png"
+}

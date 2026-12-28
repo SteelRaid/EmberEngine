@@ -1,0 +1,12 @@
+# sdist contents: code + docs + licences. proof/ media, Rust target/ and
+# .git stay out of the sdist (they live in the repo / GitHub release) so
+# the distribution stays small; no source feature is removed.
+include README.md LICENSE NOTICE NOTICES.md CC-BY-4.0.txt pyproject.toml
+include docs/*.md
+include scripts/*.py
+recursive-include src/emberengine *.py py.typed
+recursive-include contrib/ashen_easy *.py *.md *.json
+global-exclude *.pyc
+global-exclude __pycache__
+prune proof
+prune contrib/ashen_rust

@@ -1,0 +1,293 @@
+{
+ "wave": 26,
+ "area": "17 formats + A17-1/A17-3 requeue",
+ "baseline_breadth": "868/1038",
+ "baseline_advanced": "104/120",
+ "proof_png": "wave26_formats.png",
+ "proof_size": [
+  1280,
+  720
+ ],
+ "external_files": {
+  "CesiumMan.glb": {
+   "licence": "CC-BY-4.0 (Khronos glTF Sample Assets)",
+   "sha256": "b7001eaeea8254bd44773bcd247e78696d94169388fbb2a1800fc69434e777d9",
+   "bytes": 438044
+  },
+  "Fox.glb": {
+   "licence": "CC0-1.0 (Khronos glTF Sample Assets)",
+   "sha256": "d97044e701822bac5a62696459b27d7b375aada5de8574ed4362edbba94771f7",
+   "bytes": 162852
+  },
+  "VertexColorTest.glb": {
+   "licence": "CC-BY-4.0 (Khronos)",
+   "sha256": "58006bdcff8084339da0f6e24400160890638c16dbcb83c362ccaf150e8c6e10",
+   "bytes": 26220
+  },
+  "MorphPrimitivesTest.glb": {
+   "licence": "CC-BY-4.0 (Khronos)",
+   "sha256": "2a5ed6470aca41edc813ef5b7eecf2af53264d8e0ab9e6f32156d54245ca18cf",
+   "bytes": 53656
+  },
+  "spider.fbx": {
+   "licence": "assimp test model (BSD-3 repo)",
+   "sha256": "37ca4979dec31f5fbf41eaac2594918d56459cad3461e4b35425396142d4fe0a",
+   "bytes": 123292
+  },
+  "Suzanne_248.blend": {
+   "licence": "assimp test model, Blender 2.48 file (BSD-3 repo)",
+   "sha256": "a0e56462712a9da524966425cef2534d3a9ab989fdd3974b88b751feb6130860",
+   "bytes": 259968
+  },
+  "SoC-ElephantWithMonochord.usdc": {
+   "licence": "ASWF USD WG assets (Songs of Cultures)",
+   "sha256": "c8686c3c707e816e4a259636a6c0fce3f69e8f2611080199c6cbd5a648342368",
+   "bytes": 851298
+  },
+  "animated-mesh.abc": {
+   "licence": "Blender test data (Blender 2.79 Alembic 1.7.1 export)",
+   "sha256": "6d113f91b96b9d7ce58dce6c977ab3082bdeef83d462e68b23b23071b1529e55",
+   "bytes": 4628
+  },
+  "vertex-colours-blender.abc": {
+   "licence": "Blender test data",
+   "sha256": "6284a74e4ec90349c9b7c71a637fd81451a4bfd708c9948754f949e795687a47",
+   "bytes": 4356
+  },
+  "cubes-hierarchy.abc": {
+   "licence": "Blender test data",
+   "sha256": "e47736aed693f3d77ef0fb22d77091739e7e7e24f247ca655943bf1818e4ef91",
+   "bytes": 14378
+  },
+  "pirouette.bvh": {
+   "licence": "three.js example (MIT repo)",
+   "sha256": "bed46806d1c1e03d5165f9bfecadff0a57409522d5d3096b863484b5aef15eaa",
+   "bytes": 763933
+  }
+ },
+ "libraries": {
+  "assimp": "5.3.1 libassimp5 (BSD-3) + pyassimp 5.2.5, libassimp.so 7.2MB",
+  "pxr_usd_core": "usd-core 26.11 (Modified Apache-2.0), installed 208MB (pxr 156MB + libs 52MB) -- exceeds 100MB cap if vendored; optional external dep, not in repo",
+  "openexr": "3.5.5 (BSD-3), .so 4.7MB",
+  "trimesh": "5.2.6 (MIT), 4.5MB, cross-check only",
+  "pygltflib": "1.16.5 (MIT), cross-check only",
+  "alembic_cpp": "NOT installed: no PyPI wheel, no apt libalembic in Ubuntu noble; native Ogawa verified on Blender exports instead",
+  "tinyusdz": "blocked by execution-risk check, not used"
+ },
+ "checks": {
+  "cesiumman": {
+   "generator": "COLLADA2GLTF",
+   "verts": 3273,
+   "faces": 4672,
+   "joints": 19,
+   "rest_pose_max_err": 4.070620176488404e-07,
+   "pose_delta_t0.2_t1.2": 0.5094272605886369,
+   "texture": [
+    1024,
+    1024,
+    "image/jpeg"
+   ],
+   "material": "Cesium_Man-effect"
+  },
+  "fox": {
+   "anims": [
+    "Survey",
+    "Walk",
+    "Run"
+   ],
+   "joints": 24
+  },
+  "vertex_color_test": {
+   "verts": 72,
+   "unique_colors": 7
+  },
+  "morph": {
+   "targets": 1,
+   "weights": [
+    0.5
+   ],
+   "delta_w0_w1": 0.20000000298023224
+  },
+  "material_anim_camera_light": {
+   "mat_t1": [
+    0.5,
+    0.0,
+    0.5,
+    1.0
+   ],
+   "camera": "Cam",
+   "light": "Key"
+  },
+  "bvh": {
+   "joints": 57,
+   "frames": 592,
+   "hip_f0": [
+    15.3137,
+    84.8855,
+    152.037
+   ],
+   "hip_f100": [
+    33.2161,
+    88.7936,
+    75.5262
+   ]
+  },
+  "alembic_native": {
+   "animated_mesh_y_t0": 0.0,
+   "animated_mesh_y_t9_24": 0.9726063013076782,
+   "vertex_colours": 35,
+   "cubes_meshes": 13,
+   "cubes_nodes": 26,
+   "cubes_bounds": [
+    [
+     -9.412240992170956,
+     -1.5187304097884782,
+     -3.412241989350272
+    ],
+    [
+     10.00000011920929,
+     9.0,
+     5.614644584881099
+    ]
+   ],
+   "library_installed": false
+  },
+  "assimp": {
+   "spider": {
+    "verts": 4104,
+    "faces": 1368,
+    "cameras": 1,
+    "lights": 1,
+    "nodes": 22,
+    "bounds": [
+     [
+      -9265.523529052734,
+      -4223.382568359375,
+      -10669.120025634766
+     ],
+     [
+      5793.621826171875,
+      3750.3952026367188,
+      8669.120025634766
+     ]
+    ]
+   },
+   "suzanne_blend": {
+    "verts": 7872,
+    "faces": 3872,
+    "camera_pos": [
+     7.481131553649902,
+     -6.5076398849487305,
+     5.34366512298584
+    ],
+    "light_pos": [
+     4.076245307922363,
+     1.0054539442062378,
+     5.903861999511719
+    ],
+    "bounds": [
+     [
+      -1.347699761390686,
+      -0.5863006422237795,
+      -0.7078539849839984
+     ],
+     [
+      1.3633742332458496,
+      1.5054855017476,
+      0.9186275301533797
+     ]
+    ]
+   }
+  },
+  "pxr_usdc": {
+   "verts": 1972,
+   "faces": 2762,
+   "materials": [
+    "Elefant_Mat_68050",
+    "Monochord_Mat_68062"
+   ],
+   "textures": [
+    "0/Elefant_Diff.packed.png",
+    "0/Monochord_diff.png"
+   ],
+   "nodes": 23,
+   "skel_prims": [
+    "/SoC_ElephantWithMonochord/Object/Elefant",
+    "/SoC_ElephantWithMonochord/Object/Elefant/_skel",
+    "/SoC_ElephantWithMonochord/Object/Elefant_Monochord_Play",
+    "/SoC_ElephantWithMonochord/Object/Elefant_Monochord_Play/_skel"
+   ]
+  },
+  "crosscheck": {
+   "pygltflib_meshes": 1,
+   "pygltflib_skins": 1,
+   "trimesh_verts": 3273,
+   "trimesh_faces": 4672
+  },
+  "exr_sequence": {
+   "frames": 12,
+   "openexr_channels": [
+    "A",
+    "B",
+    "G",
+    "R"
+   ],
+   "encode": "{'ok': True, 'returncode': 0, 'command': ['ffmpeg', '-hide_banner', '-y', '-framerate', '24', '-start_number', '1', '-i', '/tmp/w26exr_xi7s7huc/f_%04d.exr', '-filter_complex', '[0:v]scale=1920:1080:fo",
+   "ffprobe": {
+    "width": 1920,
+    "height": 1080,
+    "nb_read_frames": "12"
+   }
+  },
+  "ablation_texture_off_px_diff": 2301,
+  "panels": [
+   {
+    "label": "CesiumMan skin t=0.2 textured",
+    "nonbg_px": 5720
+   },
+   {
+    "label": "CesiumMan skin t=1.2 textured",
+    "nonbg_px": 5950
+   },
+   {
+    "label": "VertexColorTest COLOR_0",
+    "nonbg_px": 33670
+   },
+   {
+    "label": "MorphPrimitives w=1 shape key",
+    "nonbg_px": 15520
+   },
+   {
+    "label": "Suzanne .blend assimp cam+light",
+    "nonbg_px": 17404
+   },
+   {
+    "label": "spider.fbx assimp cam+light",
+    "nonbg_px": 7968
+   },
+   {
+    "label": "Elephant .usdc pxr",
+    "nonbg_px": 15556
+   },
+   {
+    "label": "cubes-hierarchy .abc 13 meshes",
+    "nonbg_px": 10580
+   }
+  ]
+ },
+ "candidate_flips_breadth": [
+  "BVH root translation",
+  "vertex colors (mesh conversion)",
+  "skin weights import",
+  "camera import",
+  "light import",
+  "scene hierarchy import",
+  "material animation",
+  "shape keys import",
+  "exr sequence"
+ ],
+ "advanced": {
+  "A17-1": "candidate: CesiumMan/Fox skin+anim+texture rendered 720p pose ablation; camera/light via assimp FBX/Blend + glTF roundtrip; Blender-exported provenance is .abc/.blend legs, CesiumMan generator=COLLADA2GLTF stated",
+  "A17-3": "NO: FBX+Blend via assimp and USDC via pxr proven on third-party files, but Alembic C++ library not installed and usd-core installed size 208MB > 100MB cap; own Ogawa parser is not a library and is not claimed as one"
+ }
+}

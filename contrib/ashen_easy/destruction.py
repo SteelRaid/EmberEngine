@@ -960,3 +960,202 @@ __all__ += ["chunk_at_point", "weakest_chunk", "largest_chunks",
             "damage_preview", "repair", "health_fraction", "support_edges",
             "crack_points", "chunk_mesh_data", "debris_estimate",
             "shatter_into_world", "rubble_stats", "glass_pane", "brick_wall"]
+
+
+# ================================================================ wave26
+# Area 11 remaining rows: break on impact, constraint break force,
+# cluster fracture. Real behaviour on the existing chunk/bond/world
+# state above -- no parallel fake model.
+
+def break_on_impact(obj, impact_speed, impact_mass=1.0, point=None,
+                    threshold_speed=2.0, world=None, direction=None,
+                    radius=1.2, damage_scale=2.0):
+    """Break ``obj`` from a physical impact (Blender Rigid Body +
+    Cell Fracture "break on impact").
+
+    Below/at ``threshold_speed`` nothing happens at all (no health
+    loss, no detached chunks) -- a resting/touching body never
+    shatters the object.  Above it, damage is the kinetic energy
+    above threshold, ``damage_scale * 0.5 * m * (v^2 - v_thr^2)``,
+    applied locally at ``point`` (default object centre) through
+    :meth:`Destructible.damage`, so nearby chunks detach as rigid
+    bodies into ``world`` and bonds near the hit snap.  Returns a
+    dict: broke, detached chunk indices, damage, energy, health and
+    integrity after the hit.
+    """
+    speed = _num(impact_speed, "impact_speed", lo=0)
+    mass = _num(impact_mass, "impact_mass", lo=1e-9)
+    threshold = _num(threshold_speed, "threshold_speed", lo=0)
+    scale = _num(damage_scale, "damage_scale", lo=0)
+    obj._ensure_fractured()
+    point = _vec(point, "point") if point is not None else obj.center
+    energy = 0.5 * mass * max(0.0, speed * speed - threshold * threshold)
+    if speed <= threshold or energy <= 0.0:
+        return {"broke": False, "detached": [], "damage": 0.0,
+                "energy": 0.0, "impact_speed": speed,
+                "threshold_speed": threshold, "health": obj.health,
+                "integrity": obj.integrity, "destroyed": obj.destroyed}
+    damage = scale * energy
+    result = obj.damage(damage, point=point, radius=radius, world=world,
+                        impulse=min(6.0, 0.6 * speed), direction=direction,
+                        structural=True)
+    return {"broke": result.detached_count > 0,
+            "detached": [c.index for c in result.detached],
+            "damage": damage, "energy": energy,
+            "impact_speed": speed, "threshold_speed": threshold,
+            "health": obj.health, "integrity": obj.integrity,
+            "destroyed": obj.destroyed}
+
+
+def constraint_break_force(obj, force, point=None, radius=None,
+                           world=None, collapse=True):
+    """Apply a force to the bond constraints holding ``obj`` together.
+
+    Each intact bond is a breakable constraint whose break force is
+    its ``strength`` (bond_strength x shared-face area, see
+    :meth:`Destructible.build_bonds`).  A bond breaks iff the force
+    reaching it exceeds that strength; with ``point``/``radius`` the
+    force falls off linearly to the rim, so a localised load snaps
+    only nearby constraints.  Force at/below every strength breaks
+    nothing.  Afterwards (``collapse``) chunks left with no bond
+    path to ground/anchor detach into ``world``.  Builds bonds with
+    a default strength first if the object has none.  Returns a
+    dict with broken (i, j, strength) triples, detached indices and
+    intact-bond count.
+    """
+    force = _num(force, "force", lo=0)
+    obj._ensure_fractured()
+    if not obj.bonds:
+        obj.build_bonds(10.0)
+    if radius is not None:
+        radius = _num(radius, "radius", lo=1e-9)
+    point = _vec(point, "point") if point is not None else None
+    by_index = {c.index: c for c in obj.chunks}
+    broken = []
+    for bond in obj.intact_bonds:
+        reaching = force
+        if point is not None and radius is not None:
+            mid = tuple((by_index[bond.i].center[k]
+                         + by_index[bond.j].center[k]) / 2 for k in range(3))
+            dist = _len(_sub(mid, point))
+            if dist > radius:
+                continue
+            reaching = force * max(0.0, 1.0 - dist / radius)
+        if reaching > bond.strength:
+            bond.broken = True
+            broken.append((bond.i, bond.j, bond.strength))
+    detached = []
+    if collapse and broken:
+        detached = [c.index for c in obj.collapse_unsupported(world=world)]
+    return {"force": force, "broken_bonds": broken,
+            "broken_count": len(broken), "detached": detached,
+            "intact_bonds": len(obj.intact_bonds),
+            "integrity": obj.integrity}
+
+
+def cluster_fracture(obj, cluster_count=4, seed=0):
+    """Partition attached chunks into ``cluster_count`` coherent
+    clusters (Blender Cell Fracture clusters / "cluster" breakage:
+    the object comes apart in a few big lumps, not single shards).
+
+    Seeds are farthest-point sampled (seeded first pick), then
+    clusters grow round-robin through chunk adjacency (shared-face
+    contact), so every cluster is one connected lump.  The result
+    is an exact partition of the attached chunks: disjoint, union
+    = attached, cluster mass/volume sum to the attached totals.
+    Each cluster dict: cluster id, chunk_indices, mass, volume,
+    mass-weighted center, bounds (min, max).
+    """
+    cluster_count = int(cluster_count)
+    if cluster_count < 1:
+        raise ValueError("cluster_count must be >= 1")
+    obj._ensure_fractured()
+    attached = obj.attached_chunks
+    if not attached:
+        return []
+    cluster_count = min(cluster_count, len(attached))
+    by_index = {c.index: c for c in attached}
+    neighbours = {c.index: [] for c in attached}
+    for a in attached:
+        for b in attached:
+            if b.index > a.index and _shared_face_area(a, b) > 1e-9:
+                neighbours[a.index].append(b.index)
+                neighbours[b.index].append(a.index)
+    rng = random.Random(seed)
+    seeds = [attached[rng.randrange(len(attached))].index]
+    while len(seeds) < cluster_count:          # farthest-point seeds
+        seeds.append(max(
+            (c.index for c in attached if c.index not in seeds),
+            key=lambda i: min(_len(_sub(by_index[i].center,
+                                        by_index[s].center))
+                              for s in seeds)))
+    owner = {s: n for n, s in enumerate(seeds)}
+    queues = [[s] for s in seeds]
+    while len(owner) < len(attached):
+        progressed = False
+        for n in range(cluster_count):         # one chunk per cluster
+            while queues[n]:                   # per round: balanced,
+                node = queues[n].pop(0)        # still connected lumps
+                fresh = [nb for nb in neighbours[node] if nb not in owner]
+                if fresh:
+                    nb = fresh[0]
+                    owner[nb] = n
+                    queues[n].extend([node, nb])
+                    progressed = True
+                    break
+        if not progressed:                     # disconnected remainder
+            rest = [c.index for c in attached if c.index not in owner]
+            for i in rest:                     # nearest seed centre
+                owner[i] = min(range(cluster_count),
+                               key=lambda n: _len(_sub(
+                                   by_index[i].center,
+                                   by_index[seeds[n]].center)))
+    clusters = []
+    for n in range(cluster_count):
+        members = [by_index[i] for i in sorted(owner) if owner[i] == n]
+        mass = sum(c.mass for c in members)
+        center = tuple(sum(c.mass * c.center[k] for c in members) / mass
+                       for k in range(3))
+        clusters.append({
+            "cluster": n,
+            "chunk_indices": [c.index for c in members],
+            "mass": mass,
+            "volume": sum(c.volume for c in members),
+            "center": center,
+            "bounds": (tuple(min(c.minimum[k] for c in members)
+                             for k in range(3)),
+                       tuple(max(c.maximum[k] for c in members)
+                             for k in range(3))),
+        })
+    return clusters
+
+
+def detach_cluster(obj, cluster, world=None, impulse=2.0,
+                   direction=(0.0, 0.0, 1.0)):
+    """Break one cluster (from :func:`cluster_fracture`, or a plain
+    index list) off as a group: its chunks detach into ``world``
+    sharing one common velocity, so the lump travels together
+    instead of exploding into single shards.  Returns detached
+    chunk indices."""
+    indices = (cluster["chunk_indices"] if isinstance(cluster, dict)
+               else list(cluster))
+    impulse = _num(impulse, "impulse", lo=0)
+    direction = _vec(direction, "direction")
+    n = _len(direction)
+    unit = _mul(direction, 1.0 / n) if n > 1e-12 else (0.0, 0.0, 1.0)
+    velocity = _add(_mul(unit, impulse), (0.0, 0.0, impulse * 0.25))
+    by_index = {c.index: c for c in obj.chunks}
+    detached = []
+    for i in indices:
+        chunk = by_index[int(i)]
+        if not chunk.attached:
+            continue
+        obj._detach(chunk, chunk.center, impulse, unit, world)
+        if chunk.body is not None:
+            chunk.body.velocity = velocity     # one lump, one velocity
+        detached.append(chunk.index)
+    return detached
+
+
+__all__ += ["break_on_impact", "constraint_break_force",
+            "cluster_fracture", "detach_cluster"]

@@ -1,0 +1,270 @@
+{
+  "ok": true,
+  "version": "1.0.0",
+  "api_version": [
+    1,
+    0,
+    0
+  ],
+  "tests_run": 11,
+  "failures": 0,
+  "errors": 0,
+  "public_names": 64,
+  "stable": 21,
+  "beta": 43,
+  "experimental": 0,
+  "matrix_summary": {
+    "total": 57,
+    "native": 39,
+    "external": 18,
+    "plugin": 0,
+    "importable": 41,
+    "exportable": 38,
+    "roundtrip": 38
+  },
+  "core_roundtrip": {
+    "3mf": true,
+    "dae": true,
+    "fbx": true,
+    "glb": true,
+    "gltf": true,
+    "obj": true,
+    "off": true,
+    "ply": true,
+    "stl": true,
+    "usda": true
+  },
+  "roundtrip_ok": 37,
+  "roundtrip_tried": 38,
+  "roundtrip_failed": {
+    "bvh": "ValueError: cannot export BVH: model has no skeleton"
+  },
+  "roundtrip": {
+    "gltf": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 1709
+    },
+    "glb": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 1240
+    },
+    "obj": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 213
+    },
+    "stl": {
+      "ok": true,
+      "verts": 36,
+      "faces": 12,
+      "bytes": 684
+    },
+    "ply": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 320
+    },
+    "dae": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 1071
+    },
+    "3ds": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 237
+    },
+    "x3d": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 343
+    },
+    "usda": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 1171
+    },
+    "usdz": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 1312
+    },
+    "bvh": {
+      "ok": false,
+      "error": "ValueError: cannot export BVH: model has no skeleton"
+    },
+    "off": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 155
+    },
+    "fbx": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 2183
+    },
+    "abc": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 972
+    },
+    "3mf": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 1090
+    },
+    "amf": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 1404
+    },
+    "wrl": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 373
+    },
+    "dxf": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 912
+    },
+    "vtk": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 229
+    },
+    "msh": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 339
+    },
+    "inp": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 261
+    },
+    "bdf": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 361
+    },
+    "smf": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 167
+    },
+    "mesh": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 223
+    },
+    "irrmesh": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 571
+    },
+    "x": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 825
+    },
+    "lwo": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 256
+    },
+    "md2": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 316
+    },
+    "md3": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 544
+    },
+    "smd": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 2054
+    },
+    "ma": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 342
+    },
+    "pmd": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 745
+    },
+    "urdf": {
+      "ok": true,
+      "verts": 8,
+      "faces": 12,
+      "bytes": 145
+    },
+    "xyz": {
+      "ok": true,
+      "verts": 8,
+      "faces": 0,
+      "bytes": 48
+    },
+    "pts": {
+      "ok": true,
+      "verts": 8,
+      "faces": 0,
+      "bytes": 162
+    },
+    "pcd": {
+      "ok": true,
+      "verts": 8,
+      "faces": 0,
+      "bytes": 214
+    },
+    "las": {
+      "ok": true,
+      "verts": 8,
+      "faces": 0,
+      "bytes": 387
+    },
+    "trc": {
+      "ok": true,
+      "verts": 8,
+      "faces": 0,
+      "bytes": 304
+    }
+  }
+}

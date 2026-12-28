@@ -326,7 +326,7 @@
         "frame_start": 135,
         "duration_frames": 90,
         "end_frame": 225,
-        "source": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/multilight_gl_720p.png",
+        "source": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/multilight_gl_720p.png",
         "trim_start_frames": 0,
         "source_duration_frames": null,
         "speed": 1.0,
@@ -573,7 +573,7 @@
     {
       "name": "preview still 1280x720",
       "ok": true,
-      "detail": "{'out': '/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/vse_advanced_preview.png', 'frame': 165, 'seconds': 5.5, 'width': 1280, 'height': 720, 'bytes': 573331}"
+      "detail": "{'out': '~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/vse_advanced_preview.png', 'frame': 165, 'seconds': 5.5, 'width': 1280, 'height': 720, 'bytes': 573331}"
     },
     {
       "name": "detailed frame, not flat colour (>10000 unique colours)",
@@ -649,7 +649,7 @@
   "passed": 23,
   "total": 23,
   "report": {
-    "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/vse_advanced_720p.mp4",
+    "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/vse_advanced_720p.mp4",
     "bytes": 4480873,
     "duration_s": 12.0,
     "width": 1280,
@@ -665,7 +665,7 @@
       "Gamma",
       "Finale"
     ],
-    "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/vse_advanced_720p.mp4",
+    "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/vse_advanced_720p.mp4",
     "codec": "h264",
     "frame_range": [
       0,

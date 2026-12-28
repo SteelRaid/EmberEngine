@@ -1,0 +1,76 @@
+{
+ "candidate": [
+  "A14-2 EYE ONLY - no flip claimed"
+ ],
+ "hero": {
+  "size": [
+   1920,
+   1080
+  ],
+  "unique_colours": 44837,
+  "mean_rgb": [
+   128.6,
+   124.3,
+   107.8
+  ],
+  "black_frac": 0.0,
+  "saturation": 0.1388
+ },
+ "original_saturation": 0.1149,
+ "wave26_saturation": 0.2684,
+ "hero_s": 3.4,
+ "device": {
+  "GL_VENDOR": "Mesa",
+  "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+  "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+  "GL_MAX_TEXTURE_SIZE": "16384",
+  "GL_MAX_SAMPLES": "4"
+ },
+ "scene": {
+  "objects": 465,
+  "dropped_clutter": 44,
+  "ridge_layers": 5,
+  "palette": "muted",
+  "camera": {
+   "eye": [
+    -7.0,
+    -24.0,
+    5.8
+   ],
+   "target": [
+    0.4,
+    4.4,
+    4.8
+   ],
+   "fov": 41
+  },
+  "counts": {
+   "teeth": 72,
+   "dentils": 192,
+   "balusters": 78,
+   "columns": 16,
+   "towers": 4,
+   "windows": 18,
+   "banners": 8,
+   "foliage_blobs": 16
+  }
+ },
+ "checks": {
+  "hero_1920x1080": true,
+  "not_black": true,
+  "muted_vs_wave26_sat_0.2684": true,
+  "sat_near_original": true
+ },
+ "all_checks_pass": true,
+ "files": [
+  "wave27_final_gaps_beauty_1080p.png",
+  "wave27_final_gaps_beauty_raw_1080p.jpg",
+  "wave27_final_gaps_vs_original.jpg"
+ ],
+ "limits": [
+  "beauty by adjudicator eye; metrics supporting",
+  "muted palette, water+mountains+atmosphere in frame, clutter removed; stylised low-poly foliage/ridges, planar reflection, no GI"
+ ],
+ "leg_s": 12.62,
+ "peak_rss_mib": 460.4
+}

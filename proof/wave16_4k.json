@@ -37,7 +37,7 @@
   "still": {
     "ok": true,
     "path": "golden make_scene + render_png (Renderer defaults samples=4 shadow=1536)",
-    "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_4k_still_3840x2160.png",
+    "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_4k_still_3840x2160.png",
     "width": 3840,
     "height": 2160,
     "mode": "RGB",
@@ -107,7 +107,7 @@
     "ok": true,
     "path": "golden make_scene + Ashen Core Renderer + encoder_pipe.render_sequence_pipe (ffmpeg libx264)",
     "golden_make_video_note": "not used: capped at 1280x720",
-    "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_4k_seq_3840x2160_60.mp4",
+    "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_4k_seq_3840x2160_60.mp4",
     "width": 3840,
     "height": 2160,
     "frames": 60,
@@ -138,7 +138,7 @@
     "sha256": "6a98dd159102260f0573e3ea76bf32915459cf6456f003e875705b7801d6fa0f",
     "encoder": {
       "ok": true,
-      "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_4k_seq_3840x2160_60.mp4",
+      "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_4k_seq_3840x2160_60.mp4",
       "frames": 60,
       "width": 3840,
       "height": 2160,
@@ -182,11 +182,11 @@
         "bt709",
         "-movflags",
         "+faststart",
-        "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_4k_seq_3840x2160_60.mp4"
+        "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_4k_seq_3840x2160_60.mp4"
       ]
     },
     "probe": {
-      "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_4k_seq_3840x2160_60.mp4",
+      "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_4k_seq_3840x2160_60.mp4",
       "codec": "h264",
       "width": 3840,
       "height": 2160,
@@ -245,7 +245,7 @@
     }
   },
   "contact": {
-    "contact": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_4k_contact.png",
+    "contact": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_4k_contact.png",
     "size": [
       960,
       720

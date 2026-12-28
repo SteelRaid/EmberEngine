@@ -101,7 +101,7 @@
     ],
     "fov_deg": 50.0
   },
-  "vdb_file": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a13_forge_yard.vdb",
+  "vdb_file": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a13_forge_yard.vdb",
   "vdb_bytes": 294898,
   "vdb_sha256": "d52d6476d93fbc12a1e5335e436c129d3af93db570d0c1f76e3cdbe57708e9bd",
   "vdb_header": {

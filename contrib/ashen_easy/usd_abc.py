@@ -10,13 +10,24 @@ Pure Python, stdlib only.  Honest scope:
   ``variantSet "look" = { "red" { over ... } }`` with the selection taken
   from prim metadata ``variants = { string look = "red" }`` or a caller
   override.  Mesh evaluation returns world-space triangulated geometry.
-  References/payloads/inherits/specializes composition arcs, UsdShade
-  shading networks, skel and subdivision are NOT evaluated (material
-  *binding* path and subdivisionScheme are reported per mesh); such
-  prims/properties are parsed and reported, never silently treated as
-  geometry.  faceVarying normals/primvars:st (incl. :indices) expand to
-  per-corner vertices; Cube/Sphere/Cylinder/Cone/Capsule/Plane prims
-  tessellate; rotateXYZ/ZYX/... and orient quaternions compose.
+  References/payloads/inherits/specializes composition arcs and
+  subdivision are NOT evaluated (material *binding* path and
+  subdivisionScheme are reported per mesh); such prims/properties are
+  parsed and reported, never silently treated as geometry.
+  faceVarying normals/primvars:st (incl. :indices, incl. time-sampled
+  indices as Blender writes them) expand to per-corner vertices;
+  Cube/Sphere/Cylinder/Cone/Capsule/Plane prims tessellate;
+  rotateXYZ/ZYX/... and orient quaternions compose.  Wave34:
+  ``stage.scene_extras()`` extracts UsdGeom cameras (focal/aperture
+  FOV, clipping, world matrix), UsdLux lights, and UsdSkel
+  (Skeleton joints/bindTransforms/restTransforms + SkelAnimation
+  translations/rotations/scales timeSamples -> skins/animations in
+  the glTF convention: joint parents from joint paths, root joint
+  folded with its ancestor world transform, inverse bind =
+  inverse(ancestor * bindTransform) column-major, times in seconds
+  from timeCodesPerSecond with startTimeCode subtracted); mesh
+  entries carry primvars:skel:jointIndices/jointWeights expanded to
+  the evaluated vertices.
 * Alembic: the Ogawa container + Alembic meta-schema subset -- archive
   header/metadata/time-samplings/indexed-metadata, object hierarchy,
   compound/scalar/array properties (POD types, extent, homogeneous flag,
@@ -100,6 +111,71 @@ def _rot(axis, deg):
     return [c, -s, 0, 0, s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
 
 
+def _transpose(m):
+    return [m[c * 4 + r] for r in range(4) for c in range(4)]
+
+
+def _mat_inverse(m):
+    """Gauss-Jordan inverse of a row-major 4x4 (identity if singular)."""
+    a = [[float(m[r * 4 + c]) for c in range(4)] +
+         [1.0 if r == c else 0.0 for c in range(4)] for r in range(4)]
+    for col in range(4):
+        piv = max(range(col, 4), key=lambda r: abs(a[r][col]))
+        if abs(a[piv][col]) < 1e-15:
+            return list(_IDENT)
+        a[col], a[piv] = a[piv], a[col]
+        div = a[col][col]
+        a[col] = [x / div for x in a[col]]
+        for r in range(4):
+            if r != col and a[r][col]:
+                f = a[r][col]
+                a[r] = [x - f * y for x, y in zip(a[r], a[col])]
+    return [a[r][4 + c] for r in range(4) for c in range(4)]
+
+
+def _usd_matrix(v):
+    """USD matrix4d value (row tuples, translation last row) ->
+    internal row-major matrix (translation in last column)."""
+    rows = [tuple(float(x) for x in r) for r in v]
+    return [rows[c][r] for r in range(4) for c in range(4)]
+
+
+def _quat_mul(a, b):
+    ax, ay, az, aw = a
+    bx, by, bz, bw = b
+    return (aw * bx + ax * bw + ay * bz - az * by,
+            aw * by - ax * bz + ay * bw + az * bx,
+            aw * bz + ax * by - ay * bx + az * bw,
+            aw * bw - ax * bx - ay * by - az * bz)
+
+
+def _decompose(m):
+    """Row-major affine -> (translation, quat xyzw, scale)."""
+    t = [m[3], m[7], m[11]]
+    scale = [math.sqrt(sum(m[r * 4 + c] ** 2 for r in range(3))) or 1.0
+             for c in range(3)]
+    r = [[m[row * 4 + c] / scale[c] for c in range(3)] for row in range(3)]
+    trace = r[0][0] + r[1][1] + r[2][2]
+    if trace > 0:
+        k = math.sqrt(trace + 1.0) * 2
+        q = ((r[2][1] - r[1][2]) / k, (r[0][2] - r[2][0]) / k,
+             (r[1][0] - r[0][1]) / k, 0.25 * k)
+    elif r[0][0] > r[1][1] and r[0][0] > r[2][2]:
+        k = math.sqrt(1.0 + r[0][0] - r[1][1] - r[2][2]) * 2
+        q = (0.25 * k, (r[0][1] + r[1][0]) / k,
+             (r[0][2] + r[2][0]) / k, (r[2][1] - r[1][2]) / k)
+    elif r[1][1] > r[2][2]:
+        k = math.sqrt(1.0 + r[1][1] - r[0][0] - r[2][2]) * 2
+        q = ((r[0][1] + r[1][0]) / k, 0.25 * k,
+             (r[1][2] + r[2][1]) / k, (r[0][2] - r[2][0]) / k)
+    else:
+        k = math.sqrt(1.0 + r[2][2] - r[0][0] - r[1][1]) * 2
+        q = ((r[0][2] + r[2][0]) / k, (r[1][2] + r[2][1]) / k,
+             0.25 * k, (r[1][0] - r[0][1]) / k)
+    n = math.sqrt(sum(v * v for v in q)) or 1.0
+    return t, tuple(v / n for v in q), scale
+
+
 # ------------------------------------------------------------------ USDA
 _TOKEN_RE = re.compile(r"""
     (?P<ws>\s+)
@@ -134,6 +210,7 @@ class UsdPrim:
     variant_sets: dict = field(default_factory=dict)     # set -> {sel: [prims]}
     metadata: dict = field(default_factory=dict)         # raw-ish parsed
     path: str = ""
+    property_metadata: dict = field(default_factory=dict)  # name -> meta
 
     def child(self, name):
         return next((c for c in self.children if c.name == name), None)
@@ -323,7 +400,7 @@ class _Parser:
             self.next()
             prim.properties[name] = self.value()
         if self.peek()[1] == "(":
-            self.metadata_parens()
+            prim.property_metadata[name] = self.metadata_parens()
 
 
 _GEOMETRIC_PRIMS = ("Cube", "Sphere", "Cylinder", "Cone", "Capsule", "Plane")
@@ -428,7 +505,8 @@ class UsdStage:
         eff = UsdPrim(prim.name, prim.type, prim.specifier,
                       dict(prim.properties),
                       {k: dict(v) for k, v in prim.time_samples.items()},
-                      [], prim.variant_sets, prim.metadata, prim.path)
+                      [], prim.variant_sets, prim.metadata, prim.path,
+                      dict(prim.property_metadata))
         eff.children = [self._apply_variants(c, overrides)
                         for c in prim.children]
         for set_name, choice in self._selected_variants(prim, overrides).items():
@@ -497,9 +575,11 @@ class UsdStage:
             elif op == "xformOp:scale":
                 m = _mat_mul(m, _scale(v))
             elif op.startswith("xformOp:rotate") and len(op) == 17:
-                # rotateXYZ / rotateZYX / ... : USD applies the ops in
-                # the named order (first letter = first rotation).
-                for axis, deg in zip(op[-3:], v):
+                # rotateXYZ: USD matrix is Rz*Ry*Rx (X rotation applied
+                # first to column vectors); verified against pxr on a
+                # Blender camera Xform (wave34).  The old Rx*Ry*Rz
+                # order transposed multi-axis rotations.
+                for axis, deg in reversed(list(zip(op[-3:], v))):
                     m = _mat_mul(m, _rot(axis, deg))
             elif op in ("xformOp:rotateX", "xformOp:rotateY", "xformOp:rotateZ"):
                 m = _mat_mul(m, _rot(op[-1], float(v)))
@@ -600,14 +680,14 @@ class UsdStage:
                 # faceVarying (one value per face corner, the usual
                 # Blender/Houdini export) or vertex-interpolated.
                 st = [tuple(u) for u in
-                      (prim.properties.get("primvars:st") or [])]
-                st_idx = prim.properties.get("primvars:st:indices")
+                      (self._at(prim, "primvars:st", time) or [])]
+                st_idx = self._at(prim, "primvars:st:indices", time)
                 if st_idx:
                     st = [st[i] for i in st_idx if 0 <= i < len(st)]
                 n_corners = sum(len(p) for p in polys)
                 _disp = prim.properties.get("primvars:displayColor") or []
-                _disp_idx = prim.properties.get(
-                    "primvars:displayColor:indices")
+                _disp_idx = self._at(
+                    prim, "primvars:displayColor:indices", time)
                 _disp_n = len(_disp_idx) if _disp_idx else len(_disp)
                 face_varying = (len(normals) == n_corners
                                 and len(normals) != len(pts)) or \
@@ -618,18 +698,46 @@ class UsdStage:
                 display = [tuple(float(c) for c in v) for v in
                            (prim.properties.get("primvars:displayColor")
                             or [])]
-                d_idx = prim.properties.get("primvars:displayColor:indices")
+                d_idx = self._at(prim, "primvars:displayColor:indices",
+                                 time)
                 if d_idx:
                     display = [display[i] for i in d_idx
                                if 0 <= i < len(display)]
                 _op = prim.properties.get("primvars:displayOpacity") or []
-                _op_idx = prim.properties.get(
-                    "primvars:displayOpacity:indices")
+                _op_idx = self._at(
+                    prim, "primvars:displayOpacity:indices", time)
                 if _op_idx:
                     _op = [_op[i] for i in _op_idx if 0 <= i < len(_op)]
                 if _op and len(_op) == len(display):
                     display = [tuple(c[:3]) + (float(_op[i]),)
                                for i, c in enumerate(display)]
+                # UsdSkel binding primvars (vertex interpolation,
+                # elementSize influences per vertex; Blender = 3)
+                j_idx_flat = self._at(
+                    prim, "primvars:skel:jointIndices", time) or []
+                j_w_flat = self._at(
+                    prim, "primvars:skel:jointWeights", time) or []
+                j_elem = int(prim.property_metadata.get(
+                    "primvars:skel:jointIndices", {}).get(
+                        "elementSize", 0) or 0)
+                if not j_elem and pts and j_idx_flat:
+                    j_elem = max(1, len(j_idx_flat) // len(pts))
+                joint_src = []
+                if j_idx_flat and j_elem:
+                    for vi in range(len(pts)):
+                        pairs = sorted(
+                            ((int(j_idx_flat[vi * j_elem + k]),
+                              float(j_w_flat[vi * j_elem + k])
+                              if vi * j_elem + k < len(j_w_flat) else 0.0)
+                             for k in range(j_elem)
+                             if vi * j_elem + k < len(j_idx_flat)),
+                            key=lambda q: -q[1])[:4]
+                        total = sum(w for _, w in pairs) or 1.0
+                        joint_src.append((
+                            tuple(j for j, _ in pairs)
+                            + (0,) * (4 - len(pairs)),
+                            tuple(w / total for _, w in pairs)
+                            + (0.0,) * (4 - len(pairs))))
                 entry = {
                     "path": prim.path, "type": prim.type, "visible": vis,
                     "material_binding": binding,
@@ -643,6 +751,7 @@ class UsdStage:
                     # expand to one vertex per face corner so per-corner
                     # normals/UVs survive in a per-vertex model
                     verts, faces, out_n, out_uv, out_c = [], [], [], [], []
+                    out_ji, out_jw = [], []
                     corner = 0
                     for pi_, poly in enumerate(polys):
                         ids = []
@@ -663,13 +772,18 @@ class UsdStage:
                                 out_c.append(display[corner])
                             elif len(display) == len(pts):
                                 out_c.append(display[vi])
+                            if joint_src:
+                                out_ji.append(joint_src[vi][0])
+                                out_jw.append(joint_src[vi][1])
                             corner += 1
                         faces += [(ids[0], ids[i], ids[i + 1])
                                   for i in range(1, len(ids) - 1)]
                         tri_poly += [pi_] * max(0, len(ids) - 2)
                     entry.update(vertices=verts, faces=faces,
                                  normals=out_n, uvs=out_uv, colors=out_c,
-                                 face_varying=True)
+                                 face_varying=True,
+                                 joint_indices=out_ji,
+                                 joint_weights=out_jw)
                 else:
                     faces = []
                     for pi_, poly in enumerate(polys):
@@ -680,7 +794,9 @@ class UsdStage:
                         vertices=[_apply(world, tuple(p)) for p in pts],
                         faces=faces,
                         normals=[_apply_normal(world, n) for n in normals],
-                        uvs=st, colors=display, face_varying=False)
+                        uvs=st, colors=display, face_varying=False,
+                        joint_indices=[j for j, _ in joint_src],
+                        joint_weights=[w for _, w in joint_src])
                 # GeomSubset children (per-face material assignment,
                 # the Blender/Houdini multi-material USD layout).
                 subset_mats, face_mat_idx = [], [None] * len(entry["faces"])
@@ -723,6 +839,171 @@ class UsdStage:
         for root in self.roots:
             visit(self._apply_variants(root, variants), list(_IDENT), True)
         return out
+
+
+    def scene_extras(self, time=None, variants=None):
+        """Cameras, lights, UsdSkel skins + animations (wave34).
+
+        Returns {cameras, lights, skins, animations} in the same
+        conventions as the glTF/FBX loaders (world-space cameras with
+        -Z forward, joint parents as indices, quaternion xyzw,
+        inverse bind matrices column-major, animation times in
+        seconds).  A root joint is folded with the Skeleton prim's
+        ancestor world transform (Blender exports the rig under a
+        -90deg X root), exactly as in fbx_io."""
+        cameras, lights, skins, animations = [], [], [], []
+        tcps = float(self.metadata.get("timeCodesPerSecond")
+                     or self.metadata.get("framesPerSecond") or 24)
+        start = float(self.metadata.get("startTimeCode") or 0)
+        by_path = {}
+
+        def visit(prim, parent_m):
+            world = _mat_mul(parent_m, self._local_matrix(prim, time))
+            by_path[prim.path] = (prim, world)
+            pos = (world[3], world[7], world[11])
+            col = [[world[r * 4 + c] for r in range(3)] for c in range(3)]
+            if prim.type == "Camera":
+                focal = float(prim.properties.get("focalLength") or 50.0)
+                vap = float(prim.properties.get("verticalAperture")
+                            or 20.955)
+                hap = float(prim.properties.get("horizontalAperture")
+                            or 36.0)
+                clip = prim.properties.get("clippingRange") or (None, None)
+                cameras.append({
+                    "name": prim.name, "path": prim.path,
+                    "type": str(prim.properties.get("projection")
+                                or "perspective"),
+                    "yfov": 2 * math.atan(vap / (2 * focal)),
+                    "xfov": 2 * math.atan(hap / (2 * focal)),
+                    "aspect": hap / vap if vap else None,
+                    "znear": float(clip[0]) if clip[0] is not None else None,
+                    "zfar": float(clip[1]) if clip[1] is not None else None,
+                    "focal_length": focal,
+                    "world_matrix": world, "position": pos,
+                    "forward": tuple(-v for v in col[2]),
+                    "up": tuple(col[1])})
+            elif prim.type.endswith("Light"):
+                color = prim.properties.get("inputs:color") or (1, 1, 1)
+                lights.append({
+                    "name": prim.name, "path": prim.path,
+                    "type": {"SphereLight": "point",
+                             "DistantLight": "directional",
+                             "RectLight": "area", "DiskLight": "area",
+                             "CylinderLight": "area",
+                             "DomeLight": "dome"}.get(
+                                 prim.type, prim.type),
+                    "color": [float(color[i]) for i in range(3)],
+                    "intensity": float(
+                        prim.properties.get("inputs:intensity") or 1.0),
+                    "position": pos, "world_matrix": world,
+                    "direction": tuple(-v for v in col[2])})
+            for c in prim.children:
+                visit(c, world)
+
+        for root in self.roots:
+            visit(self._apply_variants(root, variants), list(_IDENT))
+
+        for path, (prim, world) in by_path.items():
+            if prim.type != "Skeleton":
+                continue
+            joint_paths = [str(j) for j in
+                           prim.properties.get("joints") or []]
+            if not joint_paths:
+                continue
+            index_of = {jp: i for i, jp in enumerate(joint_paths)}
+            bind = prim.properties.get("bindTransforms") or []
+            rest = prim.properties.get("restTransforms") or []
+            ancestor = world
+            _at, aq, asc = _decompose(ancestor)
+            joint_nodes, ibm = [], []
+            for i, jp in enumerate(joint_paths):
+                parent_path = jp.rsplit("/", 1)[0] if "/" in jp else ""
+                parent = index_of.get(parent_path)
+                if i < len(rest):
+                    t, q, sc = _decompose(_usd_matrix(rest[i]))
+                else:
+                    t, q, sc = [0, 0, 0], (0, 0, 0, 1), [1, 1, 1]
+                if parent is None and ancestor != list(_IDENT):
+                    t = list(_apply(ancestor, t))
+                    q = _quat_mul(aq, q)
+                    sc = [sc[k] * asc[k] for k in range(3)]
+                joint_nodes.append({
+                    "name": jp.rsplit("/", 1)[-1], "parent": parent,
+                    "translation": [float(v) for v in t],
+                    "rotation": [float(v) for v in q],
+                    "scale": [float(v) for v in sc]})
+                if i < len(bind):
+                    world_bind = _mat_mul(ancestor, _usd_matrix(bind[i]))
+                    ibm.append(tuple(_transpose(
+                        _mat_inverse(world_bind))))
+                else:
+                    ibm.append(tuple(float(v) for v in _IDENT))
+            skins.append({
+                "joints": [jn["name"] for jn in joint_nodes],
+                "joint_paths": joint_paths,
+                "joint_nodes": joint_nodes,
+                "skeleton": next(
+                    (i for i, jn in enumerate(joint_nodes)
+                     if jn["parent"] is None), 0),
+                "inverse_bind_matrices": ibm,
+                "skeleton_path": path})
+            # SkelAnimation (rel skel:animationSource, else any child)
+            anim_prim = None
+            src = str(prim.properties.get("skel:animationSource")
+                      or "").strip("<>")
+            if src in by_path:
+                anim_prim = by_path[src][0]
+            else:
+                anim_prim = next(
+                    (c for c in prim.children
+                     if c.type == "SkelAnimation"), None)
+            if anim_prim is None:
+                continue
+            channels = []
+            for prop, path_name in (("translations", "translation"),
+                                    ("rotations", "rotation"),
+                                    ("scales", "scale")):
+                samples = anim_prim.time_samples.get(prop)
+                if samples:
+                    codes = sorted(samples)
+                    per_code = [samples[c] for c in codes]
+                elif anim_prim.properties.get(prop):
+                    codes = [start]
+                    per_code = [anim_prim.properties[prop]]
+                else:
+                    continue
+                times = [(c - start) / tcps for c in codes]
+                for j in range(len(joint_paths)):
+                    values = []
+                    for vals in per_code:
+                        v = vals[j] if j < len(vals) else \
+                            ((1, 0, 0, 0) if prop == "rotations"
+                             else (0, 0, 0))
+                        if prop == "rotations":
+                            # quatf (w,x,y,z) -> xyzw
+                            v = (float(v[1]), float(v[2]), float(v[3]),
+                                 float(v[0]))
+                        else:
+                            v = tuple(float(x) for x in v[:3])
+                        if joint_nodes[j]["parent"] is None and \
+                                ancestor != list(_IDENT):
+                            if prop == "translations":
+                                v = _apply(ancestor, v)
+                            elif prop == "rotations":
+                                v = _quat_mul(aq, v)
+                            else:
+                                v = tuple(v[k] * asc[k] for k in range(3))
+                        values.append(v)
+                    channels.append({
+                        "target_joint": j,
+                        "target_name": joint_nodes[j]["name"],
+                        "path": path_name, "times": times,
+                        "values": values, "interpolation": "LINEAR"})
+            if channels:
+                animations.append({"name": anim_prim.name,
+                                   "channels": channels})
+        return {"cameras": cameras, "lights": lights, "skins": skins,
+                "animations": animations}
 
 
 def _lerp(a, b, f):
@@ -1032,11 +1313,19 @@ class AlembicArchive:
         if time is None or prop.time_sampling_index is None \
                 or prop.time_sampling_index >= len(self.time_samplings):
             return 0
-        times = self.time_samplings[prop.time_sampling_index]["samples"]
+        ts = self.time_samplings[prop.time_sampling_index]
+        times = ts["samples"]
         if not times:
             return 0
-        idx = min(range(len(times)), key=lambda i: abs(times[i] - time))
-        return min(idx, max(prop.sample_count - 1, 0))
+        tpc = ts.get("time_per_cycle", 0.0)
+        if tpc and tpc > 0 and len(times) == 1:
+            # uniform/cyclic sampling: samples[0] is start time,
+            # one sample per time_per_cycle (Blender 24fps export)
+            idx = int(round((time - times[0]) / tpc))
+        else:  # acyclic: explicit sample times
+            idx = min(range(len(times)),
+                      key=lambda i: abs(times[i] - time))
+        return max(0, min(idx, max(prop.sample_count - 1, 0)))
 
     def _xform_matrix(self, obj, time):
         """World matrix from .xform compounds up the object chain.
@@ -1061,8 +1350,11 @@ class AlembicArchive:
             if xf is None:
                 continue
             local = list(_IDENT)
-            mat = xf.child("matrix")
+            mat = xf.child("matrix") or xf.child(".vals")
             if mat is not None:
+                # AbcGeom Xform: .vals holds the op values; a single
+                # matrix op (Blender export) is 16 doubles, row-major
+                # with translation in the last row.
                 vals = mat.sample(self._sample_index(mat, time))
                 flat = [c for v in vals for c in
                         (v if isinstance(v, tuple) else (v,))]
@@ -1110,24 +1402,32 @@ class AlembicArchive:
             world = self._xform_matrix(obj, time)
             verts = [_apply(world, tuple(v)) for v in
                      p_prop.sample(self._sample_index(p_prop, time))]
-            idx_prop, cnt_prop = geom.child("faceIndices"), \
+            # Blender/Alembic writes .faceIndices/.faceCounts (dot
+            # prefix); Ashen's own writer used the bare names.
+            idx_prop = geom.child(".faceIndices") or \
+                geom.child("faceIndices")
+            cnt_prop = geom.child(".faceCounts") or \
                 geom.child("faceCounts")
-            faces = []
+            faces, corner_src = [], []
             if idx_prop is not None and cnt_prop is not None:
                 idx = idx_prop.sample(self._sample_index(idx_prop, time))
                 counts = cnt_prop.sample(self._sample_index(cnt_prop, time))
                 at = 0
                 for n in counts:
                     poly = idx[at:at + n]
+                    for i in range(1, len(poly) - 1):
+                        faces.append((poly[0], poly[i], poly[i + 1]))
+                        # source polygon-corner index per tri corner,
+                        # so faceVarying channels survive quad fans
+                        corner_src += [at, at + i, at + i + 1]
                     at += n
-                    faces += [(poly[0], poly[i], poly[i + 1])
-                              for i in range(1, len(poly) - 1)]
             normals = []
             if geom.child("N") is not None:
                 n_prop = geom.child("N")
                 if n_prop.kind == "compound":
                     # Real Alembic/Blender indexed normals: N/{vals,indices}
-                    vals_p, idx_p = n_prop.child("vals"), n_prop.child("indices")
+                    vals_p = n_prop.child(".vals") or n_prop.child("vals")
+                    idx_p = n_prop.child(".indices") or n_prop.child("indices")
                     if vals_p is not None:
                         vals = [tuple(v) for v in vals_p.sample(
                             self._sample_index(vals_p, time))]
@@ -1142,10 +1442,41 @@ class AlembicArchive:
                     normals = [tuple(v) for v in
                                n_prop.sample(self._sample_index(n_prop, time))]
                 normals = [_apply_normal(world, n) for n in normals]
+            # vertex colours: .arbGeomParams Cf/Cd (rgba/rgb geom
+            # param, .vals/.indices or plain array; fvr = per-corner)
+            colors = []
+            arb = geom.child(".arbGeomParams") or \
+                geom.child("arbGeomParams")
+            if arb is not None:
+                for param in arb.children:
+                    if param.metadata.get("interpretation") not in \
+                            ("rgba", "rgb") and param.name not in \
+                            ("Cf", "Cd", "color", "Color"):
+                        continue
+                    if param.kind == "compound":
+                        vals_p = param.child(".vals") or param.child("vals")
+                        idx_p = param.child(".indices") or \
+                            param.child("indices")
+                        if vals_p is None:
+                            continue
+                        vals = [tuple(v) for v in vals_p.sample(
+                            self._sample_index(vals_p, time))]
+                        idxs = idx_p.sample(
+                            self._sample_index(idx_p, time)) \
+                            if idx_p is not None else []
+                        colors = [vals[i] for i in idxs
+                                  if 0 <= i < len(vals)] if idxs else vals
+                    else:
+                        colors = [tuple(v) for v in param.sample(
+                            self._sample_index(param, time))]
+                    colors = [c if len(c) == 4 else c + (1.0,)
+                              for c in colors]
+                    break
             uvs = []
-            uv_prop = geom.child("uv")
+            uv_prop = geom.child("uv") or geom.child(".uv")
             if uv_prop is not None and uv_prop.kind == "compound":
-                vals_p, idx_p = uv_prop.child("vals"), uv_prop.child("indices")
+                vals_p = uv_prop.child(".vals") or uv_prop.child("vals")
+                idx_p = uv_prop.child(".indices") or uv_prop.child("indices")
                 if vals_p is not None:
                     vals = [tuple(v) for v in
                             vals_p.sample(self._sample_index(vals_p, time))]
@@ -1157,12 +1488,31 @@ class AlembicArchive:
             elif uv_prop is not None:
                 uvs = [tuple(v) for v in
                        uv_prop.sample(self._sample_index(uv_prop, time))]
+            # faceVarying channels are per polygon corner; remap
+            # through the fan to per-triangle-corner
+            def _remap(ch):
+                if corner_src and len(ch) == max(corner_src) + 1 \
+                        and len(ch) != len(corner_src):
+                    return [ch[i] for i in corner_src]
+                return ch
+            normals, uvs, colors = _remap(normals), _remap(uvs), \
+                _remap(colors)
             return {"path": obj.path, "vertices": verts, "faces": faces,
-                    "normals": normals, "uvs": uvs,
+                    "normals": normals, "uvs": uvs, "colors": colors,
                     "world_matrix": world,
                     "sample_index": self._sample_index(p_prop, time)}
         raise OgawaError("no PolyMesh-style .geom/P object in archive"
                          + (f" at {path}" if path else ""))
+
+    def meshes_at(self, time=None):
+        """Every PolyMesh object (hierarchy scenes keep all meshes)."""
+        out = []
+        for obj in self.root.walk():
+            geom = obj.properties.child(".geom") if obj.properties \
+                else None
+            if geom is not None and geom.child("P") is not None:
+                out.append(self.mesh_at(time=time, path=obj.path))
+        return out
 
 
 def _decode_prop_headers(blob, indexed_meta):
@@ -1235,8 +1585,10 @@ def read_abc(source):
         at += 8 * n
         samplings.append({"max_sample": max_sample,
                           "time_per_cycle": tpc, "samples": samples})
-    # indexed metadata (child 5): u8 length + string, repeated
-    blob, at, indexed = og.data_bytes(root_children[5]), 0, []
+    # indexed metadata (child 5): u8 length + string, repeated.
+    # Index 0 is the implicit empty metadata (Alembic
+    # ReadIndexedMetaData prepends it); stored entries start at 1.
+    blob, at, indexed = og.data_bytes(root_children[5]), 0, [""]
     while at < len(blob):
         n = blob[at]
         at += 1
@@ -1244,6 +1596,10 @@ def read_abc(source):
         at += n
 
     def read_compound(offset, seen):
+        if offset == 0:
+            # empty compound (e.g. arbGeomParams with no params):
+            # real Ogawa writes a 0 group offset sentinel
+            return AbcProperty(name="", kind="compound")
         if offset in seen:
             raise OgawaError("cycle in Ogawa property groups")
         seen = seen | {offset}
@@ -1258,23 +1614,29 @@ def read_abc(source):
                 sub = read_compound(child_off, seen)
                 prop.children = sub.children
             else:
-                sample_offs = og.group_children(child_off)
+                sample_offs = og.group_children(child_off) \
+                    if child_off else []
+
+                def _data(off):
+                    # offset 0 (data-bit set) = empty data sentinel,
+                    # e.g. array dims derived from data size
+                    if not og.is_data(off) or (off & ~_DATA_BIT) == 0:
+                        return b""
+                    return og.data_bytes(off)
+
                 if prop.kind == "array":
                     pairs = list(zip(sample_offs[::2], sample_offs[1::2]))
                     for data_off, dims_off in pairs:
-                        raw = og.data_bytes(data_off) \
-                            if og.is_data(data_off) else b""
+                        raw = _data(data_off)
                         prop._samples.append(raw[16:] if len(raw) >= 16
                                              else raw)
-                        dims_raw = og.data_bytes(dims_off) \
-                            if og.is_data(dims_off) else b""
+                        dims_raw = _data(dims_off)
                         prop._dims.append(
                             list(struct.unpack(
                                 f"<{len(dims_raw) // 8}Q", dims_raw)))
                 else:
                     for data_off in sample_offs:
-                        raw = og.data_bytes(data_off) \
-                            if og.is_data(data_off) else b""
+                        raw = _data(data_off)
                         prop._samples.append(raw[16:] if len(raw) >= 16
                                              else raw)
         return AbcProperty(name="", kind="compound", children=headers)
@@ -1289,26 +1651,54 @@ def read_abc(source):
                              f"{len(children)} children, expected >= 2")
         obj = AbcObject(name=name, metadata=meta, path=path)
         obj.properties = read_compound(children[0], seen)
-        # child headers (last child): name + metadata index/inline
-        blob, at, headers = og.data_bytes(children[-1]), 0, []
-        while at < len(blob):
-            name_len = struct.unpack_from("<I", blob, at)[0]
-            at += 4
-            cname = blob[at:at + name_len].decode("utf-8", "replace")
-            at += name_len
-            meta_index = blob[at]
-            at += 1
-            if meta_index == 0xFF:
-                meta_len = struct.unpack_from("<I", blob, at)[0]
+        # Child headers (last child): name + metadata index/inline,
+        # then a 32-byte trailer (properties hash + children hash,
+        # SpookyHash digests) in real Ogawa files -- ReadObjectHeaders
+        # in Alembic's AbcCoreOgawa skips the last 32 bytes. Files
+        # written by older Ashen versions have no trailer; try the
+        # real layout first, then the legacy one.
+        raw_blob = og.data_bytes(children[-1])
+
+        def parse_headers(blob):
+            at, out = 0, []
+            while at < len(blob):
+                if at + 4 > len(blob):
+                    return None
+                name_len = struct.unpack_from("<I", blob, at)[0]
                 at += 4
-                cmeta = _parse_metadata(
-                    blob[at:at + meta_len].decode("utf-8", "replace"))
-                at += meta_len
-            elif meta_index < len(indexed):
-                cmeta = _parse_metadata(indexed[meta_index])
-            else:
-                cmeta = {}
-            headers.append((cname, cmeta))
+                if name_len == 0 or at + name_len + 1 > len(blob):
+                    return None
+                cname = blob[at:at + name_len].decode("utf-8", "replace")
+                at += name_len
+                meta_index = blob[at]
+                at += 1
+                if meta_index == 0xFF:
+                    if at + 4 > len(blob):
+                        return None
+                    meta_len = struct.unpack_from("<I", blob, at)[0]
+                    at += 4
+                    if at + meta_len > len(blob):
+                        return None
+                    cmeta = _parse_metadata(
+                        blob[at:at + meta_len].decode("utf-8", "replace"))
+                    at += meta_len
+                elif meta_index < len(indexed):
+                    cmeta = _parse_metadata(indexed[meta_index])
+                else:
+                    cmeta = {}
+                out.append((cname, cmeta))
+            return out
+
+        headers = None
+        if len(raw_blob) > 32:
+            headers = parse_headers(raw_blob[:-32])
+        if headers is None or len(headers) != len(children) - 2:
+            headers = parse_headers(raw_blob)
+        if headers is None:
+            # no children: blob is just the 32 hash bytes
+            headers = [] if len(children) == 2 else None
+        if headers is None:
+            raise OgawaError("unparseable Ogawa object headers")
         child_offs = children[1:-1]
         if len(headers) != len(child_offs):
             raise OgawaError("object header/child count mismatch")
@@ -1501,6 +1891,11 @@ def write_abc(path, objects, metadata=None, time_samplings=None):
             meta = _fmt_metadata(child.get("metadata", {})).encode()
             headers += struct.pack("<I", len(name)) + name + b"\xff" \
                 + struct.pack("<I", len(meta)) + meta
+        # Real Ogawa object-header data ends with 32 hash bytes
+        # (properties + children SpookyHash digests). We write zeroes:
+        # Alembic readers skip them on read, but dedup/change hashes
+        # are therefore not meaningful -- stated, not faked.
+        headers += b"\0" * 32
         return _Node(children=[compound_node(props)]
                      + [object_node(c) for c in children]
                      + [_Node(payload=headers)])

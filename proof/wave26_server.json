@@ -1,0 +1,288 @@
+{
+  "wave": "26-server",
+  "ok": true,
+  "checks_passed": 47,
+  "checks_total": 47,
+  "seconds": 10.5,
+  "tools": [
+    "ember_check",
+    "ember_fix_spec",
+    "ember_preview",
+    "ember_describe",
+    "ember_help",
+    "ember_catalog",
+    "ember_scene_create",
+    "ember_scene_list",
+    "ember_scene_get",
+    "ember_scene_update",
+    "ember_scene_delete",
+    "ember_render",
+    "ember_render_job",
+    "ember_job_status",
+    "ember_agent_add_object",
+    "ember_agent_apply_op",
+    "ember_agent_check_spec",
+    "ember_agent_clear",
+    "ember_agent_inspect_scene",
+    "ember_agent_memory_recall",
+    "ember_agent_move_object",
+    "ember_agent_plan_goal",
+    "ember_agent_query_scene",
+    "ember_agent_recolor_object",
+    "ember_agent_remember_fact",
+    "ember_agent_remove_object",
+    "ember_agent_render",
+    "ember_agent_repair_spec",
+    "ember_agent_roadmap_audit",
+    "ember_agent_say",
+    "ember_agent_scale_object",
+    "ember_agent_set_camera",
+    "ember_agent_set_lighting",
+    "ember_agent_undo",
+    "ember_agent_visual_check",
+    "ember_agent_run_goal",
+    "ember_agent_reset"
+  ],
+  "checks": [
+    {
+      "name": "rest health no-token",
+      "ok": true,
+      "detail": "{'ok': True, 'server': 'ember-engine', 'version': '26.0.0', 'scenes': 0, 'jobs': 0, 'tools': 37, 'agent_tools': 23, 'endpoints': ['/mcp', '/ws', '/api/v1/tools', '/api/v1/catalog', '/api/v1/agent/<too"
+    },
+    {
+      "name": "rest 401 without token",
+      "ok": true,
+      "detail": "401"
+    },
+    {
+      "name": "rest tools list",
+      "ok": true,
+      "detail": "['ember_check', 'ember_fix_spec', 'ember_preview', 'ember_describe', 'ember_help', 'ember_catalog', 'ember_scene_create', 'ember_scene_list', 'ember_scene_get', 'ember_scene_update', 'ember_scene_dele"
+    },
+    {
+      "name": "rest catalog",
+      "ok": true,
+      "detail": "['box', 'cube', 'cylinder', 'cone', 'sphere', 'ball', 'torus', 'ring', 'vase', 'column', 'prism', 'roof', 'text']"
+    },
+    {
+      "name": "rest check ok",
+      "ok": true,
+      "detail": "{'ok': True, 'errors': [], 'warnings': [], 'items': 2, 'video': None, 'film': None, 'shots': None}"
+    },
+    {
+      "name": "rest check bad spec reported",
+      "ok": true,
+      "detail": "{'ok': False, 'errors': [{'code': 'E_UNKNOWN_KEY', 'what': \"items[0]: unknown key 'colour'. Did you mean 'color'? Valid keys: align, at, bevel, color, depth, font, height, letter_spacing, line_spacing"
+    },
+    {
+      "name": "rest fix typo spec",
+      "ok": true,
+      "detail": "{'ok': True, 'spec': {'items': [{'shape': 'sphere', 'color': 'red'}]}, 'applied': [{'code': 'E_UNKNOWN_KEY', 'where': 'items[0].colour', 'from': 'colour', 'to': 'color'}, {'code': 'E_UNKNOWN_SHAPE', '"
+    },
+    {
+      "name": "rest preview",
+      "ok": true,
+      "detail": "{'ok': True, 'name': None, 'preset': None, 'lighting': 'sunset', 'ground': 'sage', 'camera': {'view': 'hero', 'target': [0, 0, 0.7], 'distance': 9.0, 'fov': None, 'eye': None}, 'items': 2, 'by_shape':"
+    },
+    {
+      "name": "rest describe",
+      "ok": true,
+      "detail": "{'ok': True, 'name': None, 'preset': None, 'lighting': 'sunset', 'ground': 'sage', 'camera': {'view': 'hero', 'target': [0, 0, 0.7], 'distance': 9.0, 'fov': None, 'eye': None}, 'items': 2, 'by_shape':"
+    },
+    {
+      "name": "rest help",
+      "ok": true,
+      "detail": "{'help': 'Spec = dict, list of items, JSON string, or .json path:\\n  {\"lighting\": \"sunset\", \"ground\": \"sand\", \"camera\": \"hero\",\\n   \"items\": [{\"shape\": \"sphere\", \"radius\": 0.6, \"at\": [0,0,1], \"color\":"
+    },
+    {
+      "name": "rest render base64 png",
+      "ok": true,
+      "detail": "71b20deb134db29ac84ed572649d4f0e357ce9b04e4cb64169943ed08460428c"
+    },
+    {
+      "name": "rest render raw png",
+      "ok": true,
+      "detail": "200"
+    },
+    {
+      "name": "rest render invalid -> 422",
+      "ok": true,
+      "detail": "(422, {'error': '{\"errors\": [{\"code\": \"E_UNKNOWN_KEY\", \"what\": \"items[0]: unknown key \\'colour\\'. Did you mean \\'color\\'? Valid keys: align, at, bevel, color, depth, font, height, letter_spacing, line"
+    },
+    {
+      "name": "rest scene create 201",
+      "ok": true,
+      "detail": "{'id': 'ca64973486ef', 'name': 'hero', 'spec': {'lighting': 'sunset', 'items': [{'shape': 'sphere', 'radius': 0.6, 'at': [0, 0, 1], 'color': 'gold'}, {'shape': 'box', 'size': [1, 1, 1], 'at': [1.6, 0,"
+    },
+    {
+      "name": "rest scene get",
+      "ok": true,
+      "detail": "{'id': 'ca64973486ef', 'name': 'hero', 'spec': {'lighting': 'sunset', 'items': [{'shape': 'sphere', 'radius': 0.6, 'at': [0, 0, 1], 'color': 'gold'}, {'shape': 'box', 'size': [1, 1, 1], 'at': [1.6, 0,"
+    },
+    {
+      "name": "rest scene update v2",
+      "ok": true,
+      "detail": "{'id': 'ca64973486ef', 'name': 'hero', 'spec': {'lighting': 'noon', 'items': [{'shape': 'sphere', 'radius': 0.6, 'at': [0, 0, 1], 'color': 'gold'}, {'shape': 'box', 'size': [1, 1, 1], 'at': [1.6, 0, 0"
+    },
+    {
+      "name": "rest scene list",
+      "ok": true,
+      "detail": "{'scenes': [{'id': 'ca64973486ef', 'name': 'hero', 'version': 2, 'items': 2, 'created': 1798437184.0986578, 'updated': 1798437184.154339}]}"
+    },
+    {
+      "name": "rest job queued 202",
+      "ok": true,
+      "detail": "{'id': 'c57c54d69272', 'scene_id': 'ca64973486ef', 'status': 'rendering', 'progress': 40, 'width': 96, 'height': 54, 'created': 1798437184.1557457, 'result': None, 'error': None}"
+    },
+    {
+      "name": "rest job done + png",
+      "ok": true,
+      "detail": "done"
+    },
+    {
+      "name": "rest events log",
+      "ok": true,
+      "detail": "['render.done', 'render.done', 'scene.created', 'scene.updated', 'job.queued', 'job.progress', 'job.progress', 'job.progress', 'job.done']"
+    },
+    {
+      "name": "rest 404 unknown scene",
+      "ok": true,
+      "detail": "404"
+    },
+    {
+      "name": "rest scene delete",
+      "ok": true,
+      "detail": "{'deleted': 'ca64973486ef'}"
+    },
+    {
+      "name": "mcp initialize",
+      "ok": true,
+      "detail": "{'jsonrpc': '2.0', 'id': 1, 'result': {'protocolVersion': '2024-11-05', 'capabilities': {'tools': {}, 'resources': {}, 'prompts': {}}, 'serverInfo': {'name': 'ember-engine', 'version': '26.0.0'}}}"
+    },
+    {
+      "name": "mcp notification -> 202 no body result",
+      "ok": true,
+      "detail": "202"
+    },
+    {
+      "name": "mcp ping",
+      "ok": true,
+      "detail": "{'jsonrpc': '2.0', 'id': 2, 'result': {}}"
+    },
+    {
+      "name": "mcp tools/list",
+      "ok": true,
+      "detail": "{'jsonrpc': '2.0', 'id': 3, 'result': {'tools': [{'name': 'ember_check', 'description': 'Validate a scene spec; never raises, returns {ok,errors,warnings,items}.', 'inputSchema': {'type': 'object', 'p"
+    },
+    {
+      "name": "mcp tools/call check",
+      "ok": true,
+      "detail": "{'ok': True, 'errors': [], 'warnings': [], 'items': 2, 'video': None, 'film': None, 'shots': None}"
+    },
+    {
+      "name": "mcp tools/call render image",
+      "ok": true,
+      "detail": "994"
+    },
+    {
+      "name": "mcp tools/call scene_create",
+      "ok": true,
+      "detail": "{'jsonrpc': '2.0', 'id': 6, 'result': {'content': [{'type': 'text', 'text': '{\"id\": \"25643ed60c25\", \"name\": \"mcp-scene\", \"spec\": {\"lighting\": \"sunset\", \"items\": [{\"shape\": \"sphere\", \"radius\": 0.6, \"at"
+    },
+    {
+      "name": "mcp bad spec is result not crash",
+      "ok": true,
+      "detail": "{'jsonrpc': '2.0', 'id': 7, 'result': {'content': [{'type': 'text', 'text': '{\"ok\": false, \"errors\": [{\"code\": \"E_UNKNOWN_KEY\", \"what\": \"items[0]: unknown key \\'colour\\'. Did you mean \\'color\\'? Valid"
+    },
+    {
+      "name": "mcp unknown tool -32602",
+      "ok": true,
+      "detail": "{'jsonrpc': '2.0', 'id': 8, 'error': {'code': -32602, 'message': \"unknown tool 'nope'\"}}"
+    },
+    {
+      "name": "mcp unknown method -32601",
+      "ok": true,
+      "detail": "{'jsonrpc': '2.0', 'id': 9, 'error': {'code': -32601, 'message': 'Method not found: bogus/method'}}"
+    },
+    {
+      "name": "mcp resources/list",
+      "ok": true,
+      "detail": "{'jsonrpc': '2.0', 'id': 10, 'result': {'resources': [{'uri': 'ember://catalog', 'name': 'catalog', 'mimeType': 'application/json', 'description': 'Shapes/colours/materials/presets'}, {'uri': 'ember:/"
+    },
+    {
+      "name": "mcp resources/read catalog",
+      "ok": true,
+      "detail": "{'shapes': ['box', 'cube', 'cylinder', 'cone', 'sphere', 'ball', 'torus', 'ring', 'vase', 'column', 'prism', 'roof', 'text'], 'colors': ['black', 'blue', 'brown', 'charcoal', 'copper', 'cream', 'gold'"
+    },
+    {
+      "name": "mcp prompts/list",
+      "ok": true,
+      "detail": "{'jsonrpc': '2.0', 'id': 12, 'result': {'prompts': [{'name': 'make_scene', 'description': 'Prompt to author a golden spec for a described shot', 'arguments': [{'name': 'shot', 'required': True, 'descr"
+    },
+    {
+      "name": "mcp prompts/get",
+      "ok": true,
+      "detail": "{'jsonrpc': '2.0', 'id': 13, 'result': {'description': 'Author a golden spec', 'messages': [{'role': 'user', 'content': {'type': 'text', 'text': 'Build an EmberEngine golden spec for: gold ball\\nCatal"
+    },
+    {
+      "name": "ws handshake 101 + accept key",
+      "ok": true,
+      "detail": "HTTP/1.1 101 Switching Protocols"
+    },
+    {
+      "name": "ws hello",
+      "ok": true,
+      "detail": "{'type': 'hello', 'server': 'ember-engine', 'version': '26.0.0', 'topics': ['scene', 'job', 'render', 'agent']}"
+    },
+    {
+      "name": "ws subscribe",
+      "ok": true,
+      "detail": "{'type': 'subscribed', 'topics': ['job', 'scene']}"
+    },
+    {
+      "name": "ws app ping/pong",
+      "ok": true,
+      "detail": "{'type': 'pong', 'time': 1798437185.974246}"
+    },
+    {
+      "name": "ws protocol ping->pong frame",
+      "ok": true,
+      "detail": "(10, b'hi')"
+    },
+    {
+      "name": "ws fragmented message reassembled",
+      "ok": true,
+      "detail": "{'type': 'pong', 'time': 1798437186.0521972}"
+    },
+    {
+      "name": "ws live scene.created push",
+      "ok": true,
+      "detail": "{'type': 'event', 'event': {'seq': 13, 'kind': 'scene.created', 'time': 1798437186.0537274, 'scene_id': '201ec9ea672d', 'name': 'ws-scene', 'version': 1, 'items': 2}}"
+    },
+    {
+      "name": "ws tool call",
+      "ok": true,
+      "detail": "{'type': 'tool_result', 'name': 'ember_check', 'result': {'ok': True, 'errors': [], 'warnings': [], 'items': 2, 'video': None, 'film': None, 'shots': None}}"
+    },
+    {
+      "name": "ws live job events to done",
+      "ok": true,
+      "detail": "['job.queued', 'job.progress', 'job.progress', 'job.progress', 'job.done']"
+    },
+    {
+      "name": "ws close handshake",
+      "ok": true,
+      "detail": "8"
+    },
+    {
+      "name": "mcp stdio initialize+tools/list+call+parse-error",
+      "ok": true,
+      "detail": "[1, 2, 3, None]"
+    }
+  ],
+  "notes": [
+    "stdlib only: http.server + hand-rolled RFC6455 WS",
+    "render = pbr_raster CPU -> PNG (no moderngl needed)",
+    "localhost ephemeral port, bearer token enforced"
+  ]
+}

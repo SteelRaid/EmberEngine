@@ -1,0 +1,39 @@
+hero round 1/6: upstream=197.4MiB/199ms fork_compat_identical=195.5MiB/193ms fork_default_identical=190.2MiB/76ms fork_compat_golden=196.0MiB/202ms
+hero round 2/6: upstream=196.4MiB/235ms fork_compat_identical=195.8MiB/198ms fork_default_identical=190.3MiB/94ms fork_compat_golden=195.6MiB/217ms
+hero round 3/6: upstream=196.1MiB/216ms fork_compat_identical=195.7MiB/240ms fork_default_identical=189.7MiB/90ms fork_compat_golden=195.7MiB/210ms
+hero round 4/6: upstream=196.6MiB/283ms fork_compat_identical=195.6MiB/193ms fork_default_identical=190.3MiB/55ms fork_compat_golden=195.8MiB/187ms
+hero round 5/6: upstream=196.4MiB/138ms fork_compat_identical=196.0MiB/94ms fork_default_identical=190.4MiB/25ms fork_compat_golden=195.7MiB/93ms
+hero round 6/6: upstream=196.2MiB/94ms fork_compat_identical=195.6MiB/90ms fork_default_identical=189.6MiB/26ms fork_compat_golden=196.0MiB/94ms
+main meridian: upstream med 435.54ms | compat med 457.15ms (0.953x) | default med 99.47ms (4.379x) | compat pixdiff max 0
+main colonnade: upstream med 130.41ms | compat med 122.98ms (1.06x) | default med 26.52ms (4.917x) | compat pixdiff max 0
+main mobile: upstream med 187.07ms | compat med 172.42ms (1.085x) | default med 69.12ms (2.706x) | compat pixdiff max 0
+main courtyard: upstream med 129.42ms | compat med 124.98ms (1.036x) | default med 29.04ms (4.457x) | compat pixdiff max 0
+# Wave36 PIXEL — pixel_compat as default? (measure only)
+
+Upstream `5a0eb6f0e22d` · fork snapshot `7174dae01c93` (436 files) · load [3.57, 3.03, 2.58] -> [3.44, 3.37, 2.76]
+
+Frame cache OFF (`ASHEN_FRAME_CACHE=0`, named, every arm). EGL llvmpipe both sides. Hero: wave28 scene/settings, fresh subprocess palindromic ABBA, cold source both sides, VmHWM renderer-alive. Main render: wave34 scenes sequence 1280x720 shadow1536 samples4, palindromic ABBA.
+
+## Hero (n=12/arm)
+
+| arm | VmHWM med MiB | ratio vs upstream | frame med ms | speedup med | speedup min-frame | pixel = upstream |
+|---|---:|---:|---:|---:|---:|---|
+| upstream | 196.32 | 1.0 | 195.78 | 1.0x | 1.0x | - |
+| fork_compat_identical | 195.61 | 0.9964 | 186.0 | 1.053x | 1.017x | True |
+| fork_default_identical | 189.94 | 0.9675 | 39.83 | 4.915x | 2.84x | False |
+| fork_compat_golden | 195.82 | 0.9975 | 189.6 | 1.033x | 0.843x | False |
+
+## Main render 1280x720 sequence
+
+| scene | upstream med ms | compat med ms | compat speedup | default med ms | default speedup | compat pixdiff max |
+|---|---:|---:|---:|---:|---:|---:|
+| meridian | 435.54 | 457.15 | 0.953x | 99.47 | 4.379x | 0 |
+| colonnade | 130.41 | 122.98 | 1.06x | 26.52 | 4.917x | 0 |
+| mobile | 187.07 | 172.42 | 1.085x | 69.12 | 2.706x | 0 |
+| courtyard | 129.42 | 124.98 | 1.036x | 29.04 | 4.457x | 0 |
+
+Checks: `{"hero_compat_speedup_median_ge_3": false, "hero_compat_vmhwm_below_upstream": true, "hero_compat_pixel_identical": true, "main_compat_speedup_median_ge_3_all_scenes": false, "main_compat_pixel_identical_all_scenes": true, "safe_as_default_static": false, "safe_note": "compat ignores fork-only material features (maps/emissive/AO/alpha/transmission/procedural) by design; default-on would silently drop them for every Renderer() caller that does not opt out"}`
+
+**Flip default: NO** (bar: compat >=3x hero + every main scene, hero VmHWM < upstream, pixel-identical, safe as default).
+
+wrote ~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave36_pixel.json/.md

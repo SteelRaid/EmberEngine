@@ -36,12 +36,13 @@ from PIL import Image, ImageDraw, ImageFont
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "Ashen Core" / "src"))
 sys.path.insert(0, str(HERE))
-from ashen_core import Camera, Renderer  # noqa: E402
+# Camera/Renderer imported lazily in main(): Renderer needs moderngl,
+# but the grade-chain helpers (and their tests) need no GL.
 
 import color_management as cm  # noqa: E402
 import compositor as comp_mod  # noqa: E402
 import multilight as ml  # noqa: E402
-from proof_wave12_hero import hero_scene, rig, stats  # noqa: E402
+# proof_wave12_hero also imported lazily in main() (it pulls Renderer).
 
 OUT = HERE / "proof"
 WIDTH, HEIGHT = 1280, 720
@@ -81,6 +82,8 @@ def apply_grade(frame_uint8):
 
 
 def main():
+    from ashen_core import Camera, Renderer
+    from proof_wave12_hero import hero_scene, rig, stats
     OUT.mkdir(exist_ok=True)
     t_start = time.perf_counter()
     scene, lights = hero_scene(), rig()

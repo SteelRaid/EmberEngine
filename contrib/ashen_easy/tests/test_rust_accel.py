@@ -134,7 +134,7 @@ class TestRustCore(unittest.TestCase):
         self.assertIn("available", status)
         self.assertIn("path", status)
         if status["available"]:
-            self.assertIn(status["version"], (2, 3))
+            self.assertIn(status["version"], (2, 3, 4))
 
 
 if __name__ == "__main__":

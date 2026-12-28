@@ -1,0 +1,284 @@
+{
+  "status": "CANDIDATE scene38 re-render pending Heitik eye - NOT PASS, no A14-2 flip claimed",
+  "counts_unchanged": "confirmed 1036/1038 breadth, 117/120 advanced (per parent); A14-2 not flipped",
+  "method": "wave38: muted brown-gold roofs, darker green-teal globe/trim/windows, cooled stone, softer sun/ambient/fog, pulled-back lower camera fov36 + mild global grade only, no selective masks, no geometry cheat; no shared core edits",
+  "materials": {
+    "globe": [
+      "#0c5552",
+      0.32,
+      0.08
+    ],
+    "teal_ring": [
+      "#14625e",
+      0.36,
+      0.3
+    ],
+    "trim": [
+      "#15534f",
+      0.5,
+      0.1
+    ],
+    "windows": [
+      "#18514e",
+      0.4,
+      0.1
+    ],
+    "roofs_gold": [
+      "#9d7836",
+      0.5,
+      0.3
+    ],
+    "gold": [
+      "#a07c42",
+      0.45,
+      0.55
+    ],
+    "bronze": [
+      "#705231",
+      0.45,
+      0.65
+    ],
+    "water": [
+      "#4f7f85",
+      0.06,
+      0.05
+    ]
+  },
+  "cameras": {
+    "candidate": {
+      "camera": {
+        "eye": [
+          -4.6,
+          -23.5,
+          3.1
+        ],
+        "target": [
+          0.2,
+          3.2,
+          5.1
+        ],
+        "fov": 36
+      },
+      "dropped_foreground_arch_objects": 16,
+      "objects": 445,
+      "material_roles": {
+        "water": 1,
+        "stone_cooled": 192,
+        "trim": 16,
+        "gold": 160,
+        "windows": 37,
+        "roofs_gold": 4,
+        "bronze": 7,
+        "teal_ring": 1,
+        "globe": 1
+      },
+      "render_s": 7.69,
+      "raw_stats_norm": {
+        "size_norm": [
+          800,
+          450
+        ],
+        "mean_rgb": [
+          143.2,
+          135.8,
+          116.2
+        ],
+        "mean_r_minus_b": 26.98,
+        "saturation": 0.1386,
+        "colourfulness_hs": 37.06,
+        "contrast_lum_std": 27.55,
+        "dynamic_range_p99_p1": 120.0,
+        "edge_density_gt12": 0.2154,
+        "clip_highlight_frac_ge254": 0.0,
+        "clip_shadow_frac_lt8": 0.0
+      }
+    },
+    "close_variant": {
+      "camera": {
+        "eye": [
+          -3.2,
+          -19.0,
+          3.0
+        ],
+        "target": [
+          0.2,
+          3.3,
+          5.6
+        ],
+        "fov": 36
+      },
+      "dropped_foreground_arch_objects": 16,
+      "objects": 445,
+      "material_roles": {
+        "water": 1,
+        "stone_cooled": 192,
+        "trim": 16,
+        "gold": 160,
+        "windows": 37,
+        "roofs_gold": 4,
+        "bronze": 7,
+        "teal_ring": 1,
+        "globe": 1
+      },
+      "render_s": 5.92,
+      "raw_stats_norm": {
+        "size_norm": [
+          800,
+          450
+        ],
+        "mean_rgb": [
+          136.7,
+          129.0,
+          109.0
+        ],
+        "mean_r_minus_b": 27.69,
+        "saturation": 0.1561,
+        "colourfulness_hs": 40.96,
+        "contrast_lum_std": 28.79,
+        "dynamic_range_p99_p1": 118.7,
+        "edge_density_gt12": 0.2285,
+        "clip_highlight_frac_ge254": 0.0,
+        "clip_shadow_frac_lt8": 0.0
+      }
+    }
+  },
+  "device": {
+    "GL_VENDOR": "Mesa",
+    "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+    "GL_MAX_TEXTURE_SIZE": "16384",
+    "GL_MAX_SAMPLES": "4"
+  },
+  "sky": {
+    "zenith": [
+      0.16,
+      0.33,
+      0.52
+    ],
+    "horizon": [
+      0.94,
+      0.83,
+      0.67
+    ],
+    "sun": "power 2.35 colour (1.0,0.93,0.85)",
+    "ambient": 0.46,
+    "fog": 0.0042
+  },
+  "stone_cooled": {
+    "#ddd0b2": "#d6cbb2",
+    "#e9e0ca": "#e2d9c6",
+    "#ab9878": "#a2937c",
+    "#d8c9a8": "#d0c2a6"
+  },
+  "normalised_800x450": {
+    "original_upstream": {
+      "size_norm": [
+        800,
+        450
+      ],
+      "mean_rgb": [
+        138.9,
+        134.6,
+        119.9
+      ],
+      "mean_r_minus_b": 18.98,
+      "saturation": 0.1149,
+      "colourfulness_hs": 31.97,
+      "contrast_lum_std": 27.35,
+      "dynamic_range_p99_p1": 124.0,
+      "edge_density_gt12": 0.1428,
+      "clip_highlight_frac_ge254": 0.0,
+      "clip_shadow_frac_lt8": 0.0
+    },
+    "wave37_candidate_scene37": {
+      "size_norm": [
+        800,
+        450
+      ],
+      "mean_rgb": [
+        139.8,
+        134.1,
+        117.1
+      ],
+      "mean_r_minus_b": 22.71,
+      "saturation": 0.1163,
+      "colourfulness_hs": 31.36,
+      "contrast_lum_std": 31.35,
+      "dynamic_range_p99_p1": 121.0,
+      "edge_density_gt12": 0.2319,
+      "clip_highlight_frac_ge254": 0.0,
+      "clip_shadow_frac_lt8": 0.0
+    },
+    "wave38_candidate_raw_rerender": {
+      "size_norm": [
+        800,
+        450
+      ],
+      "mean_rgb": [
+        143.2,
+        135.8,
+        116.2
+      ],
+      "mean_r_minus_b": 26.98,
+      "saturation": 0.1386,
+      "colourfulness_hs": 37.06,
+      "contrast_lum_std": 27.55,
+      "dynamic_range_p99_p1": 120.0,
+      "edge_density_gt12": 0.2154,
+      "clip_highlight_frac_ge254": 0.0,
+      "clip_shadow_frac_lt8": 0.0
+    },
+    "wave38_candidate_scene38": {
+      "size_norm": [
+        800,
+        450
+      ],
+      "mean_rgb": [
+        136.8,
+        133.9,
+        119.2
+      ],
+      "mean_r_minus_b": 17.56,
+      "saturation": 0.1193,
+      "colourfulness_hs": 32.82,
+      "contrast_lum_std": 27.42,
+      "dynamic_range_p99_p1": 118.3,
+      "edge_density_gt12": 0.2085,
+      "clip_highlight_frac_ge254": 0.0,
+      "clip_shadow_frac_lt8": 0.0
+    },
+    "wave38_close_variant_scene38": {
+      "size_norm": [
+        800,
+        450
+      ],
+      "mean_rgb": [
+        130.4,
+        127.0,
+        111.6
+      ],
+      "mean_r_minus_b": 18.75,
+      "saturation": 0.1375,
+      "colourfulness_hs": 36.44,
+      "contrast_lum_std": 28.7,
+      "dynamic_range_p99_p1": 117.0,
+      "edge_density_gt12": 0.2212,
+      "clip_highlight_frac_ge254": 0.0,
+      "clip_shadow_frac_lt8": 0.0
+    }
+  },
+  "peak_rss_mib": 660.7,
+  "files": [
+    "wave38_a14_candidate.jpg",
+    "wave38_a14_candidate_raw.jpg",
+    "wave38_a14_close_variant.jpg",
+    "wave38_a14_vs_original_wave37.jpg",
+    "wave38_a14.json",
+    "wave38_a14_scene38.py"
+  ],
+  "limits": [
+    "beauty by Heitik eye only; metrics supporting, never flip",
+    "geometry still courtyard palace vs upstream compact platform-in-water; mountains/water-reflection scale absent",
+    "colour now from scene materials (raw tile proves it), grade is global only"
+  ]
+}

@@ -95,10 +95,10 @@
       "bevel": 0.02,
       "align": "center"
     },
-    "svg_path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave11_freestyle.svg",
+    "svg_path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave11_freestyle.svg",
     "svg_sha256": "0f5d51e997d79c90b0d1492edd384e2c520112a872c3e6e164187dd6132f8d86",
     "svg_info": {
-      "file": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave11_freestyle.svg",
+      "file": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave11_freestyle.svg",
       "paths_in_file": 32,
       "paths_parsed": 32,
       "paths_skipped": 0,

@@ -1,4 +1,4 @@
-//! Rust hot-loop solver core for `ashen_easy` physics / cloth / soft body / hair / liquid.
+//! Rust hot-loop solver core for `ashen_easy` physics / cloth / soft body / hair / liquid / image ops.
 //!
 //! Zero-dependency `cdylib` with a plain C ABI, loaded from Python via
 //! `ctypes` (see `../rust_accel.py`).  The Python API is unchanged; these
@@ -47,7 +47,7 @@ fn clamp(v: f64, lo: f64, hi: f64) -> f64 {
 }
 
 #[no_mangle]
-pub extern "C" fn ashen_rust_version() -> i32 { 3 }  // v3: +soft body/hair
+pub extern "C" fn ashen_rust_version() -> i32 { 4 }  // v4: +image blur/resize
 
 // =====================================================================
 // PHYSICS  (mirrors physics.World._step and helpers, same order)
@@ -1549,4 +1549,188 @@ fn flip_project(grids: &mut [Vec<f64>; 3], fluid: &[bool], solid: &[u8],
         }
     }}}
     if count > 0 { (sum / count as f64).sqrt() } else { 0.0 }
+}
+
+// =====================================================================
+// IMAGE OPS (wave26: compositor gaussian blur + resize)
+// Mirrors compositor.py `_blur`/`_blur_axis` (separable, edge-replicate,
+// kernel weights computed by the caller so they are identical) and
+// `resize`/`_sample_rows` (bilinear edge-clamped, nearest with Python
+// round-half-even). Buffers are f64 HxWxC row-major; src != dst.
+// =====================================================================
+
+/// mode: 0 = horizontal then vertical, 1 = horizontal only,
+/// 2 = vertical only. Returns 1 on success, 0 on invalid input.
+#[no_mangle]
+pub unsafe extern "C" fn ashen_image_blur(
+    src: *const f64, dst: *mut f64, h: i64, w: i64, c: i64,
+    kernel: *const f64, radius: i64, mode: i64,
+) -> i64 {
+    if src.is_null() || dst.is_null() || kernel.is_null()
+        || h <= 0 || w <= 0 || c <= 0 || radius < 0 || !(0..=2).contains(&mode) {
+        return 0;
+    }
+    let (h, w, c, r) = (h as usize, w as usize, c as usize, radius as isize);
+    let n = h * w * c;
+    let input = slice::from_raw_parts(src, n);
+    let output = slice::from_raw_parts_mut(dst, n);
+    let k = slice::from_raw_parts(kernel, (2 * radius + 1) as usize);
+    // One separable pass: axis 1 = horizontal, 0 = vertical,
+    // edge-replicate, kernel-order accumulation (as the numpy path).
+    fn pass(input: &[f64], target: &mut [f64], h: usize, w: usize,
+            c: usize, k: &[f64], r: isize, axis: usize) {
+        for y in 0..h {
+            for x in 0..w {
+                let base = (y * w + x) * c;
+                for ch in 0..c {
+                    let mut acc = 0.0f64;
+                    for (i, &weight) in k.iter().enumerate() {
+                        let (sx, sy) = if axis == 1 {
+                            ((x as isize + i as isize - r)
+                                .clamp(0, w as isize - 1) as usize, y)
+                        } else {
+                            (x, (y as isize + i as isize - r)
+                                .clamp(0, h as isize - 1) as usize)
+                        };
+                        acc += weight * input[(sy * w + sx) * c + ch];
+                    }
+                    target[base + ch] = acc;
+                }
+            }
+        }
+    }
+    match mode {
+        1 => pass(input, output, h, w, c, k, r, 1),
+        2 => pass(input, output, h, w, c, k, r, 0),
+        _ => {
+            let mut scratch = vec![0.0f64; n];
+            pass(input, &mut scratch, h, w, c, k, r, 1);
+            pass(&scratch, output, h, w, c, k, r, 0);
+        }
+    }
+    1
+}
+
+#[inline]
+fn round_half_even(v: f64) -> i64 {
+    // Python round(float): ties to even.
+    let f = v.floor();
+    let frac = v - f;
+    let fi = f as i64;
+    if frac < 0.5 { fi }
+    else if frac > 0.5 { fi + 1 }
+    else if fi % 2 == 0 { fi } else { fi + 1 }
+}
+
+/// method: 0 = bilinear, 1 = nearest. Returns 1 ok, 0 invalid.
+#[no_mangle]
+pub unsafe extern "C" fn ashen_image_resize(
+    src: *const f64, dst: *mut f64, h: i64, w: i64, c: i64,
+    out_h: i64, out_w: i64, method: i64,
+) -> i64 {
+    if src.is_null() || dst.is_null() || h <= 0 || w <= 0 || c <= 0
+        || out_h <= 0 || out_w <= 0 || !(0..=1).contains(&method) {
+        return 0;
+    }
+    let (h, w, c) = (h as usize, w as usize, c as usize);
+    let (oh, ow) = (out_h as usize, out_w as usize);
+    let input = slice::from_raw_parts(src, h * w * c);
+    let output = slice::from_raw_parts_mut(dst, oh * ow * c);
+    for y in 0..oh {
+        let sy = (y as f64 + 0.5) * h as f64 / oh as f64 - 0.5;
+        for x in 0..ow {
+            let sx = (x as f64 + 0.5) * w as f64 / ow as f64 - 0.5;
+            let base = (y * ow + x) * c;
+            if method == 1 {
+                let iy = round_half_even(sy).clamp(0, h as i64 - 1) as usize;
+                let ix = round_half_even(sx).clamp(0, w as i64 - 1) as usize;
+                let sbase = (iy * w + ix) * c;
+                output[base..base + c].copy_from_slice(&input[sbase..sbase + c]);
+            } else {
+                let cx = clamp(sx, 0.0, w as f64 - 1.0);
+                let cy = clamp(sy, 0.0, h as f64 - 1.0);
+                let x0 = cx as usize;
+                let y0 = cy as usize;
+                let x1 = (x0 + 1).min(w - 1);
+                let y1 = (y0 + 1).min(h - 1);
+                let fx = cx - x0 as f64;
+                let fy = cy - y0 as f64;
+                for ch in 0..c {
+                    output[base + ch] =
+                        input[(y0 * w + x0) * c + ch] * (1.0 - fx) * (1.0 - fy)
+                        + input[(y0 * w + x1) * c + ch] * fx * (1.0 - fy)
+                        + input[(y1 * w + x0) * c + ch] * (1.0 - fx) * fy
+                        + input[(y1 * w + x1) * c + ch] * fx * fy;
+                }
+            }
+        }
+    }
+    1
+}
+
+#[cfg(test)]
+mod image_tests {
+    use super::*;
+
+    #[test]
+    fn blur_solid_stays_solid_and_spreads() {
+        let src = vec![2.0f64; 5 * 5 * 3];
+        let mut dst = vec![0.0f64; 5 * 5 * 3];
+        let k = [0.25, 0.5, 0.25];
+        let ok = unsafe {
+            ashen_image_blur(src.as_ptr(), dst.as_mut_ptr(), 5, 5, 3,
+                             k.as_ptr(), 1, 0)
+        };
+        assert_eq!(ok, 1);
+        assert!(dst.iter().all(|v| (v - 2.0).abs() < 1e-12));
+        // Impulse spreads to neighbours, centre keeps k0^2 of it.
+        let mut imp = vec![0.0f64; 5 * 5];
+        imp[2 * 5 + 2] = 1.0;
+        let mut out = vec![0.0f64; 5 * 5];
+        unsafe {
+            ashen_image_blur(imp.as_ptr(), out.as_mut_ptr(), 5, 5, 1,
+                             k.as_ptr(), 1, 0);
+        }
+        assert!((out[2 * 5 + 2] - 0.25).abs() < 1e-12);
+        assert!((out[2 * 5 + 3] - 0.125).abs() < 1e-12);
+        assert!((out.iter().sum::<f64>() - 1.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn resize_bilinear_and_nearest_half_even() {
+        // 2x2 grey ramp -> 1x1 bilinear is the mean; nearest 4->2 picks
+        // sy = 0.5 -> round-half-even 0, sy = 2.5 -> 2 (not 1/3).
+        let src = [0.0, 1.0, 2.0, 3.0];
+        let mut one = [0.0f64; 1];
+        unsafe {
+            ashen_image_resize(src.as_ptr(), one.as_mut_ptr(), 2, 2, 1,
+                               1, 1, 0);
+        }
+        assert!((one[0] - 1.5).abs() < 1e-12);
+        let col: Vec<f64> = (0..4).map(|i| i as f64).collect();
+        let mut two = [0.0f64; 2];
+        unsafe {
+            ashen_image_resize(col.as_ptr(), two.as_mut_ptr(), 4, 1, 1,
+                               2, 1, 1);
+        }
+        assert_eq!(two, [0.0, 2.0]);
+        assert_eq!(round_half_even(-0.5), 0);
+        assert_eq!(round_half_even(-1.5), -2);
+        assert_eq!(round_half_even(2.5), 2);
+    }
+
+    #[test]
+    fn image_invalid_inputs_rejected() {
+        let src = [1.0f64; 4];
+        let mut dst = [0.0f64; 4];
+        let k = [1.0f64];
+        unsafe {
+            assert_eq!(ashen_image_blur(src.as_ptr(), dst.as_mut_ptr(),
+                                        0, 2, 1, k.as_ptr(), 0, 0), 0);
+            assert_eq!(ashen_image_resize(src.as_ptr(), dst.as_mut_ptr(),
+                                          2, 2, 1, 0, 2, 0), 0);
+            assert_eq!(ashen_image_resize(src.as_ptr(), dst.as_mut_ptr(),
+                                          2, 2, 1, 2, 2, 7), 0);
+        }
+    }
 }

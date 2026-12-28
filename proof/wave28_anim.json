@@ -1,0 +1,1337 @@
+{
+ "wave": "wave28 worker K animation/rigging/object-animation e2e",
+ "frames": 24,
+ "playback_fps": 12,
+ "duration_s": 1.9166666666666667,
+ "resolution": [
+  640,
+  360
+ ],
+ "camera_fixed": {
+  "position": [
+   0.0,
+   1.75,
+   6.6
+  ],
+  "look_at": [
+   0.1,
+   1.0,
+   0.0
+  ],
+  "fov_deg": 38.0
+ },
+ "render_seconds_total": 72.56,
+ "render_seconds_per_frame": 3.023,
+ "render_fps_throughput": 0.33,
+ "wall_seconds_total": 77.17,
+ "hero_travel_m": 3.726,
+ "hero_pixel_centroid_x_range": [
+  116.5,
+  347.1
+ ],
+ "hero_pixel_centroid_y_range": [
+  134.9,
+  232.3
+ ],
+ "static_teal_top_centroid_x_span_px": 0.85,
+ "static_teal_top_centroid_y_span_px": 0.1,
+ "arm_pixel_centroid_x_range": [
+  474.9,
+  499.3
+ ],
+ "arm_pixel_centroid_y_range": [
+  130.4,
+  152.8
+ ],
+ "wrist_travel_m": 2.225,
+ "ik_target_zup": [
+  2.55,
+  0.0,
+  2.08
+ ],
+ "ik_distance_last_frame_m": 0.0113,
+ "ik_distance_at_t2_m": 5.551115123125783e-17,
+ "min_consecutive_frame_mean_abs_diff": 0.331,
+ "unique_frame_hashes": 24,
+ "mp4_ok": true,
+ "files": [
+  "wave28_anim_f00.png",
+  "wave28_anim_f01.png",
+  "wave28_anim_f02.png",
+  "wave28_anim_f03.png",
+  "wave28_anim_f04.png",
+  "wave28_anim_f05.png",
+  "wave28_anim_f06.png",
+  "wave28_anim_f07.png",
+  "wave28_anim_f08.png",
+  "wave28_anim_f09.png",
+  "wave28_anim_f10.png",
+  "wave28_anim_f11.png",
+  "wave28_anim_f12.png",
+  "wave28_anim_f13.png",
+  "wave28_anim_f14.png",
+  "wave28_anim_f15.png",
+  "wave28_anim_f16.png",
+  "wave28_anim_f17.png",
+  "wave28_anim_f18.png",
+  "wave28_anim_f19.png",
+  "wave28_anim_f20.png",
+  "wave28_anim_f21.png",
+  "wave28_anim_f22.png",
+  "wave28_anim_f23.png",
+  "wave28_anim_sheet.png",
+  "wave28_anim.gif",
+  "wave28_anim.mp4"
+ ],
+ "per_frame": [
+  {
+   "frame": 0,
+   "t": 0.0,
+   "file": "wave28_anim_f00.png",
+   "bytes": 26981,
+   "hero_location": [
+    -2.45,
+    0.0,
+    0.48
+   ],
+   "hero_rotation_euler_deg": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "hero_scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "hero_charge_custom": 0.0,
+   "shoulder_deg": -32.0,
+   "elbow_deg": 8.0,
+   "ik_weight": 0.0,
+   "wrist": [
+    3.027,
+    0.0,
+    1.0188
+   ],
+   "elbow": [
+    2.6616,
+    0.0,
+    1.1815
+   ],
+   "ik_distance_to_target": 1.163453,
+   "bone_length_error": 3.885780586188048e-16,
+   "hero_pixel_centroid": [
+    116.54671280276817,
+    232.29656014654998
+   ],
+   "hero_pixels": 4913,
+   "static_teal_top_centroid": [
+    312.1195770065076,
+    60.289859002169194
+   ],
+   "static_teal_top_pixels": 3688,
+   "arm_pixel_centroid": [
+    499.27076923076925,
+    152.81230769230768
+   ],
+   "arm_pixels": 325
+  },
+  {
+   "frame": 1,
+   "t": 0.0833,
+   "file": "wave28_anim_f01.png",
+   "bytes": 27025,
+   "hero_location": [
+    -2.4299,
+    0.0,
+    0.4965
+   ],
+   "hero_rotation_euler_deg": [
+    0.28,
+    0.27,
+    1.23
+   ],
+   "hero_scale": [
+    1.0025,
+    1.0025,
+    1.0025
+   ],
+   "hero_charge_custom": 0.0417,
+   "shoulder_deg": -30.69,
+   "elbow_deg": 8.69,
+   "ik_weight": 0.0,
+   "wrist": [
+    3.0378,
+    0.0,
+    1.0405
+   ],
+   "elbow": [
+    2.667,
+    0.0,
+    1.1903
+   ],
+   "ik_distance_to_target": 1.148321,
+   "bone_length_error": 2.7755575615628914e-16,
+   "hero_pixel_centroid": [
+    117.98074194202312,
+    230.93290087168052
+   ],
+   "hero_pixels": 4933,
+   "static_teal_top_centroid": [
+    312.1195770065076,
+    60.289859002169194
+   ],
+   "static_teal_top_pixels": 3688,
+   "arm_pixel_centroid": [
+    498.8836477987421,
+    152.24528301886792
+   ],
+   "arm_pixels": 318
+  },
+  {
+   "frame": 2,
+   "t": 0.1667,
+   "file": "wave28_anim_f02.png",
+   "bytes": 26940,
+   "hero_location": [
+    -2.3694,
+    0.0,
+    0.5461
+   ],
+   "hero_rotation_euler_deg": [
+    1.13,
+    1.04,
+    4.92
+   ],
+   "hero_scale": [
+    1.01,
+    1.01,
+    1.01
+   ],
+   "hero_charge_custom": 0.0833,
+   "shoulder_deg": -26.78,
+   "elbow_deg": 10.78,
+   "ik_weight": 0.0,
+   "wrist": [
+    3.0662,
+    0.0,
+    1.107
+   ],
+   "elbow": [
+    2.6817,
+    0.0,
+    1.2173
+   ],
+   "ik_distance_to_target": 1.101466,
+   "bone_length_error": 1.6653345369377348e-16,
+   "hero_pixel_centroid": [
+    122.45273527562355,
+    228.13686858101028
+   ],
+   "hero_pixels": 4771,
+   "static_teal_top_centroid": [
+    312.1195770065076,
+    60.289859002169194
+   ],
+   "static_teal_top_pixels": 3688,
+   "arm_pixel_centroid": [
+    498.7548387096774,
+    150.93225806451613
+   ],
+   "arm_pixels": 310
+  },
+  {
+   "frame": 3,
+   "t": 0.25,
+   "file": "wave28_anim_f03.png",
+   "bytes": 26254,
+   "hero_location": [
+    -2.2688,
+    0.0,
+    0.6288
+   ],
+   "hero_rotation_euler_deg": [
+    2.67,
+    2.2,
+    11.11
+   ],
+   "hero_scale": [
+    1.0225,
+    1.0225,
+    1.0225
+   ],
+   "hero_charge_custom": 0.125,
+   "shoulder_deg": -20.25,
+   "elbow_deg": 14.25,
+   "ik_weight": 0.0,
+   "wrist": [
+    3.1,
+    0.0,
+    1.2224
+   ],
+   "elbow": [
+    2.7022,
+    0.0,
+    1.2642
+   ],
+   "ik_distance_to_target": 1.018779,
+   "bone_length_error": 1.6653345369377348e-16,
+   "hero_pixel_centroid": [
+    129.92871463577634,
+    222.79839607930498
+   ],
+   "hero_pixels": 4489,
+   "static_teal_top_centroid": [
+    312.1195770065076,
+    60.289859002169194
+   ],
+   "static_teal_top_pixels": 3688,
+   "arm_pixel_centroid": [
+    497.2717770034843,
+    148.6794425087108
+   ],
+   "arm_pixels": 287
+  },
+  {
+   "frame": 4,
+   "t": 0.3333,
+   "file": "wave28_anim_f04.png",
+   "bytes": 26219,
+   "hero_location": [
+    -2.1278,
+    0.0,
+    0.7444
+   ],
+   "hero_rotation_euler_deg": [
+    5.02,
+    3.53,
+    19.83
+   ],
+   "hero_scale": [
+    1.04,
+    1.04,
+    1.04
+   ],
+   "hero_charge_custom": 0.1667,
+   "shoulder_deg": -11.11,
+   "elbow_deg": 19.11,
+   "ik_weight": 0.0,
+   "wrist": [
+    3.1177,
+    0.0,
+    1.3889
+   ],
+   "elbow": [
+    2.7216,
+    0.0,
+    1.3333
+   ],
+   "ik_distance_to_target": 0.894317,
+   "bone_length_error": 3.3306690738754696e-16,
+   "hero_pixel_centroid": [
+    144.28170620437956,
+    214.78421532846716
+   ],
+   "hero_pixels": 4384,
+   "static_teal_top_centroid": [
+    312.1195770065076,
+    60.289859002169194
+   ],
+   "static_teal_top_pixels": 3688,
+   "arm_pixel_centroid": [
+    494.0772200772201,
+    145.94208494208493
+   ],
+   "arm_pixels": 259
+  },
+  {
+   "frame": 5,
+   "t": 0.4167,
+   "file": "wave28_anim_f05.png",
+   "bytes": 27511,
+   "hero_location": [
+    -1.9465,
+    0.0,
+    0.8932
+   ],
+   "hero_rotation_euler_deg": [
+    8.29,
+    4.68,
+    31.12
+   ],
+   "hero_scale": [
+    1.0625,
+    1.0625,
+    1.0625
+   ],
+   "hero_charge_custom": 0.2083,
+   "shoulder_deg": 0.64,
+   "elbow_deg": 25.36,
+   "ik_weight": 0.0,
+   "wrist": [
+    3.0895,
+    0.0,
+    1.6004
+   ],
+   "elbow": [
+    2.73,
+    0.0,
+    1.425
+   ],
+   "ik_distance_to_target": 0.721871,
+   "bone_length_error": 3.885780586188048e-16,
+   "hero_pixel_centroid": [
+    157.77840248158202,
+    202.7570763861962
+   ],
+   "hero_pixels": 5158,
+   "static_teal_top_centroid": [
+    312.1195770065076,
+    60.289859002169194
+   ],
+   "static_teal_top_pixels": 3688,
+   "arm_pixel_centroid": [
+    487.4429223744292,
+    144.1415525114155
+   ],
+   "arm_pixels": 219
+  },
+  {
+   "frame": 6,
+   "t": 0.5,
+   "file": "wave28_anim_f06.png",
+   "bytes": 28162,
+   "hero_location": [
+    -1.725,
+    0.0,
+    1.075
+   ],
+   "hero_rotation_euler_deg": [
+    12.5,
+    5.19,
+    45.0
+   ],
+   "hero_scale": [
+    1.09,
+    1.09,
+    1.09
+   ],
+   "hero_charge_custom": 0.25,
+   "shoulder_deg": 15.0,
+   "elbow_deg": 33.0,
+   "ik_weight": 0.0,
+   "wrist": [
+    2.9823,
+    0.0,
+    1.8337
+   ],
+   "elbow": [
+    2.7147,
+    0.0,
+    1.5365
+   ],
+   "ik_distance_to_target": 0.497544,
+   "bone_length_error": 1.6653345369377348e-16,
+   "hero_pixel_centroid": [
+    172.58716205009122,
+    187.50024879747886
+   ],
+   "hero_pixels": 6029,
+   "static_teal_top_centroid": [
+    312.1195770065076,
+    60.289859002169194
+   ],
+   "static_teal_top_pixels": 3688,
+   "arm_pixel_centroid": [
+    480.8306010928962,
+    144.21311475409837
+   ],
+   "arm_pixels": 183
+  },
+  {
+   "frame": 7,
+   "t": 0.5833,
+   "file": "wave28_anim_f07.png",
+   "bytes": 28343,
+   "hero_location": [
+    -1.5035,
+    0.0,
+    1.2568
+   ],
+   "hero_rotation_euler_deg": [
+    16.71,
+    4.68,
+    58.88
+   ],
+   "hero_scale": [
+    1.1175,
+    1.1175,
+    1.1175
+   ],
+   "hero_charge_custom": 0.2917,
+   "shoulder_deg": 29.36,
+   "elbow_deg": 40.64,
+   "ik_weight": 0.0,
+   "wrist": [
+    2.809,
+    0.0,
+    2.0165
+   ],
+   "elbow": [
+    2.6722,
+    0.0,
+    1.6406
+   ],
+   "ik_distance_to_target": 0.26667,
+   "bone_length_error": 1.6653345369377348e-16,
+   "hero_pixel_centroid": [
+    187.12883061442292,
+    172.01753316054277
+   ],
+   "hero_pixels": 6559,
+   "static_teal_top_centroid": [
+    311.753938077132,
+    60.243074416078215
+   ],
+   "static_teal_top_pixels": 3682,
+   "arm_pixel_centroid": [
+    476.06410256410254,
+    145.53205128205127
+   ],
+   "arm_pixels": 156
+  },
+  {
+   "frame": 8,
+   "t": 0.6667,
+   "file": "wave28_anim_f08.png",
+   "bytes": 28482,
+   "hero_location": [
+    -1.3222,
+    0.0,
+    1.4056
+   ],
+   "hero_rotation_euler_deg": [
+    19.98,
+    3.53,
+    70.17
+   ],
+   "hero_scale": [
+    1.14,
+    1.14,
+    1.14
+   ],
+   "hero_charge_custom": 0.3333,
+   "shoulder_deg": 41.11,
+   "elbow_deg": 46.89,
+   "ik_weight": 0.0,
+   "wrist": [
+    2.633,
+    0.0,
+    2.1156
+   ],
+   "elbow": [
+    2.619,
+    0.0,
+    1.7159
+   ],
+   "ik_distance_to_target": 0.090334,
+   "bone_length_error": 3.3306690738754696e-16,
+   "hero_pixel_centroid": [
+    199.4892665474061,
+    159.01923076923077
+   ],
+   "hero_pixels": 6708,
+   "static_teal_top_centroid": [
+    312.1195770065076,
+    60.289859002169194
+   ],
+   "static_teal_top_pixels": 3688,
+   "arm_pixel_centroid": [
+    474.94039735099335,
+    146.11258278145695
+   ],
+   "arm_pixels": 151
+  },
+  {
+   "frame": 9,
+   "t": 0.75,
+   "file": "wave28_anim_f09.png",
+   "bytes": 29387,
+   "hero_location": [
+    -1.1812,
+    0.0,
+    1.5212
+   ],
+   "hero_rotation_euler_deg": [
+    22.33,
+    2.2,
+    78.89
+   ],
+   "hero_scale": [
+    1.1575,
+    1.1575,
+    1.1575
+   ],
+   "hero_charge_custom": 0.375,
+   "shoulder_deg": 50.25,
+   "elbow_deg": 51.75,
+   "ik_weight": 0.0,
+   "wrist": [
+    2.4846,
+    0.0,
+    2.1572
+   ],
+   "elbow": [
+    2.5677,
+    0.0,
+    1.766
+   ],
+   "ik_distance_to_target": 0.101218,
+   "bone_length_error": 2.7755575615628914e-16,
+   "hero_pixel_centroid": [
+    209.59413276878874,
+    148.60955693331317
+   ],
+   "hero_pixels": 6613,
+   "static_teal_top_centroid": [
+    312.1195770065076,
+    60.289859002169194
+   ],
+   "static_teal_top_pixels": 3688,
+   "arm_pixel_centroid": [
+    481.6868131868132,
+    139.0934065934066
+   ],
+   "arm_pixels": 182
+  },
+  {
+   "frame": 10,
+   "t": 0.8333,
+   "file": "wave28_anim_f10.png",
+   "bytes": 29506,
+   "hero_location": [
+    -1.0806,
+    0.0,
+    1.6039
+   ],
+   "hero_rotation_euler_deg": [
+    23.87,
+    1.04,
+    85.08
+   ],
+   "hero_scale": [
+    1.17,
+    1.17,
+    1.17
+   ],
+   "hero_charge_custom": 0.4167,
+   "shoulder_deg": 56.78,
+   "elbow_deg": 55.22,
+   "ik_weight": 0.0,
+   "wrist": [
+    2.3767,
+    0.0,
+    2.1673
+   ],
+   "elbow": [
+    2.5265,
+    0.0,
+    1.7964
+   ],
+   "ik_distance_to_target": 0.194051,
+   "bone_length_error": 1.6653345369377348e-16,
+   "hero_pixel_centroid": [
+    217.27151081375447,
+    141.05461334992998
+   ],
+   "hero_pixels": 6427,
+   "static_teal_top_centroid": [
+    312.1195770065076,
+    60.289859002169194
+   ],
+   "static_teal_top_pixels": 3688,
+   "arm_pixel_centroid": [
+    486.3122171945701,
+    132.6787330316742
+   ],
+   "arm_pixels": 221
+  },
+  {
+   "frame": 11,
+   "t": 0.9167,
+   "file": "wave28_anim_f11.png",
+   "bytes": 29178,
+   "hero_location": [
+    -1.0201,
+    0.0,
+    1.6535
+   ],
+   "hero_rotation_euler_deg": [
+    24.72,
+    0.27,
+    88.77
+   ],
+   "hero_scale": [
+    1.1775,
+    1.1775,
+    1.1775
+   ],
+   "hero_charge_custom": 0.4583,
+   "shoulder_deg": 60.69,
+   "elbow_deg": 57.31,
+   "ik_weight": 0.0,
+   "wrist": [
+    2.3125,
+    0.0,
+    2.1656
+   ],
+   "elbow": [
+    2.5003,
+    0.0,
+    1.8124
+   ],
+   "ik_distance_to_target": 0.252478,
+   "bone_length_error": 1.1102230246251565e-16,
+   "hero_pixel_centroid": [
+    221.8835495755246,
+    136.539484222329
+   ],
+   "hero_pixels": 6243,
+   "static_teal_top_centroid": [
+    312.1195770065076,
+    60.289859002169194
+   ],
+   "static_teal_top_pixels": 3688,
+   "arm_pixel_centroid": [
+    486.4549356223176,
+    131.12875536480686
+   ],
+   "arm_pixels": 233
+  },
+  {
+   "frame": 12,
+   "t": 1.0,
+   "file": "wave28_anim_f12.png",
+   "bytes": 28895,
+   "hero_location": [
+    -1.0,
+    0.0,
+    1.67
+   ],
+   "hero_rotation_euler_deg": [
+    25.0,
+    0.0,
+    90.0
+   ],
+   "hero_scale": [
+    1.18,
+    1.18,
+    1.18
+   ],
+   "hero_charge_custom": 0.5,
+   "shoulder_deg": 62.0,
+   "elbow_deg": 58.0,
+   "ik_weight": 0.0,
+   "wrist": [
+    2.2913,
+    0.0,
+    2.1637
+   ],
+   "elbow": [
+    2.4913,
+    0.0,
+    1.8173
+   ],
+   "ik_distance_to_target": 0.27195,
+   "bone_length_error": 2.220446049250313e-16,
+   "hero_pixel_centroid": [
+    222.79399212081418,
+    134.93893630991465
+   ],
+   "hero_pixels": 6092,
+   "static_teal_top_centroid": [
+    312.1195770065076,
+    60.289859002169194
+   ],
+   "static_teal_top_pixels": 3688,
+   "arm_pixel_centroid": [
+    486.64016736401675,
+    130.4225941422594
+   ],
+   "arm_pixels": 239
+  },
+  {
+   "frame": 13,
+   "t": 1.0833,
+   "file": "wave28_anim_f13.png",
+   "bytes": 28720,
+   "hero_location": [
+    -0.9799,
+    0.0,
+    1.6535
+   ],
+   "hero_rotation_euler_deg": [
+    24.72,
+    -0.27,
+    91.23
+   ],
+   "hero_scale": [
+    1.1775,
+    1.1775,
+    1.1775
+   ],
+   "hero_charge_custom": 0.5417,
+   "shoulder_deg": 61.39,
+   "elbow_deg": 57.39,
+   "ik_weight": 0.0,
+   "wrist": [
+    2.3029,
+    0.0,
+    2.1656
+   ],
+   "elbow": [
+    2.4955,
+    0.0,
+    1.8151
+   ],
+   "ik_distance_to_target": 0.261501,
+   "bone_length_error": 2.220446049250313e-16,
+   "hero_pixel_centroid": [
+    224.5353228797842,
+    135.8684876074861
+   ],
+   "hero_pixels": 5931,
+   "static_teal_top_centroid": [
+    312.1195770065076,
+    60.289859002169194
+   ],
+   "static_teal_top_pixels": 3688,
+   "arm_pixel_centroid": [
+    486.67932489451476,
+    130.71308016877637
+   ],
+   "arm_pixels": 237
+  },
+  {
+   "frame": 14,
+   "t": 1.1667,
+   "file": "wave28_anim_f14.png",
+   "bytes": 28134,
+   "hero_location": [
+    -0.9194,
+    0.0,
+    1.6039
+   ],
+   "hero_rotation_euler_deg": [
+    23.87,
+    -1.04,
+    94.92
+   ],
+   "hero_scale": [
+    1.17,
+    1.17,
+    1.17
+   ],
+   "hero_charge_custom": 0.5833,
+   "shoulder_deg": 59.56,
+   "elbow_deg": 55.56,
+   "ik_weight": 0.0,
+   "wrist": [
+    2.3383,
+    0.0,
+    2.1701
+   ],
+   "elbow": [
+    2.508,
+    0.0,
+    1.808
+   ],
+   "ik_distance_to_target": 0.230126,
+   "bone_length_error": 1.1102230246251565e-16,
+   "hero_pixel_centroid": [
+    232.40082219938336,
+    140.51455978074682
+   ],
+   "hero_pixels": 5838,
+   "static_teal_top_centroid": [
+    312.1195770065076,
+    60.289859002169194
+   ],
+   "static_teal_top_pixels": 3688,
+   "arm_pixel_centroid": [
+    486.4759825327511,
+    131.6768558951965
+   ],
+   "arm_pixels": 229
+  },
+  {
+   "frame": 15,
+   "t": 1.25,
+   "file": "wave28_anim_f15.png",
+   "bytes": 28101,
+   "hero_location": [
+    -0.8187,
+    0.0,
+    1.5212
+   ],
+   "hero_rotation_euler_deg": [
+    22.33,
+    -2.2,
+    101.11
+   ],
+   "hero_scale": [
+    1.1575,
+    1.1575,
+    1.1575
+   ],
+   "hero_charge_custom": 0.625,
+   "shoulder_deg": 56.5,
+   "elbow_deg": 52.5,
+   "ik_weight": 0.0078,
+   "wrist": [
+    2.3988,
+    0.0002,
+    2.1734
+   ],
+   "elbow": [
+    2.5287,
+    -0.0016,
+    1.7951
+   ],
+   "ik_distance_to_target": 0.177738,
+   "bone_length_error": 2.220446049250313e-16,
+   "hero_pixel_centroid": [
+    245.58250355618776,
+    148.32663584637268
+   ],
+   "hero_pixels": 5624,
+   "static_teal_top_centroid": [
+    312.1195770065076,
+    60.289859002169194
+   ],
+   "static_teal_top_pixels": 3688,
+   "arm_pixel_centroid": [
+    485.15238095238095,
+    133.96666666666667
+   ],
+   "arm_pixels": 210
+  },
+  {
+   "frame": 16,
+   "t": 1.3333,
+   "file": "wave28_anim_f16.png",
+   "bytes": 28482,
+   "hero_location": [
+    -0.6778,
+    0.0,
+    1.4056
+   ],
+   "hero_rotation_euler_deg": [
+    19.98,
+    -3.53,
+    109.83
+   ],
+   "hero_scale": [
+    1.14,
+    1.14,
+    1.14
+   ],
+   "hero_charge_custom": 0.6667,
+   "shoulder_deg": 52.22,
+   "elbow_deg": 48.22,
+   "ik_weight": 0.0556,
+   "wrist": [
+    2.4834,
+    0.0008,
+    2.1683
+   ],
+   "elbow": [
+    2.5562,
+    -0.0113,
+    1.7751
+   ],
+   "ik_distance_to_target": 0.110556,
+   "bone_length_error": 2.7755575615628914e-16,
+   "hero_pixel_centroid": [
+    263.7776486538834,
+    158.9827619601007
+   ],
+   "hero_pixels": 5163,
+   "static_teal_top_centroid": [
+    312.1195770065076,
+    60.289859002169194
+   ],
+   "static_teal_top_pixels": 3688,
+   "arm_pixel_centroid": [
+    475.05882352941177,
+    146.08496732026143
+   ],
+   "arm_pixels": 153
+  },
+  {
+   "frame": 17,
+   "t": 1.4167,
+   "file": "wave28_anim_f17.png",
+   "bytes": 28985,
+   "hero_location": [
+    -0.4965,
+    0.0,
+    1.2568
+   ],
+   "hero_rotation_euler_deg": [
+    16.71,
+    -4.68,
+    121.12
+   ],
+   "hero_scale": [
+    1.1175,
+    1.1175,
+    1.1175
+   ],
+   "hero_charge_custom": 0.7083,
+   "shoulder_deg": 46.72,
+   "elbow_deg": 42.72,
+   "ik_weight": 0.1467,
+   "wrist": [
+    2.5789,
+    -0.0003,
+    2.1485
+   ],
+   "elbow": [
+    2.5849,
+    -0.0299,
+    1.7496
+   ],
+   "ik_distance_to_target": 0.074308,
+   "bone_length_error": 1.6653345369377348e-16,
+   "hero_pixel_centroid": [
+    271.14740473576916,
+    167.4892582719147
+   ],
+   "hero_pixels": 6377,
+   "static_teal_top_centroid": [
+    312.1195770065076,
+    60.289859002169194
+   ],
+   "static_teal_top_pixels": 3688,
+   "arm_pixel_centroid": [
+    475.2352941176471,
+    145.99346405228758
+   ],
+   "arm_pixels": 153
+  },
+  {
+   "frame": 18,
+   "t": 1.5,
+   "file": "wave28_anim_f18.png",
+   "bytes": 28254,
+   "hero_location": [
+    -0.275,
+    0.0,
+    1.075
+   ],
+   "hero_rotation_euler_deg": [
+    12.5,
+    -5.19,
+    135.0
+   ],
+   "hero_scale": [
+    1.09,
+    1.09,
+    1.09
+   ],
+   "hero_charge_custom": 0.75,
+   "shoulder_deg": 40.0,
+   "elbow_deg": 36.0,
+   "ik_weight": 0.2813,
+   "wrist": [
+    2.6639,
+    -0.0044,
+    2.1154
+   ],
+   "elbow": [
+    2.6078,
+    -0.0574,
+    1.7229
+   ],
+   "ik_distance_to_target": 0.119361,
+   "bone_length_error": 2.7755575615628914e-16,
+   "hero_pixel_centroid": [
+    288.18437098844674,
+    181.58616816431322
+   ],
+   "hero_pixels": 6232,
+   "static_teal_top_centroid": [
+    311.75746876697445,
+    60.244975556762626
+   ],
+   "static_teal_top_pixels": 3682,
+   "arm_pixel_centroid": [
+    475.24675324675326,
+    146.06493506493507
+   ],
+   "arm_pixels": 154
+  },
+  {
+   "frame": 19,
+   "t": 1.5833,
+   "file": "wave28_anim_f19.png",
+   "bytes": 27317,
+   "hero_location": [
+    -0.0535,
+    0.0,
+    0.8932
+   ],
+   "hero_rotation_euler_deg": [
+    8.29,
+    -4.68,
+    148.88
+   ],
+   "hero_scale": [
+    1.0625,
+    1.0625,
+    1.0625
+   ],
+   "hero_charge_custom": 0.7917,
+   "shoulder_deg": 33.28,
+   "elbow_deg": 29.28,
+   "ik_weight": 0.4592,
+   "wrist": [
+    2.7001,
+    -0.0105,
+    2.0886
+   ],
+   "elbow": [
+    2.6136,
+    -0.0939,
+    1.707
+   ],
+   "ik_distance_to_target": 0.150669,
+   "bone_length_error": 1.6653345369377348e-16,
+   "hero_pixel_centroid": [
+    305.1455729625066,
+    196.34377750396058
+   ],
+   "hero_pixels": 5681,
+   "static_teal_top_centroid": [
+    311.26973326075125,
+    60.18590092542188
+   ],
+   "static_teal_top_pixels": 3674,
+   "arm_pixel_centroid": [
+    476.46583850931677,
+    145.52173913043478
+   ],
+   "arm_pixels": 161
+  },
+  {
+   "frame": 20,
+   "t": 1.6667,
+   "file": "wave28_anim_f20.png",
+   "bytes": 27674,
+   "hero_location": [
+    0.1278,
+    0.0,
+    0.7444
+   ],
+   "hero_rotation_euler_deg": [
+    5.02,
+    -3.53,
+    160.17
+   ],
+   "hero_scale": [
+    1.04,
+    1.04,
+    1.04
+   ],
+   "hero_charge_custom": 0.8333,
+   "shoulder_deg": 27.78,
+   "elbow_deg": 23.78,
+   "ik_weight": 0.6528,
+   "wrist": [
+    2.6783,
+    -0.0136,
+    2.081
+   ],
+   "elbow": [
+    2.5998,
+    -0.1329,
+    1.7074
+   ],
+   "ik_distance_to_target": 0.129042,
+   "bone_length_error": 2.220446049250313e-16,
+   "hero_pixel_centroid": [
+    319.1445856019359,
+    209.25872151643478
+   ],
+   "hero_pixels": 4959,
+   "static_teal_top_centroid": [
+    311.8178115666576,
+    60.25196850393701
+   ],
+   "static_teal_top_pixels": 3683,
+   "arm_pixel_centroid": [
+    477.125,
+    145.13690476190476
+   ],
+   "arm_pixels": 168
+  },
+  {
+   "frame": 21,
+   "t": 1.75,
+   "file": "wave28_anim_f21.png",
+   "bytes": 26780,
+   "hero_location": [
+    0.2688,
+    0.0,
+    0.6288
+   ],
+   "hero_rotation_euler_deg": [
+    2.67,
+    -2.2,
+    168.89
+   ],
+   "hero_scale": [
+    1.0225,
+    1.0225,
+    1.0225
+   ],
+   "hero_charge_custom": 0.875,
+   "shoulder_deg": 23.5,
+   "elbow_deg": 19.5,
+   "ik_weight": 0.8047,
+   "wrist": [
+    2.6356,
+    -0.0118,
+    2.081
+   ],
+   "elbow": [
+    2.5789,
+    -0.1622,
+    1.7147
+   ],
+   "ik_distance_to_target": 0.086406,
+   "bone_length_error": 5.551115123125783e-17,
+   "hero_pixel_centroid": [
+    330.42850489054496,
+    219.71658127619935
+   ],
+   "hero_pixels": 4294,
+   "static_teal_top_centroid": [
+    312.1195770065076,
+    60.289859002169194
+   ],
+   "static_teal_top_pixels": 3688,
+   "arm_pixel_centroid": [
+    476.6363636363636,
+    145.3939393939394
+   ],
+   "arm_pixels": 165
+  },
+  {
+   "frame": 22,
+   "t": 1.8333,
+   "file": "wave28_anim_f22.png",
+   "bytes": 25990,
+   "hero_location": [
+    0.3694,
+    0.0,
+    0.5461
+   ],
+   "hero_rotation_euler_deg": [
+    1.13,
+    -1.04,
+    175.08
+   ],
+   "hero_scale": [
+    1.01,
+    1.01,
+    1.01
+   ],
+   "hero_charge_custom": 0.9167,
+   "shoulder_deg": 20.44,
+   "elbow_deg": 16.44,
+   "ik_weight": 0.9132,
+   "wrist": [
+    2.5921,
+    -0.0068,
+    2.0813
+   ],
+   "elbow": [
+    2.5581,
+    -0.182,
+    1.7233
+   ],
+   "ik_distance_to_target": 0.042635,
+   "bone_length_error": 2.220446049250313e-16,
+   "hero_pixel_centroid": [
+    339.908835546476,
+    227.3641470888662
+   ],
+   "hero_pixels": 3916,
+   "static_teal_top_centroid": [
+    312.1195770065076,
+    60.289859002169194
+   ],
+   "static_teal_top_pixels": 3688,
+   "arm_pixel_centroid": [
+    476.1304347826087,
+    145.71428571428572
+   ],
+   "arm_pixels": 161
+  },
+  {
+   "frame": 23,
+   "t": 1.9167,
+   "file": "wave28_anim_f23.png",
+   "bytes": 25924,
+   "hero_location": [
+    0.4299,
+    0.0,
+    0.4965
+   ],
+   "hero_rotation_euler_deg": [
+    0.28,
+    -0.27,
+    178.77
+   ],
+   "hero_scale": [
+    1.0025,
+    1.0025,
+    1.0025
+   ],
+   "hero_charge_custom": 0.9583,
+   "shoulder_deg": 18.61,
+   "elbow_deg": 14.61,
+   "ik_weight": 0.9783,
+   "wrist": [
+    2.5611,
+    -0.002,
+    2.0806
+   ],
+   "elbow": [
+    2.5433,
+    -0.1931,
+    1.7297
+   ],
+   "ik_distance_to_target": 0.011272,
+   "bone_length_error": 3.885780586188048e-16,
+   "hero_pixel_centroid": [
+    347.07783018867923,
+    231.63495807127882
+   ],
+   "hero_pixels": 3816,
+   "static_teal_top_centroid": [
+    312.1195770065076,
+    60.289859002169194
+   ],
+   "static_teal_top_pixels": 3688,
+   "arm_pixel_centroid": [
+    476.5121951219512,
+    145.6280487804878
+   ],
+   "arm_pixels": 164
+  }
+ ],
+ "checks": "all assertions passed (keyframe values, matrix_basis translation, dict round-trip, pose-library round-trip, bone lengths, IK target at t=2, distinct frames, hero/arm pixel motion vs static teal-top span <2px)"
+}

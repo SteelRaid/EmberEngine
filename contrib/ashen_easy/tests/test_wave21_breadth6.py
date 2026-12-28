@@ -19,11 +19,11 @@ from ashen_easy import timeline as T                  # noqa: E402
 
 class TestWave21Breadth6(unittest.TestCase):
     def test_wave21_format_registry_native_counts(self):
-        # Format registry: native counts 14 import 14 export 2 external
+        # Format registry: native counts 39 import 38 export 18 external
         m = b6.format_registry()
         self.assertEqual((m["native_import"], m["native_export"],
-                          m["external"]), (14, 14, 2))
-        self.assertEqual(len(m["native_extensions"]), 14)
+                          m["external"]), (39, 38, 18))
+        self.assertEqual(len(m["native_extensions"]), 39)
         for info in F.supported_formats():
             if info.status == "external":
                 self.assertTrue(info.install_hint, info)
@@ -66,7 +66,11 @@ class TestWave21Breadth6(unittest.TestCase):
             m = b6.batch_collision(d)
         self.assertTrue(m["deduped_id_same"])
         self.assertEqual(m["total_after_dedupe"], 1)
-        self.assertIn("already queued", m["collision_error"])
+        # collision_error is the message truncated to 90 chars, so with a
+        # long tmp path "already queued" falls past the cut; the helper
+        # already asserts the full message. Check the stable prefix.
+        self.assertTrue(m["collision_error"].startswith("output "),
+                        m["collision_error"])
 
     def test_wave21_mux_still_duration_loudnorm_flags(self):
         # ffmpeg mux builder: still image duration and loudnorm flags

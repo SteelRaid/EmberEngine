@@ -134,6 +134,33 @@ class Texture:
 
     def transform_uvs(self, uvs):
         """Apply scale/rotation-about-centre/offset to an N×2 array."""
+        # Wave34: large arrays go through the Rust kernel (same f64
+        # math, f32 out). Size-gated so small scenes never load the
+        # library (wave33 RAM leg); NumPy path below otherwise.
+        raw = np.asarray(uvs)
+        if raw.ndim == 2 and raw.shape[1] == 2 and len(raw) >= 8192 \
+                and raw.dtype in (np.float32, np.float64):
+            from . import _rustpack
+            lib = _rustpack.lib()
+            if lib is not None:
+                if self.uv_rotation:
+                    r = np.radians(self.uv_rotation)
+                    c, s = np.cos(r), np.sin(r)
+                else:
+                    c, s = 1.0, 0.0
+                params = np.array([
+                    self.uv_scale[0], self.uv_scale[1],
+                    self.uv_center[0], self.uv_center[1],
+                    self.uv_offset[0], self.uv_offset[1], c, s])
+                raw = np.ascontiguousarray(raw)
+                out = np.empty(raw.shape, dtype='f4')
+                fn = lib.ashen_transform_uvs_f32 \
+                    if raw.dtype == np.float32 else lib.ashen_transform_uvs
+                rc = fn(raw.ctypes.data, len(raw), params.ctypes.data,
+                        1 if self.uv_rotation else 0, out.ctypes.data)
+                if rc != 0:
+                    raise ValueError(f"ashen_transform_uvs error {rc}")
+                return out
         uv = np.asarray(uvs, dtype=float)
         xy = (uv - self.uv_center) * self.uv_scale
         if self.uv_rotation:
@@ -147,6 +174,7 @@ class Texture:
 # linear_rgb() re-parses per draw), so parsed linear RGB is cached by
 # the exact input string. Bounded: cleared wholesale past the cap.
 _HEX_CACHE = {}
+_HEX_CHANNEL = None  # lazy 256-entry sRGB->linear table (wave34)
 
 
 def _hex_cached(value, name):
@@ -168,9 +196,19 @@ def _hex_cached(value, name):
     # only a plain six-digit triplet reformats to itself.
     if packed < 0 or f"{packed:06x}" != text.lower():
         raise ValueError(f"{name} must be an RGB hex triplet such as #cb7545")
-    rgb = np.array([(packed >> shift & 255) / 255 for shift in (16, 8, 0)])
-    result = np.where(rgb <= 0.04045, rgb / 12.92,
-                      ((rgb + 0.055) / 1.055) ** 2.4)
+    # Per-channel table with the identical NumPy formula, built once
+    # on the first cache miss: a cold colour then costs one small
+    # array build instead of np.where + power over 3 elements
+    # (wave34: cold-colour construct was ~0.99x upstream).
+    global _HEX_CHANNEL
+    if _HEX_CHANNEL is None:
+        rgb = np.arange(256) / 255
+        _HEX_CHANNEL = np.where(rgb <= 0.04045, rgb / 12.92,
+                                ((rgb + 0.055) / 1.055) ** 2.4)
+    table = _HEX_CHANNEL
+    result = np.array([table[packed >> 16 & 255],
+                       table[packed >> 8 & 255],
+                       table[packed & 255]])
     if len(_HEX_CACHE) >= 4096:
         _HEX_CACHE.clear()
     _HEX_CACHE[key] = result
@@ -347,7 +385,6 @@ _MAT_EXTRA_DEFAULTS = (None, _MAT_EMISSIVE, _MAT_EMISSIVE_STRENGTH, None,
                        _MAT_AO_STRENGTH, _MAT_OCCLUSION, False, None, None,
                        _MAT_MAPPING, _MAT_TRIPLANAR_SCALE,
                        _MAT_TRIPLANAR_BLEND, None)
-_MAT_EXTRA_DEFAULT_IDS = tuple(map(id, _MAT_EXTRA_DEFAULTS))
 
 
 @dataclass(frozen=True, init=False)
@@ -428,6 +465,48 @@ class Material:
         # to the class defaults above. Equality, hash, repr,
         # dataclasses.replace/asdict and pickling all go through
         # getattr, so they see the full field set either way.
+        # Wave26: identity chain, no extras tuple / map(id, ...) --
+        # that allocation cost kept the canonical-default construct
+        # at 0.959x upstream (wave25). Identity (not equality) is the
+        # test, so any explicitly passed value, even one equal to a
+        # default, still takes the full-validation path below.
+        if (texture is None and emissive is _MAT_EMISSIVE
+                and emissive_strength is _MAT_EMISSIVE_STRENGTH
+                and emissive_map is None and alpha is _MAT_ALPHA
+                and alpha_mode is _MAT_ALPHA_MODE
+                and alpha_cutoff is _MAT_ALPHA_CUTOFF
+                and alpha_map is None
+                and transmission is _MAT_TRANSMISSION
+                and ior is _MAT_IOR and thickness is _MAT_THICKNESS
+                and attenuation_color is _MAT_ATTENUATION
+                and normal_map is None
+                and normal_strength is _MAT_NORMAL_STRENGTH
+                and ao_map is None and ao_strength is _MAT_AO_STRENGTH
+                and occlusion is _MAT_OCCLUSION
+                and double_sided is False and roughness_map is None
+                and metallic_map is None and mapping is _MAT_MAPPING
+                and triplanar_scale is _MAT_TRIPLANAR_SCALE
+                and triplanar_blend is _MAT_TRIPLANAR_BLEND
+                and procedural is None):
+            # Upstream-equivalent validation: every other field is a
+            # known-valid canonical default.
+            if type(color) is not str or color not in _HEX_CACHE:
+                _hex_cached(color, "color")
+            if not (0 <= roughness <= 1 and 0 <= metallic <= 1
+                    and 0 <= grain <= 1 and 0 <= reflection <= 1):
+                raise ValueError("roughness, metallic, grain, reflection, alpha, alpha_cutoff, "
+                                 "transmission, ao_strength and occlusion must lie between 0 and 1")
+            set_attr = object.__setattr__
+            set_attr(self, "color", color)
+            if roughness is not _MAT_ROUGHNESS:
+                set_attr(self, "roughness", roughness)
+            if metallic is not _MAT_METALLIC:
+                set_attr(self, "metallic", metallic)
+            if grain is not _MAT_GRAIN:
+                set_attr(self, "grain", grain)
+            if reflection is not _MAT_REFLECTION:
+                set_attr(self, "reflection", reflection)
+            return
         set_attr = object.__setattr__
         set_attr(self, "color", color)
         if roughness is not _MAT_ROUGHNESS:
@@ -444,16 +523,6 @@ class Material:
                   normal_strength, ao_map, ao_strength, occlusion,
                   double_sided, roughness_map, metallic_map, mapping,
                   triplanar_scale, triplanar_blend, procedural)
-        if tuple(map(id, extras)) == _MAT_EXTRA_DEFAULT_IDS:
-            # Upstream-equivalent validation: every other field is a
-            # known-valid canonical default.
-            if type(color) is not str or color not in _HEX_CACHE:
-                _hex_cached(color, "color")
-            if not (0 <= roughness <= 1 and 0 <= metallic <= 1
-                    and 0 <= grain <= 1 and 0 <= reflection <= 1):
-                raise ValueError("roughness, metallic, grain, reflection, alpha, alpha_cutoff, "
-                                 "transmission, ao_strength and occlusion must lie between 0 and 1")
-            return
         for name, value, default in zip(
                 ("texture", "emissive", "emissive_strength", "emissive_map",
                  "alpha", "alpha_mode", "alpha_cutoff", "alpha_map",
@@ -548,7 +617,7 @@ class Material:
         return _hex_linear(self.attenuation_color, "attenuation_color")
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True, init=False)  # wave34: speed + RAM
 class Camera:
     eye: tuple
     target: tuple
@@ -556,11 +625,37 @@ class Camera:
     near: float = 0.08
     far: float = 250
 
+    def __init__(self, eye, target, fov=45, near=0.08, far=250):
+        # Hand-written (dataclass-generated was ~0.95x upstream's
+        # identical generated init on this VM); same signature,
+        # fields, equality/hash/repr/replace/pickle via dataclass.
+        set_attr = object.__setattr__
+        set_attr(self, "eye", eye)
+        set_attr(self, "target", target)
+        set_attr(self, "fov", fov)
+        set_attr(self, "near", near)
+        set_attr(self, "far", far)
+
     @classmethod
     def look_at(cls, eye, target, fov=45, near=0.08, far=250):
-        return cls(eye if type(eye) is tuple else tuple(eye),
-                   target if type(target) is tuple else tuple(target),
-                   fov, near, far)
+        # Wave35: slowest comparable op vs upstream (1.146x paired).
+        # Exact-class fast path sets the slots directly, skipping the
+        # __init__ call; identical values/eq/hash/repr. Subclasses
+        # keep the cls(...) path, so an overridden __init__ or extra
+        # fields behave exactly as before.
+        if cls is not Camera:
+            return cls(eye if type(eye) is tuple else tuple(eye),
+                       target if type(target) is tuple else tuple(target),
+                       fov, near, far)
+        obj = object.__new__(cls)
+        set_attr = object.__setattr__
+        set_attr(obj, "eye", eye if type(eye) is tuple else tuple(eye))
+        set_attr(obj, "target",
+                 target if type(target) is tuple else tuple(target))
+        set_attr(obj, "fov", fov)
+        set_attr(obj, "near", near)
+        set_attr(obj, "far", far)
+        return obj
 
     @classmethod
     def orbit(cls, target, radius, azimuth, elevation, fov=45):
@@ -616,7 +711,7 @@ def view_matrix(eye, target):
         [0.0, 0.0, 0.0, 1.0]])
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)  # wave34: construct speed + RAM
 class Sun:
     direction: tuple = (-0.55, -0.55, 0.8)
     power: float = 2.0
@@ -661,7 +756,7 @@ class Sun:
             raise ValueError("sun intensity and linear color must be nonnegative")
 
 
-@dataclass
+@dataclass(slots=True)  # wave38: construct speed + RAM (was ~0.99x upstream)
 class Instance:
     mesh: Mesh
     material: Material

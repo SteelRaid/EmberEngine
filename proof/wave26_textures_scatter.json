@@ -1,0 +1,175 @@
+{
+ "wave": 26,
+ "area": "5 Textures&Procedural + 6 Scatter/GN",
+ "rows": [
+  "TGA rle origin",
+  "JPEG via pillow",
+  "two-color mix",
+  "convert channels",
+  "grayscale",
+  "flip resize mips",
+  "with_params copy",
+  "to_dict spec",
+  "numpy roundtrip",
+  "instance errors explain"
+ ],
+ "checks": {
+  "tga_rle_origin": true,
+  "jpeg_via_pillow": true,
+  "two_color_mix": true,
+  "convert_channels": true,
+  "grayscale": true,
+  "flip_resize_mips": true,
+  "with_params_copy": true,
+  "to_dict_spec": true,
+  "numpy_roundtrip": true,
+  "instance_errors_explain": true
+ },
+ "all_pass": true,
+ "facts": {
+  "tga_rle_origin": {
+   "bottom_origin_top_px": [
+    255,
+    0,
+    0
+   ],
+   "top_origin_top_px": [
+    0,
+    0,
+    255
+   ]
+  },
+  "jpeg_via_pillow": {
+   "format": "jpg",
+   "left_px": [
+    194,
+    31,
+    36
+   ],
+   "right_px": [
+    35,
+    59,
+    195
+   ],
+   "jpeg_bytes": 915
+  },
+  "two_color_mix": {
+   "strip": [
+    [
+     16,
+     32,
+     200
+    ],
+    [
+     76,
+     68,
+     158
+    ],
+    [
+     136,
+     104,
+     116
+    ],
+    [
+     195,
+     140,
+     74
+    ],
+    [
+     255,
+     176,
+     32
+    ]
+   ]
+  },
+  "grayscale": {
+   "red_gray": [
+    54
+   ],
+   "green_gray": [
+    182
+   ]
+  },
+  "flip_resize_mips": {
+   "mip_widths": [
+    64,
+    32,
+    16,
+    8,
+    4,
+    2,
+    1
+   ]
+  },
+  "to_dict_spec": {
+   "spec": {
+    "name": "checker",
+    "source": "procedural:checker",
+    "format": "procedural",
+    "width": 64,
+    "height": 64,
+    "channels": 3,
+    "color_space": "srgb",
+    "role": "roughness",
+    "sampler": {
+     "wrap_u": "clamp",
+     "wrap_v": "clamp",
+     "filter": "nearest",
+     "anisotropy": 1.0,
+     "mipmaps": true
+    },
+    "uv_transform": {
+     "scale": [
+      3.0,
+      3.0
+     ],
+     "offset": [
+      0.0,
+      0.0
+     ],
+     "rotation": 30.0,
+     "center": [
+      0.5,
+      0.5
+     ],
+     "matrix": [
+      [
+       2.598076211353316,
+       -1.4999999999999998,
+       -0.04903810567665812
+      ],
+      [
+       1.4999999999999998,
+       2.598076211353316,
+       -1.549038105676658
+      ],
+      [
+       0.0,
+       0.0,
+       1.0
+      ]
+     ]
+    }
+   }
+  },
+  "numpy_roundtrip": {
+   "shape": [
+    64,
+    64,
+    3
+   ],
+   "dtype": "uint8"
+  },
+  "instance_errors_explain": {
+   "messages": [
+    "instance_on_points needs a PointCloud, got 'nope'. Example: pts = scatter_points(80, seed=7); instance_on_points(pts, variants=...).",
+    "weights name unknown variant(s) ['oak']. Valid variants: pine.",
+    "Point 0 variant attribute 'sequoia' is not in variants. Valid variants: pine.",
+    "No variant spec to realize. Fix: pass variants=... here, or create the set via instance_on_points(pts, variants={...}) / forest() / rocks() so the specs travel with it.",
+    "Unknown scatter preset 'jungle'. Valid presets: forest, rocks."
+   ]
+  }
+ },
+ "proof_png": "proof/wave26_textures_scatter.png",
+ "tests": "tests.test_wave26_textures_scatter 10 OK; +test_textures+test_scatter 69 OK"
+}

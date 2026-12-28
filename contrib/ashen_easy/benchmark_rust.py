@@ -9,7 +9,7 @@ loudly instead of winning.
     python3 benchmark_rust.py --worker 3 # internal: one side, JSON out
     python3 benchmark_rust.py --matrix   # wave25 small ABBA-median matrix:
         pathtrace step, cloth/liquid/particles, scatter, formats IO,
-        image ops (no Rust kernel -> named, ratio None, never faked)
+        image ops (wave26 Rust blur/resize kernels vs fallback)
 """
 from __future__ import annotations
 
@@ -376,19 +376,50 @@ def matrix(rounds=3):
                               lambda e=ext, p=path: fmt_run(e, p, True),
                               tol=1e-4, rounds=rounds))
 
-    # image ops: NO Rust kernel in compositor/denoiser (numpy/python
-    # only) -- timed python side, ratio None, owner named for wiring.
+    # image ops: wave26 Rust kernels (rust_core v4) wired into
+    # compositor._blur/_blur_axis/resize; python side = same public
+    # API with the Rust image path forced off (numpy blur / rows
+    # resize fallback, bit-identical checksums asserted by _abba).
     import numpy as np
     img = np.random.default_rng(1).random((256, 256, 3))
-    rows.append(_abba("image blur 256x256 sigma2 (numpy)",
+    img_list = img.tolist()
+    assert compositor._rust_image() is not None, "rust image kernel missing"
+
+    def py_image(fn):
+        def run():
+            compositor._RUST_IMAGE = False
+            try:
+                return fn()
+            finally:
+                compositor._RUST_IMAGE = None
+        return run
+    rows.append(_abba("image blur 256x256 sigma2",
+                      py_image(lambda: float(compositor._blur(img, 2.0).sum())),
                       lambda: float(compositor._blur(img, 2.0).sum()),
-                      None, rounds=rounds,
-                      owner="compositor.py:_blur (no Rust kernel)"))
+                      tol=1e-9, rounds=rounds))
+    rows.append(_abba("image blur axis 256x256 sigma2",
+                      py_image(lambda: float(
+                          compositor._blur_axis(img, 2.0, 1).sum())),
+                      lambda: float(compositor._blur_axis(img, 2.0, 1).sum()),
+                      tol=1e-9, rounds=rounds))
     rows.append(_abba("image resize 256->128 bilinear",
+                      py_image(lambda: float(np.asarray(compositor.resize(
+                          img_list, 128, 128)).sum())),
                       lambda: float(np.asarray(compositor.resize(
-                          img.tolist(), 128, 128)).sum()),
-                      None, rounds=rounds,
-                      owner="compositor.py:resize (no Rust kernel)"))
+                          img_list, 128, 128)).sum()),
+                      tol=1e-9, rounds=rounds))
+    rows.append(_abba("image resize 256->512 bilinear",
+                      py_image(lambda: float(np.asarray(compositor.resize(
+                          img_list, 512, 512)).sum())),
+                      lambda: float(np.asarray(compositor.resize(
+                          img_list, 512, 512)).sum()),
+                      tol=1e-9, rounds=rounds))
+    rows.append(_abba("image resize 256->128 nearest",
+                      py_image(lambda: float(np.asarray(compositor.resize(
+                          img_list, 128, 128, "nearest")).sum())),
+                      lambda: float(np.asarray(compositor.resize(
+                          img_list, 128, 128, "nearest")).sum()),
+                      tol=1e-9, rounds=rounds))
     return rows
 
 

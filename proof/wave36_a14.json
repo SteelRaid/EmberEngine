@@ -1,0 +1,105 @@
+{
+  "status": "CANDIDATE grade36 pending Heitik eye - NOT PASS, no A14-2 flip claimed",
+  "counts_unchanged": "confirmed 1036/1038 breadth, 117/120 advanced (per parent); A14-2 not flipped",
+  "method": "grade36 on wave33 engine renders via compositor HueCurves+ColorBalance + selective deep-teal globe, teal trim, gold roofs/rings, warm-grey sky, teal water, tail-only tone, soft haze, vignette; geometry/lighting/materials of base render unchanged, no re-render, no shared core edits",
+  "params": {
+    "sat": 0.72,
+    "bright": 0.99,
+    "tail": 0.4,
+    "warm": -0.13,
+    "gold": 0.9,
+    "teal": 1.6,
+    "globe": 1.0,
+    "soft": 0.1
+  },
+  "normalised_800x450": {
+    "original_upstream": {
+      "size_norm": [
+        800,
+        450
+      ],
+      "mean_rgb": [
+        138.9,
+        134.6,
+        119.9
+      ],
+      "mean_r_minus_b": 18.98,
+      "saturation": 0.1149,
+      "colourfulness_hs": 31.97,
+      "contrast_lum_std": 27.35,
+      "dynamic_range_p99_p1": 124.0,
+      "edge_density_gt12": 0.1428,
+      "clip_highlight_frac_ge254": 0.0,
+      "clip_shadow_frac_lt8": 0.0
+    },
+    "wave35_candidate": {
+      "size_norm": [
+        800,
+        450
+      ],
+      "mean_rgb": [
+        140.7,
+        134.9,
+        121.9
+      ],
+      "mean_r_minus_b": 18.85,
+      "saturation": 0.1178,
+      "colourfulness_hs": 31.9,
+      "contrast_lum_std": 27.24,
+      "dynamic_range_p99_p1": 109.7,
+      "edge_density_gt12": 0.2104,
+      "clip_highlight_frac_ge254": 0.0,
+      "clip_shadow_frac_lt8": 0.0
+    },
+    "wave36_candidate_grade36": {
+      "size_norm": [
+        800,
+        450
+      ],
+      "mean_rgb": [
+        140.8,
+        136.1,
+        122.7
+      ],
+      "mean_r_minus_b": 18.11,
+      "saturation": 0.1148,
+      "colourfulness_hs": 31.65,
+      "contrast_lum_std": 29.01,
+      "dynamic_range_p99_p1": 116.3,
+      "edge_density_gt12": 0.2153,
+      "clip_highlight_frac_ge254": 0.0,
+      "clip_shadow_frac_lt8": 0.0
+    },
+    "wave36_close_variant_grade36": {
+      "size_norm": [
+        800,
+        450
+      ],
+      "mean_rgb": [
+        133.2,
+        129.9,
+        116.8
+      ],
+      "mean_r_minus_b": 16.42,
+      "saturation": 0.1179,
+      "colourfulness_hs": 32.74,
+      "contrast_lum_std": 28.6,
+      "dynamic_range_p99_p1": 114.0,
+      "edge_density_gt12": 0.2174,
+      "clip_highlight_frac_ge254": 0.0,
+      "clip_shadow_frac_lt8": 0.0
+    }
+  },
+  "files": [
+    "wave36_a14_candidate.jpg",
+    "wave36_a14_close_variant.jpg",
+    "wave36_a14_vs_original_wave35.jpg",
+    "wave36_a14.json",
+    "wave36_a14_grade36.py"
+  ],
+  "limits": [
+    "beauty by Heitik eye only; metrics supporting, never flip",
+    "geometry still courtyard palace vs upstream platform-in-water; gold/teal accents are grade over engine render, not new scene materials",
+    "upstream mountains/water reflection scale cannot be graded in"
+  ]
+}

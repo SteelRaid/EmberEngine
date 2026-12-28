@@ -53,6 +53,13 @@ def _load():
             lib.ashen_expand_indexed.argtypes = [
                 f32p, ctypes.c_size_t, u32p, ctypes.c_size_t, ctypes.c_void_p,
                 f32p, f32p, ctypes.c_void_p]
+            if hasattr(lib, "ashen_transform_uvs"):  # wave34
+                lib.ashen_transform_uvs.restype = ctypes.c_int
+                lib.ashen_transform_uvs.argtypes = [
+                    f64p, ctypes.c_size_t, f64p, ctypes.c_int, f32p]
+                lib.ashen_transform_uvs_f32.restype = ctypes.c_int
+                lib.ashen_transform_uvs_f32.argtypes = [
+                    f32p, ctypes.c_size_t, f64p, ctypes.c_int, f32p]
             lib.ashen_pack_instances.restype = ctypes.c_int
             lib.ashen_pack_instances.argtypes = [
                 f64p, f64p, f64p, f64p, ctypes.c_double, ctypes.c_size_t,
@@ -175,6 +182,28 @@ def expand_indexed(verts, faces, uvs=None):
     _check(_lib().ashen_expand_indexed(verts, len(verts), faces, nf, uvp,
                                        pos, nrm, ouvp))
     return pos, nrm, out_uv
+
+
+def transform_uvs(uvs, scale=(1.0, 1.0), center=(0.5, 0.5),
+                  offset=(0.0, 0.0), rotation_deg=0.0):
+    """Texture.transform_uvs kernel: f64 math, f32 out (wave34)."""
+    import math
+    lib = _lib()
+    if not hasattr(lib, "ashen_transform_uvs"):
+        raise RuntimeError("rust_pack .so predates transform_uvs: "
+                           "cargo build --release")
+    arr = np.ascontiguousarray(uvs)
+    if arr.ndim != 2 or arr.shape[1] != 2 \
+            or arr.dtype not in (np.float32, np.float64):
+        raise ValueError("expected (N,2) float32/float64")
+    r = np.radians(rotation_deg)
+    params = np.array([scale[0], scale[1], center[0], center[1],
+                       offset[0], offset[1], np.cos(r), np.sin(r)])
+    out = np.empty(arr.shape, dtype=np.float32)
+    fn = lib.ashen_transform_uvs_f32 if arr.dtype == np.float32 \
+        else lib.ashen_transform_uvs
+    _check(fn(arr, len(arr), params, 1 if rotation_deg else 0, out))
+    return out
 
 
 def pack_instances(transforms, positions, attrs, local_centre, local_radius):

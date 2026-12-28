@@ -1,9 +1,15 @@
 #version 330
 in vec3 world_pos;
 in vec3 world_normal;
+#ifndef ASHEN_PIXEL_COMPAT
 flat in vec3 albedo;
 flat in vec3 material;
 flat in float reflectivity;
+#else
+in vec3 albedo;
+in vec3 material;
+in float reflectivity;
+#endif
 in vec2 tex_uv;
 flat in vec3 emissive_v;
 flat in vec4 pbr_a_v;   // alpha, transmission, emissive_strength, alpha_cutoff
@@ -32,7 +38,11 @@ uniform sampler2D mirror_map;
 uniform bool mirror_pass, mirror_enabled;
 uniform float plane_z, surface_time;
 uniform vec2 viewport_px;
+#ifndef ASHEN_PIXEL_COMPAT
 centroid in vec3 light_clip;
+#else
+centroid in vec4 light_clip;
+#endif
 uniform sampler2D caster_depth_map;  // R32F caster depth
 uniform sampler2D caster_slope_map;  // RG16F caster slope
 uniform sampler2D shadow_map;
@@ -51,6 +61,7 @@ uniform float power, ambient, fog_density;
 uniform bool shadows_on;
 out vec4 out_color;
 
+#ifndef ASHEN_PIXEL_COMPAT
 // Value-noise grain. Same hash and smoothstep trilinear weights as
 // the loop form, strength-reduced: cell*k is factored out of the 8
 // corner hashes (corner offsets are constants) and the weights are
@@ -82,6 +93,24 @@ float grain(vec3 p) {
     return mix(mix(mix(c000,c100,f.x),mix(c010,c110,f.x),f.y),
                mix(mix(c001,c101,f.x),mix(c011,c111,f.x),f.y),f.z);
 }
+#else
+// Upstream (git HEAD) grain, verbatim: the fork's strength-reduced
+// form reassociates the hash and shifts individual values.
+float grain(vec3 p) {
+    vec3 cell = floor(p);
+    vec3 f = fract(p);
+    f = f*f*(3.0-2.0*f);
+    float result = 0.0;
+    for (int i = 0; i < 8; ++i) {
+        vec3 o = vec3(i & 1, (i >> 1) & 1, (i >> 2) & 1);
+        vec3 k = mix(1.0-f, f, o);
+        vec3 h = fract((cell+o)*vec3(.1031,.11369,.13787));
+        h += dot(h,h.yzx+19.19);
+        result += k.x*k.y*k.z*fract((h.x+h.y)*h.z);
+    }
+    return result;
+}
+#endif
 // Decode two half floats packed in one f32 (manual; packHalf2x16
 // needs GLSL 4.00). Encoders pre-scale/widen values so subnormal
 // correction is below the shadow tolerance.
@@ -91,6 +120,15 @@ vec2 unpack_half_pair(float packed_value) {
     vec2 value = uintBitsToFloat(((half_bits & 0x7fffu) << 13u) + 0x38000000u);
     return value * (1.0 - 2.0 * vec2(half_bits >> 15u));
 }
+#ifndef ASHEN_PIXEL_COMPAT
+// Base shadow tolerance. Renderer raises it on Mesa < 25.2 (Debian 13
+// ships 25.0.7), whose llvmpipe centroid interpolation under MSAA is
+// inconsistent enough to cause shadow acne at the default 2e-6
+// (samples=1 and Mesa 25.2.8 are clean); 0.002 restores clean
+// receivers there and is never defined on unaffected drivers.
+#ifndef ASHEN_SHADOW_TOLERANCE
+#define ASHEN_SHADOW_TOLERANCE 0.000002
+#endif
 float visibility(vec3 uv, vec2 depthPerTexel) {
     // Receiver depth gradient per shadow texel, analytic from the
     // (interpolated) normal and sun basis uniforms -- exact for a
@@ -109,7 +147,7 @@ float visibility(vec3 uv, vec2 depthPerTexel) {
     // depthPerTexel arrives interpolated from the vertex shader.
     // Allow for subpixel raster snapping and depth roundoff. The slope term
     // is a fraction of a texel, independent of surface material and shading normal.
-    float tolerance = 0.000002 + min((abs(depthPerTexel.x)
+    float tolerance = ASHEN_SHADOW_TOLERANCE + min((abs(depthPerTexel.x)
                                       + abs(depthPerTexel.y)) * 0.0078125,
                                      0.00008);
 #ifdef ASHEN_EARLYOUT
@@ -252,6 +290,47 @@ float visibility(vec3 uv, vec2 depthPerTexel) {
     return sum;
 #endif
 }
+#else
+// Upstream (git HEAD) visibility, verbatim: 3x3 box PCF, receiver
+// depth gradient from screen-space derivatives of light_clip.
+float visibility() {
+    vec3 uv = light_clip.xyz / light_clip.w * 0.5 + 0.5;
+    // The receiver triangle is a plane in orthographic shadow coordinates.
+    // Compute derivatives before branching so helper lanes remain defined.
+    vec3 plane = cross(dFdx(uv), dFdy(uv));
+    if (!shadows_on || any(lessThan(uv, vec3(0))) || any(greaterThan(uv, vec3(1))))
+        return 1.0;
+    ivec2 size = textureSize(shadow_map, 0);
+    vec2 texelPosition = uv.xy * vec2(size);
+    ivec2 center = ivec2(floor(texelPosition));
+    vec2 depthPerTexel = vec2(0);
+    if (abs(plane.z) > 1e-6 * length(plane))
+        depthPerTexel = -plane.xy / plane.z / vec2(size);
+
+    // Allow for subpixel raster snapping and depth roundoff. The slope term
+    // is a fraction of a texel, independent of surface material and shading normal.
+    float tolerance = 0.000002 + min(dot(abs(depthPerTexel), vec2(1.0 / 128.0)), 0.00008);
+    float sum = 0.0;
+    for (int j = -1; j <= 1; ++j) {
+        for (int i = -1; i <= 1; ++i) {
+            ivec2 texel = center + ivec2(i, j);
+            if (any(lessThan(texel, ivec2(0))) || any(greaterThanEqual(texel, size))) {
+                sum += 1.0;
+                continue;
+            }
+            vec2 delta = vec2(texel) + 0.5 - texelPosition;
+            // At a facet join the receiver and the winning caster can be
+            // different planes. Require occlusion at both ends of this tap.
+            // A coplanar tap has the same depth offset in either direction.
+            vec2 casterSlope = texelFetch(caster_slope_map, texel, 0).rg;
+            float offset = min(dot(depthPerTexel, delta), dot(casterSlope, delta));
+            float receiverDepth = clamp(uv.z + offset, 0.0, 1.0);
+            sum += step(receiverDepth - tolerance, texelFetch(shadow_map, texel, 0).r);
+        }
+    }
+    return sum / 9.0;
+}
+#endif
 
 vec2 wrapped_uv(vec2 tuv) {
     vec2 mirrored = 1.0-abs(1.0-mod(tuv,2.0));
@@ -362,6 +441,7 @@ vec3 tri_normal(vec3 n, vec3 w, float strength) {
     return normalize(tx.zyx * w.x + ty.xzy * w.y + tz.xyz * w.z);
 }
 
+#ifndef ASHEN_PIXEL_COMPAT
 void main() {
     // visibility() runs only when the sun can contribute
     // (nl > 0 and power > 0) -- back-facing fragments skip it.
@@ -469,3 +549,37 @@ void main() {
     float out_alpha = alpha_mode == 2 ? mix(alpha_final,1.0,transmission_mix) : 1.0;
     out_color = vec4(rgb,out_alpha);
 }
+#else
+// Upstream (git HEAD) main, verbatim: exact pow tonemap/shine/rim,
+// normalize(), unconditional grain/fog, no maps/emissive/AO/PBR extras.
+void main() {
+    float lit = visibility();
+    if (mirror_pass && (world_pos.z < plane_z+.002 || reflectivity > 0.0)) discard;
+    vec3 n = normalize(world_normal);
+    vec3 v = normalize(eye-world_pos);
+    float nl = max(dot(n,light_dir),0.0);
+    float variation = material.z * (.55*(grain(world_pos*2.5)-.5)+.38*(grain(world_pos*18.0)-.5));
+    vec3 base = albedo*(1.0+variation);
+    vec3 sky = mix(vec3(.50,.43,.39), vec3(.81,.94,1.13), .5+.5*n.z);
+    vec3 half_angle = normalize(light_dir+v);
+    float shine = pow(max(dot(n,half_angle),0.0), mix(170.0,5.0,material.x*material.x));
+    vec3 spec = mix(vec3(.055),base,material.y) * (1.0-.72*material.x) * shine;
+    float rim = pow(1.0-max(dot(n,v),0.0), 3.0);
+    vec3 radiance = ambient*sky*base + lit*power*light_color*(base*nl+spec*nl*2.8);
+    radiance += material.y * (.08+.28*rim)*sky*base;
+    vec3 rgb = pow(1.0-exp(-max(radiance,vec3(0))), vec3(1.0/2.2));
+    rgb = mix(horizon,rgb,exp(-fog_density*length(eye-world_pos)));
+    if (!mirror_pass && mirror_enabled && reflectivity > 0.0) {
+        vec2 pos = world_pos.xy;
+        float d = length(eye-world_pos);
+        float w1 = sin(pos.y*4.3 + pos.x*.69 + surface_time*1.4);
+        float w2 = sin(pos.y*11.7 - pos.x*1.4 - surface_time*1.85);
+        vec2 uv = gl_FragCoord.xy / viewport_px;
+        vec2 ripple = vec2(.0018*(w1+w2*.44), .0052*(w1+w2*.62))/(1.0+.025*d);
+        vec3 reflected = texture(mirror_map,clamp(uv+ripple,vec2(.002),vec2(.998))).rgb;
+        float grazing = pow(1.0-abs(dot(n,v)),2.0);
+        rgb = mix(rgb,reflected,reflectivity*(.20+.79*grazing));
+    }
+    out_color = vec4(rgb,1);
+}
+#endif

@@ -1,0 +1,28 @@
+{
+  "plugin_errors": 6,
+  "interval_next_run": 30.0,
+  "job_order_threaded": [
+    "high",
+    "mid",
+    "low"
+  ],
+  "fingerprint": "d2d02394effaf840f0bb3d6fd89a400df033a5771a3d733fe58b19a8a6ad9e24",
+  "det_2000_jobs_s": 0.0202,
+  "checks": {
+    "bug1_job_survives_raising_plugin": true,
+    "bug2_cold_tag_invalidate_disk": true,
+    "bug2_disk_ttl_expires": true,
+    "bug3_dep_blocks_child_deterministic": true,
+    "bug3_dep_blocks_child_threaded": true,
+    "bug3_interval_from_slot": true,
+    "bug4_det_shutdown_drains": true,
+    "bug4_det_shutdown_nowait_cancels": true,
+    "e2e_plugin_heard_jobs": true,
+    "e2e_cache_compute_once": true,
+    "e2e_sandbox": true,
+    "deterministic_repeat_hash": true,
+    "deterministic_cross_process_hash": true,
+    "self_test": true
+  },
+  "ok": true
+}

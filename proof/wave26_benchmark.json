@@ -1,0 +1,95 @@
+{
+  "kind": "benchmark",
+  "ok": true,
+  "platform": "Linux-7.0.0-58-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3",
+  "cpu_count": 4,
+  "loadavg_1_5_15": [
+    0.81,
+    4.12,
+    3.22
+  ],
+  "sizes": {
+    "spec_items": 20,
+    "sphere_vertices": 1617,
+    "sphere_faces": 1536,
+    "obj_bytes": 188,
+    "glb_bytes": 1076
+  },
+  "cold_import_and_check_s": 0.909,
+  "rss_peak_kib": 43192,
+  "workloads": {
+    "golden_check_20items": {
+      "repeats": 15,
+      "median_ms": 0.3215,
+      "p95_ms": 16.7299,
+      "min_ms": 0.3005,
+      "tracemalloc_peak_kib": 6.1,
+      "rss_peak_kib": 43192,
+      "rss_peak_delta_kib": 0
+    },
+    "golden_preview_20items": {
+      "repeats": 15,
+      "median_ms": 4.2517,
+      "p95_ms": 65.5004,
+      "min_ms": 1.2711,
+      "tracemalloc_peak_kib": 44.4,
+      "rss_peak_kib": 43192,
+      "rss_peak_delta_kib": 0
+    },
+    "sphere_mesh_48x32": {
+      "repeats": 15,
+      "median_ms": 202.6031,
+      "p95_ms": 419.939,
+      "min_ms": 103.4899,
+      "tracemalloc_peak_kib": 1451.6,
+      "rss_peak_kib": 46792,
+      "rss_peak_delta_kib": 2576
+    },
+    "mesh_volume_sphere48x32": {
+      "repeats": 15,
+      "median_ms": 96.3338,
+      "p95_ms": 185.9705,
+      "min_ms": 17.7512,
+      "tracemalloc_peak_kib": 421.3,
+      "rss_peak_kib": 46792,
+      "rss_peak_delta_kib": 0
+    },
+    "manifold_report_sphere48x32": {
+      "repeats": 15,
+      "median_ms": 912.6431,
+      "p95_ms": 1794.8264,
+      "min_ms": 332.7249,
+      "tracemalloc_peak_kib": 1822.4,
+      "rss_peak_kib": 47432,
+      "rss_peak_delta_kib": 384
+    },
+    "box_mesh": {
+      "repeats": 15,
+      "median_ms": 0.2544,
+      "p95_ms": 8.9309,
+      "min_ms": 0.2394,
+      "tracemalloc_peak_kib": 41.5,
+      "rss_peak_kib": 47432,
+      "rss_peak_delta_kib": 0
+    },
+    "formats_obj_roundtrip_cube": {
+      "repeats": 15,
+      "median_ms": 3.071,
+      "p95_ms": 63.8495,
+      "min_ms": 1.5839,
+      "tracemalloc_peak_kib": 22.0,
+      "rss_peak_kib": 47432,
+      "rss_peak_delta_kib": 0
+    },
+    "formats_glb_roundtrip_cube": {
+      "repeats": 15,
+      "median_ms": 8.2163,
+      "p95_ms": 72.7088,
+      "min_ms": 4.1351,
+      "tracemalloc_peak_kib": 89.3,
+      "rss_peak_kib": 47432,
+      "rss_peak_delta_kib": 0
+    }
+  }
+}

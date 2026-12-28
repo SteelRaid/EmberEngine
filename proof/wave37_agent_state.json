@@ -1,0 +1,373 @@
+{
+ "schema": "ember.agent_runtime/1/state",
+ "seed": 0,
+ "policy": {
+  "allow_mutation": true,
+  "allow_render": true,
+  "allow_memory_write": true,
+  "max_tool_calls": 64,
+  "max_objects": 500,
+  "max_render_width": 640,
+  "max_render_height": 360
+ },
+ "spec": {
+  "lighting": "overcast",
+  "camera": "top",
+  "items": [
+   {
+    "radius": 0.6,
+    "height": 1.4,
+    "color": "teal",
+    "shape": "cone",
+    "at": [
+     3.0,
+     0.0,
+     0.0
+    ],
+    "name": "cone-1"
+   },
+   {
+    "radius": 0.6,
+    "height": 1.4,
+    "color": "teal",
+    "shape": "cone",
+    "at": [
+     1.8705,
+     2.3455,
+     0.0
+    ],
+    "name": "cone-2"
+   },
+   {
+    "radius": 0.6,
+    "height": 1.4,
+    "color": "teal",
+    "shape": "cone",
+    "at": [
+     -0.6676,
+     2.9248,
+     0.0
+    ],
+    "name": "cone-3"
+   },
+   {
+    "radius": 0.6,
+    "height": 1.4,
+    "color": "teal",
+    "shape": "cone",
+    "at": [
+     -2.7029,
+     1.3017,
+     0.0
+    ],
+    "name": "cone-4"
+   },
+   {
+    "radius": 0.6,
+    "height": 1.4,
+    "color": "teal",
+    "shape": "cone",
+    "at": [
+     -2.7029,
+     -1.3017,
+     0.0
+    ],
+    "name": "cone-5"
+   },
+   {
+    "radius": 0.6,
+    "height": 1.4,
+    "color": "teal",
+    "shape": "cone",
+    "at": [
+     -0.6676,
+     -2.9248,
+     0.0
+    ],
+    "name": "cone-6"
+   },
+   {
+    "radius": 0.6,
+    "height": 1.4,
+    "color": "teal",
+    "shape": "cone",
+    "at": [
+     1.8705,
+     -2.3455,
+     0.0
+    ],
+    "name": "cone-7"
+   },
+   {
+    "radius": 0.96,
+    "color": "gold",
+    "material": "gold",
+    "shape": "sphere",
+    "at": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "name": "sphere-8"
+   }
+  ]
+ },
+ "tool_calls": 7,
+ "events": [
+  {
+   "seq": 0,
+   "kind": "session_start",
+   "payload": {
+    "seed": 0,
+    "policy": {
+     "allow_mutation": true,
+     "allow_render": true,
+     "allow_memory_write": true,
+     "max_tool_calls": 64,
+     "max_objects": 500,
+     "max_render_width": 640,
+     "max_render_height": 360
+    },
+    "initial_spec": {
+     "lighting": "morning",
+     "camera": "hero",
+     "items": []
+    },
+    "memory_facts": {}
+   },
+   "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+   "hash": "2ba7fc6e1a8c1d62259b942638cf99ff895bdb78a09955e4ff72e680dabe8ed2"
+  },
+  {
+   "seq": 1,
+   "kind": "run_goal",
+   "payload": {
+    "goal": "overcast light mein saat teal shanku ghera mein lagao; beech mein ek bada sunehra gola rakho; camera upar se",
+    "target": {
+     "brightness": [
+      0.05,
+      0.98
+     ],
+     "min_objects": 1
+    },
+    "render": "wave37_agent.png",
+    "auto_fix": true
+   },
+   "prev": "2ba7fc6e1a8c1d62259b942638cf99ff895bdb78a09955e4ff72e680dabe8ed2",
+   "hash": "90bc62c7556a77045415166217997d24e1d3e428507ea1bcc7da09b9939792fb"
+  },
+  {
+   "seq": 2,
+   "kind": "tool_call",
+   "payload": {
+    "tool": "apply_op",
+    "args": {
+     "op": {
+      "op": "set_lighting",
+      "lighting": "overcast"
+     }
+    },
+    "ok": true,
+    "result_hash": "6f918f4ffb82b65d",
+    "objects": 0
+   },
+   "prev": "90bc62c7556a77045415166217997d24e1d3e428507ea1bcc7da09b9939792fb",
+   "hash": "bdaf2c9828ab367fa8a222acb8192e2952142da3aecd8d6b348f2760eae6ef52"
+  },
+  {
+   "seq": 3,
+   "kind": "tool_call",
+   "payload": {
+    "tool": "apply_op",
+    "args": {
+     "op": {
+      "op": "add",
+      "shape": "cone",
+      "composite": false,
+      "count": 7,
+      "item": {
+       "color": "teal"
+      },
+      "scale_factor": 1.0,
+      "tall": false,
+      "wide": false,
+      "arrangement": {
+       "kind": "circle"
+      }
+     }
+    },
+    "ok": true,
+    "result_hash": "6b1239bfc1cb06a2",
+    "objects": 7
+   },
+   "prev": "bdaf2c9828ab367fa8a222acb8192e2952142da3aecd8d6b348f2760eae6ef52",
+   "hash": "135336722c288d84e85cbb568dedc088ebb27f6b0c23e53ef56f1de00fe541aa"
+  },
+  {
+   "seq": 4,
+   "kind": "tool_call",
+   "payload": {
+    "tool": "apply_op",
+    "args": {
+     "op": {
+      "op": "add",
+      "shape": "sphere",
+      "composite": false,
+      "count": 1,
+      "item": {
+       "color": "gold",
+       "material": "gold"
+      },
+      "scale_factor": 1.6,
+      "tall": false,
+      "wide": false,
+      "at": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    "ok": true,
+    "result_hash": "b8f30faf298430bd",
+    "objects": 8
+   },
+   "prev": "135336722c288d84e85cbb568dedc088ebb27f6b0c23e53ef56f1de00fe541aa",
+   "hash": "eaf53a9a49556e7dced778aa81fee827791388161b43636e290f16f58a6a04ae"
+  },
+  {
+   "seq": 5,
+   "kind": "tool_call",
+   "payload": {
+    "tool": "apply_op",
+    "args": {
+     "op": {
+      "op": "set_camera",
+      "camera": "top"
+     }
+    },
+    "ok": true,
+    "result_hash": "18e8b1a2fbbe9d94",
+    "objects": 8
+   },
+   "prev": "eaf53a9a49556e7dced778aa81fee827791388161b43636e290f16f58a6a04ae",
+   "hash": "78aaa6d905e222e28bc7f417fd4ca07a8c09560c53ec6f5770d5fbf83ed01bf4"
+  },
+  {
+   "seq": 6,
+   "kind": "tool_call",
+   "payload": {
+    "tool": "inspect_scene",
+    "args": {},
+    "ok": true,
+    "result_hash": "9be283e1ce94fb67",
+    "objects": 8
+   },
+   "prev": "78aaa6d905e222e28bc7f417fd4ca07a8c09560c53ec6f5770d5fbf83ed01bf4",
+   "hash": "db06148bbec736d96cd1c0d9710ca6dbe95c0b94a80387bb51aa64fcb504114a"
+  },
+  {
+   "seq": 7,
+   "kind": "visual_check",
+   "payload": {
+    "brightness": 0.3247,
+    "objects": 8,
+    "verdict": {
+     "ok": true,
+     "score": 1.0,
+     "passed": 2,
+     "checks": [
+      {
+       "check": "brightness",
+       "ok": true,
+       "measured": 0.3247,
+       "target": [
+        0.05,
+        0.98
+       ]
+      },
+      {
+       "check": "min_objects",
+       "ok": true,
+       "measured": 8,
+       "target": ">=1"
+      }
+     ]
+    }
+   },
+   "prev": "db06148bbec736d96cd1c0d9710ca6dbe95c0b94a80387bb51aa64fcb504114a",
+   "hash": "0576909cfab5ce319ebab099dfbe3a5692ee7d48b9632e38d7339ec79bec0d10"
+  },
+  {
+   "seq": 8,
+   "kind": "run_result",
+   "payload": {
+    "goal": "overcast light mein saat teal shanku ghera mein lagao; beech mein ek bada sunehra gola rakho; camera upar se",
+    "ok": true,
+    "objects": 8,
+    "spec_hash": "45c438ccc39f1df0",
+    "rolled_back": false
+   },
+   "prev": "0576909cfab5ce319ebab099dfbe3a5692ee7d48b9632e38d7339ec79bec0d10",
+   "hash": "141a096a9c78e87a932730a132366ed29a209ea5ddf7103dcb309d963ce18db6"
+  },
+  {
+   "seq": 9,
+   "kind": "tool_call",
+   "payload": {
+    "tool": "query_scene",
+    "args": {
+     "query": "shape=cone color=teal"
+    },
+    "ok": true,
+    "result_hash": "3b910968f8eeeef1",
+    "objects": 8
+   },
+   "prev": "141a096a9c78e87a932730a132366ed29a209ea5ddf7103dcb309d963ce18db6",
+   "hash": "6a7a7209c063f473ff715a48948f11777f94eb5cf84f58a6c3e39e2d15508a59"
+  }
+ ],
+ "transcript_hash": "6a7a7209c063f473ff715a48948f11777f94eb5cf84f58a6c3e39e2d15508a59",
+ "memory": {
+  "schema": 1,
+  "project": "default",
+  "seq": 1,
+  "episodes": [
+   {
+    "id": "ep-0001",
+    "at": "2026-12-28T06:53:34Z",
+    "kind": "agent_run",
+    "summary": "goal 'overcast light mein saat teal shanku ghera mein lagao; beech mein ek bada sunehra gola rakho; camera upar se' ok=True objects=8",
+    "data": {
+     "goal": "overcast light mein saat teal shanku ghera mein lagao; beech mein ek bada sunehra gola rakho; camera upar se",
+     "ok": true,
+     "objects": 8
+    },
+    "tags": [
+     "agent_runtime"
+    ],
+    "outcome": "ok",
+    "pinned": false
+   }
+  ],
+  "facts": {
+   "last_goal": {
+    "value": "overcast light mein saat teal shanku ghera mein lagao; beech mein ek bada sunehra gola rakho; camera upar se",
+    "source": "agent_runtime",
+    "confidence": 1.0,
+    "at": "2026-12-28T06:53:34Z"
+   },
+   "last_object_count": {
+    "value": 8,
+    "source": "agent_runtime",
+    "confidence": 1.0,
+    "at": "2026-12-28T06:53:34Z"
+   }
+  },
+  "fact_history": [],
+  "decisions": [],
+  "lessons": []
+ },
+ "memory_project": "default",
+ "state_hash": "6b1ba08c2a78f53512db2ffea527abbdf17c416414b40e8629aebde9f4adea95"
+}

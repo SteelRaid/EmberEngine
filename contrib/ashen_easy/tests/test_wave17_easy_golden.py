@@ -58,7 +58,12 @@ class TestDocsOnlyFilm(unittest.TestCase):
             import PIL  # noqa: F401
         except Exception as exc:  # stated skip, never silent pass
             self.skipTest(f"renderer stack unavailable: {exc}")
-        env = dict(os.environ, PYTHONPATH=os.path.join(EASY, ".."))
+        # Prepend contrib, keep caller's PYTHONPATH (moderngl may live
+        # there); replacing it dropped moderngl in the subprocess.
+        pythonpath = os.path.join(EASY, "..")
+        if os.environ.get("PYTHONPATH"):
+            pythonpath += os.pathsep + os.environ["PYTHONPATH"]
+        env = dict(os.environ, PYTHONPATH=pythonpath)
         cmd = [sys.executable, os.path.join(EASY, "wave17_easy_film.py")]
         if not os.environ.get("DISPLAY"):
             cmd = ["xvfb-run", "-a"] + cmd

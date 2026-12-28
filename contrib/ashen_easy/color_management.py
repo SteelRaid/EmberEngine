@@ -750,6 +750,17 @@ vec3 ashen_agx(vec3 radiance) {{
 
 _STOCK_TONEMAP = ("vec3 rgb = pow(1.0-exp(-max(radiance,vec3(0))), "
                   "vec3(1.0/2.2));")
+# Fast main (surface.frag/plain.frag, no ASHEN_PIXEL_COMPAT): the same
+# exp tonemap + gamma, gamma approximated as sqrt(x)*cubic(sqrt(x)).
+# _STOCK_TONEMAP above is the compat (#else) main's one-line form.
+# Both branches must be swapped, or the compiled branch keeps the
+# stock display transform and AgX never runs on it.
+_FAST_TONEMAP = re.compile(
+    r"vec3 tonemapped = 1\.0-exp\(-max\(radiance,vec3\(0\)\)\);\n"
+    r"(?:[ \t]*//[^\n]*\n)*"
+    r"[ \t]*vec3 ts = sqrt\(tonemapped\);\n"
+    r"[ \t]*vec3 rgb = ts\*\(1\.259852\+ts\*\(-0\.629925\+ts\*"
+    r"\(0\.591581-0\.222326\*ts\)\)\);")
 
 
 def patch_agx_fragment(source, exposure=0.0):
@@ -765,16 +776,30 @@ def patch_agx_fragment(source, exposure=0.0):
     if "ashen_agx" in source:
         raise ValueError("fragment shader already patched for AgX; patch "
                          "the stock upstream text, not a patched copy.")
-    if _STOCK_TONEMAP not in source:
-        raise ValueError("stock tonemap line not found in fragment shader; "
-                         "upstream surface.frag changed. Fix: update "
-                         "_STOCK_TONEMAP in color_management.py.")
     if "void main()" not in source:
         raise ValueError("no void main() in fragment shader; cannot patch.")
-    patched = source.replace("void main()",
-                             agx_glsl(exposure) + "\nvoid main()", 1)
-    return patched.replace(_STOCK_TONEMAP,
-                           "vec3 rgb = ashen_agx(radiance);", 1)
+    patched, n_fast = _FAST_TONEMAP.subn(
+        "vec3 rgb = ashen_agx(radiance);", source)
+    n_compat = patched.count(_STOCK_TONEMAP)
+    patched = patched.replace(_STOCK_TONEMAP,
+                              "vec3 rgb = ashen_agx(radiance);")
+    if n_fast > 1 or n_compat > 1 or n_fast + n_compat == 0:
+        raise ValueError(
+            "stock tonemap not found in fragment shader "
+            f"({n_fast} fast + {n_compat} compat matches); upstream "
+            "surface.frag changed. Fix: update _FAST_TONEMAP/"
+            "_STOCK_TONEMAP in color_management.py.")
+    for bad in ("1.0-exp(-max(radiance", "1.259852"):
+        if bad in patched:
+            raise ValueError(f"fragment shader still contains stock "
+                             f"display transform {bad!r} after AgX patch.")
+    # Define ashen_agx outside the ASHEN_PIXEL_COMPAT conditional so
+    # both mains can call it; plain shaders get it before main.
+    anchor = "#ifndef ASHEN_PIXEL_COMPAT\nvoid main()"
+    if anchor in patched:
+        return patched.replace(anchor, agx_glsl(exposure) + "\n" + anchor, 1)
+    return patched.replace("void main()",
+                           agx_glsl(exposure) + "\nvoid main()", 1)
 
 
 def filmic(pixel, look="None"):

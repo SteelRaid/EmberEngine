@@ -662,7 +662,7 @@
     "final_density_error": 0.0943
   },
   "vdb": {
-    "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave4_liquid.vdb",
+    "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave4_liquid.vdb",
     "modes": {
       "none": {
         "bytes": 676938,

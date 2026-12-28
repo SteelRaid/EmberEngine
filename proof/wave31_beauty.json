@@ -1,0 +1,126 @@
+{
+  "candidate": [
+    "A14-2 PASS-READY CANDIDATE ONLY - Heitik eye final, no eye-pass / flip claimed"
+  ],
+  "hero_variant": "F_water",
+  "hero": {
+    "size": [
+      1920,
+      1080
+    ],
+    "unique_colours": 66427,
+    "mean_rgb": [
+      133.3,
+      125.2,
+      107.4
+    ],
+    "mean_r_minus_b": 25.9,
+    "black_frac": 0.0,
+    "saturation": 0.123,
+    "colourfulness_hs": 33.17,
+    "luminance_entropy_bits": 6.7156,
+    "sharpness_laplacian_var": 395.92,
+    "dynamic_range_p99_p1": 125.33,
+    "edge_density_gt12": 0.1486
+  },
+  "raw_saturation": 0.1444,
+  "wave28": {
+    "size": [
+      1920,
+      1080
+    ],
+    "unique_colours": 148942,
+    "mean_rgb": [
+      136.7,
+      122.3,
+      100.4
+    ],
+    "mean_r_minus_b": 36.4,
+    "black_frac": 0.0,
+    "saturation": 0.1713,
+    "colourfulness_hs": 47.7,
+    "luminance_entropy_bits": 6.995,
+    "sharpness_laplacian_var": 591.17,
+    "dynamic_range_p99_p1": 143.33,
+    "edge_density_gt12": 0.16
+  },
+  "original": {
+    "size": [
+      800,
+      450
+    ],
+    "unique_colours": 24174,
+    "mean_rgb": [
+      138.9,
+      134.6,
+      119.9
+    ],
+    "mean_r_minus_b": 19.0,
+    "black_frac": 0.0,
+    "saturation": 0.1149,
+    "colourfulness_hs": 31.97,
+    "luminance_entropy_bits": 6.7274,
+    "sharpness_laplacian_var": 252.29,
+    "dynamic_range_p99_p1": 124.0,
+    "edge_density_gt12": 0.1428
+  },
+  "hero_s": 11.24,
+  "device": {
+    "GL_VENDOR": "Mesa",
+    "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+    "GL_MAX_TEXTURE_SIZE": "16384",
+    "GL_MAX_SAMPLES": "4"
+  },
+  "scene": {
+    "objects": 461,
+    "dropped_clutter": 44,
+    "dropped_trees": 4,
+    "ridge_layers": 5,
+    "palette": "wave31_soft",
+    "camera": {
+      "eye": [
+        -3.4,
+        -20.5,
+        4.4
+      ],
+      "target": [
+        0.2,
+        3.4,
+        5.4
+      ],
+      "fov": 40
+    },
+    "counts": {
+      "teeth": 72,
+      "dentils": 192,
+      "balusters": 78,
+      "columns": 16,
+      "towers": 4,
+      "windows": 18,
+      "banners": 8,
+      "foliage_blobs": 16
+    }
+  },
+  "checks": {
+    "hero_1920x1080": true,
+    "not_black": true,
+    "sat_closer_to_original_than_wave28": true,
+    "sat_still_above_original": true,
+    "warmth_closer_to_original_than_wave28": true,
+    "colourfulness_between_original_and_wave28": true
+  },
+  "all_checks_pass": true,
+  "files": [
+    "wave31_beauty_hero_1080p.png",
+    "wave31_beauty_hero_1080p.jpg",
+    "wave31_beauty_raw_1080p.jpg",
+    "wave31_beauty_vs_original_wave28.jpg",
+    "wave31_beauty_variants.jpg"
+  ],
+  "limits": [
+    "beauty by Heitik eye; metrics supporting only",
+    "stylised low-poly ridges, planar reflection, no GI; bloom/grade is post"
+  ],
+  "peak_rss_mib": 576.8
+}

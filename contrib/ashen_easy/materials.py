@@ -81,6 +81,8 @@ __all__ = [
     "parse_color", "rgb_to_hex", "hex_to_rgb", "mix_colors", "tint", "shade",
     # fog maths
     "fog_factor", "fog_for_visibility", "visibility_distance",
+    # alpha material compositing
+    "premultiply_rgba", "unpremultiply_rgba", "alpha_over_rgba",
 ]
 
 # --------------------------------------------------------------------------
@@ -727,6 +729,51 @@ def visibility_distance(density):
     return math.inf if density == 0 else -math.log(0.05) / density
 
 
+def _rgba(value, name):
+    try:
+        vals = tuple(float(v) for v in value)
+    except (TypeError, ValueError):
+        raise ValueError(f"{name} must be (r, g, b, a) numbers, got {value!r}") \
+            from None
+    if len(vals) == 3:
+        vals = vals + (1.0,)
+    if len(vals) != 4 or not all(math.isfinite(v) and 0.0 <= v <= 1.0
+                                 for v in vals):
+        raise ValueError(f"{name} channels must be in [0, 1], got {value!r}")
+    return vals
+
+
+def premultiply_rgba(rgba):
+    """Straight alpha -> premultiplied: RGB *= alpha, alpha preserved."""
+    r, g, b, a = _rgba(rgba, "rgba")
+    return (r * a, g * a, b * a, a)
+
+
+def unpremultiply_rgba(rgba):
+    """Premultiplied -> straight alpha (RGB /= alpha; a=0 gives black)."""
+    r, g, b, a = _rgba(rgba, "rgba")
+    if a <= 0.0:
+        return (0.0, 0.0, 0.0, 0.0)
+    return (min(1.0, r / a), min(1.0, g / a), min(1.0, b / a), a)
+
+
+def alpha_over_rgba(foreground, background, premultiplied=False):
+    """Straight-alpha 'over': fg material colour over a (possibly
+    translucent) background. Out alpha = a_fg + a_bg*(1-a_fg); RGB is
+    un-premultiplied back to straight alpha. ``premultiplied=True``
+    treats fg RGB as already multiplied by its alpha."""
+    fr, fg, fb, fa = _rgba(foreground, "foreground")
+    br, bg, bb, ba = _rgba(background, "background")
+    if not premultiplied:
+        fr, fg, fb = fr * fa, fg * fa, fb * fa
+    out_a = fa + ba * (1.0 - fa)
+    if out_a <= 0.0:
+        return (0.0, 0.0, 0.0, 0.0)
+    keep = ba * (1.0 - fa)
+    return tuple(min(1.0, (f + b * keep) / out_a)
+                 for f, b in ((fr, br), (fg, bg), (fb, bb))) + (out_a,)
+
+
 @dataclass(frozen=True)
 class Atmosphere:
     """Real Ashen fog (density + horizon/zenith colours) plus advisory
@@ -785,6 +832,17 @@ class Atmosphere:
     def apply_to_rig(self, rig):
         """Rig with this atmosphere's fog *and* sky colours."""
         return rig.with_fog(self, sky=True)
+
+    def with_density(self, density):
+        """Copy with a new fog density (visibility updates with it)."""
+        return replace(self, fog=_positive(density, "fog density",
+                                           allow_zero=True))
+
+    def apply_to_scene(self, scene):
+        """Write fog/horizon/zenith onto a scene object in place."""
+        for key, value in self.scene_kwargs().items():
+            setattr(scene, key, value)
+        return scene
 
 
 # name: (fog, horizon, zenith, vol_density, anisotropy, height_falloff, vol_color, note)
@@ -1368,6 +1426,15 @@ class PrincipledParams:
     @property
     def clearcoat(self):
         return self.coat
+
+    @property
+    def rgba(self):
+        """(linear r, g, b, alpha) -- alpha preserved from the material."""
+        return _linear_color(self.base_color) + (self.alpha,)
+
+    def composite_over(self, background_rgba):
+        """This material's colour/alpha over a background RGBA."""
+        return alpha_over_rgba(self.rgba, background_rgba)
 
     def replace(self, **changes):
         if "clearcoat" in changes:

@@ -1,0 +1,366 @@
+{
+  "wave": "wave26_twin",
+  "checks": {
+    "prompt_planet_gravity": true,
+    "prompt_material_bounce": true,
+    "prompt_wind_drift": true,
+    "prompt_underwater_slowmo": true,
+    "prompt_trace_confidence": true,
+    "prompt_relative_live_world": true,
+    "twin_stream_scene_sync": true,
+    "twin_filter_beats_raw": true,
+    "twin_outlier_teleport": true,
+    "twin_diff": true,
+    "twin_predict_physics": true,
+    "twin_anomaly_alarm": true,
+    "twin_io_roundtrip_stale": true
+  },
+  "all_checks": true,
+  "data": {
+    "moon_vs_earth": {
+      "moon": {
+        "final": [
+          0.0,
+          0.0,
+          1.9574
+        ],
+        "final_speed": 2.2713,
+        "apex_z": 5.0,
+        "bounces": 1,
+        "first_impact_t": 2.4167,
+        "drift_x": 0.0,
+        "sleeping": false
+      },
+      "earth": {
+        "final": [
+          0.0,
+          0.0,
+          2.2333
+        ],
+        "final_speed": 2.8206,
+        "apex_z": 5.0,
+        "bounces": 2,
+        "first_impact_t": 0.9833,
+        "drift_x": 0.0,
+        "sleeping": false
+      },
+      "gravity": [
+        0.0,
+        0.0,
+        -1.62
+      ]
+    },
+    "bounce": {
+      "bouncy": {
+        "final": [
+          0.0,
+          0.0,
+          1.4755
+        ],
+        "final_speed": 4.0237,
+        "apex_z": 4.0,
+        "bounces": 5,
+        "first_impact_t": 0.8667,
+        "drift_x": 0.0,
+        "sleeping": false
+      },
+      "dead": {
+        "final": [
+          0.0,
+          0.0,
+          0.225
+        ],
+        "final_speed": 0.0,
+        "apex_z": 4.0,
+        "bounces": 1,
+        "first_impact_t": 0.8833,
+        "drift_x": 0.0,
+        "sleeping": true
+      }
+    },
+    "wind": {
+      "wind": [
+        9.0,
+        0.0,
+        0.0
+      ],
+      "feather_drift": 9.7512,
+      "steel_drift": 0.4146
+    },
+    "env": {
+      "underwater_z0.8s": 3.1845,
+      "air_z0.8s": 0.8614,
+      "slowmo_z2s": 2.7753,
+      "uw_first_impact": null,
+      "air_first_impact": 0.8667
+    },
+    "parse": [
+      {
+        "prompt": "very bouncy rubber ball on the moon, wind 12 m/s from the west",
+        "confidence": 1.0,
+        "unparsed": [],
+        "trace": [
+          {
+            "match": "moon",
+            "effect": "gravity=-1.62 m/s^2 (moon)"
+          },
+          {
+            "match": "wind 12 m/s",
+            "effect": "wind speed 12.00 m/s"
+          },
+          {
+            "match": "from west",
+            "effect": "wind vector (12.0, 0.0, 0.0)"
+          },
+          {
+            "match": "ball",
+            "effect": "1x rubber ball: mass=0.4kg bounce=0.85 friction=0.6 drag=0.02"
+          },
+          {
+            "match": "bouncy",
+            "effect": "all bodies bounciness -> 0.95"
+          }
+        ]
+      },
+      {
+        "prompt": "five steel crates on mars",
+        "confidence": 1.0,
+        "unparsed": [],
+        "trace": [
+          {
+            "match": "mars",
+            "effect": "gravity=-3.71 m/s^2 (mars)"
+          },
+          {
+            "match": "crates",
+            "effect": "5x steel crate: mass=12.0kg bounce=0.35 friction=0.3 drag=0.0"
+          }
+        ]
+      },
+      {
+        "prompt": "quantum banana smoothie",
+        "confidence": 0.0,
+        "unparsed": [
+          "banana",
+          "quantum",
+          "smoothie"
+        ],
+        "trace": []
+      }
+    ],
+    "relative_diff": {
+      "gravity": [
+        [
+          0.0,
+          0.0,
+          -9.81
+        ],
+        [
+          0.0,
+          0.0,
+          -3.71
+        ]
+      ],
+      "bodies": {
+        "ball": {
+          "before": {
+            "mass": 1.0,
+            "bounciness": 0.4,
+            "friction": 0.2,
+            "drag": 0.0
+          },
+          "after": {
+            "mass": 2.0,
+            "bounciness": 0.5,
+            "friction": 0.2,
+            "drag": 0.0
+          }
+        }
+      },
+      "relative": {
+        "bounciness_factor": 1.25,
+        "mass_factor": 2.0
+      }
+    },
+    "twin_sync": {
+      "entity": [
+        5.95,
+        -0.16430794620720754,
+        0.8099999999999998
+      ],
+      "scene_spec_at": [
+        5.95,
+        -0.16430794620720754,
+        0.8099999999999998
+      ],
+      "body": [
+        5.95,
+        -0.16430794620720754,
+        0.8099999999999998
+      ],
+      "scene_bounds_center": [
+        5.95,
+        -0.16430794620720757,
+        1.3099999999999998
+      ],
+      "colour": [
+        0.862,
+        0.392,
+        0.1153
+      ],
+      "metrics": {
+        "counters": {
+          "ingested": 120,
+          "accepted": 120,
+          "outliers": 0,
+          "stale_rejected": 0,
+          "duplicates": 0,
+          "teleports": 0,
+          "anomalies": 0
+        },
+        "entities": 1,
+        "history": 120,
+        "residual_rmse_m": 0.01023,
+        "residual_mae_m": 0.00518,
+        "mean_latency_s": 0.02,
+        "alarms": 3,
+        "stale": []
+      }
+    },
+    "filter": {
+      "raw_rmse": 0.167,
+      "filtered_rmse": 0.0922
+    },
+    "outlier": {
+      "counters": {
+        "ingested": 14,
+        "accepted": 12,
+        "outliers": 2,
+        "stale_rejected": 0,
+        "duplicates": 0,
+        "teleports": 1,
+        "anomalies": 0
+      },
+      "final_x": 50.165
+    },
+    "diff": {
+      "added": [],
+      "removed": [],
+      "changed": {
+        "drone": {
+          "position": {
+            "from": [
+              0.0,
+              0.0,
+              2.0
+            ],
+            "to": [
+              1.0,
+              0.5,
+              2.0
+            ],
+            "delta": [
+              1.0,
+              0.5,
+              0.0
+            ],
+            "distance": 1.118034
+          },
+          "sensor.temperature": {
+            "from": 20.0,
+            "to": 30.0,
+            "delta": 10.0
+          }
+        }
+      },
+      "n_changed": 1
+    },
+    "predict": {
+      "pred": {
+        "position": [
+          1.1033,
+          0.0,
+          1.0334
+        ],
+        "velocity": [
+          0.8,
+          0.0,
+          -1.2262
+        ],
+        "method": "physics_clone",
+        "uncertainty_m": 0.0878
+      },
+      "actual": [
+        1.103333333333334,
+        0.0,
+        1.0334187500000034
+      ],
+      "error_m": 4e-05,
+      "uncertainty_3s": 0.2525
+    },
+    "alarms": [
+      {
+        "t": 2.0,
+        "entity": "oven",
+        "kind": "residual_anomaly",
+        "residual": 1.3
+      },
+      {
+        "t": 2.0,
+        "entity": "oven",
+        "kind": "temperature_high",
+        "value": 80.0
+      }
+    ],
+    "residuals": {
+      "counters": {
+        "ingested": 21,
+        "accepted": 21,
+        "outliers": 0,
+        "stale_rejected": 0,
+        "duplicates": 0,
+        "teleports": 0,
+        "anomalies": 1
+      },
+      "entities": 1,
+      "history": 21,
+      "residual_rmse_m": 0.29072,
+      "residual_mae_m": 0.06705,
+      "mean_latency_s": null,
+      "alarms": 2,
+      "stale": []
+    },
+    "io": {
+      "entities": [
+        "a",
+        "b"
+      ],
+      "interp_x_0.45": 0.43465075,
+      "stale_at_100": [
+        "a",
+        "b"
+      ],
+      "checksum": "072244abfab6c8a6"
+    }
+  },
+  "timings_s": {
+    "sim_moon_earth_s": 0.106,
+    "twin_stream_120_s": 0.004
+  },
+  "total_s": 0.89,
+  "candidate_rows": [
+    "AI sim control / prompt planet gravity",
+    "AI sim control / prompt material bounce",
+    "AI sim control / prompt wind drift",
+    "AI sim control / prompt underwater slowmo",
+    "AI sim control / prompt trace confidence",
+    "AI sim control / prompt relative live world",
+    "Digital twin / stream scene sync",
+    "Digital twin / filter beats raw",
+    "Digital twin / outlier teleport",
+    "Digital twin / diff",
+    "Digital twin / predict physics",
+    "Digital twin / anomaly alarm",
+    "Digital twin / io roundtrip stale"
+  ]
+}

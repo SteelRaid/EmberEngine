@@ -534,21 +534,78 @@ def denoise_report(noisy, clean, reference=None):
 
 
 # ---------------------------------------------------------------------------
-# External OIDN bridge (wave25): real Intel oidnDenoise subprocess over
-# PFM (the CLI's native format: PF, little-endian float32, bottom-up).
-# No binary on this box by default: find_oidn_binary() -> None and
-# oidn_external() raises with the fix, never silently fakes OIDN.
+# External OIDN bridge (wave25 API, wave26 real binary verified):
+# real Intel oidnDenoise subprocess over PFM (the CLI's native format:
+# PF, little-endian float32, bottom-up). Wave26 installed OIDN 2.5.1
+# (official RenderKit linux tarball) under ~/workspace/tools/ -- NOT
+# vendored into the repo (107MB extracted would break the 100MB cap);
+# find_oidn_binary() discovers that install. Without any binary it
+# returns None and oidn_external() raises with the fix, never fakes.
 # ---------------------------------------------------------------------------
 
 def find_oidn_binary(binary=None):
-    """Locate oidnDenoise: explicit path, $OIDN_DENOISE_BIN, then PATH."""
+    """Locate oidnDenoise: explicit path, $OIDN_DENOISE_BIN, PATH,
+    $OIDN_HOME/bin, then well-known install roots (newest first):
+    ~/workspace/tools/oidn-*/bin, ~/.local/opt/oidn*/bin,
+    /opt/oidn*/bin, /usr/local/oidn*/bin. Returns path or None."""
+    import glob
     import os
     import shutil
     cand = binary or os.environ.get("OIDN_DENOISE_BIN")
     if cand:
         return cand if (os.path.isfile(cand)
                         and os.access(cand, os.X_OK)) else None
-    return shutil.which("oidnDenoise") or shutil.which("oidn-denoise")
+    found = shutil.which("oidnDenoise") or shutil.which("oidn-denoise")
+    if found:
+        return found
+    roots = []
+    if os.environ.get("OIDN_HOME"):
+        roots.append(os.path.join(os.environ["OIDN_HOME"], "bin",
+                                  "oidnDenoise"))
+    home = os.path.expanduser("~")
+    for pat in (os.path.join(home, "workspace", "tools", "oidn-*",
+                             "bin", "oidnDenoise"),
+                os.path.join(home, ".local", "opt", "oidn*", "bin",
+                             "oidnDenoise"),
+                "/opt/oidn*/bin/oidnDenoise",
+                "/usr/local/oidn*/bin/oidnDenoise"):
+        roots.extend(sorted(glob.glob(pat), reverse=True))
+    for cand in roots:
+        if os.path.isfile(cand) and os.access(cand, os.X_OK):
+            return cand
+    return None
+
+
+def oidn_info(binary=None):
+    """JSON-able OIDN status: {available, binary, version, devices}.
+
+    version is parsed from the install dir name (oidn-X.Y.Z...) when
+    present, else None -- the CLI prints no version. devices comes
+    from `oidnDenoise --list_devices` (real probe, 15s cap)."""
+    import os
+    import re
+    import subprocess
+    exe = find_oidn_binary(binary)
+    if exe is None:
+        return {"available": False, "binary": None, "version": None,
+                "devices": [],
+                "fix": "install Intel Open Image Denoise (RenderKit "
+                       "oidn releases) to ~/workspace/tools/ or PATH, "
+                       "or set OIDN_DENOISE_BIN / OIDN_HOME"}
+    m = re.search(r"oidn-(\d+\.\d+\.\d+)", exe)
+    devices = []
+    try:
+        proc = subprocess.run([exe, "--list_devices"],
+                              capture_output=True, text=True, timeout=15)
+        devices = [ln.strip() for ln in
+                   (proc.stdout + proc.stderr).splitlines() if ln.strip()]
+    except Exception as exc:  # probe failure is reported, not hidden
+        devices = [f"list_devices failed: {exc}"]
+    return {"available": True, "binary": exe,
+            "version": m.group(1) if m else None, "devices": devices,
+            "library": os.path.join(os.path.dirname(
+                os.path.dirname(exe)), "lib",
+                "libOpenImageDenoise.so")}
 
 
 def write_pfm(path, image, width=None, height=None):
@@ -584,8 +641,8 @@ def read_pfm(path):
 
 
 def oidn_external(image, albedo=None, normal=None, *, binary=None,
-                  hdr=True, device="cpu", timeout=180,
-                  width=None, height=None):
+                  hdr=True, device="cpu", timeout=180, quality=None,
+                  clean_aux=False, width=None, height=None):
     """Denoise via external Intel OIDN (oidnDenoise subprocess, PFM IO).
 
     Same input kinds as denoise(). Raises RuntimeError with the fix if
@@ -595,6 +652,10 @@ def oidn_external(image, albedo=None, normal=None, *, binary=None,
     import os
     import subprocess
     import tempfile
+    if quality is not None and quality not in (
+            "default", "high", "balanced", "fast"):
+        raise ValueError("oidn quality must be default/high/balanced/"
+                         f"fast, got {quality!r}")
     exe = find_oidn_binary(binary)
     if exe is None:
         raise RuntimeError(
@@ -610,6 +671,10 @@ def oidn_external(image, albedo=None, normal=None, *, binary=None,
         write_pfm(color_p, arr)
         cmd = [exe, "-d", str(device),
                "--hdr" if hdr else "--ldr", color_p]
+        if quality:
+            cmd += ["-q", quality]
+        if clean_aux:
+            cmd += ["--clean_aux"]
         for guide, flag, name in ((albedo, "--alb", "albedo"),
                                   (normal, "--nrm", "normal")):
             if guide is not None:
@@ -689,4 +754,5 @@ __all__ += ["luminance", "estimate_noise", "variance_map", "firefly_clamp",
             "non_local_means", "reproject", "temporal_denoise",
             "denoise_sequence", "auto_quality", "blend_images",
             "denoise_report", "breadth_selftest", "find_oidn_binary",
+            "oidn_info",
             "write_pfm", "read_pfm", "oidn_external"]

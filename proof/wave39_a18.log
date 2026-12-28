@@ -1,0 +1,183 @@
+wave39 A18-4 4K60 enc=60f x5 e2e=120f x3 loadavg=(0.2578125, 2.17919921875, 1.65087890625) cpus=4
+compiled wave34_4k60_raster.rs in 18.3s
+  render+pipe-to-/dev/null pool2: 100.0 fps
+  frame hashes differ (motion): True
+encode-only candidates (60f, interleaved):
+  round 0 loadavg=(0.38, 2.02, 1.61)
+  control_qp24_sliced_t6      19.28 fps cpu=1.66s
+  thread_input0               24.66 fps cpu=1.60s
+  lookahead_threads0          20.68 fps cpu=1.66s
+  ti0_lat0                    40.09 fps cpu=1.42s
+  dct_decimate1_explicit      41.19 fps cpu=1.38s
+  sliced_t12                  35.05 fps cpu=1.49s
+  sliced_t4                   39.28 fps cpu=1.60s
+  frame_thread_t6             37.15 fps cpu=1.80s
+  frame_thread_t4             43.10 fps cpu=1.69s
+  low_delay_flag              41.28 fps cpu=1.48s
+  fflags_nobuffer             44.80 fps cpu=1.36s
+  all_intra_keyint1_DIAG      43.07 fps cpu=1.33s
+  file_input_DIAG             27.17 fps cpu=1.71s
+  round 1 loadavg=(0.27, 1.89, 1.58)
+  control_qp24_sliced_t6      20.28 fps cpu=1.63s
+  file_input_DIAG             23.98 fps cpu=1.64s
+  all_intra_keyint1_DIAG      23.74 fps cpu=1.51s
+  fflags_nobuffer             24.90 fps cpu=1.51s
+  low_delay_flag              25.20 fps cpu=1.38s
+  frame_thread_t4             27.10 fps cpu=1.51s
+  frame_thread_t6             27.71 fps cpu=1.74s
+  sliced_t4                   22.75 fps cpu=1.57s
+  sliced_t12                  20.86 fps cpu=1.70s
+  dct_decimate1_explicit      26.25 fps cpu=1.51s
+  ti0_lat0                    23.79 fps cpu=1.67s
+  lookahead_threads0          25.88 fps cpu=1.50s
+  thread_input0               20.98 fps cpu=1.55s
+  round 2 loadavg=(4.72, 2.79, 1.89)
+  lookahead_threads0          25.00 fps cpu=1.47s
+  ti0_lat0                    26.95 fps cpu=1.46s
+  dct_decimate1_explicit      23.96 fps cpu=1.48s
+  sliced_t12                  25.93 fps cpu=1.49s
+  sliced_t4                   26.59 fps cpu=1.45s
+  frame_thread_t6             28.18 fps cpu=1.66s
+  frame_thread_t4             29.80 fps cpu=1.49s
+  low_delay_flag              24.08 fps cpu=1.65s
+  fflags_nobuffer             25.25 fps cpu=1.53s
+  all_intra_keyint1_DIAG      24.04 fps cpu=1.52s
+  file_input_DIAG             25.78 fps cpu=1.51s
+  control_qp24_sliced_t6      26.17 fps cpu=1.44s
+  thread_input0               25.07 fps cpu=1.55s
+  round 3 loadavg=(6.25, 3.35, 2.11)
+  lookahead_threads0          25.23 fps cpu=1.48s
+  thread_input0               26.84 fps cpu=1.57s
+  control_qp24_sliced_t6      26.04 fps cpu=1.49s
+  file_input_DIAG             30.01 fps cpu=1.53s
+  all_intra_keyint1_DIAG      42.04 fps cpu=1.49s
+  fflags_nobuffer             43.10 fps cpu=1.45s
+  low_delay_flag              34.46 fps cpu=1.54s
+  frame_thread_t4             41.86 fps cpu=1.51s
+  frame_thread_t6             35.83 fps cpu=1.67s
+  sliced_t4                   42.18 fps cpu=1.39s
+  sliced_t12                  35.67 fps cpu=1.51s
+  dct_decimate1_explicit      36.75 fps cpu=1.63s
+  ti0_lat0                    31.46 fps cpu=1.44s
+  round 4 loadavg=(7.14, 3.81, 2.29)
+  dct_decimate1_explicit      40.73 fps cpu=1.36s
+  sliced_t12                  35.86 fps cpu=1.57s
+  sliced_t4                   42.10 fps cpu=1.40s
+  frame_thread_t6             37.56 fps cpu=1.65s
+  frame_thread_t4             40.02 fps cpu=1.57s
+  low_delay_flag              41.95 fps cpu=1.44s
+  fflags_nobuffer             43.05 fps cpu=1.31s
+  all_intra_keyint1_DIAG      43.04 fps cpu=1.34s
+  file_input_DIAG             43.26 fps cpu=1.37s
+  control_qp24_sliced_t6      42.35 fps cpu=1.39s
+  thread_input0               37.94 fps cpu=1.48s
+  lookahead_threads0          39.74 fps cpu=1.54s
+  ti0_lat0                    39.82 fps cpu=1.48s
+  enc control_qp24_sliced_t6     fps_med= 26.04 paired_cpu=1.000 paired_fps=1.000 39.3 KiB/f PSNR=49.704631 counted=True
+  enc thread_input0              fps_med= 25.07 paired_cpu=1.053 paired_fps=1.031 39.3 KiB/f PSNR=49.704631 counted=True
+  enc lookahead_threads0         fps_med= 25.23 paired_cpu=1.004 paired_fps=0.969 39.3 KiB/f PSNR=49.704631 counted=True
+  enc ti0_lat0                   fps_med= 31.46 paired_cpu=1.018 paired_fps=1.173 39.3 KiB/f PSNR=49.704631 counted=True
+  enc dct_decimate1_explicit     fps_med= 36.75 paired_cpu=0.984 paired_fps=1.295 39.3 KiB/f PSNR=49.704631 counted=True
+  enc sliced_t12                 fps_med= 35.05 paired_cpu=1.039 paired_fps=1.028 40.5 KiB/f PSNR=49.714501 counted=True
+  enc sliced_t4                  fps_med= 39.28 paired_cpu=0.967 paired_fps=1.122 39.0 KiB/f PSNR=49.684158 counted=False
+  enc frame_thread_t6            fps_med= 35.83 paired_cpu=1.119 paired_fps=1.366 38.8 KiB/f PSNR=49.701441 counted=False
+  enc frame_thread_t4            fps_med= 40.02 paired_cpu=1.019 paired_fps=1.336 38.8 KiB/f PSNR=49.701441 counted=False
+  enc low_delay_flag             fps_med= 34.46 paired_cpu=1.036 paired_fps=1.243 39.3 KiB/f PSNR=49.704631 counted=True
+  enc fflags_nobuffer            fps_med= 43.05 paired_cpu=0.942 paired_fps=1.228 38.9 KiB/f PSNR=40.412926 counted=False
+  enc all_intra_keyint1_DIAG     fps_med= 42.04 paired_cpu=0.965 paired_fps=1.171 179.3 KiB/f PSNR=53.887756 counted=False
+  enc file_input_DIAG            fps_med= 27.17 paired_cpu=1.026 paired_fps=1.152 39.3 KiB/f PSNR=49.704631 counted=False
+confirm lookahead-threads=0 (60f x7 interleaved):
+  round 0 loadavg=(6.47, 3.97, 2.4)
+  confirm control_qp24_sliced_t6      38.40 fps cpu=1.54s
+  confirm lookahead_threads0          39.88 fps cpu=1.52s
+  confirm lat0_t8                     39.89 fps cpu=1.46s
+  confirm lat0_t12                    33.63 fps cpu=1.61s
+  round 1 loadavg=(6.19, 3.95, 2.4)
+  confirm control_qp24_sliced_t6      37.64 fps cpu=1.57s
+  confirm lat0_t12                    37.31 fps cpu=1.48s
+  confirm lat0_t8                     45.20 fps cpu=1.31s
+  confirm lookahead_threads0          42.83 fps cpu=1.37s
+  round 2 loadavg=(6.26, 4.0, 2.42)
+  confirm lat0_t8                     42.76 fps cpu=1.37s
+  confirm lat0_t12                    35.77 fps cpu=1.49s
+  confirm control_qp24_sliced_t6      39.20 fps cpu=1.55s
+  confirm lookahead_threads0          40.47 fps cpu=1.48s
+  round 3 loadavg=(6.8, 4.15, 2.48)
+  confirm lat0_t8                     35.56 fps cpu=1.61s
+  confirm lookahead_threads0          39.56 fps cpu=1.50s
+  confirm control_qp24_sliced_t6      40.87 fps cpu=1.44s
+  confirm lat0_t12                    36.87 fps cpu=1.49s
+  round 4 loadavg=(6.37, 4.15, 2.5)
+  confirm control_qp24_sliced_t6      39.87 fps cpu=1.47s
+  confirm lookahead_threads0          39.97 fps cpu=1.46s
+  confirm lat0_t8                     37.32 fps cpu=1.55s
+  confirm lat0_t12                    35.50 fps cpu=1.54s
+  round 5 loadavg=(6.26, 4.16, 2.51)
+  confirm lat0_t12                    35.31 fps cpu=1.61s
+  confirm lat0_t8                     35.49 fps cpu=1.66s
+  confirm lookahead_threads0          37.87 fps cpu=1.57s
+  confirm control_qp24_sliced_t6      39.36 fps cpu=1.54s
+  round 6 loadavg=(6.24, 4.19, 2.53)
+  confirm control_qp24_sliced_t6      37.58 fps cpu=1.56s
+  confirm lookahead_threads0          37.91 fps cpu=1.51s
+  confirm lat0_t8                     40.34 fps cpu=1.45s
+  confirm lat0_t12                    37.78 fps cpu=1.44s
+  confirm-sum control_qp24_sliced_t6     fps_med= 39.20 paired_cpu=1.000 paired_fps=1.000 39.3 KiB/f PSNR=49.704631 counted=True
+  confirm-sum lookahead_threads0         fps_med= 39.88 paired_cpu=0.988 paired_fps=1.009 39.3 KiB/f PSNR=49.704631 counted=True
+  confirm-sum lat0_t8                    fps_med= 39.89 paired_cpu=0.947 paired_fps=1.039 39.6 KiB/f PSNR=49.712683 counted=True
+  confirm-sum lat0_t12                   fps_med= 35.77 paired_cpu=1.035 paired_fps=0.902 40.5 KiB/f PSNR=49.714501 counted=True
+segment-parallel (60f, interleaved vs control):
+  round 0 loadavg=(5.66, 4.14, 2.53)
+  control_qp24_sliced_t6      15.28 fps cpu=1.68s
+  seg2_t3                     17.59 fps cpu=1.88s
+  seg3_t2                     22.48 fps cpu=2.02s
+  seg4_t2                     14.82 fps cpu=1.88s
+  round 1 loadavg=(5.69, 4.21, 2.58)
+  control_qp24_sliced_t6      23.92 fps cpu=1.35s
+  seg4_t2                     19.00 fps cpu=2.18s
+  seg3_t2                     22.80 fps cpu=1.83s
+  seg2_t3                     12.32 fps cpu=1.73s
+  round 2 loadavg=(5.52, 4.25, 2.62)
+  seg3_t2                     19.85 fps cpu=1.93s
+  seg4_t2                     22.93 fps cpu=1.95s
+  control_qp24_sliced_t6      39.72 fps cpu=1.50s
+  seg2_t3                     11.51 fps cpu=1.73s
+  seg control_qp24_sliced_t6     fps_med= 23.92 paired_cpu=1.000 paired_fps=1.000 39.3 KiB/f PSNR=49.704631 counted=True
+  seg seg2_t3                    fps_med= 12.32 paired_cpu=1.152 paired_fps=0.515 41.1 KiB/f PSNR=50.038727 counted=True
+  seg seg3_t2                    fps_med= 22.48 paired_cpu=1.286 paired_fps=0.953 43.5 KiB/f PSNR=50.315961 counted=False
+  seg seg4_t2                    fps_med= 19.00 paired_cpu=1.299 paired_fps=0.794 45.7 KiB/f PSNR=50.481955 counted=False
+alt codecs (30f, interleaved):
+  round 0 loadavg=(4.95, 4.19, 2.63)
+  alt control30               29.62 fps cpu=0.93s
+  alt svtav1_p13_qp28          3.43 fps cpu=3.85s
+  alt vp9_rt_cpu8_crf20        5.00 fps cpu=2.82s
+  alt x265_ultrafast_qp24      6.30 fps cpu=4.39s
+  alt mpeg4_q3                28.94 fps cpu=0.93s
+  alt mjpeg_q3                22.77 fps cpu=1.46s
+  round 1 loadavg=(5.24, 4.31, 2.7)
+  alt control30               38.54 fps cpu=0.74s
+  alt mjpeg_q3                15.87 fps cpu=1.25s
+  alt mpeg4_q3                13.04 fps cpu=0.81s
+  alt x265_ultrafast_qp24      5.66 fps cpu=4.60s
+  alt vp9_rt_cpu8_crf20       10.76 fps cpu=2.52s
+  alt svtav1_p13_qp28          7.30 fps cpu=3.75s
+  alt-sum control30              fps_med= 34.08 paired_cpu=1.000 41.3 KiB/f PSNR=50.205554
+  alt-sum svtav1_p13_qp28        fps_med=  5.36 paired_cpu=4.619 18.0 KiB/f PSNR=45.596028
+  alt-sum vp9_rt_cpu8_crf20      fps_med=  7.88 paired_cpu=3.223 67.3 KiB/f PSNR=52.087546
+  alt-sum x265_ultrafast_qp24    fps_med=  5.98 paired_cpu=5.481 23.7 KiB/f PSNR=47.760975
+  alt-sum mpeg4_q3               fps_med= 20.99 paired_cpu=1.048 77.6 KiB/f PSNR=50.910788
+  alt-sum mjpeg_q3               fps_med= 19.32 paired_cpu=1.633 241.1 KiB/f PSNR=51.569957
+best counted=dct_decimate1_explicit proven(<0.93 paired_cpu)=False
+e2e 120f x3 interleaved (direct Rust pipe):
+  round 0 loadavg=(4.7, 4.24, 2.72)
+  e2e control_direct              33.67 fps cpu=3.49s 38.0 KiB/f load=4.70
+  e2e lookahead_threads0          31.45 fps cpu=3.37s 38.0 KiB/f load=4.70
+  round 1 loadavg=(4.4, 4.18, 2.71)
+  e2e control_direct              26.73 fps cpu=3.70s 38.0 KiB/f load=4.40
+  e2e lookahead_threads0          28.50 fps cpu=3.42s 38.0 KiB/f load=4.05
+  round 2 loadavg=(3.73, 4.04, 2.68)
+  e2e control_direct              25.12 fps cpu=3.78s 38.0 KiB/f load=3.73
+  e2e lookahead_threads0          36.19 fps cpu=3.36s 38.0 KiB/f load=3.51
+  e2e-sum control_direct             median=26.73 best=33.671 paired_fps=1.0 paired_cpu=1.0 38.0 KiB/f PSNR=49.32202
+  e2e-sum lookahead_threads0         median=31.45 best=36.193 paired_fps=1.066 paired_cpu=0.926 38.0 KiB/f PSNR=49.32202
+verdict: NO: remaining legitimate candidates measured paired PSNR-gated; no proven gain beyond noise / alt codecs and parallel do not close the gap on this GPU-less quota cell. Needs HW encoder / more CPU quota / accepted quality tradeoff.

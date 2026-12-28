@@ -1019,6 +1019,16 @@ class InstancedRenderer:
                                  "dimensions, samples or shadow size")
             surface_frag = _shader_text("surface", ".frag")
             head, sep, body = surface_frag.partition("#version 330\n")
+            # Mirror core's shadow-tolerance raise on Mesa < 25.2
+            # (renderer._old_mesa), else instanced shadows acne where
+            # main's do not and the paths stop pixel-matching there.
+            extra = "#define ASHEN_FULL_RANGE\n"
+            try:
+                from ashen_core.renderer import _old_mesa
+                if _old_mesa(ctx.info):
+                    extra += "#define ASHEN_SHADOW_TOLERANCE 0.002\n"
+            except Exception:
+                pass
             def surface_program(vertex):
                 # Gather visibility (GLSL 400) with 330 loop fallback,
                 # full-range shadow depths like core's default.
@@ -1026,13 +1036,11 @@ class InstancedRenderer:
                     return self._keep(ctx.program(
                         vertex_shader=vertex,
                         fragment_shader=head + "#version 400\n"
-                        + "#define ASHEN_GATHER\n"
-                        + "#define ASHEN_FULL_RANGE\n" + body))
+                        + "#define ASHEN_GATHER\n" + extra + body))
                 except Exception:
                     return self._keep(ctx.program(
                         vertex_shader=vertex,
-                        fragment_shader=head + sep
-                        + "#define ASHEN_FULL_RANGE\n" + body))
+                        fragment_shader=head + sep + extra + body))
             self.surface = surface_program(_SURFACE_VERT)
             self.batch_surface = surface_program(
                 _shader_text("surface", ".vert"))
@@ -1054,16 +1062,20 @@ class InstancedRenderer:
             self.shadow.compare_func = ''
             self.shadow.filter = gl.NEAREST, gl.NEAREST
             self.shadow.repeat_x = self.shadow.repeat_y = False
-            self.caster_depth = self._keep(
-                ctx.texture((shadow_size, shadow_size), 1, dtype="f4"))
-            self.caster_depth.filter = gl.NEAREST, gl.NEAREST
-            self.caster_depth.repeat_x = self.caster_depth.repeat_y = False
+            # Core wave27 layout: depth.frag's only output is the
+            # caster slope (location 0); caster depth is read back
+            # from the shadow depth texture itself. The old
+            # [caster_depth, caster_slope] target put slope.x into
+            # caster_depth_map and left the slope map empty, so
+            # visibility() compared receiver depth against slope
+            # and shadowed almost everything (wave37 diff 85).
+            self.caster_depth = self.shadow
             self.caster_slope = self._keep(
                 ctx.texture((shadow_size, shadow_size), 2, dtype="f2"))
             self.caster_slope.filter = gl.NEAREST, gl.NEAREST
             self.caster_slope.repeat_x = self.caster_slope.repeat_y = False
             self.shadow_target = self._keep(ctx.framebuffer(
-                [self.caster_depth, self.caster_slope], self.shadow))
+                [self.caster_slope], self.shadow))
             self.resolved = self._keep(
                 ctx.simple_framebuffer((width, height), components=4))
             self.target = self.resolved if samples == 1 else self._keep(
@@ -1400,7 +1412,9 @@ class InstancedRenderer:
         # Shadow pass: effective casters only (transparent never casts),
         # culled by light frustum AND shadow relevance to camera/mirror.
         self.shadow_target.use()
-        self.shadow_target.clear(color=(1.0, 0.0, 0.0, 1.0), depth=1)
+        # Slope 0 / depth 1, as core clears (the old colour 1.0 was
+        # the removed R32F caster-depth target's far value).
+        self.shadow_target.clear(color=(0.0, 0.0, 0.0, 1.0), depth=1)
         ctx.enable_only(gl.DEPTH_TEST)
         ctx.disable(gl.BLEND)
         casters = int(compiled.all_casts.sum())

@@ -286,7 +286,7 @@
       }
     },
     "exr": {
-      "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_a16_graph.exr",
+      "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_a16_graph.exr",
       "bytes": 124138289,
       "sha256": "18fb192363e9a059b3042fd9d242d938b8a12f14ebcd0ac0d975924dc041e357",
       "compression": "zip",

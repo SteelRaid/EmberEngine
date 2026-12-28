@@ -5,7 +5,7 @@
   "wave16_modules_total": 12,
   "golden_mentions_wave16_4k": true,
   "film_lines": 28,
-  "film_stdout": "16 objects; ['plinth', 'cylinder', 'torus', 'dome', 'telescope', 'cylinder', 'column', 'column', 'beam', 'sphere', 'vase']\n/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_easy_film.png\n{'ok': True, 'out': '/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_easy_film.mp4', 'frames': 8, 'fps': 8, 'seconds': 1, 'width': 480, 'height': 270, 'move': 'orbit', 'bytes': 22685}",
+  "film_stdout": "16 objects; ['plinth', 'cylinder', 'torus', 'dome', 'telescope', 'cylinder', 'column', 'column', 'beam', 'sphere', 'vase']\n~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_easy_film.png\n{'ok': True, 'out': '~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_easy_film.mp4', 'frames': 8, 'fps': 8, 'seconds': 1, 'width': 480, 'height': 270, 'move': 'orbit', 'bytes': 22685}",
   "png": {
     "bytes": 76068,
     "sha256_16": "1e53327fb58506fd",

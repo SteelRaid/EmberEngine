@@ -1,0 +1,520 @@
+{
+ "wave": 36,
+ "area": "A18-4 realtime 4K60",
+ "criterion": "e2e render+convert+encode wall fps at native 3840x2160, >=60 median to flip; headline = crf28 control + qp24 variants counted only with PSNR >= control (size delta disclosed); tradeoff/ceiling diagnostics never counted",
+ "scene": {
+  "objects": 655,
+  "tris_total": 10576,
+  "upscaling": false,
+  "frame_repeat": false,
+  "half_res": false,
+  "same_scene_as_wave33_34_35": true
+ },
+ "machine": {
+  "cpu_count": 4,
+  "loadavg_end": [
+   0.91,
+   2.25,
+   2.49
+  ],
+  "ffmpeg": "ffmpeg version 9.1 Copyright (c) 2000-2026 the FFmpeg developers",
+  "compile_s": 5.33,
+  "dev_dri_exists": false,
+  "note": "shared ~1.5-CPU quota cell; wall fps swings with swarm load, paired ratios + CPU-seconds are the honest gain figures"
+ },
+ "hw_encoders_4k_attempts": {
+  "h264_vaapi": {
+   "available": false,
+   "error": "[VAAPI @ 0x56279f8c6d00] No VA display found for device /dev/dri/renderD128."
+  },
+  "h264_nvenc": {
+   "available": false,
+   "error": "[h264_nvenc @ 0x5a67f012a1c0] Cannot load libcuda.so.1"
+  },
+  "h264_qsv": {
+   "available": false,
+   "error": "[h264_qsv @ 0x612f19ed41c0] Error creating a MFX session: -9."
+  },
+  "hevc_vaapi": {
+   "available": false,
+   "error": "[VAAPI @ 0x590e82d6ed00] No VA display found for device /dev/dri/renderD128."
+  },
+  "hevc_nvenc": {
+   "available": false,
+   "error": "[hevc_nvenc @ 0x5ca0706361c0] Cannot load libcuda.so.1"
+  },
+  "hevc_qsv": {
+   "available": false,
+   "error": "[hevc_qsv @ 0x5ea1266f51c0] Error creating a MFX session: -9."
+  },
+  "h264_v4l2m2m": {
+   "available": false,
+   "error": "[h264_v4l2m2m @ 0x57e4b56061c0] Could not find a valid device"
+  }
+ },
+ "optimization": {
+  "found": "constant-QP qp24 skips CRF per-MB QP adaptation; sliced-threads+slices=4 cuts encode CPU further",
+  "productised": "encoder_pipe.realtime_encode_kwargs(qp=, sliced_threads=), pipe_command(qp=, video_filter=, hw_device=), hw_encode_kwargs()/probe_hw_encoders(); HW codecs vaapi/nvenc/qsv accepted",
+  "qp24_params": "rc-lookahead=0:bframes=0:subme=0:ref=1:me=dia:merange=4:trellis=0:aq-mode=0:mbtree=0:sync-lookahead=0:scenecut=0:keyint=600:cabac=0:no-deblock=1:partitions=none:8x8dct=0:weightp=0:psy=0:thread-input=1:lookahead-threads=1:fast-pskip=1:mixed-refs=0:aud=0:ssim=0:direct=spatial:chroma-me=0:qp=24:sliced-threads=1:slices=4",
+  "control_params": "rc-lookahead=0:bframes=0:subme=0:ref=1:me=dia:merange=4:trellis=0:aq-mode=0:mbtree=0:sync-lookahead=0:scenecut=0:keyint=600:cabac=0:no-deblock=1:partitions=none:8x8dct=0:weightp=0:psy=0:thread-input=1:lookahead-threads=1:fast-pskip=1:mixed-refs=0:aud=0:ssim=0:direct=spatial:chroma-me=0",
+  "quality_note": "qp24 PSNR >= crf28 on this scene at ~+5% KiB/frame; qp<->crf equivalence is content-dependent, qp stays opt-in"
+ },
+ "render_plus_pipe_devnull_fps": 306.32,
+ "encode_only_60f": {
+  "control_rt_crf28_t4": {
+   "median_wall_fps": 45.92,
+   "median_cpu_s_60f": 1.954,
+   "paired_cpu_ratio_vs_control": 1.0,
+   "paired_fps_ratio_vs_control": 1.0,
+   "kib_per_frame": 37.1,
+   "psnr_average_60f": 49.455115,
+   "runs": [
+    {
+     "wall_fps": 37.81,
+     "cpu_s": 2.328
+    },
+    {
+     "wall_fps": 47.38,
+     "cpu_s": 1.777
+    },
+    {
+     "wall_fps": 45.92,
+     "cpu_s": 1.954
+    }
+   ]
+  },
+  "sliced_threads1": {
+   "median_wall_fps": 52.16,
+   "median_cpu_s_60f": 1.721,
+   "paired_cpu_ratio_vs_control": 0.923,
+   "paired_fps_ratio_vs_control": 1.146,
+   "kib_per_frame": 37.4,
+   "psnr_average_60f": 49.44726,
+   "runs": [
+    {
+     "wall_fps": 52.16,
+     "cpu_s": 1.721
+    },
+    {
+     "wall_fps": 54.3,
+     "cpu_s": 1.64
+    },
+    {
+     "wall_fps": 47.04,
+     "cpu_s": 1.836
+    }
+   ]
+  },
+  "tune_zerolatency": {
+   "median_wall_fps": 50.56,
+   "median_cpu_s_60f": 1.738,
+   "paired_cpu_ratio_vs_control": 0.889,
+   "paired_fps_ratio_vs_control": 1.147,
+   "kib_per_frame": 37.4,
+   "psnr_average_60f": 49.44726,
+   "runs": [
+    {
+     "wall_fps": 48.25,
+     "cpu_s": 1.781
+    },
+    {
+     "wall_fps": 54.34,
+     "cpu_s": 1.603
+    },
+    {
+     "wall_fps": 50.56,
+     "cpu_s": 1.738
+    }
+   ]
+  },
+  "tune_fastdecode": {
+   "median_wall_fps": 48.08,
+   "median_cpu_s_60f": 1.877,
+   "paired_cpu_ratio_vs_control": 0.991,
+   "paired_fps_ratio_vs_control": 1.015,
+   "kib_per_frame": 37.1,
+   "psnr_average_60f": 49.455115,
+   "runs": [
+    {
+     "wall_fps": 48.63,
+     "cpu_s": 1.877
+    },
+    {
+     "wall_fps": 48.08,
+     "cpu_s": 1.806
+    },
+    {
+     "wall_fps": 46.02,
+     "cpu_s": 1.936
+    }
+   ]
+  },
+  "t2": {
+   "median_wall_fps": 48.73,
+   "median_cpu_s_60f": 1.752,
+   "paired_cpu_ratio_vs_control": 0.897,
+   "paired_fps_ratio_vs_control": 1.061,
+   "kib_per_frame": 37.1,
+   "psnr_average_60f": 49.455115,
+   "runs": [
+    {
+     "wall_fps": 50.83,
+     "cpu_s": 1.694
+    },
+    {
+     "wall_fps": 48.28,
+     "cpu_s": 1.838
+    },
+    {
+     "wall_fps": 48.73,
+     "cpu_s": 1.752
+    }
+   ]
+  },
+  "t8": {
+   "median_wall_fps": 43.54,
+   "median_cpu_s_60f": 2.011,
+   "paired_cpu_ratio_vs_control": 1.054,
+   "paired_fps_ratio_vs_control": 0.938,
+   "kib_per_frame": 37.1,
+   "psnr_average_60f": 49.455115,
+   "runs": [
+    {
+     "wall_fps": 46.44,
+     "cpu_s": 1.912
+    },
+    {
+     "wall_fps": 43.54,
+     "cpu_s": 2.011
+    },
+    {
+     "wall_fps": 43.06,
+     "cpu_s": 2.06
+    }
+   ]
+  },
+  "cqp24": {
+   "median_wall_fps": 60.19,
+   "median_cpu_s_60f": 1.501,
+   "paired_cpu_ratio_vs_control": 0.756,
+   "paired_fps_ratio_vs_control": 1.388,
+   "kib_per_frame": 38.8,
+   "psnr_average_60f": 49.701441,
+   "runs": [
+    {
+     "wall_fps": 54.59,
+     "cpu_s": 1.562
+    },
+    {
+     "wall_fps": 65.77,
+     "cpu_s": 1.343
+    },
+    {
+     "wall_fps": 60.19,
+     "cpu_s": 1.501
+    }
+   ]
+  },
+  "cqp24_sliced_slices4": {
+   "median_wall_fps": 64.77,
+   "median_cpu_s_60f": 1.378,
+   "paired_cpu_ratio_vs_control": 0.73,
+   "paired_fps_ratio_vs_control": 1.415,
+   "kib_per_frame": 39.0,
+   "psnr_average_60f": 49.684158,
+   "runs": [
+    {
+     "wall_fps": 64.77,
+     "cpu_s": 1.378
+    },
+    {
+     "wall_fps": 67.04,
+     "cpu_s": 1.297
+    },
+    {
+     "wall_fps": 59.27,
+     "cpu_s": 1.498
+    }
+   ]
+  },
+  "cqp24_sliced_slices6_t6": {
+   "median_wall_fps": 60.48,
+   "median_cpu_s_60f": 1.429,
+   "paired_cpu_ratio_vs_control": 0.776,
+   "paired_fps_ratio_vs_control": 1.276,
+   "kib_per_frame": 39.3,
+   "psnr_average_60f": 49.704631,
+   "runs": [
+    {
+     "wall_fps": 61.6,
+     "cpu_s": 1.425
+    },
+    {
+     "wall_fps": 60.48,
+     "cpu_s": 1.429
+    },
+    {
+     "wall_fps": 56.45,
+     "cpu_s": 1.516
+    }
+   ]
+  },
+  "cqp28_TRADEOFF": {
+   "median_wall_fps": 64.97,
+   "median_cpu_s_60f": 1.378,
+   "paired_cpu_ratio_vs_control": 0.705,
+   "paired_fps_ratio_vs_control": 1.415,
+   "kib_per_frame": 24.1,
+   "psnr_average_60f": 46.725747,
+   "runs": [
+    {
+     "wall_fps": 58.44,
+     "cpu_s": 1.563
+    },
+    {
+     "wall_fps": 66.91,
+     "cpu_s": 1.329
+    },
+    {
+     "wall_fps": 64.97,
+     "cpu_s": 1.378
+    }
+   ]
+  },
+  "mpeg4_q5_TRADEOFF": {
+   "median_wall_fps": 58.13,
+   "median_cpu_s_60f": 1.453,
+   "paired_cpu_ratio_vs_control": 0.818,
+   "paired_fps_ratio_vs_control": 1.227,
+   "kib_per_frame": 50.9,
+   "psnr_average_60f": 47.515031,
+   "runs": [
+    {
+     "wall_fps": 66.43,
+     "cpu_s": 1.305
+    },
+    {
+     "wall_fps": 58.13,
+     "cpu_s": 1.453
+    },
+    {
+     "wall_fps": 50.07,
+     "cpu_s": 1.731
+    }
+   ]
+  }
+ },
+ "diagnostics_not_counted": {
+  "repeat_frame_ceiling_fps_DIAG_not_counted": 71.88
+ },
+ "frame_sha256": {
+  "t0": "1691b36605a83979cf478bd14a1bfdc09ec9cbbdcb74e5d282332569d71ba350",
+  "t2": "9e199afaf09b7117b29c32451a295312fa1af2da213d17005d8ce3c9f83d1c9c"
+ },
+ "frame_motion_hash_differs": true,
+ "e2e_frames_per_run": 120,
+ "e2e_rounds": 3,
+ "e2e_runs": {
+  "control_rt_crf28_t4": [
+   {
+    "config": "control_rt_crf28_t4",
+    "frames": 120,
+    "wall_s": 2.99,
+    "wall_fps": 40.137,
+    "kib_per_frame": 36.2,
+    "loadavg_start": 1.07
+   },
+   {
+    "config": "control_rt_crf28_t4",
+    "frames": 120,
+    "wall_s": 2.9,
+    "wall_fps": 41.374,
+    "kib_per_frame": 36.2,
+    "loadavg_start": 0.9
+   },
+   {
+    "config": "control_rt_crf28_t4",
+    "frames": 120,
+    "wall_s": 2.813,
+    "wall_fps": 42.664,
+    "kib_per_frame": 36.2,
+    "loadavg_start": 0.99
+   }
+  ],
+  "cqp24_t4": [
+   {
+    "config": "cqp24_t4",
+    "frames": 120,
+    "wall_s": 2.282,
+    "wall_fps": 52.584,
+    "kib_per_frame": 37.5,
+    "loadavg_start": 0.98
+   },
+   {
+    "config": "cqp24_t4",
+    "frames": 120,
+    "wall_s": 2.464,
+    "wall_fps": 48.705,
+    "kib_per_frame": 37.5,
+    "loadavg_start": 1.0
+   },
+   {
+    "config": "cqp24_t4",
+    "frames": 120,
+    "wall_s": 2.491,
+    "wall_fps": 48.177,
+    "kib_per_frame": 37.5,
+    "loadavg_start": 0.91
+   }
+  ],
+  "cqp24_sliced_slices4_t4": [
+   {
+    "config": "cqp24_sliced_slices4_t4",
+    "frames": 120,
+    "wall_s": 2.492,
+    "wall_fps": 48.158,
+    "kib_per_frame": 37.8,
+    "loadavg_start": 0.98
+   },
+   {
+    "config": "cqp24_sliced_slices4_t4",
+    "frames": 120,
+    "wall_s": 2.532,
+    "wall_fps": 47.403,
+    "kib_per_frame": 37.8,
+    "loadavg_start": 0.91
+   },
+   {
+    "config": "cqp24_sliced_slices4_t4",
+    "frames": 120,
+    "wall_s": 2.127,
+    "wall_fps": 56.415,
+    "kib_per_frame": 37.8,
+    "loadavg_start": 1.0
+   }
+  ],
+  "cqp24_sliced_slices6_t6": [
+   {
+    "config": "cqp24_sliced_slices6_t6",
+    "frames": 120,
+    "wall_s": 2.584,
+    "wall_fps": 46.435,
+    "kib_per_frame": 38.0,
+    "loadavg_start": 0.98
+   },
+   {
+    "config": "cqp24_sliced_slices6_t6",
+    "frames": 120,
+    "wall_s": 2.389,
+    "wall_fps": 50.235,
+    "kib_per_frame": 38.0,
+    "loadavg_start": 0.91
+   },
+   {
+    "config": "cqp24_sliced_slices6_t6",
+    "frames": 120,
+    "wall_s": 2.406,
+    "wall_fps": 49.882,
+    "kib_per_frame": 38.0,
+    "loadavg_start": 1.08
+   }
+  ],
+  "seg2_chunk30_t2_cqp24_sliced": [
+   {
+    "config": "seg2_chunk30_t2_cqp24_sliced",
+    "frames": 120,
+    "wall_s": 2.719,
+    "wall_fps": 44.136,
+    "kib_per_frame": 41.2,
+    "loadavg_start": 0.98
+   },
+   {
+    "config": "seg2_chunk30_t2_cqp24_sliced",
+    "frames": 120,
+    "wall_s": 2.609,
+    "wall_fps": 46.0,
+    "kib_per_frame": 41.2,
+    "loadavg_start": 0.9
+   },
+   {
+    "config": "seg2_chunk30_t2_cqp24_sliced",
+    "frames": 120,
+    "wall_s": 2.88,
+    "wall_fps": 41.667,
+    "kib_per_frame": 41.2,
+    "loadavg_start": 1.08
+   }
+  ]
+ },
+ "e2e_summary": {
+  "control_rt_crf28_t4": {
+   "median_fps": 41.374,
+   "best_fps": 42.664,
+   "runs_fps": [
+    40.137,
+    41.374,
+    42.664
+   ],
+   "kib_per_frame_median": 36.2,
+   "paired_ratio_vs_control": 1.0
+  },
+  "cqp24_t4": {
+   "median_fps": 48.705,
+   "best_fps": 52.584,
+   "runs_fps": [
+    52.584,
+    48.705,
+    48.177
+   ],
+   "kib_per_frame_median": 37.5,
+   "paired_ratio_vs_control": 1.177
+  },
+  "cqp24_sliced_slices4_t4": {
+   "median_fps": 48.158,
+   "best_fps": 56.415,
+   "runs_fps": [
+    48.158,
+    47.403,
+    56.415
+   ],
+   "kib_per_frame_median": 37.8,
+   "paired_ratio_vs_control": 1.2
+  },
+  "cqp24_sliced_slices6_t6": {
+   "median_fps": 49.882,
+   "best_fps": 50.235,
+   "runs_fps": [
+    46.435,
+    50.235,
+    49.882
+   ],
+   "kib_per_frame_median": 38.0,
+   "paired_ratio_vs_control": 1.169
+  },
+  "seg2_chunk30_t2_cqp24_sliced": {
+   "median_fps": 44.136,
+   "best_fps": 46.0,
+   "runs_fps": [
+    44.136,
+    46.0,
+    41.667
+   ],
+   "kib_per_frame_median": 41.2,
+   "paired_ratio_vs_control": 1.1
+  }
+ },
+ "best_config": "cqp24_sliced_slices6_t6",
+ "best_median_fps": 49.882,
+ "best_single_run_fps": 56.415,
+ "best_config_probe": {
+  "width": 3840,
+  "height": 2160,
+  "codec": "h264",
+  "r_frame_rate": "60/1",
+  "nb_frames": 120
+ },
+ "control_median_fps_same_session": 41.374,
+ "gap_vs_60_median_x": 1.203,
+ "a18_4_pass_ready": false,
+ "verdict": "NO: HW encoders all fail to open (no device/driver); tunes/sliced-threads measured; qp24+sliced is a real quality-matched gain but CPU x264 at 3840x2160 on this quota-shared GPU-less cell remains below 60fps e2e. Needs HW encoder / more CPU quota / accepted quality tradeoff."
+}

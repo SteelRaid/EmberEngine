@@ -1,0 +1,182 @@
+{
+  "A_close_rich": {
+    "stats": {
+      "size": [
+        960,
+        540
+      ],
+      "unique_colours": 86726,
+      "mean_rgb": [
+        130.8,
+        117.7,
+        96.6
+      ],
+      "black_frac": 0.0,
+      "saturation": 0.1766,
+      "colourfulness_hs": 50.76,
+      "luminance_entropy_bits": 6.9874,
+      "sharpness_laplacian_var": 1274.08,
+      "dynamic_range_p99_p1": 145.33,
+      "edge_density_gt12": 0.2548
+    },
+    "raw_saturation": 0.1789,
+    "render_s": 2.62,
+    "camera": {
+      "eye": [
+        -6.2,
+        -19.5,
+        4.6
+      ],
+      "target": [
+        0.2,
+        3.0,
+        5.2
+      ],
+      "fov": 40
+    }
+  },
+  "B_hero_low": {
+    "stats": {
+      "size": [
+        960,
+        540
+      ],
+      "unique_colours": 85286,
+      "mean_rgb": [
+        123.6,
+        113.1,
+        94.6
+      ],
+      "black_frac": 0.0,
+      "saturation": 0.1827,
+      "colourfulness_hs": 52.79,
+      "luminance_entropy_bits": 6.9088,
+      "sharpness_laplacian_var": 1230.07,
+      "dynamic_range_p99_p1": 143.33,
+      "edge_density_gt12": 0.2496
+    },
+    "raw_saturation": 0.1866,
+    "render_s": 5.52,
+    "camera": {
+      "eye": [
+        -4.8,
+        -16.5,
+        3.4
+      ],
+      "target": [
+        0.2,
+        2.5,
+        5.6
+      ],
+      "fov": 42
+    }
+  },
+  "C_wide_rich": {
+    "stats": {
+      "size": [
+        960,
+        540
+      ],
+      "unique_colours": 92146,
+      "mean_rgb": [
+        136.5,
+        124.7,
+        106.1
+      ],
+      "black_frac": 0.0,
+      "saturation": 0.1532,
+      "colourfulness_hs": 45.89,
+      "luminance_entropy_bits": 7.0185,
+      "sharpness_laplacian_var": 1176.78,
+      "dynamic_range_p99_p1": 148.0,
+      "edge_density_gt12": 0.2307
+    },
+    "raw_saturation": 0.1523,
+    "render_s": 3.98,
+    "camera": {
+      "eye": [
+        -7.0,
+        -24.0,
+        5.8
+      ],
+      "target": [
+        0.4,
+        4.4,
+        4.8
+      ],
+      "fov": 41
+    }
+  },
+  "D_mid": {
+    "stats": {
+      "size": [
+        960,
+        540
+      ],
+      "unique_colours": 93065,
+      "mean_rgb": [
+        137.2,
+        121.5,
+        97.5
+      ],
+      "black_frac": 0.0,
+      "saturation": 0.186,
+      "colourfulness_hs": 50.13,
+      "luminance_entropy_bits": 7.0942,
+      "sharpness_laplacian_var": 1367.76,
+      "dynamic_range_p99_p1": 149.0,
+      "edge_density_gt12": 0.2614
+    },
+    "raw_saturation": 0.1862,
+    "render_s": 3.92,
+    "camera": {
+      "eye": [
+        -7.5,
+        -21.0,
+        6.5
+      ],
+      "target": [
+        0.0,
+        3.5,
+        5.0
+      ],
+      "fov": 38
+    }
+  },
+  "E_balanced": {
+    "stats": {
+      "size": [
+        960,
+        540
+      ],
+      "unique_colours": 91372,
+      "mean_rgb": [
+        136.8,
+        122.3,
+        100.4
+      ],
+      "black_frac": 0.0,
+      "saturation": 0.1733,
+      "colourfulness_hs": 48.78,
+      "luminance_entropy_bits": 7.0525,
+      "sharpness_laplacian_var": 1286.04,
+      "dynamic_range_p99_p1": 149.33,
+      "edge_density_gt12": 0.249
+    },
+    "raw_saturation": 0.1732,
+    "render_s": 2.9,
+    "camera": {
+      "eye": [
+        -7.2,
+        -22.0,
+        6.0
+      ],
+      "target": [
+        0.1,
+        3.8,
+        5.0
+      ],
+      "fov": 39
+    }
+  }
+}

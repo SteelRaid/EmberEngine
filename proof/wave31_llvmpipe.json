@@ -1,0 +1,217 @@
+{
+ "row": "llvmpipe render (breadth, wave31)",
+ "claim": "real ashen_core engine scene rendered by ashen_core.renderer.Renderer on Mesa llvmpipe (LIBGL_ALWAYS_SOFTWARE=1), GL string from the rendering context itself (Renderer.device)",
+ "previous_gap": "standalone moderngl cube + own shader, not an engine scene",
+ "main": {
+  "png": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave31_llvmpipe.png",
+  "width": 640,
+  "height": 360,
+  "engine_scene": true,
+  "renderer_class": "ashen_core.renderer.Renderer",
+  "scene_builder": "ashen_easy.golden.make_scene",
+  "spec": {
+   "items": [
+    {
+     "shape": "sphere",
+     "color": "gold",
+     "radius": 0.85,
+     "at": [
+      0,
+      0,
+      0.85
+     ]
+    },
+    {
+     "shape": "box",
+     "color": "terracotta",
+     "size": [
+      2.4,
+      1.6,
+      0.5
+     ],
+     "at": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "shape": "column",
+     "color": "stone",
+     "at": [
+      -2.4,
+      0.8,
+      0
+     ]
+    },
+    {
+     "shape": "column",
+     "color": "stone",
+     "at": [
+      2.4,
+      0.8,
+      0
+     ]
+    },
+    {
+     "shape": "cone",
+     "color": "teal",
+     "at": [
+      -1.5,
+      -1.2,
+      0
+     ]
+    },
+    {
+     "shape": "cylinder",
+     "color": "copper",
+     "at": [
+      1.6,
+      -1.1,
+      0
+     ]
+    }
+   ],
+   "lighting": "sunset",
+   "camera": "hero"
+  },
+  "scene_objects": 11,
+  "scene_vertices": 6780,
+  "scene_triangles": 2260,
+  "device": {
+   "GL_VENDOR": "Mesa",
+   "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+   "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+   "GL_MAX_TEXTURE_SIZE": "16384",
+   "GL_MAX_SAMPLES": "4"
+  },
+  "gl_renderer": "llvmpipe (LLVM 20.1.2, 256 bits)",
+  "gl_vendor": "Mesa",
+  "gl_version": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+  "is_llvmpipe": true,
+  "libgl_always_software": "1",
+  "mean_rgb": [
+   157.94,
+   124.99,
+   96.22
+  ],
+  "std_rgb": [
+   55.98,
+   26.02,
+   18.19
+  ],
+  "unique_colors_sampled_step7": 386,
+  "nonblack_pct": 100.0,
+  "sha256": "fdb9a0a83208b8491846d32b25db7be85b5dfb69ff4ea466dcd315cf7b8c79ef",
+  "bytes": 21715
+ },
+ "variant": {
+  "png": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave31_llvmpipe_variant.png",
+  "width": 640,
+  "height": 360,
+  "engine_scene": true,
+  "renderer_class": "ashen_core.renderer.Renderer",
+  "scene_builder": "ashen_easy.golden.make_scene",
+  "spec": {
+   "items": [
+    {
+     "shape": "sphere",
+     "color": "lapis",
+     "radius": 0.85,
+     "at": [
+      -1.8,
+      0,
+      0.85
+     ]
+    },
+    {
+     "shape": "box",
+     "color": "terracotta",
+     "size": [
+      2.4,
+      1.6,
+      0.5
+     ],
+     "at": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "shape": "column",
+     "color": "stone",
+     "at": [
+      -2.4,
+      0.8,
+      0
+     ]
+    },
+    {
+     "shape": "column",
+     "color": "stone",
+     "at": [
+      2.4,
+      0.8,
+      0
+     ]
+    },
+    {
+     "shape": "cone",
+     "color": "teal",
+     "at": [
+      -1.5,
+      -1.2,
+      0
+     ]
+    },
+    {
+     "shape": "cylinder",
+     "color": "copper",
+     "at": [
+      1.6,
+      -1.1,
+      0
+     ]
+    }
+   ],
+   "lighting": "sunset",
+   "camera": "hero"
+  },
+  "scene_objects": 11,
+  "scene_vertices": 6780,
+  "scene_triangles": 2260,
+  "device": {
+   "GL_VENDOR": "Mesa",
+   "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+   "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+   "GL_MAX_TEXTURE_SIZE": "16384",
+   "GL_MAX_SAMPLES": "4"
+  },
+  "gl_renderer": "llvmpipe (LLVM 20.1.2, 256 bits)",
+  "gl_vendor": "Mesa",
+  "gl_version": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+  "is_llvmpipe": true,
+  "libgl_always_software": "1",
+  "mean_rgb": [
+   155.18,
+   123.68,
+   97.37
+  ],
+  "std_rgb": [
+   58.77,
+   28.65,
+   16.27
+  ],
+  "unique_colors_sampled_step7": 384,
+  "nonblack_pct": 100.0,
+  "sha256": "bf6e6483ef89af20c8b278d63fcf2bd8090050ba4341dbd72bb87ff23f3daf1d",
+  "bytes": 21076
+ },
+ "variant_diff": {
+  "pixels_differing_pct": 6.775,
+  "max_channel_diff": 198,
+  "mean_abs_diff": 3.214
+ },
+ "pass": true
+}

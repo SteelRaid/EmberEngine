@@ -1,0 +1,51 @@
+{
+ "wave": 26,
+ "area": "15 Path Tracing (verify, 0 remaining) + 16 Passes/Compositor/Color (1 row)",
+ "candidate_rows": [
+  "Denoise compositor / oidn external"
+ ],
+ "checks": {
+  "oidn_binary_real": true,
+  "oidn_psnr_gain_gt_5db": true,
+  "oidn_finite_shape": true,
+  "compositor_node_oidn_backend": true,
+  "fallback_labelled_not_oidn": true,
+  "pathtrace_render_finite": true,
+  "pathtrace_oidn_psnr_gain": true
+ },
+ "all_pass": true,
+ "facts": {
+  "oidn_info": {
+   "available": true,
+   "binary": "~/workspace/tools/oidn-2.5.1.x86_64.linux/bin/oidnDenoise",
+   "version": "2.5.1",
+   "devices": [
+    "Device 0",
+    "Name: AMD EPYC 9D25 126-Core Processor",
+    "Type: CPU"
+   ],
+   "library": "~/workspace/tools/oidn-2.5.1.x86_64.linux/lib/libOpenImageDenoise.so"
+  },
+  "synthetic": {
+   "psnr_noisy_db": 17.13,
+   "psnr_oidn_db": 29.81,
+   "psnr_internal_db": 33.53,
+   "oidn_gain_db": 12.68,
+   "oidn_sec_128x96": 0.225,
+   "note": "internal beats OIDN on this synthetic gradient; OIDN claim is real-binary execution + gain, not superiority"
+  },
+  "pathtrace": {
+   "size": "96x54",
+   "spp": 4,
+   "ref_spp": 48,
+   "rays": 79996,
+   "backend": "rust",
+   "render_sec": 0.104,
+   "oidn_sec": 0.207,
+   "psnr_noisy_db": 26.0,
+   "psnr_oidn_db": 31.73,
+   "oidn_gain_db": 5.72
+  }
+ },
+ "contact_sheet": "proof/wave26_pathtrace_oidn.png"
+}

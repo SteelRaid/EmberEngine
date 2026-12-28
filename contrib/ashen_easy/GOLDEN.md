@@ -3,6 +3,14 @@
 Everything an AI agent needs is on this page. Units: **metres, seconds,
 degrees**. Z-up, ground top at `z=0`, `at` is the object's **base**.
 
+**Status (2026-12-28, wave39):** breadth 1,036/1,038 and advanced
+118/120 confirmed (A14-2 beauty PASS by Heitik's eye 2026-12-28) (candidate 1,037 = opt-in `pixel_compat=True`,
+default off, ~upstream speed — not ≥3×, needs Heitik's ruling to
+confirm); **not Blender parity**.
+Still NO: real N3060 proof, A18-4 4K60 (gap 1.203×), A20-4 N3060. Courtyard
+sequence render 2.586× median wave38 (not ≥3× every scene);
+hero RAM default 0.9701× upstream. Full limits: STATUS.md.
+
 Run from the repo root with `PYTHONPATH=contrib` (rendering also needs the
 Python that has Ashen Core's deps: moderngl + Pillow, and a display — on a
 headless Linux box prefix with `xvfb-run -a`; `check` / `preview` /
@@ -142,6 +150,15 @@ renamed, unknown shape/color value replaced) and returns
   `render_png`/`make_video` raise `E_RENDERER` with the fix.
 - Video moves the camera only; object animation lives in `animation.py`.
 - This layer wraps Ashen Core; it copies none of it.
+- Agent runtime (`agent_runtime.py`) is a rule-grammar parser +
+  classical CV — no LLM/vision model. `save_state`/`load_state` are
+  Python-API only; a nested render that succeeds before a later
+  clause fails still leaves its PNG file (scene rolls back,
+  filesystem does not).
+- Formats are 39 native import / 38 native export; `.blend`/USDC
+  need external Blender/pxr (probe only), FBX ASCII carries texture
+  filenames only, and Blender/Autodesk SDK interop is unverified
+  (wave37 verified assimp interop only).
 
 ## Wave16 — beyond the golden path (opt-in modules)
 

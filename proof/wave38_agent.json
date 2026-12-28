@@ -1,0 +1,264 @@
+{
+ "wave": 38,
+ "area": "agent_runtime_gpt_roadmap",
+ "unseen_prompt": "paanch narangi shanku ghera mein lagao; beech mein ek bada baingani gola rakho; camera upar se",
+ "e2e": {
+  "ok": true,
+  "plan_source": "rule-grammar decomposition",
+  "plan_steps": [
+   [
+    "apply_op",
+    true
+   ],
+   [
+    "apply_op",
+    true
+   ],
+   [
+    "apply_op",
+    true
+   ],
+   [
+    "inspect_scene",
+    true
+   ]
+  ],
+  "object_count": 6,
+  "counts": {
+   "by_shape": {
+    "cone": 5,
+    "sphere": 1
+   },
+   "by_color": {
+    "orange": 5,
+    "purple": 1
+   },
+   "by_material": {}
+  },
+  "lighting_after_fix": "noon",
+  "camera": "top",
+  "brightness_after_fix": 0.3152,
+  "auto_fix": {
+   "ok": true,
+   "iterations": 2,
+   "final_score": 1.0,
+   "best_score": 1.0,
+   "scores": [
+    0.5,
+    1.0
+   ],
+   "final_lighting": "noon",
+   "final_distance": null
+  },
+  "visual_objects_measured": 6,
+  "render_png_bytes": 4925,
+  "render_png_sha256": "efd0ab25aecb286c6b7541ac111e9dee10a92b4195bd9fb273f77a71f90faad7",
+  "export": {
+   "ok": true,
+   "format": "glb",
+   "path": "wave38_agent.glb",
+   "bytes": 202428,
+   "sha256": "777e8dd5023b229c60a66d574bbcb869dad87dbb87f2947bef08b40148d202d6",
+   "items": 6,
+   "scene_objects": 7,
+   "vertices": 7164,
+   "faces": 2388,
+   "materials": [
+    "mat-0-#8a9a8b",
+    "mat-1-#e67e22",
+    "mat-2-#6c4a8a"
+   ]
+  },
+  "export_reloaded": {
+   "vertices": 7164,
+   "faces": 2388,
+   "materials": 3
+  },
+  "transcript": {
+   "ok": true,
+   "events": 11,
+   "hash": "34ff6724fe6613c7448a633275a80aa3100013648a436f644fff806a54b4497f"
+  },
+  "replay_matches": true,
+  "replay_export_matches": true,
+  "memory_facts": {
+   "last_goal": "paanch narangi shanku ghera mein lagao; beech mein ek bada baingani gola rakho; camera upar se",
+   "last_object_count": 6
+  }
+ },
+ "export_gates": {
+  "denied_code": "E_POLICY",
+  "empty_code": "E_EXPORT_EMPTY",
+  "bad_format_ok": false,
+  "bad_format_file_left": false
+ },
+ "lesson_recovery": {
+  "ok": true,
+  "recovered": [
+   {
+    "where": "spec.items[0].color",
+    "from": "xyzzy",
+    "to": "red",
+    "source": "memory"
+   }
+  ],
+  "replay_matches": true
+ },
+ "server": {
+  "export_ok": true,
+  "export_bytes": 18220,
+  "export_sha_matches": true,
+  "export_path_returned": null,
+  "state_hash": "e5e54803baad8390942e96de77efe7bf860a23e73850a142606cc660b9a04ba4",
+  "import": {
+   "ok": true,
+   "tool": "ember_agent_import_state",
+   "imported": true,
+   "object_count": 1,
+   "tool_calls": 2,
+   "transcript_hash": "a3f4c3992f88aba3ac262def248f0cbf4c86ba69a7a656d2298935aa80d4951f"
+  },
+  "tamper_code": "E_STATE",
+  "tools_total": 40
+ },
+ "roadmap": {
+  "counts": {
+   "present": 16,
+   "partial": 1,
+   "missing": 0
+  },
+  "areas": [
+   {
+    "area": "natural_language",
+    "status": "present",
+    "exercised": true,
+    "gap": ""
+   },
+   {
+    "area": "structured_inspect",
+    "status": "present",
+    "exercised": true,
+    "gap": ""
+   },
+   {
+    "area": "planning",
+    "status": "present",
+    "exercised": true,
+    "gap": ""
+   },
+   {
+    "area": "tool_calling",
+    "status": "present",
+    "exercised": true,
+    "gap": ""
+   },
+   {
+    "area": "agent_memory",
+    "status": "present",
+    "exercised": true,
+    "gap": ""
+   },
+   {
+    "area": "visual_understanding",
+    "status": "partial",
+    "exercised": true,
+    "gap": "semantic recognition absent by design; measured metrics only"
+   },
+   {
+    "area": "self_correction",
+    "status": "present",
+    "exercised": true,
+    "gap": ""
+   },
+   {
+    "area": "director_world_film",
+    "status": "present",
+    "exercised": true,
+    "gap": ""
+   },
+   {
+    "area": "simulation_twin",
+    "status": "present",
+    "exercised": true,
+    "gap": ""
+   },
+   {
+    "area": "mcp_rest_websocket",
+    "status": "present",
+    "exercised": true,
+    "gap": ""
+   },
+   {
+    "area": "scheduler_jobs",
+    "status": "present",
+    "exercised": true,
+    "gap": ""
+   },
+   {
+    "area": "plugin",
+    "status": "present",
+    "exercised": true,
+    "gap": ""
+   },
+   {
+    "area": "sandbox",
+    "status": "present",
+    "exercised": true,
+    "gap": ""
+   },
+   {
+    "area": "deterministic",
+    "status": "present",
+    "exercised": true,
+    "gap": ""
+   },
+   {
+    "area": "phase5_production",
+    "status": "present",
+    "exercised": true,
+    "gap": ""
+   },
+   {
+    "area": "phase6_production",
+    "status": "present",
+    "exercised": true,
+    "gap": ""
+   },
+   {
+    "area": "unified_agent_loop",
+    "status": "present",
+    "exercised": true,
+    "gap": ""
+   }
+  ],
+  "ai_tools_on_server": [
+   "ember_agent_add_object",
+   "ember_agent_apply_op",
+   "ember_agent_check_spec",
+   "ember_agent_clear",
+   "ember_agent_export_scene",
+   "ember_agent_export_state",
+   "ember_agent_import_state",
+   "ember_agent_inspect_scene",
+   "ember_agent_memory_recall",
+   "ember_agent_move_object",
+   "ember_agent_plan_goal",
+   "ember_agent_query_scene",
+   "ember_agent_recolor_object",
+   "ember_agent_remember_fact",
+   "ember_agent_remove_object",
+   "ember_agent_render",
+   "ember_agent_repair_spec",
+   "ember_agent_reset",
+   "ember_agent_roadmap_audit",
+   "ember_agent_run_goal",
+   "ember_agent_say",
+   "ember_agent_scale_object",
+   "ember_agent_set_camera",
+   "ember_agent_set_lighting",
+   "ember_agent_undo",
+   "ember_agent_visual_check"
+  ]
+ },
+ "seconds": 48.71
+}

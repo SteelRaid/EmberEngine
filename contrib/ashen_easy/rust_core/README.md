@@ -1,7 +1,7 @@
 # Ashen Rust solver core
 
 Rust hot loops for `ashen_easy` physics / cloth / soft body / hair /
-liquid, behind the
+liquid / image blur+resize, behind the
 exact same Python API. Zero dependencies: a `cdylib` with a plain C
 ABI, loaded by `../rust_accel.py` via `ctypes` (no PyO3, no pip
 install, builds offline).
@@ -16,6 +16,8 @@ install, builds offline).
 | `soft_hair.Hair.step(dt, substeps)` | `ashen_hair_step` | XPBD guide chains (segment + bend), clump neighbours (4 nearest roots, found in Rust), scalp-sphere collision, wind/damping |
 | `liquid.Liquid.step` (SPH) | `ashen_sph_step` | spatial-hash neighbours, poly6 density + wall correction, Tait EOS, spiky pressure, viscosity, XSPH, anti-clumping |
 | `liquid.Liquid.step` (FLIP) | `ashen_flip_step` | P2G transfer, MAC pressure projection (Jacobi-PCG), PIC/FLIP blend, advect |
+| `compositor._blur` / `_blur_axis` / `_blur_xy` | `ashen_image_blur` | separable gaussian, edge-replicate, caller-computed kernel weights; float64 HxWxC >= 1024 elements, smaller stays on numpy |
+| `compositor.resize` | `ashen_image_resize` | bilinear edge-clamped / nearest round-half-even (Python `round` semantics), kind-preserving |
 
 Everything else (construction, presets, scatter, emitters, stats,
 export, hair children/tube meshing) stays in Python. Liquid particle
@@ -42,7 +44,10 @@ lengths and hair prev/vel state; the soft volume denominator and hair
 clump centre mirror CPython's Neumaier-compensated `sum()`). SPH/FLIP agree to floating-point reduction-order
 noise (~1e-12 on final positions in the proof run) because numpy's
 pairwise/`add.at` summation order differs from the sequential Rust
-loops. Single-threaded: no thread-count-dependent results.
+loops. Image blur/resize mirror the compositor operation order and
+are **bit-identical** to the fallback (wave26,
+`tests/test_wave26_speed.py`). Single-threaded: no
+thread-count-dependent results.
 
 ## Build
 

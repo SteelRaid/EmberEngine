@@ -134,6 +134,6 @@
       "clamp": false
     }
   },
-  "contact_png": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave25_render_contact.png",
+  "contact_png": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave25_render_contact.png",
   "elapsed_s": 26.16
 }

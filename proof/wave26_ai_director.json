@@ -1,0 +1,244 @@
+{
+ "tests": {
+  "env_cases": {
+   "rainy neon city at night": [
+    "night",
+    "rain"
+   ],
+   "snowy mountain at dawn": [
+    "dawn",
+    "snow"
+   ],
+   "foggy pine forest": [
+    "forest_shade",
+    "none"
+   ],
+   "desert dunes at noon": [
+    "noon",
+    "none"
+   ],
+   "storm over the coast at dusk": [
+    "dusk",
+    "rain"
+   ]
+  },
+  "hdri": {
+   "shape": [
+    128,
+    256,
+    3
+   ],
+   "max": 13.92,
+   "file": {
+    "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave26_ai_director_sky.hdr",
+    "width": 256,
+    "height": 128,
+    "bytes": 131121,
+    "max_value": 3.405252695083618
+   }
+  },
+  "worlds": {
+   "city": {
+    "items": 199,
+    "emissive": 91,
+    "max_height": 24.72,
+    "hash": "bf5b7cb5af09dfd3"
+   },
+   "forest": {
+    "items": 430,
+    "emissive": 0,
+    "max_height": 5.39,
+    "hash": "b4a72e9a1f28508a"
+   },
+   "terrain": {
+    "items": 157,
+    "emissive": 0,
+    "max_height": 10.14,
+    "hash": "d0869d78a285f8cb"
+   },
+   "desert": {
+    "items": 99,
+    "emissive": 0,
+    "max_height": 6.67,
+    "hash": "36ffdb3bdc94c8b7"
+   },
+   "coast": {
+    "items": 78,
+    "emissive": 0,
+    "max_height": 5.32,
+    "hash": "ecc7847a374a2597"
+   },
+   "village": {
+    "items": 96,
+    "emissive": 14,
+    "max_height": 5.51,
+    "hash": "3c3bfc9476444567"
+   }
+  },
+  "shots": [
+   {
+    "index": 0,
+    "beat": "A hero wakes in a foggy forest",
+    "shot_type": "establishing",
+    "move": "crane_down",
+    "duration": 3.669,
+    "lens_mm": 24.0,
+    "transition_in": "fade",
+    "subject": [
+     0.0,
+     1.2,
+     0.0
+    ],
+    "azimuth_deg": 24.70823821217401,
+    "purpose": "place",
+    "start": 0.0,
+    "fov_deg": 53.13
+   },
+   {
+    "index": 1,
+    "beat": "She runs toward the city",
+    "shot_type": "wide",
+    "move": "dolly_track",
+    "duration": 2.746,
+    "lens_mm": 28.0,
+    "transition_in": "cut",
+    "subject": [
+     0.0,
+     1.2,
+     0.0
+    ],
+    "azimuth_deg": 40.837593424337484,
+    "purpose": "action",
+    "start": 3.669,
+    "fov_deg": 46.4
+   },
+   {
+    "index": 2,
+    "beat": "She discovers a secret key",
+    "shot_type": "closeup",
+    "move": "dolly_zoom",
+    "duration": 2.809,
+    "lens_mm": 65.0,
+    "transition_in": "cut",
+    "subject": [
+     0.0,
+     1.2,
+     0.0
+    ],
+    "azimuth_deg": 43.63199312522994,
+    "purpose": "emotion",
+    "start": 6.415,
+    "fov_deg": 20.92
+   },
+   {
+    "index": 3,
+    "beat": "She smiles, happy at dawn",
+    "shot_type": "wide",
+    "move": "pull_out",
+    "duration": 2.776,
+    "lens_mm": 28.0,
+    "transition_in": "cut",
+    "subject": [
+     0.0,
+     1.2,
+     0.0
+    ],
+    "azimuth_deg": 47.32191703509608,
+    "purpose": "action",
+    "start": 9.224,
+    "fov_deg": 46.4
+   }
+  ],
+  "script_scenes": 2
+ },
+ "contact_sheet": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave26_ai_director.png",
+ "frames": [
+  {
+   "prompt": "rainy neon city at night",
+   "world": "city",
+   "env": "night",
+   "shot": "wide",
+   "move": "orbit",
+   "items": 237,
+   "hash": "77672cce6ec59473",
+   "mean_rgb": [
+    31.9,
+    43.3,
+    69.4
+   ],
+   "std": 25.2,
+   "render_s": 11.68
+  },
+  {
+   "prompt": "foggy pine forest",
+   "world": "forest",
+   "env": "forest_shade",
+   "shot": "medium",
+   "move": "push_in",
+   "items": 430,
+   "hash": "b4a72e9a1f28508a",
+   "mean_rgb": [
+    163.1,
+    182.5,
+    169.3
+   ],
+   "std": 25.1,
+   "render_s": 9.83
+  },
+  {
+   "prompt": "beach coast at sunset",
+   "world": "coast",
+   "env": "sunset",
+   "shot": "establishing",
+   "move": "crane_down",
+   "items": 78,
+   "hash": "ecc7847a374a2597",
+   "mean_rgb": [
+    144.6,
+    112.8,
+    103.8
+   ],
+   "std": 45.0,
+   "render_s": 13.18
+  },
+  {
+   "prompt": "snowy mountain terrain",
+   "world": "terrain",
+   "env": "snow",
+   "shot": "aerial",
+   "move": "orbit",
+   "items": 157,
+   "hash": "d0869d78a285f8cb",
+   "mean_rgb": [
+    209.8,
+    213.5,
+    217.7
+   ],
+   "std": 10.8,
+   "render_s": 7.02
+  }
+ ],
+ "film": {
+  "out": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave26_ai_director.mp4",
+  "seconds": 5,
+  "fps": 8,
+  "frames": 40,
+  "bytes": 206978,
+  "sidecar": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave26_ai_director.json"
+ },
+ "film_scenes": [
+  {
+   "heading": "EXT. NEON CITY - NIGHT",
+   "world": "city",
+   "env": "night",
+   "items": 237
+  },
+  {
+   "heading": "EXT. PINE FOREST - DAWN",
+   "world": "forest",
+   "env": "dawn",
+   "items": 406
+  }
+ ],
+ "elapsed_s": 204.4
+}

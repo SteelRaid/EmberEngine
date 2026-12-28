@@ -1,0 +1,138 @@
+{
+ "files": {
+  "animated-mesh.abc": {
+   "licence": "Blender test data (Blender 2.79 Alembic 1.7.1 export)",
+   "sha256": "6d113f91b96b9d7ce58dce6c977ab3082bdeef83d462e68b23b23071b1529e55",
+   "bytes": 4628
+  },
+  "cubes-hierarchy.abc": {
+   "licence": "Blender test data",
+   "sha256": "e47736aed693f3d77ef0fb22d77091739e7e7e24f247ca655943bf1818e4ef91",
+   "bytes": 14378
+  },
+  "spider.fbx": {
+   "licence": "assimp test model (BSD-3 repo)",
+   "sha256": "37ca4979dec31f5fbf41eaac2594918d56459cad3461e4b35425396142d4fe0a",
+   "bytes": 123292
+  },
+  "Suzanne_248.blend": {
+   "licence": "assimp test model, Blender 2.48 file (BSD-3 repo)",
+   "sha256": "a0e56462712a9da524966425cef2534d3a9ab989fdd3974b88b751feb6130860",
+   "bytes": 259968
+  },
+  "SoC-ElephantWithMonochord.usdc": {
+   "licence": "ASWF USD WG assets (Songs of Cultures)",
+   "sha256": "c8686c3c707e816e4a259636a6c0fce3f69e8f2611080199c6cbd5a648342368",
+   "bytes": 851298
+  }
+ },
+ "alembic_cpp": {
+  "version": "1.8.8 built from source (BSD-3), Ogawa, HDF5 off, PyAlembic off",
+  "source_tarball_sha256": "ba1f34544608ef7d3f68cafea946ec9cc84792ddf9cda3e8d5590821df71f6c6",
+  "animated-mesh.abc": {
+   "core_ogawa": true,
+   "polymesh_lines": [
+    "polymesh PlaneShape verts=4 faces=2 indices=6 samples=10"
+   ],
+   "total_verts": 4,
+   "total_faces": 2
+  },
+  "cubes-hierarchy.abc": {
+   "core_ogawa": true,
+   "polymesh_lines": [
+    "polymesh Cube_012Shape verts=8 faces=6 indices=24 samples=1",
+    "polymesh Cube_011Shape verts=8 faces=6 indices=24 samples=1",
+    "polymesh Cube_010Shape verts=8 faces=6 indices=24 samples=1",
+    "polymesh Cube_002Shape verts=8 faces=6 indices=24 samples=1",
+    "polymesh Cube_009Shape verts=8 faces=6 indices=24 samples=1",
+    "polymesh Cube_008Shape verts=8 faces=6 indices=24 samples=1",
+    "polymesh Cube_007Shape verts=8 faces=6 indices=24 samples=1",
+    "polymesh Cube_001Shape verts=8 faces=6 indices=24 samples=1",
+    "polymesh Cube_006Shape verts=8 faces=6 indices=24 samples=1",
+    "polymesh Cube_005Shape verts=8 faces=6 indices=24 samples=1",
+    "polymesh Cube_004Shape verts=8 faces=6 indices=24 samples=1",
+    "polymesh Cube_003Shape verts=8 faces=6 indices=24 samples=1",
+    "polymesh CubeShape verts=8 faces=6 indices=24 samples=1"
+   ],
+   "total_verts": 104,
+   "total_faces": 78
+  },
+  "library_written_cube": {
+   "dump": [
+    "polymesh cube verts=8 faces=6 indices=24 samples=1",
+    "polymesh_first_vert -1.000000 -1.000000 -1.000000"
+   ],
+   "native_load_verts": 8,
+   "native_load_faces": 12
+  },
+  "native_crosscheck_animated": {
+   "verts": 4,
+   "faces": 2
+  }
+ },
+ "assimp": {
+  "version": "5.3.1 libassimp + pyassimp 5.2.5 (BSD-3)",
+  "Suzanne_248.blend": {
+   "meshes": 1,
+   "verts": 7872,
+   "faces": 3872,
+   "cameras": 1,
+   "lights": 1,
+   "via_assimp_verts": 7872,
+   "via_assimp_faces": 3872
+  },
+  "spider.fbx": {
+   "meshes": 19,
+   "verts": 4104,
+   "faces": 1368,
+   "cameras": 1,
+   "lights": 1,
+   "via_assimp_verts": 4104,
+   "via_assimp_faces": 1368
+  }
+ },
+ "pxr": {
+  "version": "usd-core 26.11 (Modified Apache-2.0)",
+  "elephant": {
+   "meshes": 3,
+   "verts": 1972,
+   "faces": 2762
+  },
+  "usdc_export": {
+   "bytes": 651,
+   "magic": "PXR-USDC",
+   "reopened_prims": [
+    "/Cube"
+   ]
+  },
+  "via_pxr_verts": 1972
+ },
+ "sizes_external": {
+  "alembic_install_mb": 5,
+  "libAlembic_so_bytes": 2592872,
+  "pylibs_total_mb": 209,
+  "pxr_mb": 156,
+  "pyassimp_mb": 1,
+  "libassimp_system_bytes": 7547664,
+  "vendored_in_repo": false,
+  "cap_note": "all external in ~/workspace/wave27_external; repo adds only .py/.cpp/.rs source + 0.39MB Rust .so; pxr 156MB alone would break 100MB cap if vendored"
+ },
+ "checks": {
+  "alembic_ogawa_dump_both": true,
+  "alembic_write_native_read": true,
+  "blend_assimp": true,
+  "fbx_assimp": true,
+  "usdc_pxr": true,
+  "usdc_export_magic": true,
+  "sha256_all": true
+ },
+ "all_checks_pass": true,
+ "limits": [
+  "Blend import via assimp (pre-2.8 DNA best); no Blend writer",
+  "Alembic HDF5 flavour not built (Ogawa only); no PyAlembic bindings -- C++ tool instead",
+  "Autodesk FBX SDK itself not installed; assimp FBX importer is the library route",
+  "pxr/alembic/assimp are external installs, not in the 100MB repo bundle"
+ ],
+ "leg_s": 7.91,
+ "peak_rss_mib": 152.1
+}

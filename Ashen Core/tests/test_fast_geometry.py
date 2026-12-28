@@ -13,7 +13,7 @@ from unittest import mock
 import numpy as np
 
 import ashen_core.renderer as renderer
-from ashen_core import Material, Scene, Texture, box
+from ashen_core import Material, Scene, Texture, box, cylinder
 
 
 def mixed_scene():
@@ -83,6 +83,59 @@ class PackingTests(unittest.TestCase):
                 continue
             with self.assertRaises(np.linalg.LinAlgError):
                 geometry(scene, mode)
+
+
+class ColdPackTests(unittest.TestCase):
+    """Wave37 cold-pack micro-opts: same values, less dispatch."""
+
+    def test_material_consts_bit_identical_to_np_r(self):
+        mat = Material("#cb7545", roughness=0.6, metallic=0.25,
+                       emissive="#ff8800", emissive_strength=1.5,
+                       alpha=0.9, transmission=0.3, ior=1.4,
+                       attenuation_color="#88ccff", occlusion=0.7)
+        consts, consts_f4, _ptr = renderer._material_consts(mat, {})
+        ref = np.r_[mat.linear_rgb(), mat.roughness, mat.metallic,
+                    mat.grain, mat.reflection, mat.emissive_rgb(),
+                    mat.alpha, mat.transmission, mat.emissive_strength,
+                    mat.alpha_cutoff, mat.ior, mat.normal_strength,
+                    mat.ao_strength, mat.thickness,
+                    mat.attenuation_rgb(), mat.occlusion]
+        self.assertTrue(np.array_equal(consts, ref))
+        self.assertTrue(np.array_equal(consts_f4, ref.astype("f4")))
+
+    def test_einsum_normals_packed_identical_to_pixel_compat(self):
+        # Single opaque object: default (einsum length) and
+        # pixel_compat (upstream linalg.norm) pack the same group.
+        scene = Scene()
+        scene.add(cylinder(0.5, 1, 48),
+                  Material("#cb7545", roughness=0.6),
+                  rotation=(10, 20, 30), scale=(1, 1, 2))
+        with mock.patch.dict(os.environ, {"ASHEN_RUST_PACK": "0"}):
+            default = renderer._geometry(scene)
+            compat = renderer._geometry(scene, pixel_compat=True)
+        self.assertTrue(np.array_equal(default[0][0][2],
+                                       compat[0][0][2]))
+        self.assertTrue(np.array_equal(np.asarray(default[2]),
+                                       np.asarray(compat[2])))
+
+    def test_surface_params_once_per_item(self):
+        scene = mixed_scene()  # 3 opaque/mask + 2 transparent
+        real = renderer._surface_params
+        with mock.patch.object(renderer, "_surface_params",
+                               wraps=real) as spy, \
+                mock.patch.dict(os.environ, {"ASHEN_RUST_PACK": "0"}):
+            renderer._geometry(scene)
+        self.assertEqual(spy.call_count, len(scene.objects))
+
+    def test_all_none_maps_materials_merge(self):
+        scene = Scene()
+        scene.add(box(1, 1, 1), Material("#cb7545"))
+        scene.add(box(1, 1, 1), Material("#2244aa", roughness=0.9),
+                  position=(2, 0, 0))
+        opaque, transparent, _casters = geometry(scene, "0")
+        self.assertEqual(len(opaque), 1)
+        self.assertEqual(opaque[0][2].shape[0], 72)
+        self.assertEqual(transparent, [])
 
 
 class CacheTests(unittest.TestCase):

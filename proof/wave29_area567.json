@@ -1,0 +1,267 @@
+{
+ "wave": 29,
+ "area": "5+6+7",
+ "rows": 15,
+ "metrics": {
+  "ppm_pgm": {
+   "P6_px1": [
+    0,
+    255,
+    0
+   ],
+   "P3_px1": [
+    0,
+    255,
+    0
+   ],
+   "P5_px1": [
+    255
+   ],
+   "P2_px1_scaled15": [
+    255
+   ]
+  },
+  "tga": {
+   "bottom_origin_top": [
+    255,
+    0,
+    0
+   ],
+   "top_origin_top": [
+    0,
+    0,
+    255
+   ],
+   "size": [
+    4,
+    2
+   ]
+  },
+  "jpeg": {
+   "size": [
+    16,
+    16
+   ],
+   "format": "jpg",
+   "center": [
+    200,
+    30,
+    30
+   ],
+   "bytes": 634
+  },
+  "procedural": {
+   "checker_corners": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "gradient_0_50_100": [
+    1,
+    128,
+    254
+   ],
+   "mix_0_.5_1": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     128,
+     128,
+     128
+    ],
+    [
+     255,
+     255,
+     255
+    ]
+   ]
+  },
+  "convert": {
+   "rgba4->3": [
+    255,
+    0,
+    0
+   ],
+   "rgba4->1": [
+    54
+   ],
+   "gray1->4": [
+    128,
+    128,
+    128,
+    255
+   ]
+  },
+  "grayscale": {
+   "red": [
+    54
+   ],
+   "green": [
+    182
+   ]
+  },
+  "flip_resize_mips": {
+   "flip_y00": [
+    0,
+    0,
+    255
+   ],
+   "flip_x00": [
+    0,
+    255,
+    0
+   ],
+   "resize64->16": [
+    16,
+    16
+   ],
+   "mip_widths": [
+    64,
+    32,
+    16,
+    8,
+    4,
+    2,
+    1
+   ],
+   "mip1x1": [
+    134,
+    134,
+    134
+   ]
+  },
+  "with_params": {
+   "data_equal": true,
+   "base_wrap": "repeat",
+   "copy_wrap_role_name": [
+    "clamp",
+    "roughness",
+    "tinted"
+   ],
+   "copy_scale": [
+    3.0,
+    3.0
+   ],
+   "sample_differs": true
+  },
+  "to_dict": {
+   "w_h_ch": [
+    32,
+    32,
+    3
+   ],
+   "scale": [
+    3.0,
+    2.0
+   ],
+   "wrap": "clamp",
+   "color_space": "srgb",
+   "matrix_rows": 3,
+   "has_data": false
+  },
+  "numpy": {
+   "shape": [
+    16,
+    16,
+    3
+   ],
+   "dtype": "uint8",
+   "roundtrip_equal": true,
+   "float0.5->": [
+    128
+   ]
+  },
+  "scatter_errors": [
+   "instance_on_points needs a PointCloud, got 'nope'. Example: pts = scatter_points(80, seed=7); instance_on_points(pts, variants=...).",
+   "weights name unknown variant(s) ['oak']. Valid variants: pine.",
+   "Unknown scatter preset 'jungle'. Valid presets: forest, rocks."
+  ],
+  "bevel": {
+   "sides_res4": 16,
+   "radius_err_max": 0.0,
+   "square": [
+    [
+     -0.5,
+     -0.5
+    ],
+    [
+     0.5,
+     -0.5
+    ],
+    [
+     0.5,
+     0.5
+    ],
+    [
+     -0.5,
+     0.5
+    ]
+   ],
+   "tube_vol": 3.1214,
+   "cyl_vol": 3.1416
+  },
+  "curve_resolution": {
+   "length_by_res": {
+    "1": 6.0,
+    "2": 9.6047,
+    "4": 10.4604,
+    "12": 10.7025,
+    "48": 10.7307
+   },
+   "true_length": 10.7325,
+   "mesh_verts_12x16": 208
+  },
+  "expanded": {
+   "mesh_faces": 412,
+   "expanded": 1236,
+   "first_face": [
+    [
+     0.19836172006381791,
+     -0.025546585159734125,
+     0.0
+    ],
+    [
+     0.28502050239630905,
+     0.8256618542692791,
+     0.7494744354309152
+    ],
+    [
+     0.1774274677692167,
+     -0.06890798109317091,
+     0.06140996517395835
+    ]
+   ]
+  },
+  "merged": {
+   "verts": 16,
+   "faces": 24,
+   "volume": 1.9999999999999998,
+   "bounds_x": [
+    -0.5,
+    3.5
+   ],
+   "orig_max_x": 0.5
+  }
+ },
+ "all_asserts_pass": true
+}

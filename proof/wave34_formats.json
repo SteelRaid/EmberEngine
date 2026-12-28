@@ -1,0 +1,191 @@
+{
+ "wave": 34,
+ "area": "formats FBX skin/animation + blend/usdc probe",
+ "external_tool": "assimp CLI 5.3; Autodesk SDK not installed, not claimed",
+ "registry": {
+  "native_import": 39,
+  "native_export": 38
+ },
+ "before_wave33": {
+  "assimp_bones": 0,
+  "assimp_animations": 0,
+  "source": "proof/wave33_formats.json skin_anim_assimp_info"
+ },
+ "fixes": [
+  "fbx_io writer: joint hierarchy from joint_nodes.parent (was flattened to root)",
+  "fbx_io writer: NodeAttribute LimbNode TypeFlags=Skeleton per joint",
+  "fbx_io writer: cluster Transform (inverse bind) + TransformLink (bind world), SkinningType, UserData",
+  "fbx_io writer: Pose BindPose (mesh + joints)",
+  "fbx_io writer: AnimationStack LocalStart/LocalStop/ReferenceStart/ReferenceStop, layer Weight, Takes, Definitions ObjectType counts, GlobalSettings timespan",
+  "fbx_io writer: animation channels targeted at joint models (was mesh model), rotation quat->euler degrees, curve KeyAttrFlags/KeyAttrDataFloat/KeyAttrRefCount",
+  "fbx_io reader: joint hierarchy/TRS, inverse bind matrices, target_joint, stack names, euler->quat",
+  "blend_usdc_probe: native .blend container/SDNA/ID + modern zstd header probe, USDC bootstrap/TOC probe with exact blockers (geometry still external)"
+ ],
+ "legs": {
+  "assimp_info_r.fbx": {
+   "Meshes": 2,
+   "Animations": 1,
+   "Materials": 2,
+   "Vertices": 34,
+   "Faces": 12,
+   "Bones": 4,
+   "Animation Channels": 2,
+   "load_ok": true
+  },
+  "assimp_glb_r.fbx": {
+   "joints": [
+    "root",
+    "tip"
+   ],
+   "channels": [
+    "root:rotation",
+    "root:scale",
+    "root:translation",
+    "tip:rotation",
+    "tip:scale",
+    "tip:translation"
+   ]
+  },
+  "native_r.fbx": {
+   "joints": [
+    "root",
+    "tip"
+   ],
+   "tip_parent": 0,
+   "tip_translation": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "ibm_tip_translation": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "anim_name": "wave",
+   "rot_target_joint": 1,
+   "rot_mid_quat": [
+    0.0,
+    0.0,
+    0.707107,
+    0.707107
+   ]
+  },
+  "assimp_info_r_ascii.fbx": {
+   "Meshes": 2,
+   "Animations": 1,
+   "Materials": 2,
+   "Vertices": 34,
+   "Faces": 12,
+   "Bones": 4,
+   "Animation Channels": 2,
+   "load_ok": true
+  },
+  "assimp_glb_r_ascii.fbx": {
+   "joints": [
+    "root",
+    "tip"
+   ],
+   "channels": [
+    "root:rotation",
+    "root:scale",
+    "root:translation",
+    "tip:rotation",
+    "tip:scale",
+    "tip:translation"
+   ]
+  },
+  "native_r_ascii.fbx": {
+   "joints": [
+    "root",
+    "tip"
+   ],
+   "tip_parent": 0,
+   "tip_translation": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "ibm_tip_translation": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "anim_name": "wave",
+   "rot_target_joint": 1,
+   "rot_mid_quat": [
+    0.0,
+    0.0,
+    0.707107,
+    0.707107
+   ]
+  },
+  "blend_probe_modern_sample": {
+   "format": "blend",
+   "bytes": 240136,
+   "compression": "zstd",
+   "native_geometry": false,
+   "decompressed_bytes": 1384198,
+   "header": "BLENDER17-01v0503",
+   "header_size": 17,
+   "pointer_bits": 64,
+   "endianness": "little",
+   "blender_version": "5.0",
+   "modern_header": true,
+   "blocker": "Blender 5.x modern .blend header ('BLENDER17-01v0503') + zstd compression: assimp's Blend importer reads pre-2.8 DNA only and rejects this file; native geometry extraction would need the new BHead layout + attribute-storage mesh DNA, so geometry goes through real Blender headless bpy (formats via='blender')"
+  },
+  "usdc_probe_synthetic_toc": {
+   "format": "usdc",
+   "bytes": 96,
+   "native_geometry": false,
+   "version": "0.8.0",
+   "version_bytes": [
+    0,
+    8,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "toc_offset": 24,
+   "sections": [
+    {
+     "name": "TOKENS",
+     "start": 128,
+     "size": 64
+    },
+    {
+     "name": "SPECS",
+     "start": 192,
+     "size": 32
+    }
+   ],
+   "blocker": "USDC bootstrap/TOC parsed natively; decoding TOKENS/STRINGS/FIELDS/FIELDSETS/PATHS/SPECS (integer-compressed indices + value reps) needs the pxr crate reader (usd-core) or Blender's USD exporter/importer -- no tested native spec decoder here, export USDA/USDZ instead"
+  },
+  "formats_self_test": {
+   "ok": true,
+   "native_import": 39,
+   "native_export": 38,
+   "roundtrip_formats": 32
+  }
+ },
+ "limits": [
+  "assimp interop only: Autodesk FBX SDK not installed, its import is still unverified.",
+  ".blend geometry: native probe only (classic BHead/SDNA/ID inventory; modern Blender 5.x zstd header recognised) -- geometry needs Blender bpy (assimp pre-2.8 DNA only, rejects modern compressed files, measured).",
+  ".usdc geometry: native bootstrap/TOC probe only -- spec decoding needs pxr/Blender; export USDA/USDZ natively.",
+  "FBX writer: single skin, Lcl T/R/S channels only; blend shapes/constraints/NURBS not written."
+ ],
+ "checks": {
+  "registry_39_38": true,
+  "assimp_bones_gt0_binary_ascii": true,
+  "assimp_animations_1_channels_2": true,
+  "assimp_glb_keeps_skin_channels": true,
+  "native_hierarchy_ibm_quat": true,
+  "blend_probe_modern_zstd_blocker": true,
+  "usdc_probe_toc_blocker": true,
+  "formats_self_test_ok": true
+ },
+ "all_checks_pass": true
+}

@@ -1,0 +1,14 @@
+packing _geometry 1obj (cold, Rust not loaded)   up      76.0us fork     113.2us paired 0.855x median 0.671x min 1.012x
+Instance construct                               up       0.2us fork       0.2us paired 1.068x median 1.053x min 1.056x
+packing _geometry 1obj (Rust loaded)             up      94.0us fork      33.2us paired 2.409x median 2.834x min 2.277x
+scatter_points 10k                               fork-only median     2209.8us min 2010.7us (no upstream equivalent)
+scatter_points 100k                              fork-only median    80042.8us min 76999.8us (no upstream equivalent)
+cloth construct+10 steps 21x21                   fork-only median    59488.3us min 42023.0us (no upstream equivalent)
+formats OBJ save bytes (1140 verts)              fork-only median     7239.8us min 2264.2us (no upstream equivalent)
+formats OBJ load bytes                           fork-only median     1096.4us min 977.3us (no upstream equivalent)
+formats GLB save bytes                           fork-only median      973.6us min 902.9us (no upstream equivalent)
+formats GLB load bytes                           fork-only median    10236.5us min 5290.1us (no upstream equivalent)
+formats FBX save bytes                           fork-only median     1705.3us min 1637.6us (no upstream equivalent)
+cloth normals 41x41                              fork-only median     6006.2us min 5300.2us (no upstream equivalent)
+load start (0.67919921875, 0.59912109375, 0.27783203125) end (0.72216796875, 0.61181640625, 0.28515625)
+JSON: ~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave38_speed_cold_extra.json

@@ -1,0 +1,232 @@
+{
+  "wave": "26-infra",
+  "checks": {
+    "wired_self_test_ok": true,
+    "jobs_2000_all_drained": true,
+    "threaded_all_correct": true,
+    "cache_5000_hits": true,
+    "scheduler_1000_fired": true,
+    "sandbox_result_499500": true,
+    "sandbox_timeout_killed": true,
+    "sandbox_env_allowlist_only": true,
+    "deterministic_fingerprints_match": true,
+    "cache_compute_once": true,
+    "job_priority_order": true
+  },
+  "ok": true,
+  "metrics": {
+    "wired_self_test": {
+      "job_order": [
+        "high",
+        "mid",
+        "low"
+      ],
+      "drained": [
+        2,
+        3,
+        1
+      ],
+      "plugin_events_seen": [
+        "high",
+        "mid",
+        "low",
+        "bake"
+      ],
+      "scheduled": [
+        "bake"
+      ],
+      "cache_computes": 1,
+      "asset_sha256": "b49022de9ec4400da95347d7471cc259153c908595f24a4e99555352d2cdd384",
+      "sandbox": {
+        "ok": true,
+        "result": 4950,
+        "seconds": 0.207,
+        "returncode": 0
+      },
+      "deterministic": {
+        "ok": true,
+        "runs": 2,
+        "fingerprints": [
+          "d372fba5d10cd9cdd6d90c9c7cda587e3d8606bfc539ef9388e278ef740a6270",
+          "d372fba5d10cd9cdd6d90c9c7cda587e3d8606bfc539ef9388e278ef740a6270"
+        ]
+      },
+      "ok": true
+    },
+    "wired_stats": {
+      "jobs": {
+        "workers": 0,
+        "deterministic": true,
+        "submitted": 4,
+        "completed": 4,
+        "failed": 0,
+        "cancelled": 0,
+        "by_status": {
+          "done": 4
+        },
+        "max_pending": 1000
+      },
+      "scheduler": {
+        "tasks": 1,
+        "fired": 1,
+        "due": [],
+        "detail": {
+          "bake": {
+            "runs": 1,
+            "failures": 0,
+            "enabled": false,
+            "next_run": 10.0,
+            "interval": null,
+            "last_error": null
+          }
+        }
+      },
+      "resources": {
+        "capacity": {
+          "cpu": 2,
+          "memory_mb": 512
+        },
+        "used": {
+          "cpu": 0,
+          "memory_mb": 0
+        },
+        "peak": {
+          "cpu": 1,
+          "memory_mb": 0
+        },
+        "active_leases": 0,
+        "waiters": 0,
+        "grants": 3,
+        "denials": 0,
+        "waits": 0
+      },
+      "cache": {
+        "entries": 2,
+        "bytes": 26,
+        "max_bytes": 67108864,
+        "hits": 2,
+        "misses": 3,
+        "disk_hits": 0,
+        "evictions": 0,
+        "expirations": 0,
+        "computes": 1,
+        "disk_dir": "/tmp/tmpm4244q67/cache"
+      },
+      "assets": {
+        "loaded": 0,
+        "refs": {},
+        "bytes_loaded": 0,
+        "loads": 1,
+        "unloads": 1,
+        "reloads": 0,
+        "placeholders": 0,
+        "library_assets": 1
+      },
+      "events": {
+        "emitted": 27,
+        "listener_errors": 0,
+        "listeners": {
+          "job_finished": 1,
+          "job_submitted": 0,
+          "*": 0,
+          "job_started": 0,
+          "resource_acquired": 0,
+          "resource_released": 0,
+          "schedule_fired": 0,
+          "cache_miss": 0,
+          "cache_hit": 0,
+          "asset_acquired": 0,
+          "asset_released": 0,
+          "sandbox_run": 0
+        },
+        "history": 27,
+        "bridged_to_plugin_manager": true
+      },
+      "logging": {
+        "counts": {
+          "debug": 0,
+          "info": 5,
+          "warning": 0,
+          "error": 0
+        },
+        "buffered": 5,
+        "dropped_below_level": 31,
+        "file": null
+      },
+      "sandbox": {
+        "runs": 1,
+        "timeouts": 0,
+        "failures": 0,
+        "timeout": 5.0,
+        "memory_mb": 256,
+        "cpu_seconds": 5
+      }
+    },
+    "jobs_2000_deterministic": {
+      "seconds": 0.2841,
+      "jobs": 2000,
+      "jobs_per_sec": 7040
+    },
+    "jobs_400_threaded_4w": {
+      "seconds": 0.0316,
+      "all_correct": true
+    },
+    "cache_5000_put_get": {
+      "seconds": 0.3643,
+      "hits": 5000,
+      "stats": {
+        "entries": 5000,
+        "bytes": 48890,
+        "max_bytes": 8388608,
+        "hits": 5000,
+        "misses": 0,
+        "disk_hits": 0,
+        "evictions": 0,
+        "expirations": 0,
+        "computes": 0,
+        "disk_dir": null
+      }
+    },
+    "scheduler_1000_chained": {
+      "seconds": 0.6235,
+      "fired": 1000
+    },
+    "logging_5000_records": {
+      "seconds": 0.1101,
+      "stats": {
+        "counts": {
+          "debug": 0,
+          "info": 5000,
+          "warning": 0,
+          "error": 0
+        },
+        "buffered": 5000,
+        "dropped_below_level": 0,
+        "file": null
+      }
+    },
+    "sandbox": {
+      "ok": true,
+      "result": 499500,
+      "seconds": 0.189,
+      "returncode": 0
+    },
+    "sandbox_timeout": {
+      "ok": false,
+      "timeout": true,
+      "error": "timed out after 0.5s (killed)",
+      "seconds": 0.577
+    },
+    "sandbox_env_scrubbed": {
+      "ok": true,
+      "result": [
+        "LC_ALL",
+        "PATH",
+        "PYTHONHASHSEED"
+      ],
+      "seconds": 0.297,
+      "returncode": 0
+    }
+  },
+  "module_lines": 1386
+}

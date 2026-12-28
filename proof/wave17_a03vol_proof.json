@@ -3,7 +3,7 @@
   "scene": "unseen misty colonnade at dawn: 7 back columns + architrave, 2 front columns, gold sphere on plinth, copper ring, 2 cones, 2 vases, flank spheres, back wall, stepped floor, dawn HDRI",
   "world": {
     "name": "colonnade_dawn",
-    "source": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_a03vol_world.hdr",
+    "source": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_a03vol_world.hdr",
     "strength": 0.35,
     "rotation_deg": 15.0,
     "kelvin": null,
@@ -16,7 +16,7 @@
       256
     ]
   },
-  "world_hdr_file": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_a03vol_world.hdr",
+  "world_hdr_file": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_a03vol_world.hdr",
   "volume": {
     "density": 0.045,
     "height": 2.2,

@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import struct
 import math
 import os
 import re
@@ -51,6 +52,8 @@ __all__ = [
     "frame_path", "frame_sequence", "stamp_text", "stamp_filter",
     "aspect_fit", "RenderSettings", "CONTAINER_CODECS",
     "container_codecs",
+    "write_exr", "read_exr", "write_exr_sequence", "read_exr_sequence",
+    "exr_sequence_to_video",
 ]
 
 PathLike = Union[str, os.PathLike]
@@ -547,8 +550,16 @@ def mux_command(*, frames: PathLike, out: PathLike,
     frames_s, out_s = str(frames), str(out)
     if duration_s is not None and duration_s <= 0:
         raise ValueError(f"duration_s must be > 0, got {duration_s}")
-    if start_number < 0:
-        raise ValueError(f"start_number must be >= 0, got {start_number}")
+    if isinstance(start_number, bool) or not isinstance(start_number, int) \
+            or start_number < 0:
+        raise ValueError(f"start_number must be an int >= 0, "
+                         f"got {start_number!r}")
+    if crf is not None and (isinstance(crf, bool)
+                            or not isinstance(crf, int)
+                            or not 0 <= crf <= 51):
+        raise ValueError(f"crf must be an int 0..51, got {crf!r}")
+    if not frames_s.strip() or not out_s.strip():
+        raise ValueError("frames and out must be non-empty paths")
     out_ext = Path(out_s).suffix.lower()
     if out_ext not in CONTAINER_CODECS:
         raise ValueError(f"out must end in .mp4/.mov/.mkv/.webm/.m4v, got {out_s!r}")
@@ -670,7 +681,9 @@ def describe() -> dict[str, Any]:
         "functions": ["plan", "mux_command", "run_mux", "safe_area",
                       "caption_area", "filter_complex", "BatchQueue",
                       "frame_path", "frame_sequence", "stamp_text",
-                      "stamp_filter", "aspect_fit"],
+                      "stamp_filter", "aspect_fit",
+                      "write_exr", "read_exr", "write_exr_sequence",
+                      "read_exr_sequence", "exr_sequence_to_video"],
     }
 
 
@@ -1109,3 +1122,250 @@ class RenderSettings:
                 "overwrite": self.overwrite,
                 "region": self.region.to_dict() if self.region else None,
                 "orientation": self.orientation}
+
+
+# ------------------------------------------------- OpenEXR sequence (wave26)
+# Real scanline EXR encode + decode (not a mux-command string): HDR float
+# pixels survive a roundtrip, and ffmpeg's own EXR decoder reads the files
+# we write (cross-checked in proof).  Supports HALF/FLOAT channels,
+# none/ZIP/ZIPS compression, arbitrary channel names (R/G/B/A, Z, ...).
+# Tiled/deep/PIZ/DWAA files raise with the fix instead of faking pixels.
+
+_EXR_MAGIC = b"\x76\x2f\x31\x01"
+# EXR spec compression codes: 0 none, 1 RLE, 2 ZIPS (1 scanline/chunk),
+# 3 ZIP (16 scanlines/chunk), 4 PIZ, 8 DWAA -- only 0/2/3 supported.
+_EXR_COMPRESSION = {"none": 0, "zips": 2, "zip": 3}
+_EXR_LINES = {0: 1, 2: 1, 3: 16}
+_EXR_TYPES = {"uint": 0, "half": 1, "float": 2}
+_EXR_TYPE_SIZE = {0: 4, 1: 2, 2: 4}
+_EXR_TYPE_FMT = {0: "I", 1: "e", 2: "f"}
+
+
+def _exr_attr(name: str, atype: str, value: bytes) -> bytes:
+    return (name.encode() + b"\0" + atype.encode() + b"\0"
+            + struct.pack("<I", len(value)) + value)
+
+
+def _exr_zip_encode(raw: bytes) -> bytes:
+    """OpenEXR ZIP chunk packing: split even/odd, predictor, zlib.
+
+    Inverse of the spec decode (predictor undo + interleave).  If the
+    compressed form is not smaller, the raw bytes are stored as-is --
+    the reader tells them apart by chunk size == raw size (spec rule).
+    """
+    import zlib
+    packed = bytearray(raw[0::2] + raw[1::2])
+    for i in range(len(packed) - 1, 0, -1):
+        packed[i] = (packed[i] - packed[i - 1] + 128) & 0xFF
+    comp = zlib.compress(bytes(packed), 6)
+    return comp if len(comp) < len(raw) else raw
+
+
+def _exr_zip_decode(blob: bytes, raw_size: int) -> bytes:
+    import zlib
+    if len(blob) == raw_size:
+        return blob                      # stored uncompressed (spec)
+    data = bytearray(zlib.decompress(blob))
+    for i in range(1, len(data)):
+        data[i] = (data[i - 1] + data[i] - 128) & 0xFF
+    half = (len(data) + 1) // 2
+    out = bytearray(len(data))
+    out[0::2] = data[:half]
+    out[1::2] = data[half:]
+    return bytes(out)
+
+
+def write_exr(path: PathLike, channels: Mapping[str, Sequence[float]],
+              width: int, height: int, *, pixel_type: str = "half",
+              compression: str = "zip") -> dict[str, Any]:
+    """Write one scanline OpenEXR image from per-channel float planes.
+
+    ``channels`` maps names (``R``/``G``/``B``/``A``/``Z``/...) to flat
+    row-major sequences of ``width*height`` floats -- HDR values > 1.0
+    are preserved (that is the point of EXR).  ``pixel_type`` is
+    ``half`` (Blender default) or ``float``; ``compression`` is
+    ``zip``/``zips``/``none``.  Returns a JSON-able receipt.
+    """
+    if width < 1 or height < 1:
+        raise ValueError(f"width/height must be >= 1, got {width}x{height}")
+    if pixel_type not in ("half", "float"):
+        raise ValueError(f"pixel_type must be 'half' or 'float', "
+                         f"got {pixel_type!r}")
+    if compression not in _EXR_COMPRESSION:
+        raise ValueError(f"compression must be one of "
+                         f"{sorted(_EXR_COMPRESSION)}, got {compression!r}")
+    if not channels:
+        raise ValueError("channels must not be empty (e.g. {'R':...,"
+                         "'G':..., 'B':...})")
+    names = sorted(channels)             # EXR: channels alphabetical
+    planes: dict[str, list[float]] = {}
+    for name in names:
+        if not name or not all(32 < ord(c) < 127 for c in name):
+            raise ValueError(f"bad EXR channel name {name!r}")
+        vals = channels[name]
+        if len(vals) != width * height:
+            raise ValueError(f"channel {name!r} has {len(vals)} values, "
+                             f"need width*height={width * height}")
+        planes[name] = vals
+    ptype = _EXR_TYPES[pixel_type]
+    comp = _EXR_COMPRESSION[compression]
+    chan_list = b"".join(
+        n.encode() + b"\0" + struct.pack("<iB3xii", ptype, 0, 1, 1)
+        for n in names) + b"\0"
+    header = _EXR_MAGIC + struct.pack("<I", 2)
+    header += _exr_attr("channels", "chlist", chan_list)
+    header += _exr_attr("compression", "compression", bytes([comp]))
+    header += _exr_attr("dataWindow", "box2i",
+                        struct.pack("<iiii", 0, 0, width - 1, height - 1))
+    header += _exr_attr("displayWindow", "box2i",
+                        struct.pack("<iiii", 0, 0, width - 1, height - 1))
+    header += _exr_attr("lineOrder", "lineOrder", b"\0")
+    header += _exr_attr("pixelAspectRatio", "float", struct.pack("<f", 1.0))
+    header += _exr_attr("screenWindowCenter", "v2f",
+                        struct.pack("<ff", 0.0, 0.0))
+    header += _exr_attr("screenWindowWidth", "float", struct.pack("<f", 1.0))
+    header += b"\0"
+    fmt = "<" + _EXR_TYPE_FMT[ptype] * width
+    lines_per_chunk = _EXR_LINES[comp]
+    chunks: list[bytes] = []
+    for y0 in range(0, height, lines_per_chunk):
+        raw = bytearray()
+        for y in range(y0, min(y0 + lines_per_chunk, height)):
+            for name in names:
+                row = planes[name][y * width:(y + 1) * width]
+                if hasattr(row, "tolist"):
+                    row = row.tolist()
+                raw += struct.pack(fmt, *row)
+        blob = bytes(raw) if comp == 0 else _exr_zip_encode(bytes(raw))
+        chunks.append(struct.pack("<iI", y0, len(blob)) + blob)
+    offset = len(header) + 8 * len(chunks)
+    offsets = []
+    for chunk in chunks:
+        offsets.append(offset)
+        offset += len(chunk)
+    out = Path(str(path))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(header + struct.pack(f"<{len(chunks)}Q", *offsets)
+                    + b"".join(chunks))
+    return {"path": str(out), "width": width, "height": height,
+            "channels": names, "pixel_type": pixel_type,
+            "compression": compression, "bytes": out.stat().st_size}
+
+
+def read_exr(path: PathLike) -> dict[str, Any]:
+    """Decode a scanline OpenEXR image to per-channel float planes.
+
+    Returns ``{width, height, channels: {name: [floats]}, pixel_type,
+    compression}`` with HDR values intact.  Supports none/ZIP/ZIPS and
+    HALF/FLOAT/UINT channels (Blender's default output); tiled, deep,
+    PIZ or DWAA files raise ValueError with the fix, never fake pixels.
+    """
+    data = Path(str(path)).read_bytes()
+    if data[:4] != _EXR_MAGIC:
+        raise ValueError(f"{path} is not an EXR file (bad magic)")
+    version = struct.unpack("<I", data[4:8])[0]
+    if version & 0x200:
+        raise ValueError("tiled EXR not supported; save scanline EXR "
+                         "(Blender: File Format OpenEXR, ZIP)")
+    pos, attrs = 8, {}
+    while pos < len(data) and data[pos] != 0:
+        end = data.index(b"\0", pos)
+        name = data[pos:end].decode("ascii", "replace"); pos = end + 1
+        end = data.index(b"\0", pos)
+        atype = data[pos:end].decode("ascii", "replace"); pos = end + 1
+        size = struct.unpack("<I", data[pos:pos + 4])[0]; pos += 4
+        attrs[name] = (atype, data[pos:pos + size]); pos += size
+    pos += 1
+    if "channels" not in attrs or "dataWindow" not in attrs:
+        raise ValueError("EXR missing channels/dataWindow header")
+    raw, channels, p = attrs["channels"][1], [], 0
+    while raw[p] != 0:
+        end = raw.index(b"\0", p)
+        cname = raw[p:end].decode("ascii", "replace"); p = end + 1
+        ptype, _plin, xs, ys = struct.unpack("<iB3xii", raw[p:p + 16])
+        p += 16
+        if xs != 1 or ys != 1:
+            raise ValueError(f"EXR channel {cname!r} subsampling "
+                             f"{xs}x{ys} not supported (use 1x1)")
+        channels.append((cname, ptype))
+    xmin, ymin, xmax, ymax = struct.unpack("<iiii", attrs["dataWindow"][1])
+    width, height = xmax - xmin + 1, ymax - ymin + 1
+    comp = attrs.get("compression", ("", b"\0"))[1][0]
+    if comp not in _EXR_LINES:
+        raise ValueError(f"EXR compression code {comp} not supported "
+                         f"(use none/ZIP/ZIPS; PIZ/DWAA are refused, "
+                         f"not faked)")
+    lines_per_chunk = _EXR_LINES[comp]
+    n_chunks = (height + lines_per_chunk - 1) // lines_per_chunk
+    offsets = struct.unpack(f"<{n_chunks}Q", data[pos:pos + 8 * n_chunks])
+    planes: dict[str, list[float]] = {n: [0.0] * (width * height)
+                                      for n, _ in channels}
+    for off in offsets:
+        y0, packed = struct.unpack("<iI", data[off:off + 8])
+        blob = data[off + 8:off + 8 + packed]
+        n_lines = min(lines_per_chunk, height - (y0 - ymin))
+        raw_size = n_lines * width * sum(_EXR_TYPE_SIZE[t]
+                                         for _, t in channels)
+        if comp != 0:
+            blob = _exr_zip_decode(blob, raw_size)
+        if len(blob) != raw_size:
+            raise ValueError(f"EXR chunk at y={y0} decoded to "
+                             f"{len(blob)} bytes, expected {raw_size}")
+        cursor = 0
+        for li in range(n_lines):
+            y = y0 - ymin + li
+            for cname, ptype in channels:
+                fmt = "<" + _EXR_TYPE_FMT[ptype] * width
+                vals = struct.unpack(fmt, blob[cursor:cursor + struct.calcsize(fmt)])
+                cursor += struct.calcsize(fmt)
+                if ptype == 0:           # UINT -> 0..1
+                    vals = tuple(v / 4294967295.0 for v in vals)
+                planes[cname][y * width:(y + 1) * width] = vals
+    type_names = {v: k for k, v in _EXR_TYPES.items()}
+    return {"width": width, "height": height, "channels": planes,
+            "channel_types": {n: type_names[t] for n, t in channels},
+            "compression": {v: k for k, v in _EXR_COMPRESSION.items()}[comp]}
+
+
+def write_exr_sequence(frames: Iterable[Mapping[str, Sequence[float]]],
+                       template: str, width: int, height: int, *,
+                       start: int = 1, **kw: Any) -> list[dict[str, Any]]:
+    """Write an EXR image sequence (``render_####.exr`` / ``%04d``).
+
+    ``frames`` is an iterable of channel-plane dicts (see write_exr);
+    frame numbers run from ``start``.  Returns one receipt per frame.
+    Pair with mux_command(frames='render_%04d.exr', ...) or
+    exr_sequence_to_video() to encode the sequence to a movie.
+    """
+    receipts = []
+    for i, frame in enumerate(frames):
+        receipts.append(write_exr(frame_path(template, start + i),
+                                  frame, width, height, **kw))
+    if not receipts:
+        raise ValueError("frames is empty; nothing to write")
+    return receipts
+
+
+def read_exr_sequence(template: str, start: int, end: int) -> list[dict[str, Any]]:
+    """Decode EXR frames ``start..end`` (inclusive) from a template."""
+    return [read_exr(frame_path(template, f)) for f in range(start, end + 1)]
+
+
+def exr_sequence_to_video(template: str, out: PathLike, *,
+                          preset: Union[str, Mapping[str, Any],
+                                        OutputPreset, None] = "film",
+                          start: int = 1, audio: Optional[PathLike] = None,
+                          overwrite: bool = True,
+                          timeout_s: Optional[float] = None) -> dict[str, Any]:
+    """Encode a real EXR sequence on disk to a movie via ffmpeg.
+
+    The template may use ``####`` (converted to ``%04d`` for ffmpeg).
+    ffmpeg decodes the EXR frames itself -- this is the encode half of
+    the EXR-sequence row, verified by ffprobe frame count in proof.
+    """
+    frames = re.sub(r"#+", lambda m: f"%0{len(m.group(0))}d", template)
+    if not frames.lower().endswith(".exr"):
+        raise ValueError(f"EXR sequence template must end .exr, got {template!r}")
+    return run_mux(frames=frames, out=out, preset=preset, audio=audio,
+                   start_number=start, overwrite=overwrite,
+                   timeout_s=timeout_s)

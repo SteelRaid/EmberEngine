@@ -320,3 +320,134 @@ class TestResumableBatch(unittest.TestCase):
                           probe["nb_frames"], probe["codec"]),
                          (540, 960, 60.0, 12, "h264"))
         self.assertAlmostEqual(probe["duration_s"], 0.2, places=2)
+
+
+class TestRealtimeWave35(unittest.TestCase):
+    def test_realtime_kwargs_command(self):
+        kw = ep.realtime_encode_kwargs(threads=2, slices=2)
+        cmd = ep.pipe_command("out.mp4", 3840, 2160, fps=60, **kw)
+        params = cmd[cmd.index("-x264-params") + 1]
+        # deblock=0 would RE-enable deblocking (alpha=0); must be off.
+        self.assertIn("no-deblock=1", params)
+        self.assertNotIn(":deblock=", params)
+        self.assertIn("chroma-me=0", params)
+        self.assertIn("slices=2", params)
+        self.assertIn("ultrafast", cmd)
+        self.assertNotIn("+faststart", cmd)
+        with self.assertRaises(ValueError):
+            ep.realtime_encode_kwargs(threads=0)
+        with self.assertRaises(ValueError):
+            ep.realtime_encode_kwargs(slices=0)
+
+    @unittest.skipUnless(HAVE_FFMPEG, "ffmpeg absent")
+    def test_encode_frames_parallel_yuv420p(self):
+        w, h, count = 128, 96, 24
+        frame_bytes = w * h * 3 // 2
+
+        def frame_at(i):  # pure function of i: thread-safe
+            y = bytes([(i * 7) % 256]) * (w * h)
+            uv = bytes([128]) * (w * h // 2)
+            return y + uv
+
+        self.assertEqual(len(frame_at(0)), frame_bytes)
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "par.mp4"
+            result = ep.encode_frames_parallel(
+                frame_at, out, w, h, count=count, fps=60, workers=2,
+                chunk_frames=12, **ep.realtime_encode_kwargs(threads=1))
+            self.assertTrue(result["ok"])
+            self.assertEqual(result["frames"], count)
+            self.assertEqual(result["chunks"], 2)
+            probe = ep.probe_video(out, count_frames=True)
+            self.assertEqual((probe["width"], probe["height"]), (w, h))
+            self.assertEqual(probe["nb_frames"], count)
+            with self.assertRaises(ValueError):
+                ep.encode_frames_parallel(frame_at, out, w, h, count=0)
+
+
+class TestRealtimeWave36(unittest.TestCase):
+    def test_qp_sliced_kwargs_command(self):
+        kw = ep.realtime_encode_kwargs(threads=4, qp=24,
+                                       sliced_threads=True, slices=4)
+        cmd = ep.pipe_command("out.mp4", 3840, 2160, fps=60, **kw)
+        # Constant-QP replaces -crf in argv (one rate-control story).
+        self.assertEqual(cmd[cmd.index("-qp") + 1], "24")
+        self.assertNotIn("-crf", cmd)
+        params = cmd[cmd.index("-x264-params") + 1]
+        self.assertIn("sliced-threads=1", params)
+        self.assertIn("slices=4", params)
+        with self.assertRaises(ValueError):
+            ep.realtime_encode_kwargs(qp=52)
+        with self.assertRaises(ValueError):
+            ep.pipe_command("out.mp4", 64, 64, codec="libx265", qp=24)
+
+    def test_hw_kwargs_commands(self):
+        va = ep.pipe_command("out.mp4", 3840, 2160, fps=60,
+                             **ep.hw_encode_kwargs("h264_vaapi"))
+        self.assertIn("/dev/dri/renderD128", va)
+        self.assertIn("format=nv12,hwupload", va)
+        self.assertEqual(va[va.index("-c:v") + 1], "h264_vaapi")
+        nv = ep.pipe_command("out.mp4", 3840, 2160, fps=60,
+                             **ep.hw_encode_kwargs("h264_nvenc", quality=24))
+        self.assertEqual(nv[nv.index("-cq") + 1], "24")
+        qs = ep.pipe_command("out.mp4", 3840, 2160, fps=60,
+                             **ep.hw_encode_kwargs("hevc_qsv"))
+        self.assertIn("-global_quality", qs)
+        with self.assertRaises(ValueError):
+            ep.hw_encode_kwargs("h264_videotoolbox")
+        with self.assertRaises(ValueError):
+            ep.hw_encode_kwargs("h264_qsv", quality=99)
+
+    @unittest.skipUnless(HAVE_FFMPEG, "ffmpeg absent")
+    def test_probe_hw_encoders_structure(self):
+        # Availability is a hardware fact (all False on the GPU-less
+        # cell, wave36); the contract is per-encoder bool + reason.
+        probe = ep.probe_hw_encoders()
+        self.assertEqual(set(probe), set(ep.HW_ENCODERS))
+        for entry in probe.values():
+            self.assertIsInstance(entry["available"], bool)
+            self.assertIsInstance(entry["error"], str)
+            if not entry["available"]:
+                self.assertTrue(entry["error"])
+
+
+class TestRealtimeWave38(unittest.TestCase):
+    @unittest.skipUnless(HAVE_FFMPEG, "ffmpeg absent")
+    def test_pipe_stdin_unbuffered_and_large_frame_exact(self):
+        # Wave38: bufsize=0 raw stdin + os.write loop.  A frame larger
+        # than the 1 MiB pipe forces partial writes; the encode must
+        # still land every frame (lossless = pixel-exact check).
+        import io
+        w, h, count = 640, 480, 5
+        frames = [bytes([(i * 40) % 256]) * (w * h * 3)
+                  for i in range(count)]
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "raw_write.mkv"
+            pipe = ep.FfmpegPipe(out, w, h, fps=30, lossless=True)
+            pipe.open()
+            try:
+                self.assertIsInstance(pipe._proc.stdin, io.FileIO)
+                for f in frames:
+                    pipe.write_frame(f)
+            finally:
+                result = pipe.close()
+            self.assertEqual(result["frames"], count)
+            probe = ep.probe_video(out, count_frames=True)
+            self.assertEqual(probe["nb_frames"], count)
+            decoded = decode_rgb(out, w, h)
+            self.assertEqual(decoded.shape, (count, h, w, 3))
+            self.assertEqual(decoded[0].tobytes(), frames[0])
+            self.assertEqual(decoded[-1].tobytes(), frames[-1])
+
+    def test_slices_threads_argv_documented_contract(self):
+        # Wave38 finding (bit-identical outputs): under sliced-threads
+        # x264 ignores slices= (threads sets slice count).  The argv
+        # still carries both verbatim -- no silent rewriting -- so
+        # callers see exactly what was asked for.
+        kw = ep.realtime_encode_kwargs(threads=6, qp=24,
+                                       sliced_threads=True, slices=12)
+        cmd = ep.pipe_command("out.mp4", 3840, 2160, fps=60, **kw)
+        params = cmd[cmd.index("-x264-params") + 1]
+        self.assertIn("sliced-threads=1", params)
+        self.assertIn("slices=12", params)
+        self.assertEqual(cmd[cmd.index("-threads") + 1], "6")

@@ -1,0 +1,129 @@
+{
+ "metrics": {
+  "render_input_forms": {
+   "tuple": {
+    "size": [
+     128,
+     72
+    ],
+    "mode": "RGB"
+   },
+   "bare": {
+    "size": [
+     128,
+     72
+    ],
+    "mode": "RGB"
+   },
+   "dict_scene": {
+    "size": [
+     128,
+     72
+    ],
+    "mode": "RGB"
+   },
+   "items": {
+    "size": [
+     128,
+     72
+    ],
+    "mode": "RGB"
+   }
+  },
+  "resolution": {
+   "160x90": [
+    90,
+    160,
+    3
+   ],
+   "90x160": [
+    160,
+    90,
+    3
+   ]
+  },
+  "transparent": {
+   "shape": [
+    90,
+    160,
+    4
+   ],
+   "corner_alpha": 0,
+   "centre_alpha": 255,
+   "clear_frac": 0.345
+  },
+  "seed": {
+   "same_identical": true,
+   "diff_seed_changed_px": 200
+  },
+  "contact": {
+   "min_factor": 0.185,
+   "frac_below_0.9": 0.0065,
+   "mean_off": 101.54,
+   "mean_on": 101.5,
+   "darkened_px": 94
+  },
+  "softness": {
+   "0": 0.0,
+   "3": 0.6267
+  },
+  "shafts": {
+   "shaft_mean_hdr": 0.1606,
+   "mean_off": 139.07,
+   "mean_on": 178.21
+  },
+  "preview": {
+   "ok": true,
+   "items": 2,
+   "scene_objects": 3,
+   "render": {
+    "output": "out.png",
+    "width": 1280,
+    "height": 720
+   }
+  },
+  "preview_preset": {
+   "colonnade_objects": 17,
+   "studio_preset": "studio"
+  },
+  "fast_spp": {
+   "plan4": {
+    "spp": 4,
+    "fast": true,
+    "width": 640,
+    "height": 360,
+    "samples": 921600
+   },
+   "plan64": {
+    "spp": 64,
+    "fast": false,
+    "width": 1280,
+    "height": 720,
+    "samples": 58982400
+   },
+   "render": {
+    "spp1_ms": 355.46,
+    "spp4_ms": 417.56,
+    "spp4_render": [
+     320,
+     180
+    ],
+    "changed_px": 4703
+   }
+  }
+ },
+ "tiles_row_major": [
+  "input_tuple",
+  "transparent_checker",
+  "seed_diff_x6",
+  "contact_off",
+  "contact_on",
+  "contact_diff_x8",
+  "shadow_soft0",
+  "shadow_soft3",
+  "shafts_off",
+  "shafts_on",
+  "preview_spp1",
+  "preview_spp4"
+ ]
+}

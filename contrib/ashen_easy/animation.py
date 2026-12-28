@@ -1918,6 +1918,16 @@ class CameraPath:
         count = int(math.floor(self.duration * fps + 1e-9)) + 1
         return [self.sample(i / fps) for i in range(count)]
 
+    def sample_frames(self, fps=24):
+        """Path sample frames: [(frame, t_seconds, CameraPose), ...]
+        at ``fps`` from frame 0, final frame included when the
+        duration lands on a frame boundary."""
+        fps = _finite(fps, "fps")
+        if fps <= 0:
+            raise ValueError("fps must be positive")
+        return [(i, i / fps, pose)
+                for i, pose in enumerate(self.frames(fps))]
+
     def to_clip(self, name="camera", *, keys=25):
         """Bake this path into a Clip with eye/target/fov tracks, so it can
         be mixed in a Mixer like any other animation."""
@@ -2124,6 +2134,48 @@ class DollyZoomPath(CameraPath):
         return CameraPose(self._eye_at(dist), self.target, fov)
 
 
+class DollyPath(CameraPath):
+    """Plain dolly: eye moves straight toward/away from a fixed
+    target, FOV constant (unlike DollyZoomPath, which zooms to keep
+    subject size). Give ``eye_start``+``eye_end``, or ``direction``
+    (target -> eye) with ``distance=(start, end)`` in metres."""
+
+    def __init__(self, target=(0, 0, 0), *, eye_start=None, eye_end=None,
+                 direction=(0, -1, 0.25), distance=(12.0, 6.0),
+                 duration=4.0, easing="ease_in_out", fov=45.0):
+        super().__init__(duration, easing)
+        self.target = _point3(target, "target")
+        self.fov = _finite(fov, "fov")
+        if eye_start is not None or eye_end is not None:
+            if eye_start is None or eye_end is None:
+                raise ValueError("dolly needs both eye_start and eye_end, "
+                                 "or direction + distance=(start, end)")
+            self.eye_start = _point3(eye_start, "eye_start")
+            self.eye_end = _point3(eye_end, "eye_end")
+            if _dist(self.eye_start, self.target) < 1e-9 or \
+                    _dist(self.eye_end, self.target) < 1e-9:
+                raise ValueError("dolly eye must differ from target")
+        else:
+            d = _point3(direction, "direction")
+            norm = _dist(d, (0, 0, 0))
+            if norm < 1e-9:
+                raise ValueError("direction must be nonzero")
+            unit = tuple(v / norm for v in d)
+            start, end = _pair(distance, "distance")
+            if min(start, end) <= 0:
+                raise ValueError("dolly distances must be positive")
+            self.eye_start = tuple(self.target[i] + unit[i] * start
+                                   for i in range(3))
+            self.eye_end = tuple(self.target[i] + unit[i] * end
+                                 for i in range(3))
+        CameraPose(self.eye_start, self.target, self.fov)  # validate fov
+
+    def sample(self, t):
+        u = self._u(t)
+        return CameraPose(lerp(self.eye_start, self.eye_end, u),
+                          self.target, self.fov)
+
+
 class MapPath(CameraPath):
     """North-up map path: the camera travels above 2D/3D waypoints with
     north (+Y) always screen-up -- the eye is only ever displaced south
@@ -2213,6 +2265,12 @@ def fly(*args, **kwargs):
 def dolly_zoom(*args, **kwargs):
     """``dolly_zoom(target, distance=(20,6), fov_start=35, duration=4)``"""
     return DollyZoomPath(*args, **kwargs)
+
+
+def dolly(*args, **kwargs):
+    """``dolly(target, distance=(12,6), duration=4)`` -- plain dolly,
+    constant fov (see DollyPath; dolly_zoom is the Vertigo version)."""
+    return DollyPath(*args, **kwargs)
 
 
 def map_path(*args, **kwargs):
@@ -2918,3 +2976,509 @@ class SlottedAction:
         for obj, slot in data.get("assignments", {}).items():
             out.assign(obj, slot)
         return out
+
+
+# --------------------------------------------------------------------------
+# Wave26: action library reuse, object transform animation, motion-path
+# reports, retime / reverse playback.  Plain data, Blender semantics.
+# --------------------------------------------------------------------------
+
+def _copy_action(action):
+    return Action.from_dict(action.to_dict())
+
+
+def _copy_clip(clip, name=None):
+    out = Clip(name or clip.name, duration=clip._duration)
+    for track in clip.tracks.values():
+        out.add_track(Track(track.name,
+                            [(k.time, k.value, k.easing)
+                             for k in track.keys],
+                            angle=track.angle,
+                            extrapolation=track.extrapolation))
+    return out
+
+
+class ActionLibrary:
+    """Reusable library of named Actions/Clips (Blender Action Editor
+    action list / fake-user actions): register once, instantiate an
+    independent copy per object, or assign a library action to objects
+    and evaluate through the assignment.  Copies are deep (via
+    ``to_dict``/track rebuild), so keying one object's copy never
+    mutates the library entry or another object's copy."""
+
+    def __init__(self, actions=None):
+        self._actions = {}
+        self._assignments = {}
+        for name, action in (actions or {}).items():
+            self.register(action, name=name)
+
+    def register(self, action, name=None, replace=False):
+        if not isinstance(action, (Action, Clip)):
+            raise TypeError("library entries must be Action or Clip, "
+                            f"got {action!r}")
+        name = str(name or action.name)
+        if not name:
+            raise ValueError("library action needs a non-empty name")
+        if name in self._actions and not replace:
+            raise ValueError(f"action {name!r} already in library; "
+                             "pass replace=True to overwrite it")
+        self._actions[name] = action
+        return action
+
+    @property
+    def names(self):
+        return list(self._actions)
+
+    def __len__(self):
+        return len(self._actions)
+
+    def __contains__(self, name):
+        return name in self._actions
+
+    def get(self, name):
+        """The stored entry itself (shared -- mutate with care; use
+        :meth:`instantiate` for a per-object copy)."""
+        try:
+            return self._actions[name]
+        except KeyError:
+            raise ValueError(f"no action {name!r} in library; "
+                             f"have {self.names}") from None
+
+    def remove(self, name):
+        self.get(name)                      # validate, with fix message
+        del self._actions[name]
+        self._assignments = {o: a for o, a in self._assignments.items()
+                             if a != name}
+        return self
+
+    def instantiate(self, name, object_name=None):
+        """Independent deep copy of a library entry, optionally named
+        for / assigned to ``object_name``.  Reusing one walk cycle on
+        ten characters = ten instantiations of one library entry."""
+        entry = self.get(name)
+        copy = _copy_action(entry) if isinstance(entry, Action) \
+            else _copy_clip(entry)
+        if object_name is not None:
+            copy.name = f"{name}@{object_name}"
+            self._assignments[str(object_name)] = name
+        return copy
+
+    def assign(self, object_name, name):
+        self.get(name)                      # validate
+        self._assignments[str(object_name)] = name
+        return self
+
+    def action_for(self, object_name):
+        return self._assignments.get(str(object_name))
+
+    def evaluate(self, object_name, frame):
+        """Sample the action assigned to ``object_name`` at ``frame``
+        (Action -> {(path, index): value}, Clip -> {track: value})."""
+        name = self.action_for(object_name)
+        if name is None:
+            raise ValueError(f"{object_name!r} has no library action "
+                             f"assigned; assign() one of {self.names}")
+        entry = self._actions[name]
+        return entry.evaluate(frame) if isinstance(entry, Action) \
+            else entry.sample(frame)
+
+
+class ObjectTransformAnimation:
+    """Location / rotation / scale keyframes for one object (Blender
+    object transform animation).  Times in seconds, rotation in
+    degrees (shortest-arc per axis, so 350 -> 10 crosses 0, not 180),
+    scale unitless.  Unkeyed channels hold their rest value:
+    location (0,0,0), rotation (0,0,0), scale (1,1,1).
+
+        anim = ObjectTransformAnimation("Hero")
+        anim.key_location(0, (0, 0, 0)).key_location(2, (4, 0, 1))
+        anim.key_rotation(0, (0, 0, 350)).key_rotation(2, (0, 0, 10))
+        anim.sample(1.0)   # {'location': (2,0,.5), 'rotation': (0,0,0),
+                           #  'scale': (1,1,1)}
+        anim.bake_to_frames(fps=24)   # [(t, {...}), ...] export-ready
+    """
+
+    _REST = {"location": (0.0, 0.0, 0.0), "rotation": (0.0, 0.0, 0.0),
+             "scale": (1.0, 1.0, 1.0)}
+
+    def __init__(self, name="object"):
+        self.name = str(name)
+        self._location = None
+        self._scale = None
+        self._rotation = [None, None, None]   # one angle Track per axis
+
+    def key_location(self, time, value, easing="linear"):
+        if self._location is None:
+            self._location = Track("location")
+        self._location.add(time, _point3(value, "location"), easing)
+        return self
+
+    def key_scale(self, time, value, easing="linear"):
+        if isinstance(value, (int, float)):
+            value = (value, value, value)
+        value = _point3(value, "scale")
+        if any(v == 0 for v in value):
+            raise ValueError("scale components must be non-zero "
+                             "(a zero scale collapses the object)")
+        if self._scale is None:
+            self._scale = Track("scale")
+        self._scale.add(time, value, easing)
+        return self
+
+    def key_rotation(self, time, value, easing="linear"):
+        value = _point3(value, "rotation (degrees)")
+        for axis in range(3):
+            if self._rotation[axis] is None:
+                self._rotation[axis] = Track(
+                    f"rotation_{'xyz'[axis]}", angle=True)
+            self._rotation[axis].add(time, value[axis], easing)
+        return self
+
+    # Blender-flavoured aliases.
+    keyframe_location = key_location
+    keyframe_rotation = key_rotation
+    keyframe_scale = key_scale
+
+    @property
+    def tracks(self):
+        out = {}
+        if self._location is not None:
+            out["location"] = self._location
+        if any(t is not None for t in self._rotation):
+            out["rotation"] = tuple(self._rotation)
+        if self._scale is not None:
+            out["scale"] = self._scale
+        return out
+
+    @property
+    def duration(self):
+        ends = [t.end for t in (self._location, self._scale,
+                                *self._rotation) if t is not None]
+        return max(ends, default=0.0)
+
+    def sample(self, time):
+        """Transform at ``time`` seconds: dict with location / rotation
+        (degrees) / scale tuples.  Outside the keyed range each
+        channel holds its end value (Track clamp)."""
+        time = _finite(time, "time")
+        return {
+            "location": self._location.sample(time)
+            if self._location is not None else self._REST["location"],
+            "rotation": tuple(
+                t.sample(time) if t is not None else 0.0
+                for t in self._rotation),
+            "scale": self._scale.sample(time)
+            if self._scale is not None else self._REST["scale"],
+        }
+
+    def bake_to_frames(self, fps=24.0, start=0.0, end=None):
+        """Bake to a frames list ``[(time, transform), ...]`` at
+        ``fps`` from ``start`` to ``end`` (default: duration), end
+        frame included -- the export/cache form of this animation."""
+        fps = _finite(fps, "fps")
+        if fps <= 0:
+            raise ValueError("fps must be positive")
+        start = _finite(start, "start")
+        end = self.duration if end is None else _finite(end, "end")
+        if end < start:
+            raise ValueError("bake end must be >= start")
+        count = int(math.floor((end - start) * fps + 1e-9))
+        times = [start + i / fps for i in range(count + 1)]
+        if times[-1] < end - 1e-9:
+            times.append(end)
+        return [(t, self.sample(t)) for t in times]
+
+    def to_clip(self):
+        """As a Clip (location/rotation/scale vector tracks; rotation
+        sampled per axis so shortest-arc keys survive as values)."""
+        clip = Clip(self.name, duration=self.duration or None)
+        if self._location is not None:
+            clip.add_track(Track("location",
+                                 [(k.time, k.value, k.easing)
+                                  for k in self._location.keys]))
+        if any(t is not None for t in self._rotation):
+            times = sorted({k.time for t in self._rotation if t
+                            for k in t.keys})
+            clip.add_track(Track(
+                "rotation",
+                [(t, self.sample(t)["rotation"]) for t in times]))
+        if self._scale is not None:
+            clip.add_track(Track("scale",
+                                 [(k.time, k.value, k.easing)
+                                  for k in self._scale.keys]))
+        return clip
+
+
+def _sample_points(sample, frames):
+    if callable(sample):
+        return [_point3(sample(f), "motion path point") for f in frames]
+    points = [_point3(p, "motion path point") for p in sample]
+    if len(points) != len(frames):
+        raise ValueError(f"got {len(points)} points for "
+                         f"{len(frames)} frames")
+    return points
+
+
+def trajectory_ribbon(sample, frames, width=0.2, lift=0.0):
+    """Motion-path trajectory as a flat ribbon MeshData (the visible
+    trail under an animated object): ``sample(frame) -> (x, y, z)``
+    or a point list, at ``frames``.  Built with curves.RouteLine so
+    it drops into the renderer like any route ribbon."""
+    frames = [_finite(f, "frame") for f in frames]
+    if len(frames) < 2:
+        raise ValueError("trajectory_ribbon needs at least two frames")
+    points = _sample_points(sample, frames)
+    from . import curves as _curves     # lazy: no import cycle at load
+    return _curves.RouteLine(tuple(points)).ribbon(width=width,
+                                                   lift=lift)
+
+
+def velocity_vectors(sample, frames, fps=1.0):
+    """Per-frame velocity along a motion path (central differences,
+    one-sided at the ends): ``[{frame, point, velocity, speed}]``
+    with velocity in units/second (``fps`` converts frame steps)."""
+    frames = [_finite(f, "frame") for f in frames]
+    if len(frames) < 2:
+        raise ValueError("velocity_vectors needs at least two frames")
+    fps = _finite(fps, "fps")
+    if fps <= 0:
+        raise ValueError("fps must be positive")
+    points = _sample_points(sample, frames)
+    out = []
+    for i, (frame, point) in enumerate(zip(frames, points)):
+        lo = max(i - 1, 0)
+        hi = min(i + 1, len(frames) - 1)
+        dt = (frames[hi] - frames[lo]) / fps
+        velocity = tuple((points[hi][a] - points[lo][a]) / dt
+                         if dt else 0.0 for a in range(3))
+        out.append({"frame": frame, "point": point,
+                    "velocity": velocity,
+                    "speed": math.sqrt(sum(v * v for v in velocity))})
+    return out
+
+
+def keyframe_markers(source):
+    """Keyframe markers list: every keyed time of a Track / Clip /
+    Action / FCurve / ObjectTransformAnimation as
+    ``[{time, channels}]`` sorted by time (the dope-sheet marker row
+    as data; Action pose markers are included, named)."""
+    by_time = {}
+
+    def mark(time, channel):
+        by_time.setdefault(float(time), []).append(channel)
+
+    if isinstance(source, Track):
+        for k in source.keys:
+            mark(k.time, source.name)
+    elif isinstance(source, Clip):
+        for name, track in source.tracks.items():
+            for k in track.keys:
+                mark(k.time, name)
+    elif isinstance(source, FCurve):
+        for p in source.points:
+            mark(p.frame, f"{source.data_path}[{source.array_index}]")
+    elif isinstance(source, Action):
+        for curve in source.fcurves:
+            for p in curve.points:
+                mark(p.frame,
+                     f"{curve.data_path}[{curve.array_index}]")
+        for m in source.markers:
+            mark(m.frame, f"marker:{m.name}" if m.name else "marker")
+    elif isinstance(source, ObjectTransformAnimation):
+        for channel, track in source.tracks.items():
+            tracks = track if isinstance(track, tuple) else (track,)
+            for t in tracks:
+                if t is not None:
+                    for k in t.keys:
+                        mark(k.time, channel)
+    else:
+        raise TypeError("keyframe_markers needs Track/Clip/Action/"
+                        f"FCurve/ObjectTransformAnimation, got {source!r}")
+    return [{"time": t, "channels": sorted(set(by_time[t]))}
+            for t in sorted(by_time)]
+
+
+def path_length_report(sample, frames, fps=1.0):
+    """Motion-path length report: total length, per-segment lengths,
+    straight-line (chord) distance, tortuosity (length/chord, 1 =
+    straight), bounds, and speed stats (units/second at ``fps``)."""
+    frames = [_finite(f, "frame") for f in frames]
+    if len(frames) < 2:
+        raise ValueError("path_length_report needs at least two frames")
+    fps = _finite(fps, "fps")
+    if fps <= 0:
+        raise ValueError("fps must be positive")
+    points = _sample_points(sample, frames)
+    segments = [_dist(points[i - 1], points[i])
+                for i in range(1, len(points))]
+    speeds = [s * fps / (frames[i] - frames[i - 1])
+              if frames[i] != frames[i - 1] else 0.0
+              for i, s in enumerate(segments, start=1)]
+    total = sum(segments)
+    chord = _dist(points[0], points[-1])
+    return {
+        "frames": frames, "points": points,
+        "segment_lengths": segments, "total_length": total,
+        "chord_length": chord,
+        "tortuosity": total / chord if chord > 1e-12 else None,
+        "bounds": (tuple(min(p[a] for p in points) for a in range(3)),
+                   tuple(max(p[a] for p in points) for a in range(3))),
+        "speeds": speeds,
+        "min_speed": min(speeds), "max_speed": max(speeds),
+        "mean_speed": total * fps / (frames[-1] - frames[0])
+        if frames[-1] != frames[0] else 0.0,
+    }
+
+
+# Easing names whose time-reverse is another named easing.
+_REVERSED_EASING = {}
+for _name in ("sine", "quad", "cubic", "quart", "quint", "expo",
+              "circ", "back", "elastic", "bounce"):
+    _REVERSED_EASING[f"ease_in_{_name}"] = f"ease_out_{_name}"
+    _REVERSED_EASING[f"ease_out_{_name}"] = f"ease_in_{_name}"
+_REVERSED_EASING.update({"ease_in": "ease_out", "ease_out": "ease_in",
+                         "linear": "linear", "hold": "hold",
+                         "ease_in_out": "ease_in_out",
+                         "back_in": "back_out", "back_out": "back_in",
+                         "elastic_in": "elastic_out",
+                         "elastic_out": "elastic_in",
+                         "bounce_in": "bounce_out",
+                         "bounce_out": "bounce_in",
+                         "smoothstep": "smoothstep",
+                         "smootherstep": "smootherstep"})
+
+
+def _retime_track(track, factor, pivot):
+    return Track(track.name,
+                 [(pivot + (k.time - pivot) * factor, k.value, k.easing)
+                  for k in track.keys],
+                 angle=track.angle, extrapolation=track.extrapolation)
+
+
+def retime_keyframes(source, factor, pivot=0.0):
+    """Retime keyframes by ``factor`` about ``pivot`` (factor 2 =
+    twice as slow, 0.5 = twice as fast; values untouched).  Returns a
+    new Track / Clip / Action / FCurve / ObjectTransformAnimation;
+    the source is not mutated.  ``factor`` must be positive -- use
+    :func:`reverse_playback` to play backwards."""
+    factor = _finite(factor, "factor")
+    if factor <= 0:
+        raise ValueError("retime factor must be > 0 (2 = half speed, "
+                         "0.5 = double speed); reverse_playback() "
+                         "plays backwards")
+    pivot = _finite(pivot, "pivot")
+    if isinstance(source, Track):
+        return _retime_track(source, factor, pivot)
+    if isinstance(source, Clip):
+        out = Clip(source.name,
+                   duration=(source._duration * factor
+                             if source._duration is not None else None))
+        for track in source.tracks.values():
+            out.add_track(_retime_track(track, factor, pivot))
+        return out
+    if isinstance(source, FCurve):
+        return scale_fcurve_time(source, factor, pivot)
+    if isinstance(source, Action):
+        out = _copy_action(source)
+        out.scale_keyframes(time_factor=factor, pivot_frame=pivot)
+        for m in out.markers:
+            m.frame = pivot + (m.frame - pivot) * factor
+        return out
+    if isinstance(source, ObjectTransformAnimation):
+        out = ObjectTransformAnimation(source.name)
+        for track, key in ((source._location, out.key_location),
+                           (source._scale, out.key_scale)):
+            if track is not None:
+                for k in track.keys:
+                    key(pivot + (k.time - pivot) * factor,
+                        k.value, k.easing)
+        if any(t is not None for t in source._rotation):
+            times = sorted({k.time for t in source._rotation if t
+                            for k in t.keys})
+            for t in times:
+                out.key_rotation(pivot + (t - pivot) * factor,
+                                 source.sample(t)["rotation"])
+        return out
+    raise TypeError("retime_keyframes needs Track/Clip/Action/FCurve/"
+                    f"ObjectTransformAnimation, got {source!r}")
+
+
+def _reverse_track(track):
+    if not track.keys:
+        return Track(track.name, angle=track.angle,
+                     extrapolation=track.extrapolation)
+    lo, hi = track.start, track.end
+    keys = []
+    for i, k in enumerate(reversed(track.keys)):
+        # The segment now starting at this key is the reverse of the
+        # segment that originally ended at it: carry that segment's
+        # easing, time-flipped (ease_in <-> ease_out).
+        original = track.keys[len(track.keys) - 1 - i]
+        prev = track.keys[len(track.keys) - 2 - i] \
+            if len(track.keys) - 2 - i >= 0 else None
+        easing = prev.easing if prev is not None else original.easing
+        if isinstance(easing, str):
+            easing = _REVERSED_EASING.get(_norm_name(easing), easing)
+        keys.append((lo + hi - k.time, k.value, easing))
+    return Track(track.name, keys, angle=track.angle,
+                 extrapolation=track.extrapolation)
+
+
+def reverse_playback(source):
+    """Reverse playback: new Track / Clip / Action /
+    ObjectTransformAnimation that plays the source backwards over the
+    same time range, so ``reversed.sample(t) == source.sample(lo+hi-t)``
+    (exact for linear/hold and ease_in<->ease_out segments).  The
+    source is not mutated."""
+    if isinstance(source, Track):
+        return _reverse_track(source)
+    if isinstance(source, Clip):
+        out = Clip(source.name, duration=source._duration)
+        for track in source.tracks.values():
+            out.add_track(_reverse_track(track))
+        return out
+    if isinstance(source, Action):
+        lo, hi = source.frame_range
+        out = _copy_action(source)
+        out.scale_keyframes(time_factor=-1.0, pivot_frame=(lo + hi) / 2)
+        for m in out.markers:
+            m.frame = lo + hi - m.frame
+        return out
+    if isinstance(source, ObjectTransformAnimation):
+        out = ObjectTransformAnimation(source.name)
+        if source._location is not None:
+            out._location = _reverse_track(source._location)
+        if source._scale is not None:
+            out._scale = _reverse_track(source._scale)
+        out._rotation = [_reverse_track(t) if t is not None else None
+                         for t in source._rotation]
+        return out
+    raise TypeError("reverse_playback needs Track/Clip/Action/"
+                    f"ObjectTransformAnimation, got {source!r}")
+
+
+def retime_strip(strip, speed):
+    """Strip speed change (VSE retime): a copy of a timeline Strip at
+    new ``speed``, duration rescaled so it consumes the same source
+    frames (``duration * speed`` invariant, trim preserved).  Duck-
+    typed over timeline.Strip via ``dataclasses.replace`` -- the
+    original strip is untouched (strips are frozen)."""
+    import dataclasses
+    speed = _finite(speed, "speed")
+    if speed <= 0:
+        raise ValueError("strip speed must be > 0 (1 = normal, "
+                         "0.5 = half, 2 = double)")
+    if not hasattr(strip, "duration_frames") or \
+            not hasattr(strip, "speed"):
+        raise TypeError("retime_strip needs a timeline Strip, "
+                        f"got {strip!r}")
+    source_frames = strip.duration_frames * strip.speed
+    duration = max(1, int(math.floor(source_frames / speed + 0.5)))
+    return dataclasses.replace(strip, speed=speed,
+                               duration_frames=duration)
+
+
+__all__ += ["ActionLibrary", "ObjectTransformAnimation",
+            "trajectory_ribbon", "velocity_vectors", "keyframe_markers",
+            "path_length_report", "retime_keyframes",
+            "reverse_playback", "retime_strip"]

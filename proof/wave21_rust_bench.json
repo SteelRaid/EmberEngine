@@ -1,7 +1,7 @@
 {
   "bridge": {
     "available": true,
-    "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/_wave21_rust_hot.abi3.so",
+    "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/_wave21_rust_hot.abi3.so",
     "version": 1,
     "disabled_by_env": false,
     "min_bytes": 32768,

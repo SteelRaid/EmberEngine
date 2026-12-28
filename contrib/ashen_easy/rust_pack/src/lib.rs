@@ -174,6 +174,10 @@ pub fn expand_indexed(verts: &[f32], faces: &[u32], uvs: &[f32],
         || out_pos.len() != nf*9 || out_normal.len() != nf*9
         || (!uvs.is_empty() && (uvs.len() != nv*2 || out_uv.len() != nf*6)) {
         return Err(PackError::BadLength); }
+    // NumPy _expanded rejects non-finite points; a NaN cross length
+    // would otherwise slip past the degenerate check below.
+    if verts.iter().chain(uvs.iter()).any(|v| !v.is_finite()) {
+        return Err(PackError::BadData); }
     for f in 0..nf {
         let idx = [faces[f*3] as usize, faces[f*3+1] as usize, faces[f*3+2] as usize];
         if idx.iter().any(|&i| i >= nv) { return Err(PackError::BadIndex); }
@@ -192,6 +196,44 @@ pub fn expand_indexed(verts: &[f32], faces: &[u32], uvs: &[f32],
                 out_uv[f*6+k*2] = uvs[idx[k]*2]; out_uv[f*6+k*2+1] = uvs[idx[k]*2+1];
             }
         }
+    }
+    Ok(())
+}
+
+/// Texture.transform_uvs (scene.py): ((uv-centre)*scale) rotated about
+/// the centre, + centre + offset, f64 math cast to f32 out. params is
+/// [scale_u, scale_v, centre_u, centre_v, offset_u, offset_v, cos, sin]
+/// with cos/sin of the rotation (ignored when has_rotation is false).
+pub fn transform_uvs(uvs: &[f64], params: &[f64; 8], has_rotation: bool,
+                     out: &mut [f32]) -> Result<(), PackError> {
+    if uvs.len() % 2 != 0 || out.len() != uvs.len() { return Err(PackError::BadLength); }
+    let (sx, sy, cx, cy, ox, oy, c, s) =
+        (params[0], params[1], params[2], params[3],
+         params[4], params[5], params[6], params[7]);
+    for i in 0..uvs.len() / 2 {
+        let x = (uvs[i*2] - cx) * sx;
+        let y = (uvs[i*2+1] - cy) * sy;
+        let (x, y) = if has_rotation { (x*c - y*s, x*s + y*c) } else { (x, y) };
+        out[i*2] = (x + cx + ox) as f32;
+        out[i*2+1] = (y + cy + oy) as f32;
+    }
+    Ok(())
+}
+
+/// transform_uvs with f32 input (mesh UVs are f32; widening to f64 in
+/// the kernel is exact, matching NumPy's dtype=float conversion).
+pub fn transform_uvs_f32(uvs: &[f32], params: &[f64; 8], has_rotation: bool,
+                         out: &mut [f32]) -> Result<(), PackError> {
+    if uvs.len() % 2 != 0 || out.len() != uvs.len() { return Err(PackError::BadLength); }
+    let (sx, sy, cx, cy, ox, oy, c, s) =
+        (params[0], params[1], params[2], params[3],
+         params[4], params[5], params[6], params[7]);
+    for i in 0..uvs.len() / 2 {
+        let x = (uvs[i*2] as f64 - cx) * sx;
+        let y = (uvs[i*2+1] as f64 - cy) * sy;
+        let (x, y) = if has_rotation { (x*c - y*s, x*s + y*c) } else { (x, y) };
+        out[i*2] = (x + cx + ox) as f32;
+        out[i*2+1] = (y + cy + oy) as f32;
     }
     Ok(())
 }
@@ -407,6 +449,22 @@ fn code(r: Result<(), PackError>) -> i32 {
         core::slice::from_raw_parts_mut(out_pos, nf*9),
         core::slice::from_raw_parts_mut(out_normal, nf*9), ouv))
 }
+/// # Safety: uvs n*2 f64, params 8 f64, out n*2 f32.
+#[no_mangle] pub unsafe extern "C" fn ashen_transform_uvs(
+    uvs: *const f64, n: usize, params: *const f64, has_rotation: i32,
+    out: *mut f32) -> i32 {
+    code(transform_uvs(core::slice::from_raw_parts(uvs, n*2),
+        &*(params as *const [f64;8]), has_rotation != 0,
+        core::slice::from_raw_parts_mut(out, n*2)))
+}
+/// # Safety: uvs n*2 f32, params 8 f64, out n*2 f32.
+#[no_mangle] pub unsafe extern "C" fn ashen_transform_uvs_f32(
+    uvs: *const f32, n: usize, params: *const f64, has_rotation: i32,
+    out: *mut f32) -> i32 {
+    code(transform_uvs_f32(core::slice::from_raw_parts(uvs, n*2),
+        &*(params as *const [f64;8]), has_rotation != 0,
+        core::slice::from_raw_parts_mut(out, n*2)))
+}
 /// # Safety: transforms n*9 f64, positions n*3, attrs n*7, centre 3;
 /// rows n*20 f32, centres n*3 f64, radii n f64.
 #[no_mangle] pub unsafe extern "C" fn ashen_pack_instances(
@@ -503,6 +561,19 @@ mod tests {
         assert_eq!(&n[..3], &[0.,0.,1.]); assert_eq!(uv[2], 1.0);
         assert_eq!(expand_indexed(&v,&[0,0,1],&[],&mut p,&mut n,&mut []),
                    Err(PackError::Degenerate));
+        let nan = [0.,0.,0., f32::NAN,0.,0., 0.,1.,0.];
+        assert_eq!(expand_indexed(&nan,&[0,1,2],&[],&mut p,&mut n,&mut []),
+                   Err(PackError::BadData));
+    }
+    #[test] fn transform_uvs_scale_rotate_offset() {
+        // centre (0.5,0.5), scale (2,3), offset (0.1,-0.2), rot 90deg:
+        // (1,0.5) -> xy (1,0) -> rot (0,1) -> +centre+offset (0.6,1.3)
+        let params = [2.,3.,0.5,0.5,0.1,-0.2,0.,1.];
+        let mut out = [0f32;2];
+        transform_uvs(&[1.,0.5], &params, true, &mut out).unwrap();
+        assert!((out[0]-0.6).abs() < 1e-7 && (out[1]-1.3).abs() < 1e-7);
+        transform_uvs(&[1.,0.5], &params, false, &mut out).unwrap();
+        assert!((out[0]-1.6).abs() < 1e-7 && (out[1]-0.3).abs() < 1e-7);
     }
     #[test] fn instances_rows_centre_radius() {
         // diag(2,3,4): det 24, largest singular 4

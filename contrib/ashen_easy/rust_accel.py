@@ -1,11 +1,13 @@
-"""Rust hot-loop acceleration for physics / cloth / soft / hair / liquid.
+"""Rust hot-loop acceleration for physics / cloth / soft / hair / liquid / image ops.
 
 The Python API is unchanged: ``physics.World.step``, ``cloth.Cloth.step``,
 ``soft_hair.SoftBody.step``, ``soft_hair.Hair.step`` and
 ``liquid.Liquid.step`` call into the Rust solver core
 (``rust_core/src/lib.rs``, zero-dependency cdylib loaded via ctypes)
 when it is available, and fall back to the exact pure-Python/numpy
-solver when it is not.  Nothing else about the modules changes --
+solver when it is not. Wave26 (core v4) adds compositor image
+blur/resize kernels (``image_blur``/``image_resize``, bit-identical
+to the fallback; ``status()["image"]``).  Nothing else about the modules changes --
 same classes, same arguments, same return values, same determinism
 (physics/cloth/soft/hair mirror the Python operation order and are
 bit-identical; liquid agrees to
@@ -34,7 +36,7 @@ cached after the first Rust step; rebuild the object to change that.
 Check what is active::
 
     import rust_accel; rust_accel.status()
-    # {'available': True, 'path': '.../libashen_rust_core.so', 'version': 3}
+    # {'available': True, 'path': '.../libashen_rust_core.so', 'version': 4, 'image': True}
 """
 from __future__ import annotations
 
@@ -45,7 +47,8 @@ from array import array
 from pathlib import Path
 
 __all__ = ["available", "status", "physics_step", "cloth_step",
-           "soft_step", "hair_step", "sph_step", "flip_step"]
+           "soft_step", "hair_step", "sph_step", "flip_step",
+           "image_available", "image_blur", "image_resize"]
 
 _HERE = Path(__file__).resolve().parent
 _LIB = None
@@ -85,7 +88,7 @@ def _load():
             lib = ctypes.CDLL(str(path))
             lib.ashen_rust_version.restype = ctypes.c_int
             version = lib.ashen_rust_version()
-            if version not in (2, 3):  # v2 cloth pressure, v3 +soft/hair
+            if version not in (2, 3, 4):  # v2 cloth, v3 +soft/hair, v4 +image
                 continue
             for fn in ("ashen_physics_step", "ashen_copy_events",
                        "ashen_cloth_step", "ashen_sph_step",
@@ -93,6 +96,9 @@ def _load():
                 getattr(lib, fn)  # raises if a symbol is missing
             if version >= 3:
                 for fn in ("ashen_soft_step", "ashen_hair_step"):
+                    getattr(lib, fn)
+            if version >= 4:
+                for fn in ("ashen_image_blur", "ashen_image_resize"):
                     getattr(lib, fn)
             vp, ll = ctypes.c_void_p, ctypes.c_longlong
             lib.ashen_physics_step.argtypes = [vp, ll, vp, ll, vp]
@@ -114,6 +120,13 @@ def _load():
                 lib.ashen_soft_step.restype = ll
                 lib.ashen_hair_step.argtypes = [vp, vp, vp, ll, ll, vp, vp]
                 lib.ashen_hair_step.restype = ll
+            if version >= 4:
+                lib.ashen_image_blur.argtypes = [vp, vp, ll, ll, ll,
+                                                 vp, ll, ll]
+                lib.ashen_image_blur.restype = ll
+                lib.ashen_image_resize.argtypes = [vp, vp, ll, ll, ll,
+                                                   ll, ll, ll]
+                lib.ashen_image_resize.restype = ll
             _LIB, _LIB_PATH, _VERSION = lib, str(path), version
             return lib
         except (OSError, AttributeError):
@@ -131,7 +144,8 @@ def status():
     return {"available": lib is not None, "path": _LIB_PATH,
             "version": _VERSION if lib else None,
             "disabled_by_env": os.environ.get("ASHEN_RUST", "1").lower()
-            in ("0", "off", "no", "false")}
+            in ("0", "off", "no", "false"),
+            "image": bool(lib) and (_VERSION or 0) >= 4}
 
 
 def _ptr(buf):
@@ -486,3 +500,53 @@ def flip_step(sim, dt):
         ctypes.c_void_p(pos.ctypes.data), ctypes.c_void_p(vel.ctypes.data),
         len(pos), ctypes.c_void_p(solid.ctypes.data), nx, ny, nz,
         _ptr(obstacles), len(sim.obstacles), _ptr(params)))
+
+
+# ---------------------------------------------------------------- image ops
+def image_available():
+    """True when the v4 image blur/resize kernels are loaded."""
+    return _load() is not None and (_VERSION or 0) >= 4
+
+
+def image_blur(data, kernel, mode=0):
+    """Rust separable gaussian blur of a float64 HxWxC ndarray.
+
+    ``kernel`` is the caller's exact weight list (compositor._kernel),
+    ``mode`` 0 = horizontal+vertical, 1 = horizontal, 2 = vertical.
+    Returns a new float64 ndarray, or None when Rust is unavailable
+    (caller runs the identical numpy/Python blur)."""
+    lib = _load()
+    if lib is None or (_VERSION or 0) < 4:
+        return None
+    import numpy as np
+    src = np.ascontiguousarray(data, dtype=np.float64)
+    if src.ndim != 3 or 0 in src.shape or len(kernel) % 2 == 0:
+        return None
+    out = np.empty_like(src)
+    kbuf = _dbuf(kernel)
+    ok = lib.ashen_image_blur(
+        ctypes.c_void_p(src.ctypes.data), ctypes.c_void_p(out.ctypes.data),
+        src.shape[0], src.shape[1], src.shape[2], _ptr(kbuf),
+        len(kernel) // 2, mode)
+    return out if ok else None
+
+
+def image_resize(data, width, height, method="bilinear"):
+    """Rust resize of a float64 HxWxC ndarray to width x height.
+
+    Bilinear edge-clamped / nearest round-half-even, exactly
+    compositor.resize semantics. Returns a new float64 ndarray, or
+    None when Rust is unavailable (caller runs the Python resize)."""
+    lib = _load()
+    if lib is None or (_VERSION or 0) < 4:
+        return None
+    import numpy as np
+    src = np.ascontiguousarray(data, dtype=np.float64)
+    if src.ndim != 3 or 0 in src.shape or width < 1 or height < 1:
+        return None
+    out = np.empty((height, width, src.shape[2]), dtype=np.float64)
+    ok = lib.ashen_image_resize(
+        ctypes.c_void_p(src.ctypes.data), ctypes.c_void_p(out.ctypes.data),
+        src.shape[0], src.shape[1], src.shape[2], height, width,
+        1 if method == "nearest" else 0)
+    return out if ok else None

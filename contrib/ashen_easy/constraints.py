@@ -119,6 +119,53 @@ class Constraint:
                     for i in range(3))
         return state
 
+    def validate(self, state=None, owner=None):
+        """Validation errors for this constraint (empty list = valid).
+
+        Checks influence/name, self-reference and (when ``state`` given)
+        that named targets exist, plus finite numeric params.  Never
+        raises for a bad constraint -- it reports, so a whole stack can
+        be checked in one pass (Blender-style constraint validation)."""
+        errors = []
+        if not isinstance(self.name, str) or not self.name:
+            errors.append("constraint name must be a non-empty string")
+        if not math.isfinite(self.influence) or \
+                not 0.0 <= self.influence <= 1.0:
+            errors.append(f"influence {self.influence!r} not in [0, 1]")
+        target = getattr(self, "target", None)
+        if isinstance(target, str):
+            if not target:
+                errors.append("target must be a non-empty object name")
+            if owner is not None and target == owner:
+                errors.append(f"target {target!r} is the owner itself")
+            if state is not None and target not in state:
+                errors.append(f"target {target!r} not in state")
+        for name, _w in getattr(self, "targets", ()):
+            if state is not None and name not in state:
+                errors.append(f"target {name!r} not in state")
+            if owner is not None and name == owner:
+                errors.append(f"target {name!r} is the owner itself")
+        for key, value in self._params().items():
+            flat = value if isinstance(value, (list, tuple)) else [value]
+            for item in flat:
+                if isinstance(item, (list, tuple)):
+                    flat2 = item
+                else:
+                    flat2 = [item]
+                for v in flat2:
+                    if isinstance(v, float) and not math.isfinite(v):
+                        errors.append(f"{key} has non-finite value {v!r}")
+        for i, lim in enumerate(getattr(self, "limits", ())):
+            if lim and lim[0] is not None and lim[1] is not None \
+                    and lim[0] > lim[1]:
+                errors.append(f"limit {_AXES[i]}: min {lim[0]} > max {lim[1]}")
+        if getattr(self, "duration", None) is not None and \
+                float(self.duration) <= 0:
+            errors.append("duration must be positive")
+        if owner is not None and state is not None and owner not in state:
+            errors.append(f"owner {owner!r} not in state")
+        return errors
+
     def _params(self):
         return {}
 
@@ -157,6 +204,34 @@ class _Copy(Constraint):
             (sign * src[i] + self.offset[i] if self.channel != "scale"
              else src[i] * (self.offset[i] if self.offset[i] else 1.0))
             if self.axes[i] else cur[i] for i in range(3))}
+
+    def maintain_offset(self, state, owner):
+        """Capture the current owner-target delta as ``offset`` so
+        applying this constraint does not move the owner (Blender
+        'maintain offset').  Returns the captured offset."""
+        if self.target not in state:
+            raise DriverError(f"{self.name}: target {self.target!r} not in state")
+        if owner not in state:
+            raise DriverError(f"{self.name}: no object {owner!r}")
+        src = state[self.target][self.channel]
+        cur = state[owner][self.channel]
+        sign = -1.0 if self.invert else 1.0
+        offset = list(self.offset)
+        for i in range(3):
+            if not self.axes[i]:
+                continue
+            if self.channel == "scale":
+                if src[i] == 0:
+                    raise DriverError(
+                        f"{self.name}: cannot maintain offset, target "
+                        f"scale {_AXES[i]} is 0")
+                offset[i] = cur[i] / src[i]
+            else:
+                offset[i] = cur[i] - sign * src[i]
+        self.offset = _vec3(offset, "offset")
+        return self.offset
+
+    capture_offset = maintain_offset
 
     def _params(self):
         return {"target": self.target, "axes": list(self.axes),
@@ -306,6 +381,8 @@ class ChildOf(Constraint):
     def __init__(self, target, offset=(0, 0, 0), rotation_offset=(0, 0, 0),
                  **kw):
         super().__init__(**kw)
+        if not isinstance(target, str) or not target:
+            raise DriverError("ChildOf target must be an object name")
         self.target = target
         self.offset = _vec3(offset, "offset")
         self.rotation_offset = _vec3(rotation_offset, "rotation_offset")
@@ -321,6 +398,64 @@ class ChildOf(Constraint):
         rot = tuple(parent["rotation"][i] + self.rotation_offset[i]
                     for i in range(3))
         return {"location": loc, "rotation": rot}
+
+    def _capture(self, state, owner, target):
+        """Offset/rotation_offset making the goal equal owner's current
+        world transform under parent ``target``."""
+        parent = state[target]
+        m = _rot_zxy(parent["rotation"])
+        delta = tuple(state[owner]["location"][i] - parent["location"][i]
+                      for i in range(3))
+        # offset = R^T @ delta (inverse rotation of the parent)
+        offset = tuple(sum(m[c][r] * delta[c] for c in range(3))
+                       for r in range(3))
+        rot_off = tuple(state[owner]["rotation"][i]
+                        - parent["rotation"][i] for i in range(3))
+        return _vec3(offset, "offset"), _vec3(rot_off, "rotation_offset")
+
+    def set_inverse(self, state, owner):
+        """Maintain offset: capture offset from the current parent so
+        applying the constraint does not move the owner."""
+        if self.target not in state or owner not in state:
+            raise DriverError(f"{self.name}: target/owner not in state")
+        self.offset, self.rotation_offset = self._capture(
+            state, owner, self.target)
+        return self.offset
+
+    def switch_parent(self, state, owner, new_target,
+                      keep_transform=True, frame=0.0, fps=24.0):
+        """Switch parent to ``new_target`` (Blender Child-Of parent
+        switch).  With ``keep_transform`` the owner's current evaluated
+        world transform is preserved exactly (new offset captured);
+        without it the stored offset is kept and the owner jumps to the
+        new parent.  Returns a report dict; state itself is untouched."""
+        if not isinstance(new_target, str) or not new_target:
+            raise DriverError("new_target must be an object name")
+        if new_target == owner:
+            raise DriverError("cannot parent an object to itself")
+        if new_target not in state:
+            raise DriverError(f"{self.name}: target {new_target!r} missing")
+        if owner not in state:
+            raise DriverError(f"{self.name}: no object {owner!r}")
+        world = _norm_state(copy.deepcopy(state))
+        if self.target in world and not self.mute:
+            self.apply(world, owner, frame, fps)
+        before = {"location": world[owner]["location"],
+                  "rotation": world[owner]["rotation"]}
+        old_target = self.target
+        if keep_transform:
+            self.offset, self.rotation_offset = self._capture(
+                world, owner, new_target)
+        self.target = new_target
+        after_state = _norm_state(copy.deepcopy(state))
+        self.apply(after_state, owner, frame, fps)
+        after = {"location": after_state[owner]["location"],
+                 "rotation": after_state[owner]["rotation"]}
+        return {"from": old_target, "to": new_target,
+                "keep_transform": bool(keep_transform),
+                "offset": self.offset,
+                "rotation_offset": self.rotation_offset,
+                "world_before": before, "world_after": after}
 
     def _params(self):
         return {"target": self.target, "offset": list(self.offset),
@@ -365,6 +500,10 @@ class FollowPath(Constraint):
         pts = [_vec3(p, "point") for p in points]
         if len(pts) < 2:
             raise DriverError("FollowPath needs at least 2 points")
+        if duration is not None and float(duration) <= 0:
+            raise DriverError("FollowPath duration must be positive")
+        if not math.isfinite(float(offset)):
+            raise DriverError("FollowPath offset must be finite")
         self.points, self.offset = pts, float(offset)
         self.offset_channel, self.duration = offset_channel, duration
         self.loop, self.face = bool(loop), bool(face)
@@ -901,8 +1040,28 @@ class ConstraintStack:
                 raise DriverError(f"not a constraint: {c!r}")
 
     def add(self, constraint):
+        if not isinstance(constraint, Constraint):
+            raise DriverError(f"not a constraint: {constraint!r}")
         self.constraints.append(constraint)
         return constraint
+
+    def validate(self, state=None, owner=None):
+        """Whole-stack validation report: {ok, checked, errors:[...]}.
+        Duplicate constraint names and per-constraint errors (missing /
+        self targets, bad influence, inverted limits, ...) are all
+        collected in one pass instead of raising on the first."""
+        errors = []
+        seen = set()
+        for c in self.constraints:
+            if c.name in seen:
+                errors.append({"constraint": c.name, "type": c.type,
+                               "error": f"duplicate constraint name {c.name!r}"})
+            seen.add(c.name)
+            for e in c.validate(state, owner):
+                errors.append({"constraint": c.name, "type": c.type,
+                               "error": e})
+        return {"ok": not errors, "checked": len(self.constraints),
+                "errors": errors}
 
     def remove(self, name):
         for i, c in enumerate(self.constraints):
@@ -964,5 +1123,5 @@ class ConstraintStack:
 def cheat_sheet():
     return ("constraints: ConstraintStack([CopyLocation('Hero',offset=(0,0,2)),"
             "LimitLocation(z=(0.5,3))]).evaluate(state,'Camera'); types: "
-            + ", ".join(sorted(_TYPES)) + "; influence/mute per constraint, "
+            + ", ".join(sorted(_TYPES)) + "; influence/mute per constraint, stack.validate(state,owner) ""reports all errors, CopyLocation.maintain_offset / ""ChildOf.switch_parent(keep_transform=True) avoid jumps, "
             "stack order matters, move(name,-1) reorders.")

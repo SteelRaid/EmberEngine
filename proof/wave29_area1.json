@@ -1,0 +1,321 @@
+{
+  "wave": 29,
+  "area": "1 Scene & Objects",
+  "rows": [
+    {
+      "row": "box and cube",
+      "api": "EasyScene.add/.box/.cube",
+      "named_test": "test_wave26_box_and_cube",
+      "metrics": {
+        "box_extent": [
+          2.0,
+          3.0,
+          4.0
+        ],
+        "cube_extent": [
+          2.0,
+          2.0,
+          2.0
+        ]
+      },
+      "check": true
+    },
+    {
+      "row": "cylinder and cone",
+      "api": "EasyScene.add/.cylinder/.cone",
+      "named_test": "test_wave26_cylinder_and_cone",
+      "metrics": {
+        "cyl_extent": [
+          2.0,
+          2.0,
+          3.0
+        ],
+        "cone_extent": [
+          2.0,
+          2.0,
+          3.0
+        ],
+        "cone_top_max_x": 0.001
+      },
+      "check": true
+    },
+    {
+      "row": "sphere and ball",
+      "api": "EasyScene.add/.sphere/.ball",
+      "named_test": "test_wave26_sphere_and_ball",
+      "metrics": {
+        "extents": [
+          [
+            3.0,
+            3.0,
+            3.0
+          ],
+          [
+            3.0,
+            3.0,
+            3.0
+          ]
+        ]
+      },
+      "check": true
+    },
+    {
+      "row": "scale xyz",
+      "api": "EasyScene.add(scale=(x,y,z))",
+      "named_test": "test_wave26_scale_xyz",
+      "metrics": {
+        "height": 4.0,
+        "transform_diag": [
+          2.0,
+          3.0,
+          4.0
+        ],
+        "spec_scale": [
+          2.0,
+          3.0,
+          4.0
+        ]
+      },
+      "check": true
+    },
+    {
+      "row": "bounds report",
+      "api": "EasyScene.bounds_report",
+      "named_test": "test_wave26_bounds_report",
+      "metrics": {
+        "bounds": {
+          "min": [
+            -4.0,
+            -1.0,
+            0.0
+          ],
+          "max": [
+            4.0,
+            2.0,
+            2.0
+          ],
+          "center": [
+            0.0,
+            0.5,
+            1.0
+          ],
+          "size": [
+            8.0,
+            3.0,
+            2.0
+          ]
+        },
+        "per_object": 2,
+        "names": [
+          "box",
+          "sphere"
+        ]
+      },
+      "check": true
+    },
+    {
+      "row": "ground color",
+      "api": "EasyScene.ground(color=)",
+      "named_test": "test_wave26_ground_color",
+      "metrics": {
+        "ground_color": "terracotta",
+        "built_material_color": "#bc552c"
+      },
+      "check": true
+    },
+    {
+      "row": "ground material",
+      "api": "EasyScene.ground(material=)",
+      "named_test": "test_wave26_ground_material",
+      "metrics": {
+        "ground_material": "glossy",
+        "built_roughness": 0.15
+      },
+      "check": true
+    },
+    {
+      "row": "infinite ground horizon",
+      "api": "EasyScene.infinite_ground/ground(infinite=True)",
+      "named_test": "test_wave26_infinite_ground_horizon",
+      "metrics": {
+        "ground_size": 2000.0,
+        "horizon_distance": 1000.0,
+        "built_extent_x": 2000.0,
+        "ground_z": -0.2
+      },
+      "check": true
+    },
+    {
+      "row": "map_short example",
+      "api": "examples_easy.example_scene('map_short').build()",
+      "named_test": "test_wave26_map_short_example",
+      "metrics": {
+        "objects": 23,
+        "built_scene_objects": 24,
+        "mesh_parts": 24,
+        "total_vertices": 20412,
+        "scene_type": "Scene",
+        "camera_type": "Camera",
+        "camera_dist": 15.0,
+        "camera": "top",
+        "lighting": "noon",
+        "render": {
+          "width": 1080,
+          "height": 1920,
+          "fps": 30,
+          "duration_s": 12
+        },
+        "shapes": {
+          "box": 10,
+          "cone": 2,
+          "cylinder": 8,
+          "sphere": 2,
+          "torus": 1
+        }
+      },
+      "check": true
+    },
+    {
+      "row": "film_shot example",
+      "api": "examples_easy.example_scene('film_shot').build()",
+      "named_test": "test_wave26_film_shot_example",
+      "metrics": {
+        "objects": 18,
+        "built_scene_objects": 27,
+        "mesh_parts": 27,
+        "total_vertices": 14796,
+        "scene_type": "Scene",
+        "camera_type": "Camera",
+        "camera_dist": 15.0,
+        "camera": "low",
+        "lighting": "dramatic",
+        "render": {
+          "width": 1920,
+          "height": 1080,
+          "fps": 24,
+          "duration_s": 8
+        },
+        "shapes": {
+          "box": 4,
+          "column": 4,
+          "cone": 5,
+          "cylinder": 1,
+          "prism": 2,
+          "sphere": 2
+        }
+      },
+      "check": true
+    },
+    {
+      "row": "product example",
+      "api": "examples_easy.example_scene('product').build()",
+      "named_test": "test_wave26_product_example",
+      "metrics": {
+        "objects": 10,
+        "built_scene_objects": 11,
+        "mesh_parts": 11,
+        "total_vertices": 17640,
+        "scene_type": "Scene",
+        "camera_type": "Camera",
+        "camera_dist": 7.5,
+        "camera": "close",
+        "lighting": "studio",
+        "render": {
+          "width": 1600,
+          "height": 1200,
+          "fps": 30
+        },
+        "shapes": {
+          "box": 3,
+          "cylinder": 3,
+          "sphere": 2,
+          "torus": 1,
+          "vase": 1
+        }
+      },
+      "check": true
+    },
+    {
+      "row": "city example",
+      "api": "examples_easy.example_scene('city').build()",
+      "named_test": "test_wave26_city_example",
+      "metrics": {
+        "objects": 51,
+        "built_scene_objects": 52,
+        "mesh_parts": 52,
+        "total_vertices": 21504,
+        "scene_type": "Scene",
+        "camera_type": "Camera",
+        "camera_dist": 24.0,
+        "camera": "wide",
+        "lighting": "morning",
+        "render": {
+          "width": 1920,
+          "height": 1080,
+          "fps": 30
+        },
+        "shapes": {
+          "box": 28,
+          "cone": 7,
+          "cylinder": 14,
+          "sphere": 2
+        }
+      },
+      "check": true
+    },
+    {
+      "row": "example spec JSON",
+      "api": "example_spec_json/load_example_spec_json",
+      "named_test": "test_wave26_example_spec_json",
+      "metrics": {
+        "json_bytes": 12698,
+        "roundtrip_equal": true,
+        "loaded_objects": 51,
+        "loaded_built_objects": 52
+      },
+      "check": true
+    },
+    {
+      "row": "check all examples",
+      "api": "examples_easy.check_examples",
+      "named_test": "test_wave26_check_all_examples",
+      "metrics": {
+        "ok": true,
+        "per_example": {
+          "map_short": {
+            "ok": true,
+            "objects": 23,
+            "mesh_parts": 24,
+            "checks_true": 11,
+            "checks_total": 11
+          },
+          "film_shot": {
+            "ok": true,
+            "objects": 18,
+            "mesh_parts": 27,
+            "checks_true": 11,
+            "checks_total": 11
+          },
+          "product": {
+            "ok": true,
+            "objects": 10,
+            "mesh_parts": 11,
+            "checks_true": 11,
+            "checks_total": 11
+          },
+          "city": {
+            "ok": true,
+            "objects": 51,
+            "mesh_parts": 52,
+            "checks_true": 11,
+            "checks_total": 11
+          }
+        }
+      },
+      "check": true
+    }
+  ],
+  "checks_all_true": true,
+  "heavy_render": false,
+  "note": "examples built to real Scene/Camera, not describe-only"
+}

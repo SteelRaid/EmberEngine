@@ -1,0 +1,35 @@
+name: ember-reliability
+# Phase-5 reliability gate: isolated regression subset + benchmark +
+# seeded fuzz + crash recovery. Full suite (204+ files, incl. renders)
+# is sharded manually: python -m ashen_easy.reliability regression
+# --shard i/4 --timeout 300 --json out.json --junit out.xml
+on:
+  push:
+    paths: ["contrib/ashen_easy/**", ".github/workflows/ember-reliability.yml"]
+  pull_request:
+    paths: ["contrib/ashen_easy/**", ".github/workflows/ember-reliability.yml"]
+  workflow_dispatch:
+jobs:
+  reliability:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy pillow
+      - name: Reliability (regression subset + bench + fuzz + crash)
+        env:
+          PYTHONPATH: contrib
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: >
+          python -m ashen_easy.reliability all
+          --json reliability.json --junit reliability-junit.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reliability-report
+          path: |
+            reliability.json
+            reliability-junit.xml

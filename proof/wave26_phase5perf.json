@@ -1,0 +1,464 @@
+{
+  "machine": {
+    "cpus": 4,
+    "width": 1280,
+    "height": 720,
+    "tile": 128,
+    "repeats": 3
+  },
+  "gpu_probe": {
+    "hardware_gpu": false,
+    "software_gl": true,
+    "devices": [
+      {
+        "deviceType": "PHYSICAL_DEVICE_TYPE_CPU",
+        "deviceName": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "driverName": "llvmpipe"
+      }
+    ],
+    "dri": [],
+    "vulkan": {
+      "devices": [
+        {
+          "deviceType": "PHYSICAL_DEVICE_TYPE_CPU",
+          "deviceName": "llvmpipe (LLVM 20.1.2, 256 bits)",
+          "driverName": "llvmpipe"
+        }
+      ]
+    },
+    "moderngl_importable_or_installed": true,
+    "verdict": "no hardware GPU; only software rasteriser(s): llvmpipe (LLVM 20.1.2, 256 bits)"
+  },
+  "backend_choice": {
+    "backend": "cpu-process",
+    "workers": 4,
+    "reason": "no hardware GPU; only software rasteriser(s): llvmpipe (LLVM 20.1.2, 256 bits); falling back to distributed CPU tiles instead of faking a GPU path"
+  },
+  "raster_ms_serial": 8307.473,
+  "shade": {
+    "serial1": {
+      "median_ms": 6606.554,
+      "runs_ms": [
+        6606.554,
+        6704.542,
+        4888.942
+      ],
+      "speedup_vs_serial": 1.0,
+      "stats": {
+        "mode": "serial",
+        "workers": 1,
+        "tiles_shaded": 60,
+        "tiles_total": 60,
+        "wall_ms": 4888.942,
+        "tile_ms_median": 89.029,
+        "tile_ms_max": 197.83,
+        "tile_ms_sum": 4888.829,
+        "parallel_efficiency": null,
+        "worker_pids": [],
+        "shared_memory_bytes": 0,
+        "scope": "direct GGX + IBL split-sum + background + fog; SSAO/SSR/bloom/transmission/contact excluded (halo passes)"
+      }
+    },
+    "thread2": {
+      "median_ms": 3719.592,
+      "runs_ms": [
+        3719.592,
+        4096.603,
+        3220.206
+      ],
+      "speedup_vs_serial": 1.776,
+      "stats": {
+        "mode": "thread",
+        "workers": 2,
+        "tiles_shaded": 60,
+        "tiles_total": 60,
+        "wall_ms": 3220.206,
+        "tile_ms_median": 101.8,
+        "tile_ms_max": 198.164,
+        "tile_ms_sum": 6419.95,
+        "parallel_efficiency": 0.997,
+        "worker_pids": [],
+        "shared_memory_bytes": 0,
+        "scope": "direct GGX + IBL split-sum + background + fog; SSAO/SSR/bloom/transmission/contact excluded (halo passes)"
+      }
+    },
+    "thread4": {
+      "median_ms": 3395.915,
+      "runs_ms": [
+        3395.915,
+        4008.182,
+        3320.129
+      ],
+      "speedup_vs_serial": 1.945,
+      "stats": {
+        "mode": "thread",
+        "workers": 4,
+        "tiles_shaded": 60,
+        "tiles_total": 60,
+        "wall_ms": 3320.129,
+        "tile_ms_median": 216.626,
+        "tile_ms_max": 381.032,
+        "tile_ms_sum": 13113.778,
+        "parallel_efficiency": 0.987,
+        "worker_pids": [],
+        "shared_memory_bytes": 0,
+        "scope": "direct GGX + IBL split-sum + background + fog; SSAO/SSR/bloom/transmission/contact excluded (halo passes)"
+      }
+    },
+    "process2": {
+      "median_ms": 4377.441,
+      "runs_ms": [
+        4377.441,
+        5473.444,
+        3414.722
+      ],
+      "speedup_vs_serial": 1.509,
+      "stats": {
+        "mode": "process",
+        "workers": 2,
+        "tiles_shaded": 60,
+        "tiles_total": 60,
+        "wall_ms": 3414.722,
+        "tile_ms_median": 80.683,
+        "tile_ms_max": 294.19,
+        "tile_ms_sum": 4551.71,
+        "parallel_efficiency": 0.666,
+        "worker_pids": [
+          7783,
+          7784
+        ],
+        "shared_memory_bytes": 132710400,
+        "scope": "direct GGX + IBL split-sum + background + fog; SSAO/SSR/bloom/transmission/contact excluded (halo passes)"
+      }
+    },
+    "process4": {
+      "median_ms": 3592.227,
+      "runs_ms": [
+        3323.08,
+        3592.227,
+        3824.956
+      ],
+      "speedup_vs_serial": 1.839,
+      "stats": {
+        "mode": "process",
+        "workers": 4,
+        "tiles_shaded": 60,
+        "tiles_total": 60,
+        "wall_ms": 3824.956,
+        "tile_ms_median": 197.028,
+        "tile_ms_max": 312.563,
+        "tile_ms_sum": 10386.3,
+        "parallel_efficiency": 0.679,
+        "worker_pids": [
+          7794,
+          7795,
+          7796,
+          7797
+        ],
+        "shared_memory_bytes": 132710400,
+        "scope": "direct GGX + IBL split-sum + background + fog; SSAO/SSR/bloom/transmission/contact excluded (halo passes)"
+      }
+    }
+  },
+  "shade_max_abs_diff_vs_serial": {
+    "thread2": 1.1102230246251565e-16,
+    "thread4": 1.1102230246251565e-16,
+    "process2": 1.1102230246251565e-16,
+    "process4": 1.1102230246251565e-16,
+    "serial1": 1.1102230246251565e-16
+  },
+  "shade_identical_to_float_rounding": true,
+  "gl_tonemap": {
+    "renderer": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "software_gl": true,
+    "hardware_gpu": false,
+    "gl_ms": 159.098,
+    "note": "software GL on CPU -- not GPU acceleration",
+    "gl_ms_first_call_incl_compile": 207.387,
+    "cpu_tonemap_ms": 312.678
+  },
+  "memory": {
+    "rss_peak_mb": 565.1,
+    "gbuffer_bytes": 110592000,
+    "shadow_bytes": 7372800,
+    "hdr_bytes": 22118400,
+    "shared_memory_bytes_process_mode": 132710400,
+    "pickle_bytes_gbuffer_naive_pool": 110592523,
+    "note": "process tiles read/write shared memory; pickle figure is shipping the G-buffer per worker task"
+  },
+  "scope": "direct GGX + IBL split-sum + background + fog; SSAO/SSR/bloom/transmission/contact excluded (halo passes)",
+  "max_abs_diff_vs_pbr_raster_render_same_scope": 2.220446049250313e-16,
+  "incremental": {
+    "first_frame": {
+      "mode": "thread",
+      "workers": 4,
+      "tiles_shaded": 60,
+      "tiles_total": 60,
+      "wall_ms": 3795.863,
+      "tile_ms_median": 251.027,
+      "tile_ms_max": 312.684,
+      "tile_ms_sum": 14730.454,
+      "parallel_efficiency": 0.97,
+      "worker_pids": [],
+      "shared_memory_bytes": 0,
+      "scope": "direct GGX + IBL split-sum + background + fog; SSAO/SSR/bloom/transmission/contact excluded (halo passes)",
+      "dirty_tiles": 60,
+      "dirty_reason": "first frame",
+      "dirty_frac": 1.0,
+      "raster_ms_serial": 7233.536,
+      "hash_ms": 1407.903,
+      "total_ms": 28625.667,
+      "frame": 1
+    },
+    "moved_frame": {
+      "mode": "thread",
+      "workers": 4,
+      "tiles_shaded": 9,
+      "tiles_total": 60,
+      "wall_ms": 800.116,
+      "tile_ms_median": 302.978,
+      "tile_ms_max": 411.509,
+      "tile_ms_sum": 2702.144,
+      "parallel_efficiency": 0.844,
+      "worker_pids": [],
+      "shared_memory_bytes": 0,
+      "scope": "direct GGX + IBL split-sum + background + fog; SSAO/SSR/bloom/transmission/contact excluded (halo passes)",
+      "dirty_tiles": 9,
+      "dirty_reason": "gbuffer tiles changed",
+      "dirty_frac": 0.15,
+      "raster_ms_serial": 9473.585,
+      "hash_ms": 1489.153,
+      "total_ms": 18504.025,
+      "frame": 2
+    },
+    "no_change_frame": {
+      "mode": "thread",
+      "wall_ms": 0.0,
+      "tiles_shaded": 0,
+      "tiles_total": 60,
+      "dirty_tiles": 0,
+      "dirty_reason": "gbuffer tiles changed",
+      "dirty_frac": 0.0,
+      "raster_ms_serial": 9169.178,
+      "hash_ms": 1609.355,
+      "total_ms": 17375.45,
+      "frame": 3,
+      "scope": "direct GGX + IBL split-sum + background + fog; SSAO/SSR/bloom/transmission/contact excluded (halo passes)"
+    },
+    "identical_to_full_reshade_float_rounding": true,
+    "max_abs_diff_vs_full_reshade": 4.440892098500626e-16,
+    "full_reshade_shade_ms": 3607.869
+  },
+  "contact_sheet": {
+    "panels": [
+      "serial 640x360",
+      "process4 640x360 (identical to float rounding)",
+      "moved frame, dirty tiles outlined red"
+    ],
+    "dirty_tiles_640x360": 8,
+    "tiles_total_640x360": 40,
+    "serial_vs_process_image_identical": true
+  },
+  "pathtrace": {
+    "size": [
+      192,
+      108
+    ],
+    "spp": 8,
+    "scaling": {
+      "rust_threads1": {
+        "median_ms": 1587.76,
+        "runs_ms": [
+          1593.969,
+          1581.551
+        ],
+        "backend": "rust",
+        "threads": 1,
+        "rays": 639810,
+        "max_abs_diff_vs_rust_threads1": 0.0,
+        "speedup_vs_rust_threads1": 1.0
+      },
+      "rust_threads2": {
+        "median_ms": 998.403,
+        "runs_ms": [
+          1207.42,
+          789.386
+        ],
+        "backend": "rust",
+        "threads": 2,
+        "rays": 639810,
+        "max_abs_diff_vs_rust_threads1": 0.0,
+        "speedup_vs_rust_threads1": 1.59
+      },
+      "rust_threads4": {
+        "median_ms": 544.29,
+        "runs_ms": [
+          588.126,
+          500.454
+        ],
+        "backend": "rust",
+        "threads": 4,
+        "rays": 639810,
+        "max_abs_diff_vs_rust_threads1": 0.0,
+        "speedup_vs_rust_threads1": 2.917
+      },
+      "python_workers1": {
+        "median_ms": 36711.246,
+        "runs_ms": [
+          36711.246
+        ],
+        "backend": "python",
+        "threads": 1,
+        "rays": 639810,
+        "max_abs_diff_vs_rust_threads1": 51.75606162086481,
+        "speedup_vs_rust_threads1": 0.043
+      },
+      "python_workers4": {
+        "median_ms": 16903.413,
+        "runs_ms": [
+          16903.413
+        ],
+        "backend": "python",
+        "threads": 1,
+        "rays": 639810,
+        "max_abs_diff_vs_rust_threads1": 51.75606162086481,
+        "speedup_vs_rust_threads1": 0.094
+      }
+    },
+    "progressive": {
+      "spp_used": 64,
+      "max_spp": 64,
+      "stopped_early": false,
+      "delta_threshold": 0.004,
+      "batches": [
+        {
+          "spp_total": 4,
+          "batch_spp": 4,
+          "mean_abs_delta": null,
+          "backend": "rust",
+          "threads": 4
+        },
+        {
+          "spp_total": 8,
+          "batch_spp": 4,
+          "mean_abs_delta": 0.099223,
+          "backend": "rust",
+          "threads": 4
+        },
+        {
+          "spp_total": 12,
+          "batch_spp": 4,
+          "mean_abs_delta": 0.063748,
+          "backend": "rust",
+          "threads": 4
+        },
+        {
+          "spp_total": 16,
+          "batch_spp": 4,
+          "mean_abs_delta": 0.045891,
+          "backend": "rust",
+          "threads": 4
+        },
+        {
+          "spp_total": 20,
+          "batch_spp": 4,
+          "mean_abs_delta": 0.036213,
+          "backend": "rust",
+          "threads": 4
+        },
+        {
+          "spp_total": 24,
+          "batch_spp": 4,
+          "mean_abs_delta": 0.029928,
+          "backend": "rust",
+          "threads": 4
+        },
+        {
+          "spp_total": 28,
+          "batch_spp": 4,
+          "mean_abs_delta": 0.024635,
+          "backend": "rust",
+          "threads": 4
+        },
+        {
+          "spp_total": 32,
+          "batch_spp": 4,
+          "mean_abs_delta": 0.020989,
+          "backend": "rust",
+          "threads": 4
+        },
+        {
+          "spp_total": 36,
+          "batch_spp": 4,
+          "mean_abs_delta": 0.019457,
+          "backend": "rust",
+          "threads": 4
+        },
+        {
+          "spp_total": 40,
+          "batch_spp": 4,
+          "mean_abs_delta": 0.016891,
+          "backend": "rust",
+          "threads": 4
+        },
+        {
+          "spp_total": 44,
+          "batch_spp": 4,
+          "mean_abs_delta": 0.01537,
+          "backend": "rust",
+          "threads": 4
+        },
+        {
+          "spp_total": 48,
+          "batch_spp": 4,
+          "mean_abs_delta": 0.01397,
+          "backend": "rust",
+          "threads": 4
+        },
+        {
+          "spp_total": 52,
+          "batch_spp": 4,
+          "mean_abs_delta": 0.012528,
+          "backend": "rust",
+          "threads": 4
+        },
+        {
+          "spp_total": 56,
+          "batch_spp": 4,
+          "mean_abs_delta": 0.01206,
+          "backend": "rust",
+          "threads": 4
+        },
+        {
+          "spp_total": 60,
+          "batch_spp": 4,
+          "mean_abs_delta": 0.011395,
+          "backend": "rust",
+          "threads": 4
+        },
+        {
+          "spp_total": 64,
+          "batch_spp": 4,
+          "mean_abs_delta": 0.010517,
+          "backend": "rust",
+          "threads": 4
+        }
+      ],
+      "wall_ms": 9257.229,
+      "psnr_vs_spp64_reference_db": 14.227
+    }
+  },
+  "proof_wall_s": 320.77,
+  "staged_subprocesses": [
+    "incremental",
+    "mono",
+    "pathtrace",
+    "shade"
+  ],
+  "stage_rss_peak_mb": {
+    "shade": 565.1,
+    "mono": 292.1,
+    "incremental": 550.7,
+    "pathtrace": 50.0
+  }
+}

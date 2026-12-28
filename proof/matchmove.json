@@ -86,7 +86,7 @@
     "camera_centre_align_rmse_m": 0.0039
   },
   "colmap": {
-    "directory": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/colmap_matchmove",
+    "directory": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/colmap_matchmove",
     "cameras": 1,
     "images": 8,
     "points": 68

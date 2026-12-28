@@ -18,7 +18,7 @@
   "joint_max_load_n": 25.71,
   "rust": {
     "available": true,
-    "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/libashen_rust_core.so",
+    "path": "~/workspace/ashen-engine-fork/contrib/ashen_easy/libashen_rust_core.so",
     "version": 3,
     "disabled_by_env": false
   }

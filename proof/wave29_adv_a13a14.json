@@ -1,0 +1,121 @@
+{
+ "purpose": "isolated same-frame/same-settings ablations curing wave26 TAA-motion confound; 384x216 light proof, 720p hero remains wave26_a14_hero_720p.png",
+ "size": [
+  384,
+  216
+ ],
+ "wall_s": 98.9,
+ "probe_grid": {
+  "resolution": [
+   5,
+   4,
+   4
+  ],
+  "probes": 80,
+  "valid_probes": 80,
+  "spacing_m": [
+   2.25,
+   1.0,
+   2.0
+  ],
+  "visibility": true,
+  "memory_bytes": 28880
+ },
+ "volume_alpha_gt005_frac": 0.0136,
+ "pass_fractions_base": {
+  "ssr_weight_gt001": 0.2335,
+  "transmission_weight_gt001": 0.029,
+  "contact_lt098": 0.0341,
+  "ssao_lt098": 0.3257
+ },
+ "taa": {
+  "frames": 6,
+  "alpha": 0.14,
+  "history_valid_frac": 0.8873,
+  "edge_energy_raw": 19.794,
+  "edge_energy_taa": 11.266
+ },
+ "ablations_vs_base": {
+  "ssr_off": {
+   "changed_frac_gt8": 0.1065,
+   "mean_abs_diff": 2.26
+  },
+  "ssao_off": {
+   "changed_frac_gt8": 0.0469,
+   "mean_abs_diff": 1.415
+  },
+  "contact_off": {
+   "changed_frac_gt8": 0.095,
+   "mean_abs_diff": 1.914
+  },
+  "transmission_off": {
+   "changed_frac_gt8": 0.0583,
+   "mean_abs_diff": 2.86
+  },
+  "probes_off": {
+   "changed_frac_gt8": 0.1203,
+   "mean_abs_diff": 2.82
+  },
+  "pbr_maps_off": {
+   "changed_frac_gt8": 0.3251,
+   "mean_abs_diff": 11.687
+  },
+  "character_off": {
+   "changed_frac_gt8": 0.082,
+   "mean_abs_diff": 5.432
+  },
+  "cloth_off": {
+   "changed_frac_gt8": 0.0409,
+   "mean_abs_diff": 2.389
+  },
+  "scatter_off": {
+   "changed_frac_gt8": 0.1247,
+   "mean_abs_diff": 10.086
+  },
+  "multilight_off": {
+   "changed_frac_gt8": 0.5157,
+   "mean_abs_diff": 7.804
+  },
+  "volume_off": {
+   "changed_frac_gt8": 0.0104,
+   "mean_abs_diff": 0.343
+  }
+ },
+ "taa_on_vs_raw": {
+  "changed_frac_gt8": 0.1994,
+  "mean_abs_diff": 6.52
+ },
+ "counts": {
+  "knight_triangles": 5274,
+  "knight_travel_x": 6.612,
+  "cloth": {
+   "particles": 308,
+   "cols": 22,
+   "rows": 14,
+   "pinned": 14,
+   "torn": 0,
+   "thickness": 0.01,
+   "pressure": 0.0,
+   "time": 1.2,
+   "mean_strain": 0.002,
+   "max_strain": 0.013,
+   "kinetic_energy": 0.269
+  },
+  "scatter_instances": 150,
+  "scatter_triangles": 7200,
+  "point_lights": 2,
+  "scene_items": 31,
+  "scene_triangles": 16358,
+  "volume_cells": 12800,
+  "volume_filled": 1639
+ },
+ "systems_on": [
+  "character",
+  "cloth",
+  "scatter",
+  "volume",
+  "transmission",
+  "multilight",
+  "pbr_maps"
+ ]
+}

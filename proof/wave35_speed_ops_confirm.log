@@ -1,0 +1,8 @@
+packing _geometry 1obj (cold, Rust not loaded) up      380.3us fork      403.6us paired 0.937x median 0.942x min 0.816x
+Mesh construct 36verts                       up       46.5us fork       44.6us paired 0.985x median 1.044x min 1.118x
+Camera direct construct                      up        1.1us fork        1.0us paired 1.101x median 1.140x min 1.122x
+vector array                                 up        2.0us fork        1.6us paired 1.121x median 1.270x min 1.436x
+Camera.look_at                               up        1.0us fork        1.0us paired 1.175x median 1.072x min 1.250x
+packing _geometry 1obj (Rust loaded, matrix order) up      381.7us fork      101.9us paired 1.180x median 3.746x min 1.557x
+below 1x paired median: ['packing _geometry 1obj (cold, Rust not loaded)', 'Mesh construct 36verts']
+JSON: ~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave35_speed_ops_confirm.json

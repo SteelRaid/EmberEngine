@@ -30,6 +30,7 @@ Stdlib only, no numpy, nothing renders here.
 from __future__ import annotations
 
 import difflib
+import json
 import math
 from dataclasses import dataclass, field, replace
 
@@ -39,6 +40,7 @@ __all__ = [
     "sun", "point", "spot", "area", "make_light", "light_from_dict",
     "light_rig", "three_point_rig", "RIGS", "WORLD_PRESETS",
     "kelvin_to_rgb", "kelvin_to_linear_rgb", "kelvin_to_hex", "KELVIN_PRESETS",
+    "range_cutoff_factor", "world_preset",
     "resolve_color", "cheat_sheet", "contact_shadow_factor",
     "IESProfile", "GoboPattern", "NishitaSky", "LightAnimation",
     "ev100", "exposure_multiplier", "luminance", "AREA_SHAPES",
@@ -479,6 +481,7 @@ class _Base:
     shadow_caustics: bool = False     # Cycles shadow-caustics casting
     light_group: object = None        # light-group / pass name
     exposure: float = 0.0             # stops; power *= 2**exposure
+    role: object = None               # rig role: key/fill/rim/top/...
 
     def __post_init__(self):
         object.__setattr__(self, "name", str(self.name) or "light")
@@ -492,6 +495,12 @@ class _Base:
             raise ValueError(f"max_bounces must be an int >= 0, got {self.max_bounces!r}.")
         if self.light_group is not None:
             object.__setattr__(self,"light_group",str(self.light_group))
+        if self.role is not None:
+            role = str(self.role).strip().lower().replace(" ", "_")
+            if not role:
+                raise ValueError("light role must be a non-empty word, "
+                                 "e.g. role='key' / 'fill' / 'rim'.")
+            object.__setattr__(self, "role", role)
         sh = _shadow(self.shadow)
         if not self.cast_shadow and sh.enabled:
             sh = replace(sh, enabled=False)
@@ -542,7 +551,8 @@ class _Base:
                     volume_factor=self.volume_factor,
                     multiple_importance=self.multiple_importance,
                     max_bounces=self.max_bounces, shadow_caustics=self.shadow_caustics,
-                    light_group=self.light_group, exposure=self.exposure)
+                    light_group=self.light_group, exposure=self.exposure,
+                    role=self.role)
 
 
 @dataclass(frozen=True)
@@ -599,12 +609,21 @@ class SunLight(_Base):
                 "angular_diameter_deg": self.angular_diameter_deg}
 
 
+def range_cutoff_factor(distance, range_):
+    """Smooth range cutoff: 1 at the light, 0 at/beyond ``range_`` metres
+    (``None`` = infinite range, factor 1). Same curve multilight GLSL uses:
+    ``(1 - (d/range)**4)**2`` clamped at 0."""
+    d = _num(distance, "distance", 0)
+    if range_ is None:
+        return 1.0
+    r = _num(range_, "range", 0.001)
+    return max(0.0, 1.0 - (d / r) ** 4) ** 2
+
+
 def _falloff(power, distance, decay, radius, range_):
     d = math.sqrt(distance * distance + radius * radius)
     amount = power / max(d, 1e-6) ** decay
-    if range_ is not None:
-        amount *= max(0.0, 1.0 - (distance / range_) ** 4) ** 2
-    return amount
+    return amount * range_cutoff_factor(distance, range_)
 
 
 @dataclass(frozen=True)
@@ -628,6 +647,28 @@ class PointLight(_Base):
         if self.range is not None:
             object.__setattr__(self, "range", _num(self.range, "point range", 0.001))
         object.__setattr__(self, "ies", IESProfile.from_dict(self.ies))
+
+    @property
+    def power_watts(self):
+        """Blender-style point power in watts (= ``power``; 0 W is dark,
+        doubling watts doubles irradiance at every distance)."""
+        return self.power
+
+    @property
+    def intensity_candela(self):
+        """Isotropic intensity in candela: watts spread over 4*pi steradians."""
+        return self.power / (4.0 * math.pi)
+
+    @classmethod
+    def from_watts(cls, watts, **kw):
+        """``PointLight.from_watts(60, at=(0,0,3))`` -- watts is the power."""
+        if "power" in kw:
+            raise ValueError("Pass watts positionally or power=, not both.")
+        return make_light("point", power=_num(watts, "watts", 0), **kw)
+
+    def range_factor(self, distance):
+        """Range-cutoff multiplier at ``distance`` metres (0 beyond range)."""
+        return range_cutoff_factor(distance, self.range)
 
     def irradiance_at(self, point=(0, 0, 0), normal=None):
         to_light = _sub(self.position, _vec(point, "point"))
@@ -846,7 +887,8 @@ _KINDS = {"sun": SunLight, "directional": SunLight, "point": PointLight,
 
 _ALIASES = {"at": "position", "pos": "position", "look_at": "target",
             "aim": "target", "temp": "kelvin", "temperature": "kelvin",
-            "strength": "power", "intensity": "power", "colour": "color",
+            "strength": "power", "intensity": "power", "watts": "power",
+            "colour": "color",
             "angle": "cone_deg", "cone": "cone_deg", "penumbra": "blend",
             "spot_size": "cone_deg", "spot_blend": "blend",
             "cutoff_distance": "range", "custom_distance": "range",
@@ -961,6 +1003,29 @@ class WorldSpec:
     def tint_rgb(self):
         return resolve_color(self.tint, self.kelvin)
 
+    @classmethod
+    def hdri(cls, path, strength=1.0, rotation_deg=0.0, **kw):
+        """HDRI world spec from an equirect file (.hdr/.exr/image)."""
+        if path is None:
+            raise ValueError("HDRI spec needs a file path, e.g. "
+                             "WorldSpec.hdri('studio.hdr', strength=1.2); "
+                             "use WorldSpec() for a procedural sky.")
+        return cls(path=path, strength=strength,
+                   rotation_deg=rotation_deg, **kw)
+
+    def hdri_spec(self):
+        """JSON-safe HDRI description (path/format/strength/rotation)."""
+        fmt = None
+        if self.path:
+            fmt = str(self.path).rsplit(".", 1)[-1].lower()
+        return dict(path=self.path, format=fmt, strength=self.strength,
+                    rotation_deg=self.rotation_deg, visible=self.visible,
+                    is_hdri=self.path is not None)
+
+    def with_strength(self, strength):
+        """Copy with a new world strength (sky + applied ambient scale)."""
+        return replace(self, strength=_num(strength, "world strength", 0))
+
     def sky_rgb(self, elevation_deg=45):
         """Procedural sky colour at an elevation (linear RGB, tinted, scaled)."""
         t = _smoothstep(-5, 60, _num(elevation_deg, "elevation_deg", -90, 90))
@@ -1067,6 +1132,19 @@ class LightRig:
     def by_group(self, group):
         return [l for l in self.lights if l.light_group==group]
 
+    def roles(self):
+        """{role: light} for role-tagged lights (key/fill/rim/...)."""
+        return {l.role: l for l in self.lights if l.role}
+
+    def by_role(self, role):
+        key = str(role).strip().lower().replace(" ", "_")
+        found = self.roles()
+        if key not in found:
+            raise ValueError(f"No light with role '{role}' in rig "
+                             f"'{self.name}'. Roles: "
+                             f"{', '.join(sorted(found)) or '(none)'}.")
+        return found[key]
+
     def set_group_enabled(self, group, enabled=True):
         """Enable/disable a whole light group (returns count changed)."""
         n=0
@@ -1148,6 +1226,16 @@ class LightRig:
         return cls(name=data.get("name", "rig"), lights=data.get("lights", []),
                    world=data.get("world"))
 
+    def to_json(self, **kw):
+        """Rig as a JSON string (lights + roles + world round-trip)."""
+        return json.dumps(self.to_dict(), **kw)
+
+    @classmethod
+    def from_json(cls, text):
+        """Inverse of ``to_json``; also accepts an already-parsed dict."""
+        return cls.from_dict(json.loads(text) if isinstance(text, str)
+                             else text)
+
     def __len__(self):
         return len(self.lights)
 
@@ -1162,11 +1250,12 @@ def three_point_rig(target=(0, 0, 1), scale=4.0, key_kelvin=4500, name="three_po
     def at(x, y, z): return (t[0] + x * s, t[1] + y * s, t[2] + z * s)
     return LightRig(name, world=world_preset("studio"), lights=[
         AreaLight("key", power=14 * s * s, position=at(-0.9, -1.0, 0.8), target=t,
-                  width=0.9 * s, height=0.6 * s, kelvin=key_kelvin),
+                  width=0.9 * s, height=0.6 * s, kelvin=key_kelvin, role="key"),
         AreaLight("fill", power=5 * s * s, position=at(1.0, -0.8, 0.3), target=t,
-                  width=1.1 * s, height=0.8 * s, kelvin=5600, cast_shadow=False),
+                  width=1.1 * s, height=0.8 * s, kelvin=5600, cast_shadow=False,
+                  role="fill"),
         SpotLight("rim", power=22 * s * s, position=at(0.4, 1.1, 1.0), target=t,
-                  cone_deg=40, kelvin=6500),
+                  cone_deg=40, kelvin=6500, role="rim"),
     ])
 
 

@@ -1,0 +1,515 @@
+{
+ "wave": 27,
+ "area": "final gaps A14-2/A18-4/A17-3",
+ "no_flip_claimed": [
+  "A14-2 beauty (adjudicator eye)",
+  "A18-4 realtime 4K60 unless measured <=16.667ms/frame",
+  "A17-3 if adjudicator requires libraries vendored in 100MB bundle (they are external by size)"
+ ],
+ "beauty": {
+  "candidate": [
+   "A14-2 EYE ONLY - no flip claimed"
+  ],
+  "hero": {
+   "size": [
+    1920,
+    1080
+   ],
+   "unique_colours": 44837,
+   "mean_rgb": [
+    128.6,
+    124.3,
+    107.8
+   ],
+   "black_frac": 0.0,
+   "saturation": 0.1388
+  },
+  "original_saturation": 0.1149,
+  "wave26_saturation": 0.2684,
+  "hero_s": 3.4,
+  "device": {
+   "GL_VENDOR": "Mesa",
+   "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+   "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+   "GL_MAX_TEXTURE_SIZE": "16384",
+   "GL_MAX_SAMPLES": "4"
+  },
+  "scene": {
+   "objects": 465,
+   "dropped_clutter": 44,
+   "ridge_layers": 5,
+   "palette": "muted",
+   "camera": {
+    "eye": [
+     -7.0,
+     -24.0,
+     5.8
+    ],
+    "target": [
+     0.4,
+     4.4,
+     4.8
+    ],
+    "fov": 41
+   },
+   "counts": {
+    "teeth": 72,
+    "dentils": 192,
+    "balusters": 78,
+    "columns": 16,
+    "towers": 4,
+    "windows": 18,
+    "banners": 8,
+    "foliage_blobs": 16
+   }
+  },
+  "checks": {
+   "hero_1920x1080": true,
+   "not_black": true,
+   "muted_vs_wave26_sat_0.2684": true,
+   "sat_near_original": true
+  },
+  "all_checks_pass": true,
+  "files": [
+   "wave27_final_gaps_beauty_1080p.png",
+   "wave27_final_gaps_beauty_raw_1080p.jpg",
+   "wave27_final_gaps_vs_original.jpg"
+  ],
+  "limits": [
+   "beauty by adjudicator eye; metrics supporting",
+   "muted palette, water+mountains+atmosphere in frame, clutter removed; stylised low-poly foliage/ridges, planar reflection, no GI"
+  ],
+  "leg_s": 12.62,
+  "peak_rss_mib": 460.4
+ },
+ "4k60": {
+  "runs": [
+   {
+    "profile": "wave26_lp3_yuv",
+    "config": {
+     "samples": 1,
+     "shadow": 256,
+     "crf": 18,
+     "threads": 1,
+     "convert": 1,
+     "x264": "sliced-threads=1:rc-lookahead=0:bframes=0"
+    },
+    "frames": 12,
+    "out": "wave27_final_gaps_e2e_wave26_lp3_yuv.mp4",
+    "device": {
+     "GL_VENDOR": "Mesa",
+     "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+     "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+     "GL_MAX_TEXTURE_SIZE": "16384",
+     "GL_MAX_SAMPLES": "4"
+    },
+    "lp_num_threads": "3",
+    "render_ms_median": 284.1,
+    "wall_s": 3.576,
+    "wall_ms_per_frame": 298.0,
+    "wall_fps": 3.355,
+    "probe": {
+     "width": 3840,
+     "height": 2160,
+     "nb_frames": 12,
+     "fps": 60.0,
+     "codec": "h264"
+    },
+    "file_bytes": 501618,
+    "verdict": {
+     "wall_ms_per_frame": 298.0,
+     "wall_fps": 3.355,
+     "realtime_budget_ms": 16.667,
+     "realtime_60fps": false,
+     "slowdown_vs_realtime": 17.9,
+     "verdict": "offline only: 60 fps container, render+encode is not realtime on this GPU-less machine"
+    }
+   },
+   {
+    "profile": "wave27_incr",
+    "config": {
+     "samples": 1,
+     "shadow": 128,
+     "crf": 28,
+     "threads": 2,
+     "convert": 1,
+     "x264": "sliced-threads=1:rc-lookahead=0:bframes=0:subme=0:ref=1:me=dia:trellis=0:aq-mode=0:mbtree=0",
+     "composite_threads": 1
+    },
+    "frames": 12,
+    "out": "wave27_final_gaps_e2e_wave27_incr.mp4",
+    "device": {
+     "GL_VENDOR": "Mesa",
+     "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+     "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+     "GL_MAX_TEXTURE_SIZE": "16384",
+     "GL_MAX_SAMPLES": "4"
+    },
+    "lp_num_threads": "3",
+    "render_ms_median": 104.8,
+    "wall_s": 2.799,
+    "wall_ms_per_frame": 233.2,
+    "wall_fps": 4.287,
+    "probe": {
+     "width": 3840,
+     "height": 2160,
+     "nb_frames": 12,
+     "fps": 60.0,
+     "codec": "h264"
+    },
+    "file_bytes": 202509,
+    "verdict": {
+     "wall_ms_per_frame": 233.2,
+     "wall_fps": 4.287,
+     "realtime_budget_ms": 16.667,
+     "realtime_60fps": false,
+     "slowdown_vs_realtime": 14.0,
+     "verdict": "offline only: 60 fps container, render+encode is not realtime on this GPU-less machine"
+    },
+    "tile_changed_frac_mean": 0.1555,
+    "psnr_vs_native_last_db": 41.58,
+    "tradeoff": "frame0 native 4K keyframe; frames 1.. half-res render + Rust dirty-tile upscale (moving tiles half-res-soft, static tiles keep native detail)",
+    "overlap": "writer thread convert+encode overlapped with render+composite, queue=1"
+   },
+   {
+    "profile": "wave27_fast_native",
+    "config": {
+     "samples": 1,
+     "shadow": 128,
+     "crf": 23,
+     "threads": 2,
+     "convert": 2,
+     "x264": "sliced-threads=1:rc-lookahead=0:bframes=0:subme=0:ref=1:me=dia:trellis=0:aq-mode=0:mbtree=0",
+     "shadows": "off (casters disabled)"
+    },
+    "frames": 12,
+    "out": "wave27_final_gaps_e2e_wave27_fast_native.mp4",
+    "device": {
+     "GL_VENDOR": "Mesa",
+     "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+     "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+     "GL_MAX_TEXTURE_SIZE": "16384",
+     "GL_MAX_SAMPLES": "4"
+    },
+    "lp_num_threads": "4",
+    "render_ms_median": 243.5,
+    "wall_s": 3.407,
+    "wall_ms_per_frame": 283.9,
+    "wall_fps": 3.522,
+    "probe": {
+     "width": 3840,
+     "height": 2160,
+     "nb_frames": 12,
+     "fps": 60.0,
+     "codec": "h264"
+    },
+    "file_bytes": 269845,
+    "verdict": {
+     "wall_ms_per_frame": 283.9,
+     "wall_fps": 3.522,
+     "realtime_budget_ms": 16.667,
+     "realtime_60fps": false,
+     "slowdown_vs_realtime": 17.0,
+     "verdict": "offline only: 60 fps container, render+encode is not realtime on this GPU-less machine"
+    }
+   },
+   {
+    "profile": "wave27_fast_native",
+    "config": {
+     "samples": 1,
+     "shadow": 128,
+     "crf": 23,
+     "threads": 2,
+     "convert": 2,
+     "x264": "sliced-threads=1:rc-lookahead=0:bframes=0:subme=0:ref=1:me=dia:trellis=0:aq-mode=0:mbtree=0",
+     "shadows": "off (casters disabled)"
+    },
+    "frames": 12,
+    "out": "wave27_final_gaps_e2e_wave27_fast_native.mp4",
+    "device": {
+     "GL_VENDOR": "Mesa",
+     "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+     "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+     "GL_MAX_TEXTURE_SIZE": "16384",
+     "GL_MAX_SAMPLES": "4"
+    },
+    "lp_num_threads": "4",
+    "render_ms_median": 218.5,
+    "wall_s": 3.791,
+    "wall_ms_per_frame": 315.9,
+    "wall_fps": 3.165,
+    "probe": {
+     "width": 3840,
+     "height": 2160,
+     "nb_frames": 12,
+     "fps": 60.0,
+     "codec": "h264"
+    },
+    "file_bytes": 269845,
+    "verdict": {
+     "wall_ms_per_frame": 315.9,
+     "wall_fps": 3.165,
+     "realtime_budget_ms": 16.667,
+     "realtime_60fps": false,
+     "slowdown_vs_realtime": 19.0,
+     "verdict": "offline only: 60 fps container, render+encode is not realtime on this GPU-less machine"
+    }
+   },
+   {
+    "profile": "wave27_incr",
+    "config": {
+     "samples": 1,
+     "shadow": 128,
+     "crf": 28,
+     "threads": 2,
+     "convert": 1,
+     "x264": "sliced-threads=1:rc-lookahead=0:bframes=0:subme=0:ref=1:me=dia:trellis=0:aq-mode=0:mbtree=0",
+     "composite_threads": 1
+    },
+    "frames": 12,
+    "out": "wave27_final_gaps_e2e_wave27_incr.mp4",
+    "device": {
+     "GL_VENDOR": "Mesa",
+     "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+     "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+     "GL_MAX_TEXTURE_SIZE": "16384",
+     "GL_MAX_SAMPLES": "4"
+    },
+    "lp_num_threads": "3",
+    "render_ms_median": 97.1,
+    "wall_s": 2.637,
+    "wall_ms_per_frame": 219.7,
+    "wall_fps": 4.551,
+    "probe": {
+     "width": 3840,
+     "height": 2160,
+     "nb_frames": 12,
+     "fps": 60.0,
+     "codec": "h264"
+    },
+    "file_bytes": 202509,
+    "verdict": {
+     "wall_ms_per_frame": 219.7,
+     "wall_fps": 4.551,
+     "realtime_budget_ms": 16.667,
+     "realtime_60fps": false,
+     "slowdown_vs_realtime": 13.2,
+     "verdict": "offline only: 60 fps container, render+encode is not realtime on this GPU-less machine"
+    },
+    "tile_changed_frac_mean": 0.1555,
+    "psnr_vs_native_last_db": 41.58,
+    "tradeoff": "frame0 native 4K keyframe; frames 1.. half-res render + Rust dirty-tile upscale (moving tiles half-res-soft, static tiles keep native detail)",
+    "overlap": "writer thread convert+encode overlapped with render+composite, queue=1"
+   },
+   {
+    "profile": "wave26_lp3_yuv",
+    "config": {
+     "samples": 1,
+     "shadow": 256,
+     "crf": 18,
+     "threads": 1,
+     "convert": 1,
+     "x264": "sliced-threads=1:rc-lookahead=0:bframes=0"
+    },
+    "frames": 12,
+    "out": "wave27_final_gaps_e2e_wave26_lp3_yuv.mp4",
+    "device": {
+     "GL_VENDOR": "Mesa",
+     "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+     "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+     "GL_MAX_TEXTURE_SIZE": "16384",
+     "GL_MAX_SAMPLES": "4"
+    },
+    "lp_num_threads": "3",
+    "render_ms_median": 206.6,
+    "wall_s": 3.008,
+    "wall_ms_per_frame": 250.7,
+    "wall_fps": 3.989,
+    "probe": {
+     "width": 3840,
+     "height": 2160,
+     "nb_frames": 12,
+     "fps": 60.0,
+     "codec": "h264"
+    },
+    "file_bytes": 501618,
+    "verdict": {
+     "wall_ms_per_frame": 250.7,
+     "wall_fps": 3.989,
+     "realtime_budget_ms": 16.667,
+     "realtime_60fps": false,
+     "slowdown_vs_realtime": 15.0,
+     "verdict": "offline only: 60 fps container, render+encode is not realtime on this GPU-less machine"
+    }
+   }
+  ],
+  "summary_median": {
+   "wave26_lp3_yuv": {
+    "wall_fps_median": 3.672,
+    "wall_ms_median": 274.4,
+    "render_ms_median": 245.4
+   },
+   "wave27_incr": {
+    "wall_fps_median": 4.419,
+    "wall_ms_median": 226.4,
+    "render_ms_median": 100.9
+   },
+   "wave27_fast_native": {
+    "wall_fps_median": 3.343,
+    "wall_ms_median": 299.9,
+    "render_ms_median": 231.0
+   }
+  },
+  "best_profile": "wave27_incr",
+  "wave26_best_e2e_fps_recorded": 1.319,
+  "realtime_60fps": false,
+  "loadavg": [
+   2.208984375,
+   2.056640625,
+   2.611328125
+  ],
+  "honest": "llvmpipe CPU raster + CPU x264, no GPU (/dev/dri absent); 60fps container only unless wall_ms_median <= 16.667",
+  "all_checks_pass": true,
+  "leg_s": 31.61,
+  "peak_rss_mib": 21.7
+ },
+ "libraries": {
+  "files": {
+   "animated-mesh.abc": {
+    "licence": "Blender test data (Blender 2.79 Alembic 1.7.1 export)",
+    "sha256": "6d113f91b96b9d7ce58dce6c977ab3082bdeef83d462e68b23b23071b1529e55",
+    "bytes": 4628
+   },
+   "cubes-hierarchy.abc": {
+    "licence": "Blender test data",
+    "sha256": "e47736aed693f3d77ef0fb22d77091739e7e7e24f247ca655943bf1818e4ef91",
+    "bytes": 14378
+   },
+   "spider.fbx": {
+    "licence": "assimp test model (BSD-3 repo)",
+    "sha256": "37ca4979dec31f5fbf41eaac2594918d56459cad3461e4b35425396142d4fe0a",
+    "bytes": 123292
+   },
+   "Suzanne_248.blend": {
+    "licence": "assimp test model, Blender 2.48 file (BSD-3 repo)",
+    "sha256": "a0e56462712a9da524966425cef2534d3a9ab989fdd3974b88b751feb6130860",
+    "bytes": 259968
+   },
+   "SoC-ElephantWithMonochord.usdc": {
+    "licence": "ASWF USD WG assets (Songs of Cultures)",
+    "sha256": "c8686c3c707e816e4a259636a6c0fce3f69e8f2611080199c6cbd5a648342368",
+    "bytes": 851298
+   }
+  },
+  "alembic_cpp": {
+   "version": "1.8.8 built from source (BSD-3), Ogawa, HDF5 off, PyAlembic off",
+   "source_tarball_sha256": "ba1f34544608ef7d3f68cafea946ec9cc84792ddf9cda3e8d5590821df71f6c6",
+   "animated-mesh.abc": {
+    "core_ogawa": true,
+    "polymesh_lines": [
+     "polymesh PlaneShape verts=4 faces=2 indices=6 samples=10"
+    ],
+    "total_verts": 4,
+    "total_faces": 2
+   },
+   "cubes-hierarchy.abc": {
+    "core_ogawa": true,
+    "polymesh_lines": [
+     "polymesh Cube_012Shape verts=8 faces=6 indices=24 samples=1",
+     "polymesh Cube_011Shape verts=8 faces=6 indices=24 samples=1",
+     "polymesh Cube_010Shape verts=8 faces=6 indices=24 samples=1",
+     "polymesh Cube_002Shape verts=8 faces=6 indices=24 samples=1",
+     "polymesh Cube_009Shape verts=8 faces=6 indices=24 samples=1",
+     "polymesh Cube_008Shape verts=8 faces=6 indices=24 samples=1",
+     "polymesh Cube_007Shape verts=8 faces=6 indices=24 samples=1",
+     "polymesh Cube_001Shape verts=8 faces=6 indices=24 samples=1",
+     "polymesh Cube_006Shape verts=8 faces=6 indices=24 samples=1",
+     "polymesh Cube_005Shape verts=8 faces=6 indices=24 samples=1",
+     "polymesh Cube_004Shape verts=8 faces=6 indices=24 samples=1",
+     "polymesh Cube_003Shape verts=8 faces=6 indices=24 samples=1",
+     "polymesh CubeShape verts=8 faces=6 indices=24 samples=1"
+    ],
+    "total_verts": 104,
+    "total_faces": 78
+   },
+   "library_written_cube": {
+    "dump": [
+     "polymesh cube verts=8 faces=6 indices=24 samples=1",
+     "polymesh_first_vert -1.000000 -1.000000 -1.000000"
+    ],
+    "native_load_verts": 8,
+    "native_load_faces": 12
+   },
+   "native_crosscheck_animated": {
+    "verts": 4,
+    "faces": 2
+   }
+  },
+  "assimp": {
+   "version": "5.3.1 libassimp + pyassimp 5.2.5 (BSD-3)",
+   "Suzanne_248.blend": {
+    "meshes": 1,
+    "verts": 7872,
+    "faces": 3872,
+    "cameras": 1,
+    "lights": 1,
+    "via_assimp_verts": 7872,
+    "via_assimp_faces": 3872
+   },
+   "spider.fbx": {
+    "meshes": 19,
+    "verts": 4104,
+    "faces": 1368,
+    "cameras": 1,
+    "lights": 1,
+    "via_assimp_verts": 4104,
+    "via_assimp_faces": 1368
+   }
+  },
+  "pxr": {
+   "version": "usd-core 26.11 (Modified Apache-2.0)",
+   "elephant": {
+    "meshes": 3,
+    "verts": 1972,
+    "faces": 2762
+   },
+   "usdc_export": {
+    "bytes": 651,
+    "magic": "PXR-USDC",
+    "reopened_prims": [
+     "/Cube"
+    ]
+   },
+   "via_pxr_verts": 1972
+  },
+  "sizes_external": {
+   "alembic_install_mb": 5,
+   "libAlembic_so_bytes": 2592872,
+   "pylibs_total_mb": 209,
+   "pxr_mb": 156,
+   "pyassimp_mb": 1,
+   "libassimp_system_bytes": 7547664,
+   "vendored_in_repo": false,
+   "cap_note": "all external in ~/workspace/wave27_external; repo adds only .py/.cpp/.rs source + 0.39MB Rust .so; pxr 156MB alone would break 100MB cap if vendored"
+  },
+  "checks": {
+   "alembic_ogawa_dump_both": true,
+   "alembic_write_native_read": true,
+   "blend_assimp": true,
+   "fbx_assimp": true,
+   "usdc_pxr": true,
+   "usdc_export_magic": true,
+   "sha256_all": true
+  },
+  "all_checks_pass": true,
+  "limits": [
+   "Blend import via assimp (pre-2.8 DNA best); no Blend writer",
+   "Alembic HDF5 flavour not built (Ogawa only); no PyAlembic bindings -- C++ tool instead",
+   "Autodesk FBX SDK itself not installed; assimp FBX importer is the library route",
+   "pxr/alembic/assimp are external installs, not in the 100MB repo bundle"
+  ],
+  "leg_s": 7.91,
+  "peak_rss_mib": 152.1
+ },
+ "all_checks_pass": true
+}

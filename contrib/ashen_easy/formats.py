@@ -21,27 +21,46 @@ Honest capability split (see ``supported_formats()`` / ``FORMATS``):
   3DM, SKP, MAX, MB, C4D, HIP, ZPR, PMX, E57, LAZ, X3DB, NanoVDB)
   that refuses with a conversion hint instead of faking a parse.
   Counts: see self_test() / supported_formats().
-* External library required: USDC binary (and USDZ containing USDC),
-  HDF5-flavour Alembic, Blend. If ``pxr`` / ``trimesh`` happen to be
-  installed they are used for import; otherwise
-  :class:`FormatUnavailable` is raised with an install hint and the
-  correct verb (import vs export). Nothing is silently faked: USDC and
-  Blend export have no tested writer here even when a reader library is
-  present, and say so. FBX/Alembic interop with the Autodesk/Alembic
-  SDKs is unverified in this environment (neither installed); the
-  native subsets round-trip through our own reader/writer in tests.
+* External library required: USDC binary (pxr/usd-core import,
+  Blender export), Blend (real Blender headless bpy; assimp is a
+  pre-2.8-DNA-only fallback and fails on modern zstd .blend --
+  measured wave34), HDF5-flavour Alembic (Alembic C++; portable
+  route is Blender's bundled copy, standalone has no apt/PyPI
+  package -- ``pip install alembic`` is SQLAlchemy).
+  ``load_model(path, via="assimp"|"pxr"|"blender")`` forces a real
+  library; otherwise :class:`FormatUnavailable` is raised with an
+  install hint. Nothing is silently faked. Wave33 verified
+  bidirectional FBX interop with the real assimp 5.3 CLI. Wave34
+  verified the frozen set (FBX/Alembic/Blend/USDC) through real
+  assimp/Blender/pxr with cross-reads; the Autodesk FBX SDK itself
+  is not installed, and the native Ogawa/FBX subsets are never
+  claimed as those libraries.
 
 USD depth (``usd_abc.py``): USDA hierarchy + xformOps composed to world
 space, ``.timeSamples`` interpolation, variant sets, faceVarying
-normals/UVs, geometric prims; ``load_model(path, time=..., variants=...)``.
-Composition arcs / UsdShade networks / skel are reported, not evaluated.
-Alembic depth: Ogawa container, object hierarchy, time samplings,
-PolyMesh P/faceIndices/faceCounts/N/uv, .xform chain; HDF5 refused.
-FBX depth: geometry/normals/UVs/materials, Model hierarchy transforms,
-skin clusters, Lcl animation curves; blend shapes/constraints not kept.
-glTF depth: sparse accessors, morph targets + weights, materials with
-per-face assignment, COLOR_0, skins + animations round-trip; Draco /
-texture image decoding are not native (image URIs counted in metadata).
+normals/UVs (incl. time-sampled :indices), geometric prims, GeomSubset
+face materials, UsdPreviewSurface values, cameras, UsdLux lights and
+UsdSkel skins/animations with evaluate_pose (wave34, measured on a
+Blender export: pose NN RMS ~5e-7 m); ``load_model(path, time=...,
+variants=...)``.  Composition arcs are reported, not evaluated.
+USDC binary goes through real pxr with the same camera/light/skel/
+subset-material extraction.
+Alembic depth: Ogawa container verified on real Blender exports
+(object-header hash trailer, 1-based indexed metadata, .faceIndices,
+uniform time sampling, Cf colours, .xform .vals, all meshes merged);
+HDF5 refused; writer hash trailer zeroed (SpookyHash not computed).
+FBX depth: geometry/normals/UVs/colours, materials (metallic from
+ReflectionFactor, roughness from Blender Shininess, emissive
+colour*factor, texture connections), cameras/lights, Model hierarchy
+transforms, skin clusters with joint parents + inverse bind matrices,
+Lcl animation curves with target_joint (wave34 Blender-export pose
+NN RMS ~5e-7 m); via="assimp" adds hierarchy/blend shapes from the
+real library.
+glTF depth: sparse accessors, morph targets + animated weights,
+materials with per-face assignment, COLOR_0 (partial-prim padded),
+skins + animations with evaluate_pose (full hierarchy), cameras,
+KHR_lights_punctual, scene nodes, embedded image bytes,
+KHR_animation_pointer material animation; Draco not native.
 
 Faces are always triangulated (fan) on import. Normals/UVs are per-vertex
 when the source provides them, else empty. Skinning/animation: glTF/GLB
@@ -62,6 +81,7 @@ import json
 import math
 import re
 import struct
+import sys
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -73,7 +93,8 @@ __all__ = ["Model", "FormatInfo", "FormatUnavailable", "FORMATS",
            "format_info", "fidelity_report", "format_matrix",
            "validate_model", "weld_vertices", "inspect_model",
            "convert_model", "load_model_bytes", "save_model_bytes",
-           "self_test"]
+           "evaluate_pose", "morph_vertices", "materials_at",
+           "bvh_frame_positions", "self_test"]
 
 
 class FormatUnavailable(RuntimeError):
@@ -164,6 +185,19 @@ class Model:
     # name -> one value per vertex ("point") or per face ("face").
     attributes: dict = field(default_factory=dict)
     attribute_domains: dict = field(default_factory=dict)  # name -> domain
+    # Scene-level data (wave26 AREA17): imported, never invented.
+    cameras: list = field(default_factory=list)  # [{name,type,yfov/xfov,
+    #   aspect,znear,zfar,node,world_matrix,position}]
+    lights: list = field(default_factory=list)   # [{name,type,color,
+    #   intensity,range,inner_cone,outer_cone,node,world_matrix,position}]
+    nodes: list = field(default_factory=list)    # scene hierarchy:
+    #   [{name,parent,children,translation,rotation,scale,matrix?,
+    #     world_matrix,mesh,camera,light,skin}]
+    images: list = field(default_factory=list)   # [{name,mime,uri,data}]
+    #   data = embedded bytes or None (external uri stays external)
+    material_animations: list = field(default_factory=list)
+    #   [{name,channels:[{pointer,material,property,times,values,
+    #     interpolation}]}]  (glTF KHR_animation_pointer)
 
     @property
     def vertex_count(self): return len(self.vertices)
@@ -312,31 +346,32 @@ def _fi(name, exts, imp, exp, status, lib="", hint="", notes=""):
 
 
 FORMATS: dict[str, FormatInfo] = {f.extensions[0]: f for f in [
-    _fi("glTF", ["gltf"], True, True, "native", notes="2.0 JSON, embedded/external (percent-decoded URI) buffers, node TRS/matrix, sparse accessors, morph targets, materials+face assignment, COLOR_0, skin/animation, strip/fan primitives, alphaCutoff+emissive-strength export, 4-byte aligned views; Draco not native"),
-    _fi("GLB (binary glTF)", ["glb"], True, True, "native", notes="same depth as glTF"),
-    _fi("Wavefront OBJ", ["obj"], True, True, "native", notes="v/vt/vn/f, quads+ngons fan-triangulated, negative indices, continuations/BOM/homogeneous w, mtllib/usemtl materials+face assignment (export writes sibling .mtl), vertex colours (RGB extension; alpha not carried)"),
+    _fi("glTF", ["gltf"], True, True, "native", notes="2.0 JSON, buffers, node TRS/matrix, sparse accessors, morph targets+weights, materials+face assignment, COLOR_0 (partial-prim padded), skin/animation with evaluate_pose, cameras, KHR_lights_punctual, scene hierarchy nodes, embedded + external sibling images, KHR_animation_pointer material animation; Draco not native"),
+    _fi("GLB (binary glTF)", ["glb"], True, True, "native", notes="same depth as glTF; embedded image bytes re-embedded on export (wave37 assimp-verified)"),
+    _fi("Wavefront OBJ", ["obj"], True, True, "native", notes="v/vt/vn/f, quads+ngons fan-triangulated, negative indices, continuations/BOM/homogeneous w, mtllib/usemtl materials+face assignment (export writes sibling .mtl), vertex colours (RGB extension; alpha not carried); map_Kd/map_Bump/map_Ke sibling texture bytes loaded (subdir/backslash/quoted/space/%20 paths, assimp *N convention) and written back beside the OBJ (wave37/38); no skin/animation in OBJ"),
     _fi("STL", ["stl"], True, True, "native", notes="ascii + binary import; both exportable (binary default)"),
-    _fi("PLY", ["ply"], True, True, "native", notes="ascii + binary LE/BE import; ascii/binary-LE export"),
-    _fi("Collada DAE", ["dae"], True, True, "native-basic", notes="mesh triangles/polylist, normals/UVs, skin weights, visual_scene node transforms, effect materials+face assignment; animation graph detected in metadata, not preserved"),
+    _fi("PLY", ["ply"], True, True, "native", notes="ascii + binary LE/BE import; ascii/binary-LE export; normals/UVs/uchar RGBA colours both ways"),
+    _fi("Collada DAE", ["dae"], True, True, "native-basic", notes="mesh triangles/polylist/tristrips, normals/UVs/COLOR, instance_geometry+instance_controller binding, effect materials+textures+face assignment, skin weights+joint hierarchy+inverse bind, matrix/TRS animation channels with evaluate_pose (wave38 assimp-verified both ways); diffuse factor beside a texture rides in an EMBER extra technique"),
     _fi("3D Studio 3DS", ["3ds"], True, True, "native-basic", notes="vertex/face chunks only; no materials/animation/UVs; <=65535 verts/faces on export"),
     _fi("X3D", ["x3d"], True, True, "native-basic", notes="XML IndexedFaceSet + Coordinate/Normal/TextureCoordinate"),
     _fi("USD ASCII", ["usda", "usd"], True, True, "native-basic",
-        notes="hierarchy+xformOps world space, timeSamples, variants, faceVarying, geometric prims, GeomSubset face materials (usd_abc.py); export: stage metadata, extent, subdivisionScheme=none, displayColor/Opacity, UsdPreviewSurface; composition arcs/skel reported not evaluated; binary .usd (USDC) needs pxr"),
+        notes="hierarchy+xformOps world space, timeSamples, variants, faceVarying (incl. time-sampled :indices), geometric prims, GeomSubset face materials, UsdPreviewSurface, cameras, UsdLux lights, UsdSkel skin+animation with evaluate_pose (usd_abc.py, wave34 Blender-export verified); export: stage metadata, extent, subdivisionScheme=none, displayColor/Opacity, UsdPreviewSurface + UsdUVTexture scale, SkelRoot/Skeleton/SkelAnimation + skel primvars, texture files written beside the layer (wave38); composition arcs reported not evaluated; binary .usd (USDC) needs pxr"),
     _fi("USDZ", ["usdz"], True, True, "native-basic",
-        notes="stored zip containing .usda, root first, 64-byte aligned entries (same USD depth); .usdc inside needs pxr"),
+        notes="stored zip containing .usda + packed texture entries, root first, 64-byte aligned entries (same USD depth, wave38); .usdc inside opens via real pxr"),
     _fi("BVH motion capture", ["bvh"], True, True, "native-basic",
         notes="skeleton hierarchy + motion frames round-trip; kind='skeleton', no faces"),
-    _fi("OFF", ["off"], True, True, "native", notes="OFF geometry; NOFF normals / STOFF UVs on import and export"),
+    _fi("OFF", ["off"], True, True, "native", notes="OFF geometry; NOFF normals / STOFF UVs / COFF+CNOFF colours on import and export (extension picks the channel; .off defaults to normals)"),
     _fi("FBX", ["fbx"], True, True, "native-basic",
-        notes="binary 7.x + ASCII subset (fbx_io.py): mesh/normals/UVs/materials, Model transforms, skin clusters, Lcl animation; no blend shapes/constraints; SDK interop unverified here"),
+        notes="binary 7.x + ASCII subset (fbx_io.py): mesh/normals/UVs/colours, materials (metallic/roughness/emissive/texture connections), cameras/lights, Model transforms, skin clusters with joint parents+inverse bind, Lcl animation with target_joint; wave33/34 assimp 5.3 CLI bidirectional interop + Blender-export pose fidelity verified; wave37 textured/animated/skinned external-style round-trips vs assimp (embedded Video Content both ways, Opacity/Reflectivity, assimp 1000x KeyTime guard); load_model(via='assimp') uses real assimp (pyassimp route: hierarchy/blend shapes; ctypes libassimp fallback: geometry/normals/UVs); Autodesk SDK itself not installed"),
     _fi("Alembic", ["abc"], True, True, "native-basic",
-        notes="Ogawa container native (usd_abc.py): hierarchy, time samplings, PolyMesh P/N/uv, .xform chain; HDF5 flavour refused (needs alembic lib/abcconvert); SDK interop unverified here"),
-    _fi("USD binary (USDC)", ["usdc"], True, False, "external", "pxr (usd-core)",
-        "pip install usd-core",
-        "import via pxr when installed; no tested USDC writer here, export USDA/USDZ instead"),
-    _fi("Blender", ["blend"], True, False, "external", "trimesh + blender",
-        "install Blender and export glTF/OBJ, or pip install trimesh with blender on PATH",
-        "import only via trimesh+blender when present; no Blend writer here"),
+        notes="Ogawa container native (usd_abc.py), verified on real Blender exports: hierarchy, uniform time sampling, PolyMesh P/N/uv/Cf colours, .xform .vals chain, all meshes merged; HDF5 flavour needs Alembic C++ -- portable route is Blender's bundled Alembic (extlib alembic route blender-alembic, wave34; standalone has no apt/PyPI package, source build only); native writer hash trailer zeroed (SpookyHash not computed)"),
+    _fi("USD binary (USDC)", ["usdc"], True, True, "external", "pxr (usd-core) / Blender",
+        "pip install usd-core (import) / apt install blender (import+export)",
+        "import via pxr when installed (cameras/lights/UsdSkel/subset materials, wave34 Blender-export pose verified); export via real Blender wm.usd_export (wave34) or extlib pxr export_mesh; USDA/USDZ native alternative"),
+    _fi("Blender", ["blend"], True, True, "external",
+        "Blender headless bpy (assimp fallback, pre-2.8 DNA only)",
+        "apt install blender (or official tarball; EMBER_EXTLIB_BLENDER_BIN)",
+        "wave34: import/export via real Blender (modern zstd .blend included; evaluated geometry+materials); assimp Blend importer is fallback only and fails on modern compressed files (measured)"),
 ]}
 _EXT_TO_KEY = {ext: key for key, f in FORMATS.items() for ext in f.extensions}
 
@@ -441,6 +476,130 @@ def _sibling(name):
 
 
 # ---------------------------------------------------------------- OBJ
+def _clean_texture_ref(name):
+    """Normalise a texture reference from any writer (wave38).
+
+    Real files carry Windows backslashes, surrounding quotes and
+    percent-encoding (glTF URIs, Blender on Windows, assimp); all of
+    those previously failed to resolve to the sibling file and the
+    texture bytes were silently lost on re-export."""
+    if not isinstance(name, str):
+        return name
+    name = name.strip().strip('"').strip("'").strip()
+    name = name.replace("\\", "/")
+    if "%" in name:
+        from urllib.parse import unquote
+        name = unquote(name)
+    return name
+
+
+def _resolve_texture_file(base_dir, name):
+    """Sibling texture file for a reference, or None (wave38).
+
+    Tries the reference as written (subdir / ../ paths included),
+    its basename beside the model, extension guesses for
+    extensionless refs (assimp FBX Video "checker"), and assimp's
+    OBJ embedded convention map_Kd *N -> <stem>_texture_000(N+1).*.
+    Never invents bytes: a missing file stays a reference only."""
+    if not name or not isinstance(name, str) or \
+            name.startswith(("data:", "bufferView:", "http://",
+                             "https://")):
+        return None
+    base = Path(base_dir)
+    clean = _clean_texture_ref(name)
+    if clean.startswith("*") and clean[1:].isdigit():
+        want = f"_texture_{int(clean[1:]) + 1:04d}."
+        try:
+            hits = sorted(p for p in base.iterdir()
+                          if want in p.name and p.is_file())
+        except OSError:
+            hits = []
+        return hits[0] if hits else None
+    cands = [base / clean, base / Path(clean).name]
+    if "." not in Path(clean).name:
+        for ext in (".png", ".jpg", ".jpeg", ".bmp", ".gif", ".tga"):
+            cands += [base / (clean + ext),
+                      base / (Path(clean).name + ext)]
+    for cand in cands:
+        try:
+            if cand.is_file() and cand.stat().st_size <= 64 << 20:
+                return cand
+        except OSError:
+            continue
+    return None
+
+
+def _texture_mime(data):
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    if data[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if data[:4] == b"GIF8":
+        return "image/gif"
+    if data[:2] == b"BM":
+        return "image/bmp"
+    return ""
+
+
+def _attach_sibling_textures(materials, images, base_dir):
+    """Load sibling texture bytes for material slots lacking them.
+
+    Shared by OBJ/FBX/DAE/USD/glTF import (wave38): sets
+    ``<slot>_image`` and appends to ``images`` in place. Returns
+    images. Existing embedded bytes are never overwritten."""
+    seen = {}
+    for mat in materials:
+        for key in ("base_color_texture", "normal_texture",
+                    "emissive_texture", "metallic_roughness_texture",
+                    "occlusion_texture"):
+            name = mat.get(key)
+            if not name or not isinstance(name, str):
+                continue
+            idx_key = key.replace("_texture", "_image")
+            idx = mat.get(idx_key)
+            if isinstance(idx, int) and 0 <= idx < len(images) \
+                    and images[idx].get("data"):
+                continue
+            clean = _clean_texture_ref(name)
+            if clean in seen:
+                mat[idx_key] = seen[clean]
+                continue
+            hit = _resolve_texture_file(base_dir, name)
+            if hit is None:
+                continue
+            try:
+                data = hit.read_bytes()
+            except OSError:
+                continue
+            seen[clean] = len(images)
+            mat[idx_key] = len(images)
+            if clean.startswith("*"):
+                mat[key] = hit.name
+            images.append({"name": hit.stem,
+                           "mime": _texture_mime(data),
+                           "uri": None, "data": data})
+    return images
+
+
+_MTL_MAP_OPTIONS = {"-s": 3, "-o": 3, "-t": 3, "-mm": 2,
+                    "-blendu": 1, "-blendv": 1, "-boost": 1,
+                    "-texres": 1, "-clamp": 1, "-imfchan": 1,
+                    "-type": 1, "-bm": 1, "-cc": 1, "-value": 1}
+
+
+def _mtl_map_filename(rest):
+    """map_Kd argument -> filename (wave38).
+
+    Options precede the filename; the filename itself may contain
+    spaces or be quoted. Taking rest[-1] (old behaviour) turned
+    'my checker.png' into 'checker.png' and lost the texture."""
+    i = 0
+    while i < len(rest) and rest[i] in _MTL_MAP_OPTIONS:
+        i += 1 + _MTL_MAP_OPTIONS[rest[i]]
+    return _clean_texture_ref(" ".join(rest[i:])) or (
+        rest[-1] if rest else "")
+
+
 def _parse_mtl(text):
     """MTL material library (Blender OBJ export writes Kd/Ks/Ke/Ns/d/
     illum/map_Kd).  Roughness from Ns via sqrt(2/(Ns+2)) unless the
@@ -474,8 +633,22 @@ def _parse_mtl(text):
         elif tag == "Pm":
             cur["metallic"] = float(rest[0])
         elif tag == "map_Kd":
-            cur["base_color_texture"] = rest[-1]
+            cur["base_color_texture"] = _mtl_map_filename(rest)
+        elif tag in ("map_Bump", "bump", "map_bump"):
+            cur["normal_texture"] = _mtl_map_filename(rest)
+        elif tag == "map_Ke":
+            cur["emissive_texture"] = _mtl_map_filename(rest)
     return mats
+
+
+def _obj_texture_images(materials, base_dir):
+    """Sibling texture files -> model.images + material *_image.
+
+    Wave37: OBJ import kept only the map_Kd filename, so exporting
+    to another directory (or to GLB/FBX) lost the texture. Wave38:
+    backslash/quoted/percent-encoded/space paths and assimp's
+    map_Kd *N embedded convention resolve too."""
+    return _attach_sibling_textures(materials, [], base_dir)
 
 
 def _load_obj(path, data):
@@ -509,7 +682,9 @@ def _load_obj(path, data):
                                    "source_vertices": _src},
                          materials=_materials,
                          face_materials=_face_mats if _materials else [],
-                         colors=_colors)
+                         colors=_colors,
+                         images=_obj_texture_images(
+                             _materials, Path(path).parent))
         except Exception:
             pass  # Python parser below: identical result/errors
     verts, norms, uvs, faces = [], [], [], []
@@ -528,9 +703,20 @@ def _load_obj(path, data):
             out_uv.append(uvs[t] if t is not None and t < len(uvs) else None)
             out_c.append(vert_colors[v] if v < len(vert_colors) else None)
         return vmap[key]
-    def resolve(tok, count):
-        i = int(tok)
-        return i - 1 if i > 0 else count + i
+    def resolve(tok, count, what="vertex"):
+        # Wave38: out-of-range / zero indices leaked a bare IndexError
+        # with no file or index context on corrupt OBJs.
+        try:
+            i = int(tok)
+        except ValueError:
+            raise ValueError(
+                f"bad {what} index {tok!r} in OBJ {path}") from None
+        j = i - 1 if i > 0 else count + i
+        if i == 0 or not (0 <= j < count):
+            raise ValueError(
+                f"{what} index {i} out of range in OBJ {path} "
+                f"({count} defined so far)")
+        return j
     # Permissive (wave16): BOM, CRLF, tab/space runs, and backslash
     # line continuations (spec-permitted) are all accepted.
     text = data.decode("utf-8-sig", "replace").replace("\\\r\n", " ") \
@@ -587,8 +773,8 @@ def _load_obj(path, data):
             for tok in rest:
                 bits = tok.split("/")
                 v = resolve(bits[0], len(verts))
-                t = resolve(bits[1], len(uvs)) if len(bits) > 1 and bits[1] else None
-                n = resolve(bits[2], len(norms)) if len(bits) > 2 and bits[2] else None
+                t = resolve(bits[1], len(uvs), "uv") if len(bits) > 1 and bits[1] else None
+                n = resolve(bits[2], len(norms), "normal") if len(bits) > 2 and bits[2] else None
                 corners.append(unified_idx(v, t, n))
             tris = _fan(corners)
             faces.extend(tris)
@@ -606,7 +792,9 @@ def _load_obj(path, data):
                  materials=materials,
                  face_materials=face_mats if materials else [],
                  colors=out_c if out_c and all(
-                     c is not None for c in out_c) else [])
+                     c is not None for c in out_c) else [],
+                 images=_obj_texture_images(materials,
+                                            Path(path).parent))
 
 
 def _save_obj(model, path):
@@ -688,8 +876,40 @@ def _save_obj(model, path):
             mtl.append(f"Pr {rough:.9g}")
             mtl.append(f"Pm {float(mat.get('metallic', 0.0)):.9g}")
             mtl.append("illum 2")
-            if mat.get("base_color_texture"):
-                mtl.append(f"map_Kd {mat['base_color_texture']}")
+            # Texture slots: embedded bytes are written as sibling
+            # files next to the OBJ (wave37: GLB->OBJ previously wrote
+            # "map_Kd checker" with no file and no extension).
+            for key, tag in (("base_color_texture", "map_Kd"),
+                             ("normal_texture", "map_Bump"),
+                             ("emissive_texture", "map_Ke")):
+                uri = mat.get(key)
+                if isinstance(uri, dict):
+                    uri = uri.get("uri")
+                img = None
+                idx = mat.get(key.replace("_texture", "_image"))
+                if isinstance(idx, int) and \
+                        0 <= idx < len(model.images):
+                    img = model.images[idx]
+                if img is None and isinstance(uri, str):
+                    stem = Path(uri).stem
+                    img = next((im for im in model.images
+                                if im.get("data")
+                                and im.get("name") == stem), None)
+                data = img.get("data") if img else None
+                if data:
+                    fname = Path(uri).name if isinstance(uri, str) \
+                        and uri and not uri.startswith("*") else \
+                        (img.get("name") or "texture")
+                    if "." not in fname:
+                        fname += ".png" if \
+                            data[:8] == b"\x89PNG\r\n\x1a\n" else \
+                            ".jpg" if data[:3] == b"\xff\xd8\xff" else ""
+                    (path.parent / fname).write_bytes(bytes(data))
+                    mtl.append(f"{tag} {fname}")
+                elif isinstance(uri, str) and uri and \
+                        not uri.startswith("*") and \
+                        not uri.startswith("bufferView:"):
+                    mtl.append(f"{tag} {uri}")
             mtl.append("")
         (path.parent / f"{path.stem}.mtl").write_text("\n".join(mtl))
 
@@ -866,7 +1086,9 @@ _PLY_TYPES = {"char": "b", "uchar": "B", "short": "h", "ushort": "H",
 
 def _load_ply(path, data):
     _w = _wave21_rust()
-    if _w is not None and len(data) >= _w.MIN_BYTES:
+    if _w is not None and len(data) >= _w.MIN_BYTES \
+            and b"uchar red" not in data[:4096] \
+            and b"uint8 red" not in data[:4096]:
         try:
             _verts, _faces, _norms, _uvs, _colors, _fmt = \
                 _w.parse_ply(data)
@@ -939,8 +1161,14 @@ def _load_ply(path, data):
                     uvs.append(uv)
                 rgb = [row.get(k) for k in ("red", "green", "blue")]
                 if all(c is not None for c in rgb):
-                    # uchar colours are 0-255; float colours already 0-1
-                    scale = 1.0 / 255.0 if max(rgb) > 1.0 else 1.0
+                    # Scale by declared property type: uchar colours are
+                    # 0-255 (near-black (1,0,0) must not read as red=1.0),
+                    # float colours already 0-1.
+                    ptypes = {p[2]: p[1] for p in el["props"]
+                              if p[0] == "scalar"}
+                    scale = 1.0 / 255.0 if ptypes.get("red") in (
+                        "uchar", "uint8", "char", "int8") else \
+                        (1.0 / 255.0 if max(rgb) > 1.0 else 1.0)
                     alpha = row.get("alpha", 255.0 if scale < 1 else 1.0)
                     colors.append(tuple(c * scale for c in rgb)
                                   + (alpha * scale,))
@@ -960,17 +1188,21 @@ def _load_ply(path, data):
 def _save_ply(model, path, binary=False):
     has_n = len(model.normals) == len(model.vertices)
     has_uv = len(model.uvs) == len(model.vertices)
+    has_c = len(model.colors) == len(model.vertices) and bool(model.vertices)
     props = "property float x\nproperty float y\nproperty float z\n"
     if has_n:
         props += "property float nx\nproperty float ny\nproperty float nz\n"
     if has_uv:
         props += "property float u\nproperty float v\n"
+    if has_c:
+        props += ("property uchar red\nproperty uchar green\n"
+                  "property uchar blue\nproperty uchar alpha\n")
     header = ("ply\nformat {fmt} 1.0\ncomment Ashen export\n"
               f"element vertex {len(model.vertices)}\n{props}"
               f"element face {len(model.faces)}\n"
               "property list uchar int vertex_indices\nend_header\n")
     _w = _wave21_rust()
-    if _w is not None and len(model.faces) >= _w.MIN_FACES:
+    if _w is not None and len(model.faces) >= _w.MIN_FACES and not has_c:
         try:
             _body = _w.pack_ply(model.vertices, model.normals,
                                 model.uvs, model.faces, binary)
@@ -987,6 +1219,13 @@ def _save_ply(model, path, binary=False):
                 vals = list(v) + (list(model.normals[i]) if has_n else []) \
                     + (list(model.uvs[i]) if has_uv else [])
                 fh.write(struct.pack("<" + "f" * len(vals), *vals))
+                if has_c:
+                    fh.write(struct.pack(
+                        "<4B", *[max(0, min(255, round(c * 255)))
+                                 for c in (list(model.colors[i][:3])
+                                           + [model.colors[i][3]
+                                              if len(model.colors[i]) > 3
+                                              else 1.0])]))
             for face in model.faces:
                 fh.write(struct.pack("<B3i", 3, *face))
     else:
@@ -994,7 +1233,13 @@ def _save_ply(model, path, binary=False):
         for i, v in enumerate(model.vertices):
             vals = list(v) + (list(model.normals[i]) if has_n else []) \
                 + (list(model.uvs[i]) if has_uv else [])
-            lines.append(" ".join(f"{x:.9g}" for x in vals))
+            line = " ".join(f"{x:.9g}" for x in vals)
+            if has_c:
+                rgba = list(model.colors[i][:3]) + [
+                    model.colors[i][3] if len(model.colors[i]) > 3 else 1.0]
+                line += " " + " ".join(
+                    str(max(0, min(255, round(c * 255)))) for c in rgba)
+            lines.append(line)
         lines += [f"3 {a} {b} {c}" for a, b, c in model.faces]
         Path(path).write_text("\n".join(lines) + "\n")
 
@@ -1014,13 +1259,24 @@ def _gltf_buffers(doc, path, bin_chunk):
         elif uri.startswith("data:"):
             bufs.append(base64.b64decode(uri.split(",", 1)[1]))
         else:
-            from urllib.parse import unquote
-            bufs.append((Path(path).parent / unquote(uri)).read_bytes())
+            # Wave38: a missing external .bin leaked FileNotFoundError
+            # for the .bin (looking like the model itself was missing).
+            hit = _resolve_texture_file(Path(path).parent, uri)
+            if hit is None:
+                raise ValueError(
+                    f"glTF buffer {uri!r} not found beside {path}")
+            bufs.append(hit.read_bytes())
     return bufs
 
 
 def _accessor(doc, bufs, idx):
-    acc = doc["accessors"][idx]
+    # Wave38: corrupt accessor/bufferView indices and counts leaked
+    # bare IndexError/struct.error; report them as corrupt glTF.
+    accs = doc.get("accessors", [])
+    if not isinstance(idx, int) or not (0 <= idx < len(accs)):
+        raise ValueError(f"glTF accessor index {idx!r} out of range "
+                         f"({len(accs)} accessors)")
+    acc = accs[idx]
     fmt, size = _COMP[acc["componentType"]]
     ncomp = _NCOMP[acc["type"]]
     norm_div = {5120: 127.0, 5121: 255.0, 5122: 32767.0, 5123: 65535.0}.get(
@@ -1032,10 +1288,25 @@ def _accessor(doc, bufs, idx):
         return vals[0] if ncomp == 1 else tuple(vals)
 
     if "bufferView" in acc:
-        view = doc["bufferViews"][acc["bufferView"]]
+        views = doc.get("bufferViews", [])
+        if not (0 <= acc["bufferView"] < len(views)):
+            raise ValueError(
+                f"glTF bufferView index {acc['bufferView']} out of "
+                f"range ({len(views)} bufferViews)")
+        view = views[acc["bufferView"]]
         stride = view.get("byteStride") or size * ncomp
         start = view.get("byteOffset", 0) + acc.get("byteOffset", 0)
+        if not (0 <= view.get("buffer", 0) < len(bufs)):
+            raise ValueError(
+                f"glTF buffer index {view.get('buffer')} out of range "
+                f"({len(bufs)} buffers)")
         raw = bufs[view["buffer"]]
+        need = start + max(0, acc["count"] - 1) * stride + size * ncomp \
+            if acc["count"] else start
+        if need > len(raw):
+            raise ValueError(
+                f"glTF accessor {idx} reads {need} bytes but its "
+                f"buffer is {len(raw)} bytes (truncated/corrupt)")
         out = [convert(struct.unpack_from("<" + fmt * ncomp, raw,
                                            start + i * stride))
                for i in range(acc["count"])]
@@ -1125,7 +1396,12 @@ def _load_gltf_doc(doc, path, bin_chunk, fmt):
         if src is None or not (0 <= src < len(imgs)):
             return None
         img = imgs[src]
-        return img.get("uri") or img.get("name") or (
+        uri = img.get("uri") or ""
+        if uri.startswith("data:"):
+            # Wave38: assimp glTF embeds textures as data URIs; the
+            # whole base64 blob became the texture "filename".
+            return img.get("name") or f"embedded_{src}"
+        return _clean_texture_ref(uri) or img.get("name") or (
             f"bufferView:{img.get('mimeType', 'image')}"
             if "bufferView" in img else None)
     for mat in doc.get("materials", []):
@@ -1156,11 +1432,19 @@ def _load_gltf_doc(doc, path, bin_chunk, fmt):
         })
     # node world matrices (scene graph; fall back to all mesh nodes)
     world = {}
-    def walk(idx, parent):
-        node = doc["nodes"][idx]
+    def walk(idx, parent, seen=()):
+        # Wave38: a cyclic node graph recursed forever (hang).
+        nodes = doc.get("nodes", [])
+        if not isinstance(idx, int) or not (0 <= idx < len(nodes)):
+            raise ValueError(f"glTF node index {idx!r} out of range "
+                             f"({len(nodes)} nodes) in {path}")
+        if idx in seen:
+            raise ValueError(f"cyclic glTF node graph at node {idx} "
+                             f"in {path}")
+        node = nodes[idx]
         world[idx] = _mat_mul(parent, _node_matrix(node))
         for child in node.get("children", []):
-            walk(child, world[idx])
+            walk(child, world[idx], seen + (idx,))
     identity = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]
     scenes = doc.get("scenes") or []
     roots = scenes[doc.get("scene", 0)]["nodes"] if scenes else \
@@ -1182,6 +1466,10 @@ def _load_gltf_doc(doc, path, bin_chunk, fmt):
     prim_cache = {}
     for node_idx, node in mesh_nodes:
         mat = world.get(node_idx, identity)
+        if not (0 <= node["mesh"] < len(doc.get("meshes", []))):
+            raise ValueError(
+                f"glTF mesh index {node['mesh']} out of range "
+                f"({len(doc.get('meshes', []))} meshes) in {path}")
         for prim in doc["meshes"][node["mesh"]].get("primitives", []):
             if prim.get("mode", 4) not in (4, 5, 6):
                 skipped += 1; continue   # points/lines: no faces
@@ -1221,17 +1509,30 @@ def _load_gltf_doc(doc, path, bin_chunk, fmt):
                               for r in range(3))
                     ln = math.sqrt(sum(x*x for x in v)) or 1.0
                     norms.append(tuple(c/ln for c in v))
+            # Per-primitive attributes: a prim without COLOR_0/JOINTS_0
+            # must pad (white / zero-weight), not drop the channel for
+            # every prim (VertexColorTest: label prim has no COLOR_0,
+            # the checks prim does -- wave26 fix).
+            if "NORMAL" not in attrs:
+                norms += [(0.0, 0.0, 1.0)] * len(pos)
             if "TEXCOORD_0" in attrs:
                 uvs += [tuple(v) for v in _accessor(doc, bufs, attrs["TEXCOORD_0"])]
+            else:
+                uvs += [(0.0, 0.0)] * len(pos)
             if "JOINTS_0" in attrs and "WEIGHTS_0" in attrs:
                 joint_idx += [tuple(int(x) for x in j) for j in
                               _accessor(doc, bufs, attrs["JOINTS_0"])]
                 joint_w += [tuple(float(x) for x in w) for w in
                             _accessor(doc, bufs, attrs["WEIGHTS_0"])]
+            else:
+                joint_idx += [(0, 0, 0, 0)] * len(pos)
+                joint_w += [(0.0, 0.0, 0.0, 0.0)] * len(pos)
             if "COLOR_0" in attrs:
                 for c in _accessor(doc, bufs, attrs["COLOR_0"]):
                     c = tuple(float(x) for x in c)
                     colors.append(c if len(c) == 4 else c + (1.0,))
+            else:
+                colors += [(1.0, 1.0, 1.0, 1.0)] * len(pos)
             # morph targets: deltas kept per merged-vertex order; only
             # the first mesh's targets are representable in one Model,
             # extras are counted in metadata (stated, not hidden)
@@ -1240,12 +1541,20 @@ def _load_gltf_doc(doc, path, bin_chunk, fmt):
                     morph_targets.append({"name": "", "positions": [],
                                           "normals": []})
                 mt = morph_targets[ti]
-                if len(mt["positions"]) == base and "POSITION" in target:
-                    mt["positions"] += [tuple(v) for v in _accessor(
-                        doc, bufs, target["POSITION"])]
-                if len(mt["normals"]) == base and "NORMAL" in target:
-                    mt["normals"] += [tuple(v) for v in _accessor(
-                        doc, bufs, target["NORMAL"])]
+                if "POSITION" in target:
+                    if len(mt["positions"]) < base:
+                        mt["positions"] += [(0.0, 0.0, 0.0)] * (
+                            base - len(mt["positions"]))
+                    if len(mt["positions"]) == base:
+                        mt["positions"] += [tuple(v) for v in _accessor(
+                            doc, bufs, target["POSITION"])]
+                if "NORMAL" in target:
+                    if mt["normals"] and len(mt["normals"]) < base:
+                        mt["normals"] += [(0.0, 0.0, 0.0)] * (
+                            base - len(mt["normals"]))
+                    if len(mt["normals"]) == base:
+                        mt["normals"] += [tuple(v) for v in _accessor(
+                            doc, bufs, target["NORMAL"])]
             mesh_doc = doc["meshes"][node["mesh"]]
             if not morph_weights:
                 names = (mesh_doc.get("extras") or {}).get("targetNames", [])
@@ -1292,6 +1601,7 @@ def _load_gltf_doc(doc, path, bin_chunk, fmt):
             ibm = [tuple(float(x) for x in m) for m in
                    _accessor(doc, bufs, skin["inverseBindMatrices"])]
         skins.append({"joints": [j["name"] for j in joint_nodes],
+                      "joint_node_indices": list(joints),
                       "joint_nodes": joint_nodes,
                       "skeleton": order.get(skin.get("skeleton")),
                       "inverse_bind_matrices": ibm})
@@ -1301,31 +1611,164 @@ def _load_gltf_doc(doc, path, bin_chunk, fmt):
     if skins:
         for k, node_i in enumerate(doc["skins"][0].get("joints", [])):
             joint_order[node_i] = k
-    animations = []
+    animations, material_animations = [], []
     for anim in doc.get("animations", []):
-        channels = []
+        channels, mat_channels = [], []
         for ch in anim.get("channels", []):
             sampler = anim["samplers"][ch["sampler"]]
             target = ch.get("target", {})
             node_i = target.get("node")
             values = _accessor(doc, bufs, sampler["output"])
+            times = [float(t) for t in
+                     _accessor(doc, bufs, sampler["input"])]
+            vals = [tuple(v) if isinstance(v, tuple) else (v,)
+                    for v in values]
+            if target.get("path") == "weights" and times and \
+                    len(vals) % len(times) == 0 and len(vals) > len(times):
+                # morph weights: N scalars per key, interleaved
+                per = len(vals) // len(times)
+                flat = [v[0] for v in vals]
+                vals = [tuple(flat[i * per:(i + 1) * per])
+                        for i in range(len(times))]
+            pointer = ((target.get("extensions") or {})
+                       .get("KHR_animation_pointer", {}).get("pointer"))
+            if pointer:
+                # e.g. /materials/0/pbrMetallicRoughness/baseColorFactor
+                parts = [p for p in pointer.split("/") if p]
+                mat_channels.append({
+                    "pointer": pointer,
+                    "material": (int(parts[1]) if len(parts) > 1
+                                 and parts[0] == "materials"
+                                 and parts[1].isdigit() else None),
+                    "property": parts[-1] if parts else "",
+                    "times": times, "values": vals,
+                    "interpolation": sampler.get("interpolation",
+                                                 "LINEAR")})
+                continue
             channels.append({
                 "target_joint": joint_order.get(node_i),
+                "target_node": node_i,
                 "target_name": (nodes[node_i].get("name", "")
                                 if node_i is not None and node_i < len(nodes)
                                 else ""),
                 "path": target.get("path", ""),
-                "times": [float(t) for t in
-                          _accessor(doc, bufs, sampler["input"])],
-                "values": [tuple(v) if isinstance(v, tuple) else (v,)
-                           for v in values],
+                "times": times, "values": vals,
                 "interpolation": sampler.get("interpolation", "LINEAR"),
             })
         animations.append({"name": anim.get("name", ""), "channels": channels})
-    has_skin = len(joint_idx) == len(verts) and len(joint_w) == len(verts)
+        if mat_channels:
+            material_animations.append({"name": anim.get("name", ""),
+                                        "channels": mat_channels})
+    # --- scene hierarchy / cameras / lights / images (wave26) ---
+    def _world_pos(idx):
+        m = world.get(idx)
+        return tuple(m[3 + 4 * r] for r in range(3)) if m else (0, 0, 0)
+    scene_nodes = []
+    for i, n in enumerate(nodes):
+        light_ref = ((n.get("extensions") or {})
+                     .get("KHR_lights_punctual", {}).get("light"))
+        scene_nodes.append({
+            "name": n.get("name", f"node_{i}"), "parent": parent_of.get(i),
+            "children": list(n.get("children", [])),
+            "translation": list(n.get("translation", [0, 0, 0])),
+            "rotation": list(n.get("rotation", [0, 0, 0, 1])),
+            "scale": list(n.get("scale", [1, 1, 1])),
+            **({"matrix": list(n["matrix"])} if "matrix" in n else {}),
+            "world_matrix": list(world.get(i, identity)),
+            "mesh": n.get("mesh"), "camera": n.get("camera"),
+            "light": light_ref, "skin": n.get("skin"),
+            "weights": list(n.get("weights", []))})
+    cameras = []
+    for i, n in enumerate(nodes):
+        if "camera" not in n or n["camera"] >= len(doc.get("cameras", [])):
+            continue
+        cam = doc["cameras"][n["camera"]]
+        body = cam.get(cam.get("type", "perspective"), {})
+        cameras.append({
+            "name": cam.get("name", n.get("name", f"camera_{i}")),
+            "type": cam.get("type", "perspective"), "node": i,
+            "yfov": body.get("yfov"), "xfov": body.get("xmag"),
+            "aspect": body.get("aspectRatio"),
+            "znear": body.get("znear"), "zfar": body.get("zfar"),
+            "world_matrix": list(world.get(i, identity)),
+            "position": _world_pos(i)})
+    light_defs = ((doc.get("extensions") or {})
+                  .get("KHR_lights_punctual", {}).get("lights", []))
+    lights = []
+    for i, n in enumerate(nodes):
+        ref = ((n.get("extensions") or {})
+               .get("KHR_lights_punctual", {}).get("light"))
+        if ref is None or ref >= len(light_defs):
+            continue
+        ld = light_defs[ref]
+        spot = ld.get("spot", {})
+        lights.append({
+            "name": ld.get("name", n.get("name", f"light_{i}")),
+            "type": ld.get("type", "point"), "node": i,
+            "color": list(ld.get("color", [1, 1, 1])),
+            "intensity": ld.get("intensity", 1.0),
+            "range": ld.get("range"),
+            "inner_cone": spot.get("innerConeAngle"),
+            "outer_cone": spot.get("outerConeAngle"),
+            "world_matrix": list(world.get(i, identity)),
+            "position": _world_pos(i)})
+    images = []
+    for img in doc.get("images", []):
+        data = None
+        if "bufferView" in img:
+            view = doc["bufferViews"][img["bufferView"]]
+            buf = bufs[view.get("buffer", 0)]
+            off = view.get("byteOffset", 0)
+            data = bytes(buf[off:off + view["byteLength"]])
+        elif (img.get("uri") or "").startswith("data:"):
+            data = base64.b64decode(img["uri"].split(",", 1)[1])
+        elif img.get("uri"):
+            # Wave38: external glTF textures (textures/my%20tex.png)
+            # kept only the URI, so GLB/OBJ re-export lost the bytes.
+            hit = _resolve_texture_file(Path(path).parent, img["uri"])
+            if hit is not None:
+                data = hit.read_bytes()
+        images.append({"name": img.get("name", "") or
+                       Path(_clean_texture_ref(img.get("uri") or "")
+                            ).stem,
+                       "mime": img.get("mimeType", "") or
+                       (_texture_mime(data) if data else ""),
+                       "uri": (_clean_texture_ref(img["uri"])
+                               if data is None and img.get("uri")
+                               else None),
+                       "data": data})
+    # texture slots -> image index (so embedded bytes are reachable)
+    for mat, raw in zip(materials, doc.get("materials", [])):
+        pbr = raw.get("pbrMetallicRoughness", {})
+        for key, info in (("base_color_image", pbr.get("baseColorTexture")),
+                          ("metallic_roughness_image",
+                           pbr.get("metallicRoughnessTexture")),
+                          ("normal_image", raw.get("normalTexture")),
+                          ("emissive_image", raw.get("emissiveTexture")),
+                          ("occlusion_image", raw.get("occlusionTexture"))):
+            if isinstance(info, dict) and "index" in info:
+                texs = doc.get("textures", [])
+                if 0 <= info["index"] < len(texs):
+                    mat[key] = texs[info["index"]].get("source")
+    for mt in morph_targets:  # pad prims without targets (zero delta)
+        if len(mt["positions"]) < len(verts):
+            mt["positions"] += [(0.0, 0.0, 0.0)] * (
+                len(verts) - len(mt["positions"]))
+        if mt["normals"] and len(mt["normals"]) < len(verts):
+            mt["normals"] += [(0.0, 0.0, 0.0)] * (
+                len(verts) - len(mt["normals"]))
+    _prim_attrs = [p.get("attributes", {})
+                   for _, nd in mesh_nodes
+                   for p in doc["meshes"][nd["mesh"]].get("primitives", [])]
+    any_color = any("COLOR_0" in a for a in _prim_attrs)
+    any_uv = any("TEXCOORD_0" in a for a in _prim_attrs)
+    any_normal = any("NORMAL" in a for a in _prim_attrs)
+    any_joint = any("JOINTS_0" in a and "WEIGHTS_0" in a
+                    for a in _prim_attrs)
+    has_skin = any_joint and len(joint_idx) == len(verts)
     return Model(verts, faces,
-                 norms if len(norms) == len(verts) else [],
-                 uvs if len(uvs) == len(verts) else [],
+                 norms if any_normal and len(norms) == len(verts) else [],
+                 uvs if any_uv and len(uvs) == len(verts) else [],
                  name=Path(path).stem, format=fmt,
                  metadata={"meshes": len(doc.get("meshes", [])),
                            "materials": len(doc.get("materials", [])),
@@ -1335,37 +1778,389 @@ def _load_gltf_doc(doc, path, bin_chunk, fmt):
                            "generator": doc.get("asset", {}).get("generator", ""),
                            "skins": len(skins), "animations": len(animations),
                            "has_skinning": bool(has_skin and skins),
-                           "has_animation": bool(animations)},
+                           "has_animation": bool(animations),
+                           "cameras": len(cameras), "lights": len(lights),
+                           "nodes": len(scene_nodes),
+                           "material_animations":
+                               len(material_animations),
+                           "extensions_used": doc.get("extensionsUsed", [])},
                  joint_indices=joint_idx if has_skin else [],
                  joint_weights=joint_w if has_skin else [],
                  skins=skins, animations=animations,
                  materials=materials,
                  face_materials=face_mats if any(
                      m is not None for m in face_mats) else [],
-                 colors=colors if len(colors) == len(verts) else [],
+                 colors=colors if any_color
+                 and len(colors) == len(verts) else [],
                  morph_targets=[mt for mt in morph_targets
                                 if len(mt["positions"]) == len(verts)],
-                 morph_weights=morph_weights)
+                 morph_weights=morph_weights, cameras=cameras,
+                 lights=lights, nodes=scene_nodes, images=images,
+                 material_animations=material_animations)
 
 def _load_gltf(path, data):
-    return _load_gltf_doc(json.loads(data.decode("utf-8")), path, None, "gltf")
+    try:
+        doc = json.loads(data.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError) as e:
+        raise ValueError(f"corrupt glTF JSON in {path}: {e}") from e
+    return _load_gltf_doc(doc, path, None, "gltf")
 
 
 def _load_glb(path, data):
     if data[:4] != b"glTF" or len(data) < 20:
-        raise ValueError(f"bad GLB header in {path}")
+        raise ValueError(f"bad GLB header in {path} "
+                         f"({len(data)} bytes; not a binary glTF)")
     _ver, _len = struct.unpack_from("<II", data, 4)
     off, doc, bin_chunk = 12, None, b""
     while off + 8 <= len(data):
         clen, ctype = struct.unpack_from("<I4s", data, off); off += 8
+        # Wave38: a truncated GLB sliced a short JSON chunk and
+        # leaked a bare JSONDecodeError with no file context.
+        if clen > len(data) - off:
+            raise ValueError(
+                f"truncated GLB {path}: {ctype!r} chunk claims "
+                f"{clen} bytes, only {len(data) - off} remain")
         chunk = data[off:off+clen]; off += clen
         if ctype == b"JSON":
-            doc = json.loads(chunk.decode("utf-8"))
+            try:
+                doc = json.loads(chunk.decode("utf-8"))
+            except (ValueError, UnicodeDecodeError) as e:
+                raise ValueError(
+                    f"corrupt GLB JSON chunk in {path}: {e}") from e
         elif ctype == b"BIN\x00":
             bin_chunk = chunk
     if doc is None:
         raise ValueError(f"GLB without JSON chunk: {path}")
     return _load_gltf_doc(doc, path, bin_chunk, "glb")
+
+
+# ------------------------------------------------- animation evaluation
+def _sample_channel(times, values, t, interpolation="LINEAR", quat=False):
+    """Sample one animation channel at time t (clamped to its range).
+
+    CUBICSPLINE values are glTF (in-tangent, value, out-tangent)
+    triples per key (3x len(times)); sampled with the spec's cubic
+    Hermite basis, tangents scaled by the key interval. Wave37:
+    previously the in-tangent was sampled as the value.
+    """
+    if not times:
+        return None
+    cubic = interpolation == "CUBICSPLINE" and \
+        len(values) == 3 * len(times)
+    if t <= times[0] or len(times) == 1:
+        return tuple(values[1] if cubic else values[0])
+    if t >= times[-1]:
+        return tuple(values[-2] if cubic else values[-1])
+    i = next(k for k in range(1, len(times)) if times[k] >= t)
+    if interpolation == "STEP":
+        return tuple(values[i - 1])
+    if cubic:
+        span = times[i] - times[i - 1] or 1.0
+        f = (t - times[i - 1]) / span
+        p0, m0 = values[3 * (i - 1) + 1], values[3 * (i - 1) + 2]
+        p1, m1 = values[3 * i + 1], values[3 * i]
+        f2, f3 = f * f, f * f * f
+        out = [(2 * f3 - 3 * f2 + 1) * p0[k]
+               + span * (f3 - 2 * f2 + f) * m0[k]
+               + (-2 * f3 + 3 * f2) * p1[k]
+               + span * (f3 - f2) * m1[k]
+               for k in range(len(p0))]
+        if quat and len(out) == 4:
+            ln = math.sqrt(sum(x * x for x in out)) or 1.0
+            out = [x / ln for x in out]
+        return tuple(out)
+    span = times[i] - times[i - 1] or 1.0
+    f = (t - times[i - 1]) / span
+    a, b = values[i - 1], values[i]
+    if quat and len(a) == 4:  # slerp (shortest arc)
+        dot = sum(x * y for x, y in zip(a, b))
+        if dot < 0:
+            b, dot = tuple(-y for y in b), -dot
+        if dot > 0.9995:
+            out = [x + f * (y - x) for x, y in zip(a, b)]
+        else:
+            th = math.acos(max(-1.0, min(1.0, dot)))
+            sa, sb = math.sin((1 - f) * th) / math.sin(th), \
+                math.sin(f * th) / math.sin(th)
+            out = [sa * x + sb * y for x, y in zip(a, b)]
+        ln = math.sqrt(sum(x * x for x in out)) or 1.0
+        return tuple(x / ln for x in out)
+    return tuple(x + f * (y - x) for x, y in zip(a, b))
+
+
+def _find_animation(model, animation, pool=None):
+    pool = model.animations if pool is None else pool
+    if not pool:
+        return None
+    if animation is None:
+        return pool[0]
+    if isinstance(animation, int):
+        return pool[animation]
+    for anim in pool:
+        if anim.get("name") == animation:
+            return anim
+    raise ValueError(f"no animation {animation!r}; have "
+                     f"{[a.get('name') for a in pool]}")
+
+
+def morph_vertices(model, weights=None):
+    """Base vertices + shape-key (morph target) deltas * weights."""
+    weights = list(model.morph_weights if weights is None else weights)
+    out = [list(v) for v in model.vertices]
+    for w, mt in zip(weights, model.morph_targets):
+        if not w:
+            continue
+        for i, d in enumerate(mt.get("positions", [])):
+            if i < len(out):
+                for k in range(3):
+                    out[i][k] += w * d[k]
+    return [tuple(v) for v in out]
+
+
+def _mat_inverse(m):
+    """General 4x4 inverse (row-major list of 16), Gauss-Jordan."""
+    a = [[float(m[r * 4 + c]) for c in range(4)] +
+         [1.0 if r == c else 0.0 for c in range(4)] for r in range(4)]
+    for col in range(4):
+        piv = max(range(col, 4), key=lambda r: abs(a[r][col]))
+        if abs(a[piv][col]) < 1e-12:
+            raise ValueError("singular matrix")
+        a[col], a[piv] = a[piv], a[col]
+        div = a[col][col]
+        a[col] = [x / div for x in a[col]]
+        for r in range(4):
+            if r != col and a[r][col]:
+                f = a[r][col]
+                a[r] = [x - f * y for x, y in zip(a[r], a[col])]
+    return [a[r][4 + c] for r in range(4) for c in range(4)]
+
+
+def evaluate_pose(model, time=0.0, animation=None):
+    """Posed vertices at ``time``: morph weights, then LBS skinning.
+
+    When the model carries its scene hierarchy (glTF import), joint
+    world matrices come from the full node tree -- ancestor transforms
+    such as CesiumMan's Z_UP/Armature nodes are included -- and bind
+    vertices are taken back to mesh-local space first, so
+    skin = jointWorld * inverseBind applies in the right space.
+    Without hierarchy data, joint-local TRS from the skin is used.
+    Vertices with zero total weight stay at bind pose.
+    """
+    anim = _find_animation(model, animation)
+    weights = list(model.morph_weights)
+    if anim:
+        for ch in anim.get("channels", []):
+            if ch.get("path") == "weights":
+                weights = list(_sample_channel(
+                    ch["times"], ch["values"], time,
+                    ch.get("interpolation", "LINEAR")) or weights)
+    verts = morph_vertices(model, weights)
+    if not (model.skins and len(model.joint_weights) == len(verts)):
+        return verts
+    skin = model.skins[0]
+    joint_nodes = skin.get("joint_nodes") or []
+    ibm = skin.get("inverse_bind_matrices") or []
+
+    def skin_mats_from(joint_worlds):
+        out = []
+        for j, m in enumerate(joint_worlds):
+            if j < len(ibm):  # glTF IBM is column-major -> row-major
+                raw = ibm[j]
+                m = _mat_mul(m, [raw[c * 4 + r] for r in range(4)
+                                 for c in range(4)])
+            out.append(m)
+        return out
+
+    joint_node_indices = skin.get("joint_node_indices") or []
+    if model.nodes and len(joint_node_indices) == len(joint_nodes):
+        # full hierarchy evaluation
+        local = []
+        for n in model.nodes:
+            entry = {"translation": list(n.get("translation", [0, 0, 0])),
+                     "rotation": list(n.get("rotation", [0, 0, 0, 1])),
+                     "scale": list(n.get("scale", [1, 1, 1]))}
+            if "matrix" in n:
+                entry["matrix"] = n["matrix"]
+            local.append(entry)
+        if anim:
+            for ch in anim.get("channels", []):
+                node_i = ch.get("target_node")
+                if node_i is None and ch.get("target_joint") is not None:
+                    node_i = joint_node_indices[ch["target_joint"]]
+                if node_i is None or not (0 <= node_i < len(local)):
+                    continue
+                if ch.get("path") in ("translation", "rotation",
+                                      "scale"):
+                    val = _sample_channel(
+                        ch["times"], ch["values"], time,
+                        ch.get("interpolation", "LINEAR"),
+                        quat=ch["path"] == "rotation")
+                    if val is not None:
+                        local[node_i][ch["path"]] = list(val)
+                        local[node_i].pop("matrix", None)
+        world = [None] * len(model.nodes)
+
+        def node_world(i, seen=()):
+            if world[i] is not None:
+                return world[i]
+            if i in seen:
+                raise ValueError("cycle in scene hierarchy")
+            m = _node_matrix(local[i])
+            parent = model.nodes[i].get("parent")
+            if parent is not None and 0 <= parent < len(model.nodes):
+                m = _mat_mul(node_world(parent, seen + (i,)), m)
+            world[i] = m
+            return m
+
+        skin_mats = skin_mats_from(
+            [node_world(i) for i in joint_node_indices])
+        # bind verts are mesh-node-world; IBM expects mesh-local
+        mesh_node = next((n for n in model.nodes
+                          if n.get("skin") is not None), None)
+        if mesh_node is not None and mesh_node.get("world_matrix"):
+            inv = _mat_inverse(mesh_node["world_matrix"])
+            verts = [_apply(inv, v) for v in verts]
+    else:
+        local = []
+        for jn in joint_nodes:
+            local.append({
+                "translation": list(jn.get("translation", [0, 0, 0])),
+                "rotation": list(jn.get("rotation", [0, 0, 0, 1])),
+                "scale": list(jn.get("scale", [1, 1, 1])),
+                **({"matrix": jn["matrix"]} if "matrix" in jn else {})})
+        if anim:
+            for ch in anim.get("channels", []):
+                j = ch.get("target_joint")
+                if j is None or not (0 <= j < len(local)):
+                    continue
+                if ch.get("path") in ("translation", "rotation",
+                                      "scale"):
+                    val = _sample_channel(
+                        ch["times"], ch["values"], time,
+                        ch.get("interpolation", "LINEAR"),
+                        quat=ch["path"] == "rotation")
+                    if val is not None:
+                        local[j][ch["path"]] = list(val)
+                        local[j].pop("matrix", None)
+        world = [None] * len(joint_nodes)
+
+        def joint_world(j, seen=()):
+            if world[j] is not None:
+                return world[j]
+            if j in seen:
+                raise ValueError("cycle in skin joint hierarchy")
+            m = _node_matrix(local[j])
+            parent = joint_nodes[j].get("parent")
+            if parent is not None and 0 <= parent < len(joint_nodes):
+                m = _mat_mul(joint_world(parent, seen + (j,)), m)
+            world[j] = m
+            return m
+
+        skin_mats = skin_mats_from(
+            [joint_world(j) for j in range(len(joint_nodes))])
+    out = []
+    for v, idxs, ws in zip(verts, model.joint_indices,
+                           model.joint_weights):
+        total = sum(ws)
+        if total <= 1e-8:
+            out.append(v)
+            continue
+        acc = [0.0, 0.0, 0.0]
+        for j, w in zip(idxs, ws):
+            if w and 0 <= j < len(skin_mats):
+                p = _apply(skin_mats[j], v)
+                for k in range(3):
+                    acc[k] += (w / total) * p[k]
+        out.append(tuple(acc))
+    return out
+
+
+_MATERIAL_POINTER_KEYS = {
+    "baseColorFactor": "base_color", "metallicFactor": "metallic",
+    "roughnessFactor": "roughness", "emissiveFactor": "emissive",
+    "alphaCutoff": "alpha_cutoff", "emissiveStrength": "emissive_strength",
+}
+
+
+def materials_at(model, time=0.0, animation=None):
+    """Material dicts at ``time`` (KHR_animation_pointer applied)."""
+    import copy
+    mats = copy.deepcopy(model.materials)
+    anim = _find_animation(model, animation,
+                           pool=model.material_animations)
+    if not anim:
+        return mats
+    for ch in anim.get("channels", []):
+        mi, key = ch.get("material"), _MATERIAL_POINTER_KEYS.get(
+            ch.get("property", ""))
+        if mi is None or key is None or not (0 <= mi < len(mats)):
+            continue
+        val = _sample_channel(ch["times"], ch["values"], time,
+                              ch.get("interpolation", "LINEAR"))
+        if val is not None:
+            mats[mi][key] = list(val) if len(val) > 1 else val[0]
+    return mats
+
+
+def bvh_frame_positions(model, frame=0):
+    """World joint positions for one BVH motion frame (FK).
+
+    Root translation channels move the whole skeleton (the wave26
+    AREA17 row); rotations apply in listed channel order. Returns
+    {joint_name: (x, y, z)} in file units.
+    """
+    if model.kind != "skeleton" or not model.skeleton:
+        raise ValueError("bvh_frame_positions needs a BVH skeleton model")
+    rows = model.motion.get("data", [])
+    if not rows:
+        raise ValueError("BVH model has no motion frames")
+    row = rows[max(0, min(frame, len(rows) - 1))]
+    values, at = {}, 0
+    for joint in model.skeleton:
+        vals = {}
+        for ch in joint.get("channels", []):
+            vals[ch] = row[at] if at < len(row) else 0.0
+            at += 1
+        values[joint["name"]] = vals
+    world = {}
+
+    def axis_rot(axis, deg):
+        a = math.radians(deg)
+        c, s = math.cos(a), math.sin(a)
+        if axis == "X":
+            return [1, 0, 0, 0, 0, c, -s, 0, 0, s, c, 0, 0, 0, 0, 1]
+        if axis == "Y":
+            return [c, 0, s, 0, 0, 1, 0, 0, -s, 0, c, 0, 0, 0, 0, 1]
+        return [c, -s, 0, 0, s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
+
+    def solve(joint, seen=()):
+        name = joint["name"]
+        if name in world:
+            return world[name]
+        vals = values.get(name, {})
+        off = list(joint.get("offset", (0, 0, 0)))
+        # position channels replace/add to offset: BVH root position is
+        # absolute for the root (offset usually 0); other joints with
+        # position channels offset from their rest offset.
+        pos = [off[k] + vals.get(f"{ax}position", 0.0)
+               if joint.get("parent") is not None
+               else vals.get(f"{ax}position", off[k])
+               for k, ax in enumerate("XYZ")]
+        m = [1, 0, 0, pos[0], 0, 1, 0, pos[1], 0, 0, 1, pos[2],
+             0, 0, 0, 1]
+        for ch in joint.get("channels", []):
+            if ch.endswith("rotation"):
+                m = _mat_mul(m, axis_rot(ch[0], vals.get(ch, 0.0)))
+        parent = joint.get("parent")
+        if parent is not None:
+            by_name = {j["name"]: j for j in model.skeleton}
+            if parent in by_name and parent not in seen:
+                m = _mat_mul(solve(by_name[parent], seen + (name,)), m)
+        world[name] = m
+        return m
+
+    return {j["name"]: _apply(solve(j), (0.0, 0.0, 0.0))
+            for j in model.skeleton}
 
 
 def _gltf_doc_and_buffer(model):
@@ -1478,18 +2273,54 @@ def _gltf_doc_and_buffer(model):
         "buffers": [{"byteLength": 0}],  # filled below
     }
     if model.materials:
-        # Texture references (uri/path strings) are preserved as real
-        # glTF images+textures+sampler; image bytes are not embedded
-        # or invented -- an external uri stays external, a data: uri
-        # stays a data: uri.  bufferView: refs cannot be re-emitted
-        # without the source bytes, so they are skipped, not faked.
+        # Texture references are preserved as real glTF
+        # images+textures+sampler. Embedded image bytes (model.images,
+        # from GLB/FBX/OBJ import) are re-embedded as bufferView
+        # images (wave37: previously dropped, leaving a dangling
+        # extensionless uri and assimp Textures(embed.)=0); an
+        # external uri with no bytes stays external; bogus embedded
+        # refs ("*0", "bufferView:...") with no bytes are skipped,
+        # not faked.
         _img_index, _images, _textures = {}, [], []
         def _tex_slot(mat, key):
             uri = mat.get(key)
             if isinstance(uri, dict):
                 uri = uri.get("uri")
+            img = None
+            idx = mat.get(key.replace("_texture", "_image"))
+            if isinstance(idx, int) and 0 <= idx < len(model.images):
+                img = model.images[idx]
+            if img is None and isinstance(uri, str):
+                stem = Path(uri.split("?")[0]).stem
+                img = next((im for im in model.images
+                            if im.get("data") and im.get("name") == stem),
+                           None)
+            data = img.get("data") if img else None
+            if data:
+                cache_key = ("bytes", id(data))
+                if cache_key not in _img_index:
+                    pad = (-sum(len(c) for c in chunks)) % 4
+                    if pad:
+                        chunks.append(b"\0" * pad)
+                    off = sum(len(c) for c in chunks)
+                    chunks.append(bytes(data))
+                    views.append({"buffer": 0, "byteOffset": off,
+                                  "byteLength": len(data)})
+                    mime = img.get("mime") or (
+                        "image/png" if data[:8] == b"\x89PNG\r\n\x1a\n"
+                        else "image/jpeg"
+                        if data[:3] == b"\xff\xd8\xff" else "image/png")
+                    _img_index[cache_key] = len(_textures)
+                    _images.append({
+                        "bufferView": len(views) - 1, "mimeType": mime,
+                        "name": img.get("name")
+                        or Path(str(uri or "texture")).stem or "texture"})
+                    _textures.append({"source": len(_images) - 1,
+                                      "sampler": 0})
+                return {"index": _img_index[cache_key], "texCoord": 0}
             if not uri or not isinstance(uri, str) or \
-                    uri.startswith("bufferView:"):
+                    uri.startswith("bufferView:") or \
+                    uri.startswith("*"):
                 return None
             if uri not in _img_index:
                 _img_index[uri] = len(_textures)
@@ -1602,9 +2433,13 @@ def _gltf_doc_and_buffer(model):
                 ncomp = _NCOMP[typ]
                 flat = []
                 for v in values:
-                    flat += list(v)[:ncomp] + [0.0] * max(0, ncomp - len(v))
+                    if ch.get("path") == "weights":
+                        flat += list(v)  # N morph weights per key
+                    else:
+                        flat += list(v)[:ncomp] + \
+                            [0.0] * max(0, ncomp - len(v))
                 v_acc = add(struct.pack("<%df" % len(flat), *flat),
-                            5126, len(values), typ)
+                            5126, len(flat) // ncomp, typ)
                 if ch.get("target_joint") is not None and joint_node_start:
                     node_i = joint_node_start + ch["target_joint"]
                 elif ch.get("target_name"):
@@ -1623,6 +2458,96 @@ def _gltf_doc_and_buffer(model):
                                   "channels": channels, "samplers": samplers})
         if out_anims:
             doc["animations"] = out_anims
+    # cameras / lights / material animation (wave26 round-trip)
+    ext_used = list(doc.get("extensionsUsed", []))
+    if model.cameras:
+        doc["cameras"] = []
+        for cam in model.cameras:
+            if cam.get("type") == "orthographic":
+                body = {"xmag": cam.get("xfov") or 1.0,
+                        "ymag": cam.get("yfov") or 1.0,
+                        "znear": cam.get("znear") or 0.1,
+                        "zfar": cam.get("zfar") or 100.0}
+                doc["cameras"].append({"name": cam.get("name", ""),
+                                       "type": "orthographic",
+                                       "orthographic": body})
+            else:
+                body = {"yfov": cam.get("yfov") or 0.7,
+                        "znear": cam.get("znear") or 0.1}
+                if cam.get("aspect"):
+                    body["aspectRatio"] = cam["aspect"]
+                if cam.get("zfar"):
+                    body["zfar"] = cam["zfar"]
+                doc["cameras"].append({"name": cam.get("name", ""),
+                                       "type": "perspective",
+                                       "perspective": body})
+            node = {"name": cam.get("name", "camera"),
+                    "camera": len(doc["cameras"]) - 1}
+            if cam.get("position"):
+                node["translation"] = list(cam["position"])
+            nodes.append(node)
+            doc["scenes"][0]["nodes"].append(len(nodes) - 1)
+    if model.lights:
+        light_defs = []
+        for light in model.lights:
+            ld = {"name": light.get("name", ""),
+                  "type": light.get("type", "point")
+                  if light.get("type") in ("directional", "point",
+                                           "spot") else "point",
+                  "color": list(light.get("color", [1, 1, 1]))[:3],
+                  "intensity": light.get("intensity", 1.0)}
+            if light.get("range"):
+                ld["range"] = light["range"]
+            if ld["type"] == "spot":
+                ld["spot"] = {
+                    "innerConeAngle": light.get("inner_cone") or 0.0,
+                    "outerConeAngle": light.get("outer_cone") or 0.7}
+            light_defs.append(ld)
+            node = {"name": light.get("name", "light"),
+                    "extensions": {"KHR_lights_punctual":
+                                   {"light": len(light_defs) - 1}}}
+            if light.get("position"):
+                node["translation"] = list(light["position"])
+            nodes.append(node)
+            doc["scenes"][0]["nodes"].append(len(nodes) - 1)
+        doc.setdefault("extensions", {})["KHR_lights_punctual"] = \
+            {"lights": light_defs}
+        ext_used.append("KHR_lights_punctual")
+    if model.material_animations:
+        out_anims = doc.get("animations", [])
+        for anim in model.material_animations:
+            channels, samplers = [], []
+            for ch in anim.get("channels", []):
+                times, values = ch.get("times", []), ch.get("values", [])
+                if not times or not values:
+                    continue
+                t_acc = add(b"".join(struct.pack("<f", t)
+                                     for t in times),
+                            5126, len(times), "SCALAR",
+                            ([min(times)], [max(times)]))
+                ncomp = len(values[0])
+                typ = {1: "SCALAR", 2: "VEC2", 3: "VEC3",
+                       4: "VEC4"}[ncomp]
+                flat = [x for v in values for x in v]
+                v_acc = add(struct.pack("<%df" % len(flat), *flat),
+                            5126, len(values), typ)
+                samplers.append({"input": t_acc, "output": v_acc,
+                                 "interpolation": ch.get(
+                                     "interpolation", "LINEAR")})
+                channels.append({
+                    "sampler": len(samplers) - 1,
+                    "target": {"extensions": {
+                        "KHR_animation_pointer":
+                            {"pointer": ch.get("pointer", "")}}}})
+            if channels:
+                out_anims.append({"name": anim.get("name", ""),
+                                  "channels": channels,
+                                  "samplers": samplers})
+        if out_anims:
+            doc["animations"] = out_anims
+        ext_used.append("KHR_animation_pointer")
+    if ext_used:
+        doc["extensionsUsed"] = sorted(set(ext_used))
     blob = b"".join(chunks)
     doc["buffers"][0]["byteLength"] = len(blob)
     return doc, blob
@@ -1754,51 +2679,143 @@ def _local(tag):
     return tag.rsplit("}", 1)[-1]
 
 
+def _decompose_trs(m):
+    """Row-major 4x4 -> (translation, quat xyzw, scale)."""
+    t = [m[3], m[7], m[11]]
+    scale = [math.sqrt(sum(m[r * 4 + c] ** 2 for r in range(3))) or 1.0
+             for c in range(3)]
+    r = [[m[row * 4 + c] / scale[c] for c in range(3)]
+         for row in range(3)]
+    tr = r[0][0] + r[1][1] + r[2][2]
+    if tr > 0:
+        s = math.sqrt(tr + 1.0) * 2
+        q = [(r[2][1] - r[1][2]) / s, (r[0][2] - r[2][0]) / s,
+             (r[1][0] - r[0][1]) / s, 0.25 * s]
+    elif r[0][0] > r[1][1] and r[0][0] > r[2][2]:
+        s = math.sqrt(1.0 + r[0][0] - r[1][1] - r[2][2]) * 2 or 1.0
+        q = [0.25 * s, (r[0][1] + r[1][0]) / s,
+             (r[0][2] + r[2][0]) / s, (r[2][1] - r[1][2]) / s]
+    elif r[1][1] > r[2][2]:
+        s = math.sqrt(1.0 + r[1][1] - r[0][0] - r[2][2]) * 2 or 1.0
+        q = [(r[0][1] + r[1][0]) / s, 0.25 * s,
+             (r[1][2] + r[2][1]) / s, (r[0][2] - r[2][0]) / s]
+    else:
+        s = math.sqrt(1.0 + r[2][2] - r[0][0] - r[1][1]) * 2 or 1.0
+        q = [(r[0][2] + r[2][0]) / s, (r[1][2] + r[2][1]) / s,
+             0.25 * s, (r[1][0] - r[0][1]) / s]
+    n = math.sqrt(sum(x * x for x in q)) or 1.0
+    return t, tuple(x / n for x in q), scale
+
+
 def _load_dae(path, data):
-    root = ET.fromstring(data)
+    # Wave38 rewrite of the reader gaps measured against assimp /
+    # Blender-style Collada: instance_controller binding was ignored
+    # (skinned DAE lost materials + skin), effect textures, COLOR
+    # inputs, joint hierarchy/inverse-bind and the whole animation
+    # library were dropped (animation_preserved was hard-coded
+    # False). All are parsed now; matrix animation channels are
+    # decomposed to TRS channels evaluate_pose can play.
+    try:
+        root = ET.fromstring(data)
+    except ET.ParseError as e:
+        raise ValueError(f"corrupt DAE XML in {path}: {e}") from e
     sources, source_stride = {}, {}
     for el in root.iter():
         if _local(el.tag) == "source":
             for child in el:
                 if _local(child.tag) == "float_array":
-                    sources[el.get("id")] = [float(x) for x in (child.text or "").split()]
-                elif _local(child.tag) == "Name_array":
+                    sources[el.get("id")] = [float(x) for x in
+                                             (child.text or "").split()]
+                elif _local(child.tag) in ("Name_array", "IDREF_array"):
                     sources[el.get("id")] = (child.text or "").split()
             for acc in el.iter():
                 if _local(acc.tag) == "accessor":
                     source_stride[el.get("id")] = int(acc.get("stride", 3))
+
     def tuples(src_id, width):
         flat = sources.get(src_id, [])
         if not flat or not isinstance(flat[0], float):
             return []
-        return [tuple(flat[i:i+width]) for i in range(0, len(flat) - width + 1, width)]
-    # --- materials: effect phong/blinn/lambert -> material -> symbol.
-    # Blender Collada writes library_effects + library_materials and
-    # binds them per instance_geometry; all of it was ignored before.
+        return [tuple(flat[i:i + width])
+                for i in range(0, len(flat) - width + 1, width)]
+
+    # --- images + effects (diffuse/emission colour + texture) ---
+    image_paths = {}
+    for el in root.iter():
+        if _local(el.tag) == "image":
+            init = next((c for c in el if _local(c.tag) == "init_from"),
+                        None)
+            if init is not None and (init.text or "").strip():
+                image_paths[el.get("id")] = _clean_texture_ref(
+                    init.text.strip())
     effects = {}
     for eff in root.iter():
         if _local(eff.tag) != "effect":
             continue
         mat = {"name": eff.get("id", ""), "base_color": [1, 1, 1, 1],
                "metallic": 0.0, "roughness": 1.0, "emissive": [0, 0, 0]}
+        # newparam sid -> image id (surface) / sampler -> surface
+        params = {}
+        for np_ in eff.iter():
+            if _local(np_.tag) != "newparam":
+                continue
+            for c in np_.iter():
+                if _local(c.tag) == "init_from" and (c.text or "").strip():
+                    params[np_.get("sid")] = c.text.strip()
+                elif _local(c.tag) == "source" and (c.text or "").strip():
+                    params[np_.get("sid")] = c.text.strip()
+
+        def tex_path(tex_el):
+            ref = tex_el.get("texture", "")
+            seen = set()
+            while ref in params and ref not in seen:
+                seen.add(ref)
+                ref = params[ref]
+            return image_paths.get(ref) or (
+                _clean_texture_ref(ref) if ref else None)
+
         for el in eff.iter():
             tag = _local(el.tag)
-            if tag in ("diffuse", "emission", "shininess", "transparency"):
-                col = next((c for c in el if _local(c.tag) == "color"), None)
-                flt = next((c for c in el if _local(c.tag) == "float"), None)
-                if tag == "diffuse" and col is not None:
-                    vals = [float(x) for x in (col.text or "").split()]
-                    mat["base_color"] = (vals + [1.0])[:4]
-                elif tag == "emission" and col is not None:
-                    mat["emissive"] = [float(x) for x in
-                                       (col.text or "").split()][:3]
+            if tag in ("diffuse", "emission", "shininess",
+                       "transparency", "transparent"):
+                col = next((c for c in el if _local(c.tag) == "color"),
+                           None)
+                flt = next((c for c in el if _local(c.tag) == "float"),
+                           None)
+                tex = next((c for c in el if _local(c.tag) == "texture"),
+                           None)
+                if tag == "diffuse":
+                    if col is not None:
+                        vals = [float(x) for x in
+                                (col.text or "").split()]
+                        mat["base_color"] = (vals + [1.0])[:4]
+                    if tex is not None and tex_path(tex):
+                        mat["base_color_texture"] = tex_path(tex)
+                        mat["has_base_color_texture"] = True
+                elif tag == "emission":
+                    if col is not None:
+                        mat["emissive"] = [float(x) for x in
+                                           (col.text or "").split()][:3]
+                    if tex is not None and tex_path(tex):
+                        mat["emissive_texture"] = tex_path(tex)
                 elif tag == "shininess" and flt is not None:
                     ns = float(flt.text)
-                    mat["roughness"] = min(1.0, math.sqrt(2.0 / (ns + 2.0)))
+                    mat["roughness"] = min(
+                        1.0, math.sqrt(2.0 / (ns + 2.0)))
                 elif tag == "transparency" and flt is not None:
                     mat["base_color"][3] = float(flt.text)
+            elif tag == "base_color_factor":
+                vals = [float(x) for x in (el.text or "").split()]
+                if len(vals) >= 3:
+                    mat["base_color"] = (vals + [1.0])[:4]
+            elif tag == "metallic":
+                try:
+                    mat["metallic"] = float(el.text)
+                except (TypeError, ValueError):
+                    pass
         effects[eff.get("id")] = mat
     materials, mat_index = [], {}
+
     def material_for(mat_id, display_name=None):
         if mat_id not in mat_index:
             mat_index[mat_id] = len(materials)
@@ -1809,6 +2826,7 @@ def _load_dae(path, data):
                 mat["name"] = display_name
             materials.append(mat)
         return mat_index[mat_id]
+
     mat_effect, mat_names = {}, {}
     for el in root.iter():
         if _local(el.tag) == "material":
@@ -1817,30 +2835,122 @@ def _load_dae(path, data):
                          if _local(c.tag) == "instance_effect"), None)
             if inst is not None:
                 mat_effect[el.get("id")] = inst.get("url", "").lstrip("#")
-    # --- visual_scene node transforms + instance_geometry bindings.
-    # Node <matrix> is row-major; vertices/normals must land in world
-    # space (previously the raw local geometry was returned).
+    # --- controllers: id -> skin geometry + weights + IBM ---
+    controllers = {}
+    for ctrl in root.iter():
+        if _local(ctrl.tag) != "controller":
+            continue
+        skin_el = next((c for c in ctrl if _local(c.tag) == "skin"),
+                       None)
+        if skin_el is None:
+            continue
+        joint_names, ibm_rows, weight_vals = [], [], []
+        vcount, vlist = [], []
+        for el in skin_el.iter():
+            tag = _local(el.tag)
+            if tag == "joints":
+                for inp in el:
+                    src = inp.get("source", "").lstrip("#")
+                    if inp.get("semantic") == "JOINT":
+                        joint_names = [str(x) for x in
+                                       sources.get(src, [])]
+                    elif inp.get("semantic") == "INV_BIND_MATRIX":
+                        ibm_rows = tuples(src, 16)
+            elif tag == "vertex_weights":
+                for inp in el:
+                    if inp.get("semantic") == "WEIGHT":
+                        weight_vals = sources.get(
+                            inp.get("source", "").lstrip("#"), [])
+                for child in el:
+                    if _local(child.tag) == "vcount":
+                        vcount = [int(x) for x in
+                                  (child.text or "").split()]
+                    elif _local(child.tag) == "v":
+                        vlist = [int(x) for x in
+                                 (child.text or "").split()]
+        per_source, at = [], 0
+        for n in vcount:
+            pairs = []
+            for i in range(n):
+                if at + 2 * i + 1 >= len(vlist):
+                    break
+                wi = vlist[at + 2 * i + 1]
+                pairs.append((vlist[at + 2 * i],
+                              weight_vals[wi]
+                              if 0 <= wi < len(weight_vals) else 0.0))
+            at += 2 * n
+            pairs.sort(key=lambda p: -p[1])
+            per_source.append(pairs[:4])
+        controllers[ctrl.get("id")] = {
+            "geometry": skin_el.get("source", "").lstrip("#"),
+            "joints": joint_names, "ibm": ibm_rows,
+            "per_source": per_source}
+    # --- visual scene: node transforms, JOINT hierarchy, instances ---
     identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
-    instances = []          # (geometry_id, world_matrix, {symbol: mat_id})
-    def walk_node(node, parent):
+    instances = []   # (geometry_id, world, {symbol: mat_id}, ctrl|None)
+    joint_scene = {}  # sid/id/name -> {name,parent_key,matrix}
+
+    def node_local(node):
         local = identity
         for c in node:
-            if _local(c.tag) == "matrix":
-                vals = [float(x) for x in (c.text or "").split()]
-                if len(vals) == 16:
-                    local = vals
+            tag = _local(c.tag)
+            vals = [float(x) for x in (c.text or "").split()]
+            if tag == "matrix" and len(vals) == 16:
+                local = _mat_mul(local, vals)
+            elif tag == "translate" and len(vals) >= 3:
+                m = list(identity)
+                m[3], m[7], m[11] = vals[:3]
+                local = _mat_mul(local, m)
+            elif tag == "scale" and len(vals) >= 3:
+                m = list(identity)
+                m[0], m[5], m[10] = vals[:3]
+                local = _mat_mul(local, m)
+            elif tag == "rotate" and len(vals) >= 4:
+                ax, ay, az, deg = vals[:4]
+                ln = math.sqrt(ax * ax + ay * ay + az * az) or 1.0
+                ax, ay, az = ax / ln, ay / ln, az / ln
+                th = math.radians(deg)
+                co, si, ic = math.cos(th), math.sin(th), 1 - math.cos(th)
+                m = [co + ax * ax * ic, ax * ay * ic - az * si,
+                     ax * az * ic + ay * si, 0,
+                     ay * ax * ic + az * si, co + ay * ay * ic,
+                     ay * az * ic - ax * si, 0,
+                     az * ax * ic - ay * si, az * ay * ic + ax * si,
+                     co + az * az * ic, 0, 0, 0, 0, 1]
+                local = _mat_mul(local, m)
+        return local
+
+    def bind_symbols(el):
+        return {im.get("symbol"): im.get("target", "").lstrip("#")
+                for im in el.iter()
+                if _local(im.tag) == "instance_material"}
+
+    def walk_node(node, parent, parent_joint_key=None):
+        local = node_local(node)
         world = _mat_mul(parent, local)
+        joint_key = parent_joint_key
+        if node.get("type") == "JOINT" or node.get("sid"):
+            key = node.get("sid") or node.get("id") or node.get("name")
+            if key:
+                joint_scene[key] = {
+                    "name": node.get("name") or key,
+                    "parent_key": parent_joint_key, "local": local}
+                if node.get("id"):
+                    joint_scene.setdefault(node.get("id"),
+                                           joint_scene[key])
+                joint_key = key
         for c in node:
-            if _local(c.tag) == "node":
-                walk_node(c, world)
-            elif _local(c.tag) == "instance_geometry":
-                symbols = {}
-                for im in c.iter():
-                    if _local(im.tag) == "instance_material":
-                        symbols[im.get("symbol")] = \
-                            im.get("target", "").lstrip("#")
+            tag = _local(c.tag)
+            if tag == "node":
+                walk_node(c, world, joint_key)
+            elif tag == "instance_geometry":
                 instances.append((c.get("url", "").lstrip("#"), world,
-                                  symbols))
+                                  bind_symbols(c), None))
+            elif tag == "instance_controller":
+                ctrl = controllers.get(c.get("url", "").lstrip("#"))
+                if ctrl:
+                    instances.append((ctrl["geometry"], world,
+                                      bind_symbols(c), ctrl))
     for el in root.iter():
         if _local(el.tag) == "visual_scene":
             for c in el:
@@ -1849,16 +2959,18 @@ def _load_dae(path, data):
     meshes_by_geom = {}
     for geom in root.iter():
         if _local(geom.tag) == "geometry":
-            mesh = next((c for c in geom if _local(c.tag) == "mesh"), None)
+            mesh = next((c for c in geom if _local(c.tag) == "mesh"),
+                        None)
             if mesh is not None:
                 meshes_by_geom[geom.get("id")] = mesh
     if not instances:
-        instances = [(gid, identity, {}) for gid in meshes_by_geom]
-    verts, faces, norms, uvs = [], [], [], []
-    face_mats = []
+        instances = [(gid, identity, {}, None)
+                     for gid in meshes_by_geom]
+    faces, face_mats = [], []
     unified, vmap = [], {}
-    out_n, out_uv = [], []
-    for inst_i, (geom_id, world, symbols) in enumerate(instances):
+    out_n, out_uv, out_c = [], [], []
+    vert_source = []   # unified index -> (ctrl, source vertex index)
+    for inst_i, (geom_id, world, symbols, ctrl) in enumerate(instances):
         geom = meshes_by_geom.get(geom_id)
         if geom is None:
             continue
@@ -1871,20 +2983,25 @@ def _load_dae(path, data):
         positions = tuples(pos_id, 3)
         if not positions:
             continue
-        # inverse-transpose for normals under this instance matrix
-        a = [[world[r*4+c] for c in range(3)] for r in range(3)]
-        det = (a[0][0]*(a[1][1]*a[2][2]-a[1][2]*a[2][1])
-               - a[0][1]*(a[1][0]*a[2][2]-a[1][2]*a[2][0])
-               + a[0][2]*(a[1][0]*a[2][1]-a[1][1]*a[2][0])) or 1.0
-        cof = [[(a[(r+1) % 3][(c+1) % 3]*a[(r+2) % 3][(c+2) % 3]
-                 - a[(r+1) % 3][(c+2) % 3]*a[(r+2) % 3][(c+1) % 3])
-                / det for c in range(3)] for r in range(3)]
+        a = [[world[r * 4 + c] for c in range(3)] for r in range(3)]
+        det = (a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1])
+               - a[0][1] * (a[1][0] * a[2][2] - a[1][2] * a[2][0])
+               + a[0][2] * (a[1][0] * a[2][1] - a[1][1] * a[2][0])) or 1.0
+        cof = [[(a[(r + 1) % 3][(c + 1) % 3] * a[(r + 2) % 3][(c + 2) % 3]
+                 - a[(r + 1) % 3][(c + 2) % 3]
+                 * a[(r + 2) % 3][(c + 1) % 3]) / det
+                for c in range(3)] for r in range(3)]
+
         def xform_normal(n, cof=cof):
-            v = tuple(sum(cof[r][c]*n[c] for c in range(3)) for r in range(3))
-            ln = math.sqrt(sum(x*x for x in v)) or 1.0
-            return tuple(x/ln for x in v)
+            v = tuple(sum(cof[r][c] * n[c] for c in range(3))
+                      for r in range(3))
+            ln = math.sqrt(sum(x * x for x in v)) or 1.0
+            return tuple(x / ln for x in v)
+
         for el in geom:
-            if _local(el.tag) not in ("triangles", "polylist", "polygons"):
+            if _local(el.tag) not in ("triangles", "polylist",
+                                      "polygons", "tristrips",
+                                      "trifans"):
                 continue
             symbol = el.get("material")
             mat_id = symbols.get(symbol, symbol)
@@ -1892,7 +3009,8 @@ def _load_dae(path, data):
                                     mat_names.get(mat_id)) \
                 if mat_id else None
             inputs = [c for c in el if _local(c.tag) == "input"]
-            stride = max((int(c.get("offset", 0)) for c in inputs), default=0) + 1
+            stride = max((int(c.get("offset", 0)) for c in inputs),
+                         default=0) + 1
             offsets, srcs = {}, {}
             for c in inputs:
                 sem = c.get("semantic")
@@ -1901,161 +3019,407 @@ def _load_dae(path, data):
                     srcs[sem] = c.get("source", "").lstrip("#")
             normal_list = tuples(srcs.get("NORMAL"), 3)
             uv_list = tuples(srcs.get("TEXCOORD"), 2)
-            p_el = next((c for c in el if _local(c.tag) == "p"), None)
-            if p_el is None:
-                continue
-            idx = [int(x) for x in (p_el.text or "").split()]
-            corners = []
-            for at in range(0, len(idx) - stride + 1, stride):
-                pi = idx[at + offsets.get("VERTEX", 0)]
-                ni = idx[at + offsets["NORMAL"]] if "NORMAL" in offsets else None
-                ti = idx[at + offsets["TEXCOORD"]] if "TEXCOORD" in offsets else None
-                key = (inst_i, pi, ni, ti)
-                if key not in vmap:
-                    vmap[key] = len(unified)
-                    unified.append(_apply(world, positions[pi]))
-                    out_n.append(xform_normal(normal_list[ni])
-                                 if ni is not None and ni < len(normal_list)
-                                 else None)
-                    out_uv.append(uv_list[ti] if ti is not None
-                                  and ti < len(uv_list) else None)
-                corners.append(vmap[key])
-            before = len(faces)
-            if _local(el.tag) == "polylist":
-                vc = next((c for c in el if _local(c.tag) == "vcount"), None)
-                counts = [int(x) for x in (vc.text or "").split()] if vc is not None else []
-                at = 0
-                for n in counts:
-                    faces.extend(_fan(corners[at:at+n])); at += n
-            else:
-                faces += [tuple(corners[i:i+3])
-                          for i in range(0, len(corners) - 2, 3)]
-            face_mats.extend([face_mat] * (len(faces) - before))
+            color_list = tuples(srcs.get("COLOR"),
+                                source_stride.get(srcs.get("COLOR"), 3))
+            for p_el in [c for c in el if _local(c.tag) == "p"]:
+                idx = [int(x) for x in (p_el.text or "").split()]
+                corners = []
+                for at in range(0, len(idx) - stride + 1, stride):
+                    pi = idx[at + offsets.get("VERTEX", 0)]
+                    if not (0 <= pi < len(positions)):
+                        raise ValueError(
+                            f"DAE vertex index {pi} out of range in "
+                            f"{path} ({len(positions)} positions)")
+                    ni = idx[at + offsets["NORMAL"]] \
+                        if "NORMAL" in offsets else None
+                    ti = idx[at + offsets["TEXCOORD"]] \
+                        if "TEXCOORD" in offsets else None
+                    ci = idx[at + offsets["COLOR"]] \
+                        if "COLOR" in offsets else None
+                    key = (inst_i, pi, ni, ti, ci)
+                    if key not in vmap:
+                        vmap[key] = len(unified)
+                        unified.append(_apply(world, positions[pi]))
+                        out_n.append(xform_normal(normal_list[ni])
+                                     if ni is not None
+                                     and ni < len(normal_list) else None)
+                        out_uv.append(uv_list[ti] if ti is not None
+                                      and ti < len(uv_list) else None)
+                        if ci is not None and ci < len(color_list):
+                            cc = tuple(float(x)
+                                       for x in color_list[ci])
+                            out_c.append(cc if len(cc) == 4
+                                         else cc + (1.0,))
+                        else:
+                            out_c.append(None)
+                        vert_source.append((ctrl, pi))
+                    corners.append(vmap[key])
+                before = len(faces)
+                if _local(el.tag) == "polylist":
+                    vc = next((c for c in el
+                               if _local(c.tag) == "vcount"), None)
+                    counts = [int(x) for x in
+                              (vc.text or "").split()] if vc is not None \
+                        else []
+                    at = 0
+                    for n in counts:
+                        faces.extend(_fan(corners[at:at + n]))
+                        at += n
+                elif _local(el.tag) in ("tristrips", "trifans"):
+                    faces += _prim_triangles(
+                        corners, 5 if _local(el.tag) == "tristrips" else 6)
+                else:
+                    faces += [tuple(corners[i:i + 3])
+                              for i in range(0, len(corners) - 2, 3)]
+                face_mats.extend([face_mat] * (len(faces) - before))
     verts = unified
     if not verts or not faces:
         raise ValueError(f"no mesh geometry in DAE {path}")
-    # --- skin controller: joint names + per-vertex weights (top-4).
-    # NOTE: weights index the source geometry's vertices; after corner
-    # expansion they are mapped through each unified vertex's pos index
-    # only when there is a single geometry (the common case). With
-    # several geometries the mapping is ambiguous and skin is reported
-    # in metadata instead of guessed.
+    # --- skin: union of controller joints across instances ---
     joint_idx, joint_w, skins = [], [], []
-    has_controller = any(_local(e.tag) == "skin" for e in root.iter())
-    has_animation = any(_local(e.tag) == "animation" for e in root.iter())
-    pos_of_unified = [k[1] for k in sorted(vmap, key=vmap.get)]
-    single_geom = len({k[0] for k in vmap}) == 1
-    for skin_el in root.iter():
-        if _local(skin_el.tag) != "skin" or not single_geom:
+    joint_order, joint_names_all, ibm_all = {}, [], []
+    for ctrl, _pi in vert_source:
+        if ctrl:
+            for j, jn in enumerate(ctrl["joints"]):
+                if jn not in joint_order:
+                    joint_order[jn] = len(joint_names_all)
+                    joint_names_all.append(jn)
+                    ibm_all.append(ctrl["ibm"][j]
+                                   if j < len(ctrl["ibm"]) else None)
+    if joint_names_all:
+        for ctrl, pi in vert_source:
+            pairs = []
+            if ctrl and pi < len(ctrl["per_source"]):
+                pairs = [(joint_order[ctrl["joints"][j]], w)
+                         for j, w in ctrl["per_source"][pi]
+                         if j < len(ctrl["joints"])]
+            total = sum(w for _, w in pairs) or 1.0
+            joint_idx.append(tuple(j for j, _ in pairs)
+                             + (0,) * (4 - len(pairs)))
+            joint_w.append(tuple(w / total for _, w in pairs)
+                           + (0.0,) * (4 - len(pairs)))
+        joint_nodes = []
+        for jn in joint_names_all:
+            info = joint_scene.get(jn) or {}
+            parent_key = info.get("parent_key")
+            parent = joint_order.get(parent_key) \
+                if parent_key in joint_order else None
+            if info.get("local"):
+                t, q, sc = _decompose_trs(info["local"])
+            else:
+                t, q, sc = [0, 0, 0], (0, 0, 0, 1), [1, 1, 1]
+            joint_nodes.append({"name": info.get("name") or jn,
+                                "parent": parent, "translation": t,
+                                "rotation": list(q), "scale": sc})
+        skins = [{"joints": [jn["name"] for jn in joint_nodes],
+                  "joint_nodes": joint_nodes,
+                  "skeleton": next((i for i, jn in enumerate(joint_nodes)
+                                    if jn["parent"] is None), 0),
+                  # DAE IBM is row-major; Model stores column-major
+                  "inverse_bind_matrices": [
+                      tuple(m[c * 4 + r] for r in range(4)
+                            for c in range(4)) if m else
+                      (1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
+                      for m in ibm_all]}]
+    # --- animation: sampler/channel, matrix or TRS targets ---
+    animations = []
+    samplers = {}
+    for el in root.iter():
+        if _local(el.tag) == "sampler":
+            ins = {inp.get("semantic"): inp.get("source", "").lstrip("#")
+                   for inp in el if _local(inp.tag) == "input"}
+            samplers[el.get("id")] = ins
+    channels = []
+    for el in root.iter():
+        if _local(el.tag) != "channel":
             continue
-        joint_names, weight_vals, vcount, vlist = [], [], [], []
-        for el in skin_el.iter():
-            tag = _local(el.tag)
-            if tag == "joints":
-                for inp in el:
-                    if inp.get("semantic") == "JOINT":
-                        src = inp.get("source", "").lstrip("#")
-                        val = sources.get(src, [])
-                        joint_names = [str(x) for x in val]
-            elif tag == "vertex_weights":
-                for inp in el:
-                    if inp.get("semantic") == "WEIGHT":
-                        src = inp.get("source", "").lstrip("#")
-                        weight_vals = sources.get(src, [])
-                for child in el:
-                    if _local(child.tag) == "vcount":
-                        vcount = [int(x) for x in (child.text or "").split()]
-                    elif _local(child.tag) == "v":
-                        vlist = [int(x) for x in (child.text or "").split()]
-        if not joint_names or not vcount:
+        ins = samplers.get(el.get("source", "").lstrip("#"), {})
+        target = el.get("target", "")
+        node_ref, _, prop = target.partition("/")
+        times = [float(t) for t in sources.get(ins.get("INPUT"), [])
+                 if isinstance(t, float)]
+        out_src = ins.get("OUTPUT")
+        stride = source_stride.get(out_src, 16 if prop == "matrix" else 3)
+        values = tuples(out_src, stride)
+        if not times or not values:
             continue
-        per_source = []
-        at = 0
-        for n in vcount:
-            pairs = [(vlist[at + 2*i], weight_vals[vlist[at + 2*i + 1]]
-                      if vlist[at + 2*i + 1] < len(weight_vals) else 0.0)
-                     for i in range(n)]
-            at += 2 * n
-            pairs.sort(key=lambda p: -p[1])
-            top = pairs[:4]
-            total = sum(w for _, w in top) or 1.0
-            per_source.append((
-                tuple(j for j, _ in top) + (0,) * (4 - len(top)),
-                tuple(w / total for _, w in top) + (0.0,) * (4 - len(top))))
-        if per_source and max(pos_of_unified) < len(per_source):
-            joint_idx = [per_source[pi][0] for pi in pos_of_unified]
-            joint_w = [per_source[pi][1] for pi in pos_of_unified]
-            skins = [{"joints": joint_names,
-                      "joint_nodes": [{"name": n, "parent": None}
-                                      for n in joint_names],
-                      "skeleton": 0 if joint_names else None,
-                      "inverse_bind_matrices": []}]
-        break
+        interp_names = sources.get(ins.get("INTERPOLATION"), [])
+        interp = "STEP" if interp_names and \
+            str(interp_names[0]).upper() == "STEP" else "LINEAR"
+        joint_i = joint_order.get(node_ref)
+        if joint_i is None and skins:
+            joint_i = next((i for i, jn in enumerate(
+                skins[0]["joint_nodes"]) if jn["name"] == node_ref),
+                None)
+        base = {"target_joint": joint_i,
+                "target_name": skins[0]["joints"][joint_i]
+                if joint_i is not None and skins else node_ref,
+                "times": times, "interpolation": interp}
+        if prop in ("matrix", "transform") and stride == 16:
+            trs = [_decompose_trs(list(m)) for m in values]
+            channels.append({**base, "path": "translation",
+                             "values": [tuple(t) for t, _, _ in trs]})
+            channels.append({**base, "path": "rotation",
+                             "values": [q for _, q, _ in trs]})
+            channels.append({**base, "path": "scale",
+                             "values": [tuple(s) for _, _, s in trs]})
+        elif prop in ("translate", "translation") and stride >= 3:
+            channels.append({**base, "path": "translation",
+                             "values": [tuple(v[:3]) for v in values]})
+        elif prop in ("scale",) and stride >= 3:
+            channels.append({**base, "path": "scale",
+                             "values": [tuple(v[:3]) for v in values]})
+        elif prop in ("rotate", "rotation") and stride >= 4:
+            vals = []
+            for v in values:
+                ax, ay, az, deg = v[:4]
+                ln = math.sqrt(ax * ax + ay * ay + az * az) or 1.0
+                half = math.radians(deg) / 2
+                vals.append((ax / ln * math.sin(half),
+                             ay / ln * math.sin(half),
+                             az / ln * math.sin(half),
+                             math.cos(half)))
+            channels.append({**base, "path": "rotation",
+                             "values": vals})
+    if channels:
+        anim_name = ""
+        for el in root.iter():
+            if _local(el.tag) == "animation" and el.get("name"):
+                anim_name = el.get("name")
+                break
+        animations = [{"name": anim_name or "animation",
+                       "channels": channels}]
+    images = _attach_sibling_textures(materials, [], Path(path).parent)
     return Model(verts, faces,
-                 out_n if out_n and all(x is not None for x in out_n) else [],
-                 out_uv if out_uv and all(x is not None for x in out_uv) else [],
+                 out_n if out_n and all(x is not None for x in out_n)
+                 else [],
+                 out_uv if out_uv and all(x is not None for x in out_uv)
+                 else [],
                  name=Path(path).stem, format="dae",
                  metadata={"has_skinning": bool(skins),
-                           "has_animation": has_animation,
-                           "animation_preserved": False if has_animation else None,
-                           "skin_controller_present": has_controller},
-                 joint_indices=joint_idx, joint_weights=joint_w, skins=skins,
+                           "has_animation": bool(animations),
+                           "animation_preserved": bool(animations),
+                           "skin_controller_present": bool(controllers),
+                           "materials": len(materials),
+                           "images": len(images)},
+                 joint_indices=joint_idx, joint_weights=joint_w,
+                 skins=skins, animations=animations,
                  materials=materials,
-                 face_materials=face_mats if materials else [])
+                 face_materials=face_mats if materials else [],
+                 colors=out_c if out_c and all(
+                     c is not None for c in out_c) else [],
+                 images=images)
 
 
 def _save_dae(model, path):
+    """Collada writer (wave38: materials/effects/textures, vertex
+    colours, per-material triangles + bind_material, nested joint
+    hierarchy with bind matrices, INV_BIND_MATRIX and matrix
+    animation were all dropped; assimp also rejected the old file
+    for its empty <skeleton> reference)."""
     from xml.sax.saxutils import escape as xesc, quoteattr
+    path = Path(path)
     has_n = len(model.normals) == len(model.vertices)
     has_uv = len(model.uvs) == len(model.vertices)
+    has_c = len(model.colors) == len(model.vertices)
     has_skin = (len(model.joint_indices) == len(model.vertices)
                 and len(model.joint_weights) == len(model.vertices)
                 and bool(model.skins))
+    has_mats = bool(model.materials)
+    face_mats = model.face_materials if \
+        len(model.face_materials) == len(model.faces) else \
+        ([0] * len(model.faces) if has_mats else [None] * len(model.faces))
+
+    def ident(name, fallback):
+        out = re.sub(r"[^A-Za-z0-9_.-]", "_", str(name or fallback))
+        return ("_" + out) if out[:1].isdigit() else out
+
     def source(sid, vals, params):
         flat = " ".join(f"{c:.9g}" for v in vals for c in v)
-        ps = "".join(f'<param name="{p}" type="float"/>' for p in params)
+        ps = "".join(f'<param name="{p}" type="float"/>'
+                     for p in params)
         return (f'<source id="{sid}"><float_array id="{sid}-array" '
-                f'count="{len(vals)*len(params)}">{flat}</float_array>'
+                f'count="{len(vals) * len(params)}">{flat}</float_array>'
                 f'<technique_common><accessor source="#{sid}-array" '
                 f'count="{len(vals)}" stride="{len(params)}">{ps}'
                 f'</accessor></technique_common></source>')
+
     sources = [source("pos", model.vertices, "XYZ")]
     inputs = ['<input semantic="VERTEX" source="#verts" offset="0"/>']
     offset = 1
     if has_n:
         sources.append(source("nor", model.normals, "XYZ"))
-        inputs.append(f'<input semantic="NORMAL" source="#nor" offset="{offset}"/>')
+        inputs.append(f'<input semantic="NORMAL" source="#nor" '
+                      f'offset="{offset}"/>')
         offset += 1
     if has_uv:
         sources.append(source("uv", model.uvs, "ST"))
-        inputs.append(f'<input semantic="TEXCOORD" source="#uv" offset="{offset}" set="0"/>')
+        inputs.append(f'<input semantic="TEXCOORD" source="#uv" '
+                      f'offset="{offset}" set="0"/>')
         offset += 1
-    idx = " ".join(" ".join(str(i) for _ in range(offset))
-                   for f in model.faces for i in f)
+    if has_c:
+        sources.append(source(
+            "col", [(list(c) + [1, 1, 1, 1])[:4]
+                    for c in model.colors], "RGBA"))
+        inputs.append(f'<input semantic="COLOR" source="#col" '
+                      f'offset="{offset}" set="0"/>')
+        offset += 1
+
+    def tri_block(face_ids, symbol):
+        idx = " ".join(" ".join(str(i) for _ in range(offset))
+                       for fi in face_ids for i in model.faces[fi])
+        mat_attr = f' material="{symbol}"' if symbol else ""
+        return (f'<triangles count="{len(face_ids)}"{mat_attr}>'
+                f'{"".join(inputs)}<p>{idx}</p></triangles>')
+
+    mat_ids = [ident(m.get("name"), f"material_{i}")
+               for i, m in enumerate(model.materials)]
+    for i in range(len(mat_ids)):
+        if mat_ids[i] in mat_ids[:i]:
+            mat_ids[i] = f"{mat_ids[i]}_{i}"
+    if has_mats:
+        tri_blocks = []
+        for mi in range(len(model.materials)):
+            fids = [fi for fi, fm in enumerate(face_mats) if fm == mi]
+            if fids:
+                tri_blocks.append(tri_block(fids, mat_ids[mi] + "-symbol"))
+        rest = [fi for fi, fm in enumerate(face_mats) if fm is None]
+        if rest:
+            tri_blocks.append(tri_block(rest, None))
+    else:
+        tri_blocks = [tri_block(list(range(len(model.faces))), None)]
+    # --- images / effects / materials ---
+    image_blocks, effect_blocks, material_blocks = [], [], []
+    bind = ""
+    if has_mats:
+        bind_items = []
+        for mi, mat in enumerate(model.materials):
+            mid = mat_ids[mi]
+            bc = (list(mat.get("base_color", [1, 1, 1, 1])) + [1])[:4]
+            em = (list(mat.get("emissive", [0, 0, 0])) + [0, 0, 0])[:3]
+            rough = min(1.0, max(0.0, float(mat.get("roughness", 1.0))))
+            shininess = max(0.0, 2.0 / max(rough, 1e-6) ** 2 - 2.0)
+            tex_uri = mat.get("base_color_texture")
+            if isinstance(tex_uri, dict):
+                tex_uri = tex_uri.get("uri")
+            img = None
+            idx = mat.get("base_color_image")
+            if isinstance(idx, int) and 0 <= idx < len(model.images):
+                img = model.images[idx]
+            if img is None and isinstance(tex_uri, str):
+                stem = Path(_clean_texture_ref(tex_uri)).stem
+                img = next((im for im in model.images
+                            if im.get("data")
+                            and im.get("name") == stem), None)
+            diffuse = (f"<color>{bc[0]:.9g} {bc[1]:.9g} {bc[2]:.9g} "
+                       f"{bc[3]:.9g}</color>")
+            newparams = ""
+            if img is not None and img.get("data"):
+                data = bytes(img["data"])
+                fname = Path(_clean_texture_ref(tex_uri)).name \
+                    if isinstance(tex_uri, str) and tex_uri and \
+                    not tex_uri.startswith(("*", "data:")) else \
+                    (img.get("name") or f"texture_{mi}")
+                if "." not in fname:
+                    fname += ".png" if data[:8] == \
+                        b"\x89PNG\r\n\x1a\n" else ".jpg" \
+                        if data[:3] == b"\xff\xd8\xff" else ""
+                (path.parent / fname).write_bytes(data)
+                tex_uri = fname
+            if isinstance(tex_uri, str) and tex_uri and \
+                    not tex_uri.startswith(("*", "data:", "bufferView:")):
+                image_blocks.append(
+                    f'<image id="{mid}-image" name="{mid}-image">'
+                    f'<init_from>{xesc(tex_uri)}</init_from></image>')
+                newparams = (
+                    f'<newparam sid="{mid}-surface"><surface '
+                    f'type="2D"><init_from>{mid}-image</init_from>'
+                    f'</surface></newparam>'
+                    f'<newparam sid="{mid}-sampler"><sampler2D>'
+                    f'<source>{mid}-surface</source></sampler2D>'
+                    f'</newparam>')
+                diffuse = (f'<texture texture="{mid}-sampler" '
+                           f'texcoord="UVMap"/>')
+            effect_blocks.append(
+                f'<effect id="{mid}-fx"><profile_COMMON>{newparams}'
+                f'<technique sid="common"><phong>'
+                f'<emission><color>{em[0]:.9g} {em[1]:.9g} '
+                f'{em[2]:.9g} 1</color></emission>'
+                f'<diffuse>{diffuse}</diffuse>'
+                f'<shininess><float>{shininess:.9g}</float></shininess>'
+                f'<transparency><float>{bc[3]:.9g}</float>'
+                f'</transparency>'
+                f'</phong></technique>'
+                # Collada diffuse is colour XOR texture; the PBR
+                # factor rides in an extra technique so a textured
+                # material does not reset to white on reimport.
+                f'<extra><technique profile="EMBER">'
+                f'<base_color_factor>{bc[0]:.9g} {bc[1]:.9g} '
+                f'{bc[2]:.9g} {bc[3]:.9g}</base_color_factor>'
+                f'<metallic>{float(mat.get("metallic", 0.0)):.9g}'
+                f'</metallic></technique></extra>'
+                f'</profile_COMMON></effect>')
+            material_blocks.append(
+                f'<material id="{mid}" '
+                f'name={quoteattr(mat.get("name") or mid)}>'
+                f'<instance_effect url="#{mid}-fx"/></material>')
+            bind_items.append(
+                f'<instance_material symbol="{mid}-symbol" '
+                f'target="#{mid}"><bind_vertex_input semantic="UVMap" '
+                f'input_semantic="TEXCOORD" input_set="0"/>'
+                f'</instance_material>')
+        bind = ("<bind_material><technique_common>"
+                + "".join(bind_items)
+                + "</technique_common></bind_material>")
+    libraries = ""
+    if image_blocks:
+        libraries += ("<library_images>" + "".join(image_blocks)
+                      + "</library_images>")
+    if effect_blocks:
+        libraries += ("<library_effects>" + "".join(effect_blocks)
+                      + "</library_effects><library_materials>"
+                      + "".join(material_blocks) + "</library_materials>")
+    # --- skin + joint hierarchy + animation ---
     controller = ""
-    visual = ('<library_visual_scenes><visual_scene id="scene">'
-              '<node id="model-node"><instance_geometry url="#mesh"/>'
-              '</node></visual_scene></library_visual_scenes>')
+    anim_library = ""
+    joint_names = model.skins[0].get("joints", []) if has_skin else []
+    joint_ids = [ident(n, f"joint_{i}")
+                 for i, n in enumerate(joint_names)]
+    for i in range(len(joint_ids)):
+        if joint_ids[i] in joint_ids[:i]:
+            joint_ids[i] = f"{joint_ids[i]}_{i}"
     if has_skin:
-        joint_names = model.skins[0].get("joints", [])
+        skin = model.skins[0]
+        joint_nodes = skin.get("joint_nodes") or [
+            {"name": n, "parent": None} for n in joint_names]
         weight_vals, vcount, vlist = [], [], []
-        for joints, weights in zip(model.joint_indices, model.joint_weights):
-            pairs = [(j, w) for j, w in zip(joints, weights) if w > 0] or [(0, 1.0)]
+        for joints, weights in zip(model.joint_indices,
+                                   model.joint_weights):
+            pairs = [(j, w) for j, w in zip(joints, weights)
+                     if w > 0 and j < len(joint_names)] or [(0, 1.0)]
             vcount.append(len(pairs))
             for j, w in pairs:
-                vlist += [j, len(weight_vals)]; weight_vals.append(w)
-        names = " ".join(joint_names)
-        wflat = " ".join(f"{w:.9g}" for w in weight_vals)
+                vlist += [j, len(weight_vals)]
+                weight_vals.append(w)
+        ibm = skin.get("inverse_bind_matrices") or []
+        ibm_rows = []
+        for j in range(len(joint_names)):
+            raw = ibm[j] if j < len(ibm) else \
+                (1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
+            # Model IBM is column-major; DAE wants row-major
+            ibm_rows.append(tuple(raw[c * 4 + r] for r in range(4)
+                                  for c in range(4)))
         controller = f"""
  <library_controllers><controller id="skin"><skin source="#mesh">
   <bind_shape_matrix>1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</bind_shape_matrix>
-  <source id="joints"><Name_array id="joints-array" count="{len(joint_names)}">{xesc(names)}</Name_array>
-   <technique_common><accessor source="#joints-array" count="{len(joint_names)}" stride="1">
+  <source id="joints"><Name_array id="joints-array" count="{len(joint_ids)}">{" ".join(joint_ids)}</Name_array>
+   <technique_common><accessor source="#joints-array" count="{len(joint_ids)}" stride="1">
     <param name="JOINT" type="name"/></accessor></technique_common></source>
-  <source id="weights"><float_array id="weights-array" count="{len(weight_vals)}">{wflat}</float_array>
+  {source("inv_bind", ibm_rows, ["TRANSFORM"] * 16)}
+  <source id="weights"><float_array id="weights-array" count="{len(weight_vals)}">{" ".join(f"{w:.9g}" for w in weight_vals)}</float_array>
    <technique_common><accessor source="#weights-array" count="{len(weight_vals)}" stride="1">
     <param name="WEIGHT" type="float"/></accessor></technique_common></source>
-  <joints><input semantic="JOINT" source="#joints"/></joints>
+  <joints><input semantic="JOINT" source="#joints"/><input semantic="INV_BIND_MATRIX" source="#inv_bind"/></joints>
   <vertex_weights count="{len(model.vertices)}">
    <input semantic="JOINT" source="#joints" offset="0"/>
    <input semantic="WEIGHT" source="#weights" offset="1"/>
@@ -2063,28 +3427,121 @@ def _save_dae(model, path):
    <v>{" ".join(str(n) for n in vlist)}</v>
   </vertex_weights>
  </skin></controller></library_controllers>"""
-        joint_nodes = "".join(
-            f'<node id={quoteattr(n)} name={quoteattr(n)} type="JOINT"/>'
-            for n in joint_names)
+
+        def joint_local_matrix(jn):
+            if "matrix" in jn:   # glTF column-major -> row-major
+                m = jn["matrix"]
+                return [m[c * 4 + r] for r in range(4) for c in range(4)]
+            return _node_matrix(jn)
+
+        children = {}
+        roots = []
+        for i, jn in enumerate(joint_nodes):
+            parent = jn.get("parent")
+            if parent is None or not (0 <= parent < len(joint_nodes)) \
+                    or parent == i:
+                roots.append(i)
+            else:
+                children.setdefault(parent, []).append(i)
+
+        def joint_node_xml(i):
+            jn = joint_nodes[i]
+            mat = " ".join(f"{v:.9g}" for v in joint_local_matrix(jn))
+            kids = "".join(joint_node_xml(c)
+                           for c in children.get(i, []))
+            return (f'<node id="{joint_ids[i]}" sid="{joint_ids[i]}" '
+                    f'name={quoteattr(joint_names[i])} type="JOINT">'
+                    f'<matrix sid="matrix">{mat}</matrix>{kids}</node>')
+
+        joint_xml = "".join(joint_node_xml(i) for i in roots)
         visual = ('<library_visual_scenes><visual_scene id="scene">'
-                  f'{joint_nodes}<node id="model-node">'
+                  f'{joint_xml}<node id="model-node">'
                   '<instance_controller url="#skin">'
-                  f'<skeleton>#{xesc(joint_names[0]) if joint_names else ""}</skeleton>'
-                  '</instance_controller></node>'
+                  f'<skeleton>#{joint_ids[roots[0]] if roots else ""}'
+                  f'</skeleton>{bind}</instance_controller></node>'
                   '</visual_scene></library_visual_scenes>')
-    Path(path).write_text(f"""<?xml version="1.0" encoding="utf-8"?>
+        # animation: per-joint matrix channels sampled from TRS
+        if model.animations:
+            anim = model.animations[0]
+            per_joint = {}
+            for ch in anim.get("channels", []):
+                ji = ch.get("target_joint")
+                if ji is None and ch.get("target_name") in joint_names:
+                    ji = joint_names.index(ch["target_name"])
+                if ji is not None and 0 <= ji < len(joint_names):
+                    per_joint.setdefault(ji, []).append(ch)
+            blocks = []
+            for ji, chans in sorted(per_joint.items()):
+                times = sorted({t for ch in chans
+                                for t in ch.get("times", [])})
+                if not times:
+                    continue
+                jn = joint_nodes[ji]
+                mats = []
+                for t in times:
+                    entry = {
+                        "translation": list(jn.get("translation",
+                                                   [0, 0, 0])),
+                        "rotation": list(jn.get("rotation",
+                                                [0, 0, 0, 1])),
+                        "scale": list(jn.get("scale", [1, 1, 1]))}
+                    for ch in chans:
+                        if ch.get("path") in entry:
+                            val = _sample_channel(
+                                ch["times"], ch["values"], t,
+                                ch.get("interpolation", "LINEAR"),
+                                quat=ch["path"] == "rotation")
+                            if val is not None:
+                                entry[ch["path"]] = list(val)
+                    mats.append(tuple(_node_matrix(entry)))
+                jid = joint_ids[ji]
+                blocks.append(
+                    f'<animation id="{jid}-anim">'
+                    + source(f"{jid}-time", [(t,) for t in times],
+                             ["TIME"])
+                    + source(f"{jid}-matrix", mats, ["TRANSFORM"] * 16)
+                    + f'<source id="{jid}-interp"><Name_array '
+                      f'id="{jid}-interp-array" count="{len(times)}">'
+                      + " ".join(["LINEAR"] * len(times))
+                      + '</Name_array><technique_common><accessor '
+                      f'source="#{jid}-interp-array" '
+                      f'count="{len(times)}" stride="1"><param '
+                      'name="INTERPOLATION" type="name"/></accessor>'
+                      '</technique_common></source>'
+                    + f'<sampler id="{jid}-sampler">'
+                      f'<input semantic="INPUT" source="#{jid}-time"/>'
+                      f'<input semantic="OUTPUT" '
+                      f'source="#{jid}-matrix"/>'
+                      f'<input semantic="INTERPOLATION" '
+                      f'source="#{jid}-interp"/></sampler>'
+                      f'<channel source="#{jid}-sampler" '
+                      f'target="{jid}/matrix"/></animation>')
+            if blocks:
+                anim_library = (
+                    '<library_animations><animation id="animation" '
+                    f'name={quoteattr(anim.get("name") or "animation")}>'
+                    + "".join(blocks)
+                    + "</animation></library_animations>")
+    else:
+        visual = ('<library_visual_scenes><visual_scene id="scene">'
+                  '<node id="model-node">'
+                  f'<instance_geometry url="#mesh">{bind}'
+                  '</instance_geometry></node>'
+                  '</visual_scene></library_visual_scenes>')
+    path.write_text(f"""<?xml version="1.0" encoding="utf-8"?>
 <COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1">
  <asset><unit name="meter" meter="1"/><up_axis>Y_UP</up_axis></asset>
+ {libraries}{anim_library}
  <library_geometries><geometry id="mesh" name={quoteattr(model.name or 'model')}><mesh>
   {''.join(sources)}
   <vertices id="verts"><input semantic="POSITION" source="#pos"/></vertices>
-  <triangles count="{len(model.faces)}">{''.join(inputs)}
-   <p>{idx}</p></triangles>
+  {''.join(tri_blocks)}
  </mesh></geometry></library_geometries>{controller}
  {visual}
  <scene><instance_visual_scene url="#scene"/></scene>
 </COLLADA>
 """)
+
 
 def _load_x3d(path, data):
     root = ET.fromstring(data)
@@ -2249,6 +3706,7 @@ def _parse_usda(text, name, fmt):
 def _model_from_usd_entries(entries, name, fmt, stage_meta):
     """Merge evaluated USD prims (world space) into one Model."""
     verts, faces, norms, uvs, colors = [], [], [], [], []
+    joint_idx, joint_w = [], []
     materials, mat_index, face_mats = [], {}, []
     prim_paths, invisible, padded = [], 0, []
     for entry in entries:
@@ -2280,6 +3738,13 @@ def _model_from_usd_entries(entries, name, fmt, stage_meta):
             colors += [(1.0, 1.0, 1.0, 1.0)] * len(entry["vertices"])
             if entry.get("colors"):
                 padded.append(entry["path"] + ":colors")
+        if len(entry.get("joint_indices") or []) == \
+                len(entry["vertices"]):
+            joint_idx += [tuple(j) for j in entry["joint_indices"]]
+            joint_w += [tuple(w) for w in entry["joint_weights"]]
+        else:
+            joint_idx += [(0, 0, 0, 0)] * len(entry["vertices"])
+            joint_w += [(0.0, 0.0, 0.0, 0.0)] * len(entry["vertices"])
         if entry.get("subset_materials"):
             local_to_global = []
             for sm in entry["subset_materials"]:
@@ -2332,46 +3797,227 @@ def _model_from_usd_entries(entries, name, fmt, stage_meta):
                  metadata={"prims": prim_paths, "invisible_prims": invisible,
                            "padded_attributes": padded,
                            "stage_metadata": stage_meta,
-                           "has_skinning": False},
+                           "has_skinning": any(
+                               any(w) for w in joint_w)},
+                 joint_indices=joint_idx if any(
+                     any(w) for w in joint_w) else [],
+                 joint_weights=joint_w if any(
+                     any(w) for w in joint_w) else [],
                  materials=materials,
                  face_materials=face_mats if materials else [],
                  colors=colors if colors and not all(
                      c == (1.0, 1.0, 1.0, 1.0) for c in colors) else [])
 
 
-def _load_usda(path, data, time=None, variants=None):
+def _usd_texture_file(model, mat, mi=0):
+    """(filename, bytes|None) for a material's base-colour texture.
+
+    Wave38: USDA export referenced checker.png but never wrote the
+    file (and USDZ never packed it), so the texture dangled."""
+    tex_uri = mat.get("base_color_texture")
+    if isinstance(tex_uri, dict):
+        tex_uri = tex_uri.get("uri")
+    img = None
+    idx = mat.get("base_color_image")
+    if isinstance(idx, int) and 0 <= idx < len(model.images):
+        img = model.images[idx]
+    if img is None and isinstance(tex_uri, str):
+        stem = Path(_clean_texture_ref(tex_uri)).stem
+        img = next((im for im in model.images
+                    if im.get("data") and im.get("name") == stem), None)
+    data = bytes(img["data"]) if img and img.get("data") else None
+    if data:
+        fname = Path(_clean_texture_ref(tex_uri)).name \
+            if isinstance(tex_uri, str) and tex_uri and \
+            not tex_uri.startswith(("*", "data:", "bufferView:")) else \
+            (img.get("name") or f"texture_{mi}")
+        if "." not in fname:
+            fname += ".png" if data[:8] == b"\x89PNG\r\n\x1a\n" else \
+                ".jpg" if data[:3] == b"\xff\xd8\xff" else ""
+        return fname, data
+    if isinstance(tex_uri, str) and tex_uri and \
+            not tex_uri.startswith(("*", "data:", "bufferView:")):
+        return _clean_texture_ref(tex_uri), None
+    return None, None
+
+
+def _usd_postprocess(model, text, base_dir, zip_entries=None):
+    """Texture bytes + diffuse factor + SkelAnimation fallback.
+
+    Wave38 measured losses on USDA/USDZ import: texture files were
+    never loaded into model.images, a connected diffuse texture
+    reset base_color to white (the factor now rides in the
+    UsdUVTexture scale, read back here), and a SkelAnimation bound
+    via skel:animationSource on the SkelRoot/mesh (the spec
+    placement) was missed when it was not a Skeleton child."""
+    # diffuse scale per material ident
+    chunks = re.split(r'def Material "([^"]+)"', text)
+    scales = {}
+    for i in range(1, len(chunks) - 1, 2):
+        m = re.search(r"inputs:scale\s*=\s*\(([^)]*)\)", chunks[i + 1])
+        if m:
+            vals = [float(x) for x in
+                    re.findall(r"-?[\d.]+(?:[eE][-+]?\d+)?", m.group(1))]
+            if len(vals) >= 3:
+                scales[chunks[i]] = vals[:3]
+    for mat in model.materials:
+        ident = _usd_ident(mat.get("name"), "")
+        if ident in scales and mat.get("base_color_texture"):
+            bc = (list(mat.get("base_color", [1, 1, 1, 1])) + [1])[:4]
+            mat["base_color"] = scales[ident] + [bc[3]]
+    if zip_entries:
+        seen = {}
+        for mat in model.materials:
+            name = mat.get("base_color_texture")
+            if not name or not isinstance(name, str):
+                continue
+            clean = _clean_texture_ref(name)
+            if clean in seen:
+                mat["base_color_image"] = seen[clean]
+                continue
+            blob = zip_entries.get(clean) or zip_entries.get(
+                Path(clean).name)
+            if blob:
+                seen[clean] = len(model.images)
+                mat["base_color_image"] = len(model.images)
+                model.images.append(
+                    {"name": Path(clean).stem,
+                     "mime": _texture_mime(blob), "uri": None,
+                     "data": blob})
+    elif base_dir is not None:
+        model.images = _attach_sibling_textures(
+            model.materials, model.images, base_dir)
+    if not model.animations and model.skins and \
+            "SkelAnimation" in text:
+        model.animations = _parse_skel_animation(text, model.skins[0])
+        if model.animations:
+            model.metadata["has_skel_animation"] = True
+    return model
+
+
+def _parse_skel_animation(text, skin):
+    """SkelAnimation timeSamples -> TRS channels (fallback path)."""
+    tcps_m = re.search(r"timeCodesPerSecond\s*=\s*([\d.]+)", text)
+    tcps = float(tcps_m.group(1)) if tcps_m else 24.0
+    start_m = re.search(r"startTimeCode\s*=\s*(-?[\d.]+)", text)
+    start = float(start_m.group(1)) if start_m else 0.0
+    block_m = re.search(r'def SkelAnimation "[^"]+"\s*\{(.*?)\n    \}',
+                        text, re.S)
+    block = block_m.group(1) if block_m else text
+    joints_m = re.search(r"uniform token\[\] joints\s*=\s*\[([^\]]*)\]",
+                         block)
+    joint_paths = re.findall(r'"([^"]+)"', joints_m.group(1)) \
+        if joints_m else []
+    names = [jp.rsplit("/", 1)[-1] for jp in joint_paths]
+    skin_names = skin.get("joints", [])
+    channels = []
+    for prop, path_name in (("translations", "translation"),
+                            ("rotations", "rotation"),
+                            ("scales", "scale")):
+        m = re.search(prop + r"\.timeSamples\s*=\s*\{(.*?)\}\s*(?:\n|$)",
+                      block, re.S)
+        if not m:
+            continue
+        samples = []
+        for code, vals in re.findall(
+                r"(-?[\d.]+)\s*:\s*\[([^\]]*)\]", m.group(1)):
+            tuples_ = [tuple(float(x) for x in t.split(","))
+                       for t in re.findall(r"\(([^)]*)\)", vals)]
+            samples.append((float(code), tuples_))
+        if not samples:
+            continue
+        samples.sort()
+        times = [(c - start) / tcps for c, _ in samples]
+        for j, name in enumerate(names):
+            ji = skin_names.index(name) if name in skin_names else j
+            values = []
+            for _c, vals in samples:
+                v = vals[j] if j < len(vals) else \
+                    ((1, 0, 0, 0) if prop == "rotations" else (0, 0, 0))
+                if prop == "rotations" and len(v) == 4:
+                    v = (v[1], v[2], v[3], v[0])   # wxyz -> xyzw
+                values.append(tuple(float(x) for x in v))
+            channels.append({"target_joint": ji, "target_name": name,
+                             "path": path_name, "times": times,
+                             "values": values,
+                             "interpolation": "LINEAR"})
+    return [{"name": "animation", "channels": channels}] \
+        if channels else []
+
+
+def _load_usda(path, data, time=None, variants=None,
+               _zip_entries=None):
     if data[:8] == b"PXR-USDC":
         raise _external_error("usdc")
     text = data.decode("utf-8", "replace")
+    # Wave38: empty USDA leaked IsADirectoryError('.') and a
+    # truncated layer hung the parser indefinitely. Reject both
+    # up front with a named, honest error.
+    if not text.strip() or "def " not in text:
+        raise ValueError(f"empty USDA layer in {path} "
+                         f"({len(data)} bytes, no prims)")
+    stripped = re.sub(r'"[^"\n]*"', '""', text)
+    for open_c, close_c in (("{", "}"), ("[", "]"), ("(", ")")):
+        if stripped.count(open_c) != stripped.count(close_c):
+            raise ValueError(
+                f"truncated/corrupt USDA in {path}: unbalanced "
+                f"{open_c}{close_c} ({stripped.count(open_c)} vs "
+                f"{stripped.count(close_c)})")
     try:
         usd = _sibling("usd_abc")
         stage = usd.parse_usda(text)
-    except (ValueError, KeyError, IndexError):
+    except (ValueError, KeyError, IndexError, TypeError):
         # last-resort flat regex parse for layers the parser rejects
-        return _parse_usda(text, Path(path).stem, "usda")
+        model = _parse_usda(text, Path(path).stem, "usda")
+        return _usd_postprocess(
+            model, text,
+            Path(path).parent if _zip_entries is None else None,
+            _zip_entries)
     entries = stage.evaluate(time=time, variants=variants)
     model = _model_from_usd_entries(entries, Path(path).stem, "usda",
                                     dict(stage.metadata))
-    model.metadata["has_skel_animation"] = "SkelAnimation" in text
-    model.metadata["has_skinning"] = "skel:" in text
-    return model
+    extras = stage.scene_extras(time=time, variants=variants)
+    model.cameras = extras["cameras"]
+    model.lights = extras["lights"]
+    model.skins = extras["skins"]
+    model.animations = extras["animations"]
+    model.metadata["has_skel_animation"] = bool(extras["animations"])
+    model.metadata["has_skinning"] = bool(extras["skins"]
+                                         and model.joint_weights)
+    model.metadata["cameras"] = len(model.cameras)
+    model.metadata["lights"] = len(model.lights)
+    return _usd_postprocess(
+        model, text,
+        Path(path).parent if _zip_entries is None else None,
+        _zip_entries)
 
 
 def _load_usdz(path, data, time=None, variants=None):
     import io
-    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+    try:
+        zf = zipfile.ZipFile(io.BytesIO(data))
+    except zipfile.BadZipFile as e:
+        raise ValueError(f"corrupt USDZ (not a zip package) in "
+                         f"{path}: {e}") from e
+    with zf:
         names = zf.namelist()
-        usda = [n for n in names if n.lower().endswith((".usda", ".usd"))]
+        entries = {n: zf.read(n) for n in names
+                   if not n.endswith("/")}
+        usda = [n for n in names
+                if n.lower().endswith((".usda", ".usd"))]
         for entry in usda:
-            blob = zf.read(entry)
+            blob = entries[entry]
             if blob[:8] == b"PXR-USDC":
                 continue
-            model = _load_usda(path, blob, time=time, variants=variants)
+            model = _load_usda(path, blob, time=time,
+                               variants=variants,
+                               _zip_entries=entries)
             model.format = "usdz"
             model.metadata["usdz_entries"] = names
             return model
-    raise _external_error("usdc", extra=f"USDZ {Path(path).name} contains "
-                          "binary USDC, not USDA")
+    # USDZ wrapping binary USDC: real pxr opens the package directly
+    return _load_pxr(path, "usdz")
+
 
 
 def _usd_ident(name, fallback):
@@ -2380,14 +4026,27 @@ def _usd_ident(name, fallback):
 
 
 def _usda_text(model):
-    """Spec-conformant USDA (wave16): stage metadata, extent,
-    subdivisionScheme="none" (USD default is catmullClark, which
-    would smooth the mesh in a real USD renderer), displayColor,
-    UsdPreviewSurface materials and GeomSubset face assignment.
-    Previously materials/colours were dropped on USDA export."""
+    """Spec-conformant USDA (wave16; wave38 skin/animation/texture).
+
+    Stage metadata, extent, subdivisionScheme="none" (USD default
+    is catmullClark, which would smooth the mesh in a real USD
+    renderer), displayColor, UsdPreviewSurface materials and
+    GeomSubset face assignment. Wave38: a skinned model now exports
+    a real UsdSkel stage (SkelRoot + Skeleton bind/restTransforms +
+    SkelAnimation timeSamples + skel joint primvars) instead of
+    dropping skin and animation entirely; the diffuse factor rides
+    in the UsdUVTexture scale instead of being reset to white by
+    the texture connection; texture files are written beside the
+    USDA / packed into the USDZ by the savers."""
     prim = _usd_ident(model.name, "model")
+    has_skin = bool(model.skins) and \
+        len(model.joint_indices) == len(model.vertices) and \
+        len(model.joint_weights) == len(model.vertices)
+    mesh_path = f"{prim}/Mesh" if has_skin else prim
+
     def fmt(v):
         return "(" + ", ".join(f"{c:.9g}" for c in v) + ")"
+
     pts = ", ".join(fmt(v) for v in model.vertices)
     idx = ", ".join(str(i) for f in model.faces for i in f)
     counts = ", ".join("3" for _ in model.faces)
@@ -2407,7 +4066,13 @@ def _usda_text(model):
     if has_mats and face_mats and len(set(face_mats)) == 1 and \
             face_mats[0] is not None:
         body.append(f"    rel material:binding = "
-                    f"</{prim}/Materials/{mat_idents[face_mats[0]]}>")
+                    f"</{mesh_path}/Materials/"
+                    f"{mat_idents[face_mats[0]]}>")
+    if has_skin:
+        body.append(f"    rel skel:skeleton = </{prim}/Skeleton>")
+        if model.animations:
+            body.append(f"    rel skel:animationSource = "
+                        f"</{prim}/Anim>")
     body.append(f"    point3f[] points = [{pts}]")
     if len(model.normals) == len(model.vertices):
         nor = ", ".join(fmt(n) for n in model.normals)
@@ -2422,11 +4087,21 @@ def _usda_text(model):
                         for c in model.colors)
         body.append(f'    color3f[] primvars:displayColor = [{col}] '
                     f'(interpolation = "vertex")')
-        alpha = [float(c[3]) if len(c) > 3 else 1.0 for c in model.colors]
+        alpha = [float(c[3]) if len(c) > 3 else 1.0
+                 for c in model.colors]
         if any(a != 1.0 for a in alpha):
             body.append("    float[] primvars:displayOpacity = ["
                         + ", ".join(f"{a:.9g}" for a in alpha)
                         + '] (interpolation = "vertex")')
+    if has_skin:
+        ji = ", ".join(str(j) for quad in model.joint_indices
+                       for j in (list(quad) + [0, 0, 0, 0])[:4])
+        jw = ", ".join(f"{w:.9g}" for quad in model.joint_weights
+                       for w in (list(quad) + [0, 0, 0, 0])[:4])
+        body.append(f"    int[] primvars:skel:jointIndices = [{ji}] "
+                    f'(elementSize = 4, interpolation = "vertex")')
+        body.append(f"    float[] primvars:skel:jointWeights = [{jw}] "
+                    f'(elementSize = 4, interpolation = "vertex")')
     body.append(f"    int[] faceVertexCounts = [{counts}]")
     body.append(f"    int[] faceVertexIndices = [{idx}]")
     body.append('    uniform token subdivisionScheme = "none"')
@@ -2443,21 +4118,19 @@ def _usda_text(model):
                      "        int[] indices = ["
                      + ", ".join(str(i) for i in faces_i) + "]",
                      f"        rel material:binding = "
-                     f"</{prim}/Materials/{ident}>",
+                     f"</{mesh_path}/Materials/{ident}>",
                      "    }"]
     materials_text = ""
     if has_mats:
         blocks = []
         for mi, mat in enumerate(model.materials):
             bc = (list(mat.get("base_color", [1, 1, 1, 1])) + [1])[:4]
-            em = (list(mat.get("emissive", [0, 0, 0])) + [0, 0, 0])[:3]
-            tex_uri = mat.get("base_color_texture")
-            if isinstance(tex_uri, dict):
-                tex_uri = tex_uri.get("uri")
-            # UsdUVTexture + PrimvarReader: real USD shading network;
-            # the image file itself stays external (never invented).
+            em = (list(mat.get("emissive", [0, 0, 0]))
+                  + [0, 0, 0])[:3]
+            tex_uri, _data = _usd_texture_file(model, mat, mi)
             diffuse = (f"color3f inputs:diffuseColor.connect = "
-                       f"</{prim}/Materials/{mat_idents[mi]}/Tex.outputs:rgb>"
+                       f"</{mesh_path}/Materials/{mat_idents[mi]}"
+                       f"/Tex.outputs:rgb>"
                        if tex_uri else
                        f"color3f inputs:diffuseColor = {fmt(bc[:3])}")
             tex_block = f"""
@@ -2465,7 +4138,8 @@ def _usda_text(model):
             {{
                 uniform token info:id = "UsdUVTexture"
                 asset inputs:file = @{tex_uri}@
-                float2 inputs:st.connect = </{prim}/Materials/{mat_idents[mi]}/Reader.outputs:result>
+                float4 inputs:scale = {fmt(bc)}
+                float2 inputs:st.connect = </{mesh_path}/Materials/{mat_idents[mi]}/Reader.outputs:result>
                 token inputs:wrapS = "repeat"
                 token inputs:wrapT = "repeat"
                 float3 outputs:rgb
@@ -2478,7 +4152,7 @@ def _usda_text(model):
             }}""" if tex_uri else ""
             blocks.append(f"""        def Material "{mat_idents[mi]}"
         {{
-            token outputs:surface.connect = </{prim}/Materials/{mat_idents[mi]}/Shader.outputs:surface>
+            token outputs:surface.connect = </{mesh_path}/Materials/{mat_idents[mi]}/Shader.outputs:surface>
             def Shader "Shader"
             {{
                 uniform token info:id = "UsdPreviewSurface"
@@ -2492,32 +4166,165 @@ def _usda_text(model):
         }}""")
         materials_text = ('    def Scope "Materials"\n    {\n'
                           + "\n".join(blocks) + "\n    }\n")
+    mesh_name = "Mesh" if has_skin else prim
+    schemas = '"MaterialBindingAPI", "SkelBindingAPI"' if has_skin \
+        else '"MaterialBindingAPI"'
+    mesh_text = (f'def Mesh "{mesh_name}" (\n'
+                 f'    prepend apiSchemas = [{schemas}]\n)\n{{\n'
+                 f'{chr(10).join(body)}\n{materials_text}}}\n')
+    if not has_skin:
+        return (f'#usda 1.0\n(\n    defaultPrim = "{prim}"\n'
+                f'    metersPerUnit = 1\n    upAxis = "Y"\n)\n'
+                f'{mesh_text}')
+    # --- UsdSkel: Skeleton + SkelAnimation ---
+    skin = model.skins[0]
+    joint_names = skin.get("joints", [])
+    joint_nodes = skin.get("joint_nodes") or [
+        {"name": n, "parent": None} for n in joint_names]
+    idents = [_usd_ident(n, f"joint_{i}")
+              for i, n in enumerate(joint_names)]
+    paths = []
+    for i, jn in enumerate(joint_nodes):
+        parent = jn.get("parent")
+        paths.append(f"{paths[parent]}/{idents[i]}"
+                     if parent is not None and 0 <= parent < i
+                     else idents[i])
+
+    def usd_matrix(m):
+        # internal row-major (translation last column) -> USD
+        # matrix4d rows (translation last row) = transpose
+        return "(" + ", ".join(
+            fmt([m[r * 4 + c] for r in range(4)]) for c in range(4)) \
+            + ")"
+
+    def local_matrix(jn):
+        if "matrix" in jn:
+            mm = jn["matrix"]
+            return [mm[c * 4 + r] for r in range(4) for c in range(4)]
+        return _node_matrix(jn)
+
+    ibm = skin.get("inverse_bind_matrices") or []
+    bind, rest = [], []
+    for i, jn in enumerate(joint_nodes):
+        rest.append(usd_matrix(local_matrix(jn)))
+        if i < len(ibm):
+            raw = ibm[i]     # column-major -> row-major, then invert
+            row = [raw[c * 4 + r] for r in range(4) for c in range(4)]
+            try:
+                bind.append(usd_matrix(_mat_inverse(row)))
+            except ValueError:
+                bind.append(usd_matrix(local_matrix(jn)))
+        else:
+            # world bind from hierarchy composition
+            world = local_matrix(jn)
+            parent = jn.get("parent")
+            seen_i = {i}
+            while parent is not None and 0 <= parent < len(joint_nodes) \
+                    and parent not in seen_i:
+                seen_i.add(parent)
+                world = _mat_mul(local_matrix(joint_nodes[parent]),
+                                 world)
+                parent = joint_nodes[parent].get("parent")
+            bind.append(usd_matrix(world))
+    joints_tok = ", ".join(f'"{p}"' for p in paths)
+    anim_text, stage_times = "", ""
+    if model.animations:
+        anim = model.animations[0]
+        per_joint = {}
+        for ch in anim.get("channels", []):
+            ji = ch.get("target_joint")
+            if ji is None and ch.get("target_name") in joint_names:
+                ji = joint_names.index(ch["target_name"])
+            if ji is not None and 0 <= ji < len(joint_names):
+                per_joint.setdefault(ji, []).append(ch)
+        times = sorted({t for chans in per_joint.values()
+                        for ch in chans for t in ch.get("times", [])})
+        if times:
+            # 1000 timeCodes/sec keeps millisecond key times exact
+            codes = [int(round(t * 1000)) for t in times]
+            stage_times = (f"    startTimeCode = {codes[0]}\n"
+                           f"    endTimeCode = {codes[-1]}\n"
+                           f"    timeCodesPerSecond = 1000\n")
+
+            def samples(prop, default):
+                out = []
+                for t, code in zip(times, codes):
+                    vals = []
+                    for ji, jn in enumerate(joint_nodes):
+                        val = default(jn)
+                        for ch in per_joint.get(ji, []):
+                            if ch.get("path") == prop:
+                                got = _sample_channel(
+                                    ch["times"], ch["values"], t,
+                                    ch.get("interpolation", "LINEAR"),
+                                    quat=prop == "rotation")
+                                if got is not None:
+                                    val = got
+                        vals.append(val)
+                    if prop == "rotation":
+                        rendered = ", ".join(
+                            fmt((v[3], v[0], v[1], v[2]))
+                            for v in vals)   # xyzw -> quatf wxyz
+                    else:
+                        rendered = ", ".join(fmt(v) for v in vals)
+                    out.append(f"{code}: [{rendered}]")
+                return ", ".join(out)
+
+            anim_text = f"""    def SkelAnimation "Anim"
+    {{
+        uniform token[] joints = [{joints_tok}]
+        float3[] translations.timeSamples = {{{samples("translation", lambda jn: jn.get("translation", [0, 0, 0]))}}}
+        quatf[] rotations.timeSamples = {{{samples("rotation", lambda jn: jn.get("rotation", [0, 0, 0, 1]))}}}
+        float3[] scales.timeSamples = {{{samples("scale", lambda jn: jn.get("scale", [1, 1, 1]))}}}
+    }}
+"""
+    indented_mesh = "\n".join("    " + line if line else line
+                              for line in mesh_text.splitlines())
     return f"""#usda 1.0
 (
     defaultPrim = "{prim}"
     metersPerUnit = 1
     upAxis = "Y"
-)
-def Mesh "{prim}" (
-    prepend apiSchemas = ["MaterialBindingAPI"]
-)
+{stage_times})
+def SkelRoot "{prim}"
 {{
-{chr(10).join(body)}
-{materials_text}}}
+    def Skeleton "Skeleton"
+    {{
+        uniform token[] joints = [{joints_tok}]
+        matrix4d[] bindTransforms = [{", ".join(bind)}]
+        matrix4d[] restTransforms = [{", ".join(rest)}]
+{f'        rel skel:animationSource = </{prim}/Anim>' if anim_text else ''}
+    }}
+{anim_text}{indented_mesh}
+}}
 """
 
 
 def _save_usda(model, path):
-    Path(path).write_text(_usda_text(model))
+    path = Path(path)
+    path.write_text(_usda_text(model))
+    # Wave38: write referenced texture bytes beside the layer.
+    for mi, mat in enumerate(model.materials):
+        fname, data = _usd_texture_file(model, mat, mi)
+        if fname and data:
+            (path.parent / Path(fname).name).write_bytes(data)
 
 
 def _save_usdz(model, path):
     """USDZ: stored (uncompressed) zip, root layer first, each entry's
     data offset aligned to 64 bytes (USDZ spec requirement; plain
-    zipfile output is not aligned and strict USD readers reject it)."""
+    zipfile output is not aligned and strict USD readers reject it).
+    Wave38: texture files are packed as entries too."""
     import binascii
-    stem = re.sub(r"[^A-Za-z0-9_.-]", "_", model.name or "model") or "model"
+    stem = re.sub(r"[^A-Za-z0-9_.-]", "_", model.name or "model") \
+        or "model"
     entries = [(f"{stem}.usda", _usda_text(model).encode())]
+    packed = set()
+    for mi, mat in enumerate(model.materials):
+        fname, data = _usd_texture_file(model, mat, mi)
+        if fname and data and Path(fname).name not in packed:
+            packed.add(Path(fname).name)
+            entries.append((Path(fname).name, data))
     out, central = bytearray(), []
     for name, blob in entries:
         name_b = name.encode()
@@ -2529,7 +4336,8 @@ def _save_usdz(model, path):
         if pad:
             if pad < 4:             # extra field needs 4-byte header
                 pad += 64
-            extra = struct.pack("<HH", 0xFFFF, pad - 4) + b"\0" * (pad - 4)
+            extra = struct.pack("<HH", 0xFFFF, pad - 4) + \
+                b"\0" * (pad - 4)
         offset = len(out)
         out += struct.pack("<IHHHHHIIIHH", 0x04034B50, 20, 0, 0, 0, 0,
                            crc, len(blob), len(blob), len(name_b),
@@ -2537,18 +4345,20 @@ def _save_usdz(model, path):
         central.append((name_b, crc, len(blob), offset))
     cd_start = len(out)
     for name_b, crc, size, offset in central:
-        out += struct.pack("<IHHHHHHIIIHHHHHII", 0x02014B50, 20, 20, 0, 0,
-                           0, 0, crc, size, size, len(name_b), 0, 0, 0, 0,
-                           0, offset) + name_b
+        out += struct.pack("<IHHHHHHIIIHHHHHII", 0x02014B50, 20, 20, 0,
+                           0, 0, 0, crc, size, size, len(name_b), 0, 0,
+                           0, 0, 0, offset) + name_b
     out += struct.pack("<IHHHHIIH", 0x06054B50, 0, 0, len(central),
                        len(central), len(out) - cd_start, cd_start, 0)
     Path(path).write_bytes(bytes(out))
 
 
+
 # ---------------------------------------------------------------- OFF
 def _load_off(path, data):
     _w = _wave21_rust()
-    if _w is not None and len(data) >= _w.MIN_BYTES:
+    if _w is not None and len(data) >= _w.MIN_BYTES \
+            and not data.lstrip()[:5].upper().startswith((b"COFF", b"CNOFF")):
         try:
             _verts, _faces, _norms, _uvs, _kind = _w.parse_off(data)
             return Model(_verts, _faces, _norms, _uvs,
@@ -2568,14 +4378,19 @@ def _load_off(path, data):
     nv, nf = int(rest[0]), int(rest[1])
     first = 1 if len(header) > 1 else 2
     width = {"OFF": 3, "COFF": 6, "NOFF": 6, "STOFF": 5, "CNOFF": 9}[kind]
-    verts, norms, uvs = [], [], []
+    verts, norms, uvs, colors = [], [], [], []
     for i in range(nv):
         vals = [float(x) for x in lines[first+i].split()[:width]]
         verts.append(tuple(vals[:3]))
-        if kind in ("NOFF", "CNOFF"):
+        if kind == "NOFF":
             norms.append(tuple(vals[3:6]))
         elif kind == "STOFF":
             uvs.append(tuple(vals[3:5]))
+        elif kind == "COFF":
+            colors.append(tuple(vals[3:6]) + (1.0,))
+        elif kind == "CNOFF":
+            colors.append(tuple(vals[3:6]) + (1.0,))
+            norms.append(tuple(vals[6:9]))
     faces = []
     for i in range(nf):
         p = lines[first+nv+i].split()
@@ -2584,17 +4399,30 @@ def _load_off(path, data):
                  norms if len(norms) == len(verts) else [],
                  uvs if len(uvs) == len(verts) else [],
                  name=Path(path).stem, format="off",
-                 metadata={"off_variant": kind})
+                 metadata={"off_variant": kind},
+                 colors=colors if len(colors) == len(verts) else [])
 
 
 def _save_off(model, path):
-    # NOFF carries normals, STOFF carries UVs; plain OFF is geometry
-    # only. Normals win when both exist (stated in FORMATS notes).
-    has_n = len(model.normals) == len(model.vertices)
-    has_uv = len(model.uvs) == len(model.vertices)
-    kind = "NOFF" if has_n else ("STOFF" if has_uv else "OFF")
+    # NOFF carries normals, STOFF carries UVs, COFF/CNOFF carry colours
+    # (+normals); plain OFF is geometry only. The extension picks the
+    # channel when it names one (.stoff/.noff/.coff); for .off normals
+    # win when several exist (stated in FORMATS notes).
+    has_n = len(model.normals) == len(model.vertices) and bool(model.vertices)
+    has_uv = len(model.uvs) == len(model.vertices) and bool(model.vertices)
+    has_c = len(model.colors) == len(model.vertices) and bool(model.vertices)
+    ext = Path(path).suffix.lower()
+    if ext == ".stoff" and has_uv:
+        kind = "STOFF"
+    elif ext == ".noff" and has_n:
+        kind = "NOFF"
+    elif ext == ".coff" and has_c:
+        kind = "CNOFF" if has_n else "COFF"
+    else:
+        kind = "NOFF" if has_n else ("STOFF" if has_uv else "OFF")
     _w = _wave21_rust()
-    if _w is not None and len(model.faces) >= _w.MIN_FACES:
+    if _w is not None and len(model.faces) >= _w.MIN_FACES \
+            and kind in ("OFF", "NOFF", "STOFF"):
         try:
             _body = _w.pack_off(model.vertices, model.normals,
                                 model.uvs, model.faces, kind)
@@ -2611,6 +4439,10 @@ def _save_off(model, path):
             line += " " + " ".join(f"{c:.9g}" for c in model.normals[i])
         elif kind == "STOFF":
             line += " " + " ".join(f"{c:.9g}" for c in model.uvs[i])
+        elif kind in ("COFF", "CNOFF"):
+            line += " " + " ".join(f"{c:.9g}" for c in model.colors[i][:3])
+            if kind == "CNOFF":
+                line += " " + " ".join(f"{c:.9g}" for c in model.normals[i])
         lines.append(line)
     lines += [f"3 {a} {b} {c}" for a, b, c in model.faces]
     Path(path).write_text("\n".join(lines) + "\n")
@@ -2621,42 +4453,86 @@ def _load_abc(path, data, time=None):
     flavour = usd.detect_abc_flavour(data)
     if flavour == "hdf5":
         raise FormatUnavailable(
-            "HDF5-flavour Alembic import needs an external library "
-            "(alembic); install: pip install alembic, or convert with "
-            "abcconvert to Ogawa .abc / USDA / glTF")
+            "HDF5-flavour Alembic import needs the Alembic C++ library "
+            "(no PyPI wheel; 'pip install alembic' is the unrelated "
+            "SQLAlchemy migration tool); convert with abcconvert to "
+            "Ogawa .abc / USDA / glTF")
     archive = usd.read_abc(data)
-    mesh = archive.mesh_at(time=time)
-    verts, faces = mesh["vertices"], mesh["faces"]
-    norms, uvs = mesh.get("normals") or [], mesh.get("uvs") or []
-    # faceVarying N/uv (per-corner) expand to per-vertex like USD
-    n_corners = sum(3 for _ in faces)
-    if (len(norms) == n_corners and len(norms) != len(verts)) or \
-            (len(uvs) == n_corners and len(uvs) != len(verts)):
-        new_v, new_f, new_n, new_uv = [], [], [], []
-        corner = 0
-        for face in faces:
-            ids = []
-            for vi in face:
-                ids.append(len(new_v)); new_v.append(verts[vi])
-                if len(norms) == n_corners:
-                    new_n.append(norms[corner])
-                elif len(norms) == len(verts):
-                    new_n.append(norms[vi])
-                if len(uvs) == n_corners:
-                    new_uv.append(uvs[corner])
-                elif len(uvs) == len(verts):
-                    new_uv.append(uvs[vi])
-                corner += 1
-            new_f.append(tuple(ids))
-        verts, faces, norms, uvs = new_v, new_f, new_n, new_uv
-    return Model([tuple(v) for v in verts], [tuple(f) for f in faces],
-                 [tuple(n) for n in norms] if len(norms) == len(verts) else [],
-                 [tuple(u) for u in uvs] if len(uvs) == len(verts) else [],
+    meshes = archive.meshes_at(time=time)
+    if not meshes:
+        raise ValueError(f"no PolyMesh object in Alembic {path}")
+    verts, faces, norms, uvs, colors = [], [], [], [], []
+    any_color = any_uv = any_normal = False
+    for mesh in meshes:
+        mv, mf = mesh["vertices"], mesh["faces"]
+        mn = mesh.get("normals") or []
+        mu = mesh.get("uvs") or []
+        mc = mesh.get("colors") or []
+        any_color |= bool(mc); any_uv |= bool(mu); any_normal |= bool(mn)
+        # faceVarying (per-corner) channels expand to per-vertex;
+        # corner order here is triangulated-face order, matching
+        # mesh_at's fan triangulation of the source polygons only
+        # when source faces are triangles -- for quads the corner
+        # channel is re-indexed through the fan below.
+        n_corners = sum(3 for _ in mf)
+        if any(len(ch) == n_corners and len(ch) != len(mv)
+               for ch in (mn, mu, mc) if ch):
+            new_v, new_f = [], []
+            new_n, new_uv, new_c = [], [], []
+            corner = 0
+            for face in mf:
+                ids = []
+                for vi in face:
+                    ids.append(len(new_v)); new_v.append(mv[vi])
+                    new_n.append(mn[corner] if len(mn) == n_corners
+                                 else mn[vi] if len(mn) == len(mv)
+                                 else (0.0, 0.0, 1.0))
+                    new_uv.append(mu[corner] if len(mu) == n_corners
+                                  else mu[vi] if len(mu) == len(mv)
+                                  else (0.0, 0.0))
+                    new_c.append(mc[corner] if len(mc) == n_corners
+                                 else mc[vi] if len(mc) == len(mv)
+                                 else (1.0, 1.0, 1.0, 1.0))
+                    corner += 1
+                new_f.append(tuple(ids))
+            mv, mf, mn, mu, mc = new_v, new_f, new_n, new_uv, new_c
+        base = len(verts)
+        verts += [tuple(v) for v in mv]
+        faces += [(base + a, base + b, base + c) for a, b, c in mf]
+        norms += [tuple(n) for n in mn] if len(mn) == len(mv) \
+            else [(0.0, 0.0, 1.0)] * len(mv)
+        uvs += [tuple(u) for u in mu] if len(mu) == len(mv) \
+            else [(0.0, 0.0)] * len(mv)
+        colors += [tuple(c) for c in mc] if len(mc) == len(mv) \
+            else [(1.0, 1.0, 1.0, 1.0)] * len(mv)
+    # scene hierarchy nodes (object tree, world matrices)
+    nodes, index_of = [], {}
+    for obj in archive.root.walk():
+        if not obj.path:
+            continue
+        index_of[obj.path] = len(nodes)
+        parent_path = obj.path.rsplit("/", 1)[0]
+        nodes.append({
+            "name": obj.name, "path": obj.path,
+            "parent": index_of.get(parent_path),
+            "children": [], "world_matrix":
+                archive._xform_matrix(obj, time),
+            "mesh": obj.path if any(m["path"] == obj.path
+                                    for m in meshes) else None,
+            "metadata": obj.metadata})
+    for i, nd in enumerate(nodes):
+        if nd["parent"] is not None:
+            nodes[nd["parent"]]["children"].append(i)
+    return Model(verts, faces,
+                 norms if any_normal else [],
+                 uvs if any_uv else [],
                  name=Path(path).stem, format="abc",
                  metadata={"abc_objects": archive.objects(),
                            "abc_metadata": archive.metadata,
                            "time_samplings": len(archive.time_samplings),
-                           "sample_index": mesh.get("sample_index")})
+                           "meshes": len(meshes),
+                           "sample_index": meshes[0].get("sample_index")},
+                 colors=colors if any_color else [], nodes=nodes)
 
 
 def _save_abc(model, path):
@@ -2695,6 +4571,12 @@ def _load_fbx(path, data):
         raise ValueError(f"FBX import failed for {Path(path).name}: {e}; "
                          "native subset covers binary 7.x/ASCII mesh, "
                          "skin and Lcl animation") from e
+    # Wave38: ASCII FBX (and binary without embedded Content) names
+    # texture files only; load sibling bytes like OBJ/glTF so a
+    # re-export to another directory keeps the texture.
+    scene["images"] = _attach_sibling_textures(
+        scene["materials"], scene.get("images") or [],
+        Path(path).parent)
     return Model(scene["vertices"], scene["faces"], scene["normals"],
                  scene["uvs"], name=Path(path).stem, format="fbx",
                  metadata=scene["metadata"],
@@ -2703,7 +4585,10 @@ def _load_fbx(path, data):
                  skins=scene["skins"], animations=scene["animations"],
                  materials=scene["materials"],
                  face_materials=scene["face_materials"],
-                 colors=scene.get("colors") or [])
+                 colors=scene.get("colors") or [],
+                 cameras=scene.get("cameras") or [],
+                 lights=scene.get("lights") or [],
+                 images=scene.get("images") or [])
 
 
 def _save_fbx(model, path, ascii=False):
@@ -2712,9 +4597,10 @@ def _save_fbx(model, path, ascii=False):
         "name": model.name or "model", "vertices": model.vertices,
         "faces": model.faces, "normals": model.normals, "uvs": model.uvs,
         "materials": model.materials, "face_materials": model.face_materials,
+        "colors": model.colors,
         "joint_indices": model.joint_indices,
         "joint_weights": model.joint_weights, "skins": model.skins,
-        "animations": model.animations,
+        "animations": model.animations, "images": model.images,
     }, path, ascii=ascii)
 
 
@@ -2726,45 +4612,796 @@ def _external_error(key, extra="", verb="import"):
         f"install: {info.install_hint}. {extra}".strip())
 
 
-def _load_external(path, key):
-    """Use trimesh / pxr / alembic if genuinely installed; else honest error."""
-    if key in ("usdc", "usdz"):
+def _load_assimp_ctypes(path, key):
+    """assimp via wave28_extlib.assimp_load (ctypes libassimp).
+
+    Fallback for when pyassimp is absent but system libassimp is
+    installed. Geometry only: merged triangulated vertices/faces/
+    normals/UVs. Unlike the pyassimp route it does NOT import node
+    transforms/hierarchy, cameras, lights, materials, vertex
+    colours, bones or blend shapes -- those are counted in
+    ``metadata`` where the shim reports them, never invented.
+    Raises FormatUnavailable if libassimp is absent too.
+    """
+    try:
+        extlib = _sibling("wave28_extlib")
+    except Exception as e:  # sibling shim missing/unloadable
+        raise FormatUnavailable(
+            f"{key} import needs an external library (assimp via "
+            "pyassimp or libassimp); install: apt install libassimp5 "
+            f"(pyassimp optional: pip install pyassimp); "
+            f"wave28_extlib fallback unavailable: {e}") from e
+    try:
+        ext = extlib.assimp_load(path)
+    except extlib.ExtLibUnavailable as e:
+        raise FormatUnavailable(
+            f"{key} import needs an external library (assimp via "
+            "pyassimp or libassimp); install: apt install libassimp5 "
+            f"(pyassimp optional: pip install pyassimp); {e}") from e
+    # ValueError (assimp could not import / no vertices) propagates,
+    # matching the pyassimp route below.
+    if not ext.vertices or not ext.faces:
+        raise ValueError(f"assimp found no triangle mesh in {path}")
+    n = len(ext.vertices)
+    return Model(
+        [tuple(float(x) for x in v) for v in ext.vertices],
+        [tuple(int(i) for i in f) for f in ext.faces],
+        [tuple(float(x) for x in v) for v in ext.normals]
+        if len(ext.normals) == n else [],
+        [(float(u), float(v)) for u, v in ext.uvs]
+        if len(ext.uvs) == n else [],
+        name=Path(path).stem, format=key,
+        metadata={"via": ext.via or "assimp (ctypes libassimp)",
+                  "route": "wave28_extlib.assimp_load "
+                           "(pyassimp absent)",
+                  "meshes": ext.mesh_count,
+                  "cameras": ext.camera_count,
+                  "lights": ext.light_count,
+                  "materials": ext.material_count,
+                  "limitations": "ctypes route: geometry/normals/UVs "
+                                 "only; hierarchy, cameras, lights, "
+                                 "materials, colours, bones and "
+                                 "blend shapes counted, not imported "
+                                 "(install pyassimp for those)"})
+
+
+def _load_assimp(path, key):
+    """Real Open Asset Import Library (assimp, BSD-3).
+
+    Preferred route is pyassimp: merges every node mesh instance in
+    world space; cameras, lights, hierarchy, materials, vertex
+    colours, bones (top-4 weights) and blend shapes (animmeshes ->
+    morph targets) are imported, not counted-and-dropped. When
+    pyassimp is absent, falls back to
+    ``wave28_extlib.assimp_load`` (direct ctypes binding to system
+    libassimp; geometry/normals/UVs only, see
+    :func:`_load_assimp_ctypes`). Raises FormatUnavailable if
+    neither pyassimp nor libassimp is installed -- never fakes a
+    parse.
+    """
+    try:
+        import pyassimp
+    except (ImportError, OSError):
+        return _load_assimp_ctypes(path, key)
+    verts, faces, norms, uvs, colors = [], [], [], [], []
+    face_mats, joint_idx, joint_w = [], [], []
+    morph_targets, bone_names = [], []
+    any_color = any_uv = any_normal = any_skin = False
+    nodes = []
+
+    def mat_list(m):
+        return [float(m[r][c]) for r in range(4) for c in range(4)]
+
+    try:
+        scene_ctx = pyassimp.load(str(path))
+        scene = scene_ctx.__enter__()
+    except BaseException as e:  # pyassimp AssimpError is BaseException
+        if isinstance(e, (KeyboardInterrupt, SystemExit)):
+            raise
+        # Wave34: pyassimp crashes (NULL bone pointer) on some real
+        # Blender FBX exports that libassimp itself reads fine --
+        # fall back to the ctypes libassimp route before failing.
         try:
-            from pxr import Usd, UsdGeom  # noqa: F401
-        except ImportError:
+            model = _load_assimp_ctypes(path, key)
+        except Exception:
+            raise ValueError(
+                f"assimp could not import {path}: {e}") from e
+        model.metadata["pyassimp_error"] = str(e)
+        return model
+    try:
+        materials = []
+        for mat in scene.materials:
+            props = {(k[0] if isinstance(k, tuple) else k): v
+                     for k, v in mat.properties.items()}
+            diffuse = props.get("diffuse", [0.8, 0.8, 0.8])
+            materials.append({
+                "name": props.get("name", ""),
+                "base_color": list(diffuse)[:3] + [props.get("opacity", 1.0)],
+                "metallic": 0.0,
+                "roughness": props.get("roughnessFactor", 1.0),
+                "emissive": list(props.get("emissive", [0, 0, 0]))[:3],
+                **({"base_color_texture": props["file"]}
+                   if props.get("file") else {}),
+            })
+
+        def walk(node, parent_idx, parent_world):
+            nonlocal any_color, any_uv, any_normal, any_skin
+            world = _mat_mul(parent_world, mat_list(node.transformation))
+            idx = len(nodes)
+            nodes.append({"name": node.name, "parent": parent_idx,
+                          "children": [], "world_matrix": world,
+                          "mesh": list(node.meshes) if node.meshes
+                          else None})
+            if parent_idx is not None:
+                nodes[parent_idx]["children"].append(idx)
+            for mesh_ref in node.meshes:
+                mesh = mesh_ref if hasattr(mesh_ref, "vertices") else \
+                    scene.meshes[mesh_ref]
+                base = len(verts)
+                mv = [tuple(float(x) for x in v) for v in mesh.vertices]
+                verts.extend(_apply(world, v) for v in mv)
+                mf = [tuple(int(i) for i in f) for f in mesh.faces
+                      if len(f) == 3]
+                faces.extend((base + a, base + b, base + c)
+                             for a, b, c in mf)
+                face_mats.extend([mesh.materialindex] * len(mf))
+                if len(mesh.normals) == len(mv):
+                    any_normal = True
+                    norms.extend(tuple(float(x) for x in n)
+                                 for n in mesh.normals)
+                else:
+                    norms.extend([(0.0, 0.0, 1.0)] * len(mv))
+                tc = mesh.texturecoords[0] if len(mesh.texturecoords) else []
+                if len(tc) == len(mv):
+                    any_uv = True
+                    uvs.extend((float(t[0]), float(t[1])) for t in tc)
+                else:
+                    uvs.extend([(0.0, 0.0)] * len(mv))
+                col = mesh.colors[0] if len(mesh.colors) else []
+                if len(col) == len(mv):
+                    any_color = True
+                    colors.extend(tuple(float(x) for x in c)
+                                  for c in col)
+                else:
+                    colors.extend([(1.0, 1.0, 1.0, 1.0)] * len(mv))
+                # bones -> top-4 skin weights
+                per_vert = [[] for _ in mv]
+                for bone in mesh.bones:
+                    if bone.name not in bone_names:
+                        bone_names.append(bone.name)
+                    bj = bone_names.index(bone.name)
+                    for w in bone.weights:
+                        if 0 <= w.vertexid < len(mv):
+                            per_vert[w.vertexid].append((bj, float(w.weight)))
+                if mesh.bones:
+                    any_skin = True
+                for lst in per_vert:
+                    lst.sort(key=lambda t: -t[1])
+                    top = lst[:4]
+                    joint_idx.append(tuple([t[0] for t in top]
+                                           + [0] * (4 - len(top))))
+                    joint_w.append(tuple([t[1] for t in top]
+                                         + [0.0] * (4 - len(top))))
+                # blend shapes -> morph targets (deltas, world space
+                # approximated by node world rotation/scale via _apply
+                # on delta+origin minus origin)
+                for am in getattr(mesh, "animmeshes", []) or []:
+                    if len(am.vertices) != len(mv):
+                        continue
+                    origin = _apply(world, (0.0, 0.0, 0.0))
+                    deltas = []
+                    for bind_v, morph_v in zip(mv, am.vertices):
+                        mv_world = _apply(world, tuple(
+                            float(x) for x in morph_v))
+                        bind_world = _apply(world, bind_v)
+                        deltas.append(tuple(mv_world[k] - bind_world[k]
+                                            for k in range(3)))
+                    full = [(0.0, 0.0, 0.0)] * base + deltas
+                    morph_targets.append({"name": am.name or "shape",
+                                          "positions": full,
+                                          "normals": []})
+            for child in node.children:
+                walk(child, idx, world)
+
+        identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
+        walk(scene.rootnode, None, identity)
+        for mt in morph_targets:
+            if len(mt["positions"]) < len(verts):
+                mt["positions"] += [(0.0, 0.0, 0.0)] * (
+                    len(verts) - len(mt["positions"]))
+        cameras = []
+        for cam in scene.cameras:
+            world = mat_list(cam.transformation)
+            cameras.append({
+                "name": cam.name, "type": "perspective",
+                "yfov": float(cam.horizontalfov) / max(
+                    float(cam.aspect or 1.0), 0.01)
+                if cam.aspect else float(cam.horizontalfov),
+                "xfov": float(cam.horizontalfov),
+                "aspect": float(cam.aspect or 0) or None,
+                "znear": float(cam.clipplanenear),
+                "zfar": float(cam.clipplanefar),
+                "world_matrix": world,
+                "position": (world[3], world[7], world[11]),
+                "look_at": tuple(float(x) for x in cam.lookat),
+                "up": tuple(float(x) for x in cam.up)})
+        light_types = {1: "directional", 2: "point", 3: "spot",
+                       4: "ambient", 5: "area"}
+        lights = []
+        for light in scene.lights:
+            # assimp light position is node-local; find its node
+            node_world = next(
+                (n["world_matrix"] for n in nodes
+                 if n["name"] == light.name), identity)
+            pos = _apply(node_world,
+                         tuple(float(x) for x in light.position))
+            lights.append({
+                "name": light.name,
+                "type": light_types.get(int(light.type), "point"),
+                "color": [float(x) for x in light.colordiffuse],
+                "intensity": 1.0, "position": pos,
+                "direction": tuple(float(x) for x in light.direction),
+                "inner_cone": float(light.angleinnercone),
+                "outer_cone": float(light.angleoutercone),
+                "world_matrix": node_world})
+        animations = []
+        for anim in scene.animations:
+            channels = []
+            for ch in anim.channels:
+                channels.append({
+                    "target_name": ch.nodename, "path": "node",
+                    "times": [float(k.time) for k in ch.positionkeys],
+                    "values": [tuple(float(x) for x in k.value)
+                               for k in ch.positionkeys],
+                    "interpolation": "LINEAR"})
+            animations.append({"name": anim.name, "channels": channels})
+    finally:
+        scene_ctx.__exit__(None, None, None)
+    if not verts or not faces:
+        raise ValueError(f"assimp found no triangle mesh in {path}")
+    skins = [{"joints": bone_names,
+              "joint_nodes": [{"name": n, "parent": None}
+                              for n in bone_names],
+              "skeleton": 0 if bone_names else None,
+              "inverse_bind_matrices": []}] if bone_names else []
+    return Model(verts, faces,
+                 norms if any_normal else [], uvs if any_uv else [],
+                 name=Path(path).stem, format=key,
+                 metadata={"via": "assimp (pyassimp/libassimp)",
+                           "meshes": len(nodes), "cameras": len(cameras),
+                           "lights": len(lights),
+                           "bones": len(bone_names)},
+                 joint_indices=joint_idx if any_skin else [],
+                 joint_weights=joint_w if any_skin else [],
+                 skins=skins, animations=animations,
+                 materials=materials, face_materials=face_mats,
+                 colors=colors if any_color else [],
+                 morph_targets=morph_targets,
+                 morph_weights=[0.0] * len(morph_targets),
+                 cameras=cameras, lights=lights, nodes=nodes)
+
+
+def _load_pxr(path, key):
+    """Real OpenUSD library (pxr / usd-core) import; see
+    :func:`_load_pxr_inner`.  Error contract (wave34): pxr absent ->
+    FormatUnavailable with install hint; pxr present but the file
+    corrupt/unreadable (pxr Tf.ErrorException, at open or during
+    traversal) -> ValueError naming pxr -- never a raw ErrorException
+    and never mislabelled as a missing library."""
+    if not Path(path).exists():
+        raise FileNotFoundError(f"model file not found: {path}")
+    try:
+        return _load_pxr_inner(path, key)
+    except (ValueError, FormatUnavailable, FileNotFoundError):
+        raise
+    except Exception as e:
+        if type(e).__name__ == "ErrorException" or \
+                type(e).__module__.startswith("pxr"):
+            raise ValueError(
+                f"pxr (usd-core) could not read {path} "
+                f"(corrupt or unsupported {key} file): {e}") from e
+        raise
+
+
+def _load_pxr_inner(path, key):
+    """Real OpenUSD library (pxr / usd-core, Modified Apache-2.0).
+
+    All Mesh prims in world space, UsdPreviewSurface materials,
+    UsdGeom cameras, UsdLux lights, prim hierarchy, displayColor
+    vertex colours and UsdSkel joint/weight primvars when present.
+    """
+    try:
+        from pxr import Usd, UsdGeom, UsdLux, UsdShade
+    except ImportError:
+        # Wave34: pxr may live in a pylibs root extlib discovered
+        # (e.g. ~/workspace/wave27_external/pylibs) -- add it and
+        # retry once before refusing.
+        try:
+            extlib = _sibling("extlib")
+            root = extlib.detect("pxr").get("python_root")
+            if root and root not in sys.path:
+                sys.path.insert(0, root)
+            from pxr import Usd, UsdGeom, UsdLux, UsdShade
+        except Exception:
             raise _external_error(key)
+    try:
         stage = Usd.Stage.Open(str(path))
-        for prim in stage.Traverse():
-            if prim.IsA(UsdGeom.Mesh):
-                mesh = UsdGeom.Mesh(prim)
-                verts = [tuple(p) for p in mesh.GetPointsAttr().Get()]
-                counts = list(mesh.GetFaceVertexCountsAttr().Get())
-                idx = list(mesh.GetFaceVertexIndicesAttr().Get())
-                faces, at = [], 0
-                for n in counts:
-                    faces.extend(_fan(idx[at:at+n])); at += n
-                return Model(verts, faces, name=Path(path).stem, format=key,
-                             metadata={"via": "pxr"})
+    except Exception as e:  # pxr ErrorException on corrupt crate
+        # pxr IS installed here, so this is a corrupt/unreadable
+        # file (ValueError), not a missing library.
+        raise ValueError(
+            f"pxr (usd-core) could not open {path} "
+            f"(corrupt or unsupported {key} file): {e}") from e
+    if stage is None:
+        raise ValueError(
+            f"pxr (usd-core) could not open {path} "
+            f"(corrupt or unsupported {key} file)")
+    cache = UsdGeom.XformCache()
+    usd = _sibling("usd_abc")  # shared skel/matrix helpers (wave34)
+    verts, faces, norms, uvs, colors = [], [], [], [], []
+    joint_idx, joint_w = [], []
+    face_mats, materials, mat_index = [], [], {}
+    cameras, lights, nodes = [], [], []
+    any_color = any_uv = any_normal = False
+    skel_info = []
+    skeleton_prims = []
+
+    def world_mat(prim):
+        # Gf.Matrix4d is row-major with translation in the last row;
+        # our internal convention is translation in the last column,
+        # i.e. the transpose.  (Wave34: the untransposed form gave
+        # mirrored bounds and camera position (0,0,0) on Blender USD.)
+        m = cache.GetLocalToWorldTransform(prim)
+        return [float(m[c][r]) for r in range(4) for c in range(4)]
+
+    def mat_for(mat_prim):
+        mpath = str(mat_prim.GetPath())
+        if mpath in mat_index:
+            return mat_index[mpath]
+        mat = {"name": mat_prim.GetName(),
+               "base_color": [1.0, 1.0, 1.0, 1.0],
+               "metallic": 0.0, "roughness": 1.0,
+               "emissive": [0, 0, 0], "usd_binding": mpath}
+        for child in mat_prim.GetChildren():
+            if child.GetTypeName() != "Shader":
+                continue
+            shader = UsdShade.Shader(child)
+            for attr, key_name in (
+                    ("diffuseColor", "base_color"),
+                    ("emissiveColor", "emissive"),
+                    ("roughness", "roughness"),
+                    ("metallic", "metallic"),
+                    ("opacity", "opacity")):
+                inp = shader.GetInput(attr)
+                val = inp.Get() if inp else None
+                if val is not None:
+                    if key_name == "base_color":
+                        mat[key_name] = list(val) + [1.0]
+                    elif key_name == "opacity":
+                        mat["base_color"][3] = float(val)
+                    else:
+                        mat[key_name] = list(val) \
+                            if hasattr(val, "__len__") else float(val)
+            for attr, key_name in (
+                    ("diffuseColor", "base_color_texture"),
+                    ("emissiveColor", "emissive_texture"),
+                    ("normal", "normal_texture"),
+                    ("roughness", "roughness_texture"),
+                    ("metallic", "metallic_texture")):
+                inp = shader.GetInput(attr)
+                if inp and inp.HasConnectedSource():
+                    src = inp.GetConnectedSource()[0].GetPrim()
+                    file_attr = UsdShade.Shader(src).GetInput("file")
+                    if file_attr and file_attr.Get():
+                        mat[key_name] = str(file_attr.Get().path)
+                        if key_name == "base_color_texture":
+                            mat["has_base_color_texture"] = True
+        mat_index[mpath] = len(materials)
+        materials.append(mat)
+        return mat_index[mpath]
+
+    for prim in stage.Traverse():
+        path_str = str(prim.GetPath())
+        parent = path_str.rsplit("/", 1)[0] or None
+        nodes.append({"name": prim.GetName(), "path": path_str,
+                      "type": prim.GetTypeName(), "parent": parent,
+                      "world_matrix": world_mat(prim)
+                      if prim.IsA(UsdGeom.Xformable) else None})
+        if prim.IsA(UsdGeom.Camera):
+            cam = UsdGeom.Camera(prim)
+            focal = cam.GetFocalLengthAttr().Get() or 50.0
+            vap = cam.GetVerticalApertureAttr().Get() or 20.955
+            hap = cam.GetHorizontalApertureAttr().Get() or 36.0
+            clip = cam.GetClippingRangeAttr().Get()
+            wm = world_mat(prim)
+            cameras.append({
+                "name": prim.GetName(), "path": path_str,
+                "type": "perspective",
+                "yfov": 2 * math.atan(vap / (2 * focal)),
+                "xfov": 2 * math.atan(hap / (2 * focal)),
+                "aspect": hap / vap if vap else None,
+                "znear": float(clip[0]) if clip else None,
+                "zfar": float(clip[1]) if clip else None,
+                "focal_length": float(focal),
+                "world_matrix": wm,
+                "position": (wm[3], wm[7], wm[11]),
+                "forward": (-wm[2], -wm[6], -wm[10]),
+                "up": (wm[1], wm[5], wm[9])})
+        if prim.IsA(UsdLux.LightAPI) or "Light" in prim.GetTypeName():
+            light = UsdLux.LightAPI(prim)
+            wm = world_mat(prim)
+            lights.append({
+                "name": prim.GetName(), "path": path_str,
+                "type": {"SphereLight": "point",
+                         "DistantLight": "directional",
+                         "RectLight": "area", "DiskLight": "area",
+                         "CylinderLight": "area",
+                         "DomeLight": "dome"}.get(
+                             prim.GetTypeName(), "point"),
+                "color": list(light.GetColorAttr().Get() or (1, 1, 1)),
+                "intensity": float(light.GetIntensityAttr().Get() or 1.0),
+                "world_matrix": wm,
+                "position": (wm[3], wm[7], wm[11]),
+                "direction": (-wm[2], -wm[6], -wm[10])})
+        if prim.GetTypeName() in ("Skeleton", "SkelRoot"):
+            skel_info.append(path_str)
+        if prim.GetTypeName() == "Skeleton":
+            skeleton_prims.append(prim)
+        if not prim.IsA(UsdGeom.Mesh):
+            continue
+        mesh = UsdGeom.Mesh(prim)
+        points = mesh.GetPointsAttr().Get() or []
+        counts = list(mesh.GetFaceVertexCountsAttr().Get() or [])
+        idx = list(mesh.GetFaceVertexIndicesAttr().Get() or [])
+        if not points or not counts:
+            continue
+        wm = world_mat(prim)
+        base = len(verts)
+        mv = [_apply(wm, tuple(float(x) for x in p)) for p in points]
+        # primvars: st (uv), displayColor, normals
+        primvars = UsdGeom.PrimvarsAPI(prim)
+        def attr_get(attr):
+            # Blender time-samples some primvars (st/indices) with
+            # no default value: Get() is then empty, so fall back
+            # to the first time sample.
+            val = attr.Get()
+            if val is None or (hasattr(val, "__len__")
+                               and len(val) == 0):
+                samples = attr.GetTimeSamples()
+                if samples:
+                    val = attr.Get(samples[0])
+            return val
+
+        def pv(name):
+            p = primvars.GetPrimvar(name)
+            if not p:
+                return []
+            vals = list(attr_get(p.GetAttr()) or [])
+            indices = attr_get(p.GetIndicesAttr()) \
+                if p.GetIndicesAttr() else None
+            if indices:
+                vals = [vals[i] for i in indices if 0 <= i < len(vals)]
+            return vals
+        m_uv, m_col = pv("st"), pv("displayColor")
+        m_norm = [usd._apply_normal(wm, tuple(float(x) for x in n))
+                  for n in (attr_get(mesh.GetNormalsAttr()) or [])]
+        # UsdSkel joint primvars (vertex interpolation, elementSize)
+        joint_src = []
+        ji_pv = primvars.GetPrimvar("skel:jointIndices")
+        jw_pv = primvars.GetPrimvar("skel:jointWeights")
+        if ji_pv and jw_pv:
+            ji_flat = list(attr_get(ji_pv.GetAttr()) or [])
+            jw_flat = list(attr_get(jw_pv.GetAttr()) or [])
+            elem = ji_pv.GetElementSize() or \
+                (len(ji_flat) // len(points) if points else 0)
+            if elem:
+                for vi in range(len(points)):
+                    pairs = sorted(
+                        ((int(ji_flat[vi * elem + k]),
+                          float(jw_flat[vi * elem + k])
+                          if vi * elem + k < len(jw_flat) else 0.0)
+                         for k in range(elem)
+                         if vi * elem + k < len(ji_flat)),
+                        key=lambda q: -q[1])[:4]
+                    total = sum(w for _, w in pairs) or 1.0
+                    joint_src.append((
+                        tuple(j for j, _ in pairs)
+                        + (0,) * (4 - len(pairs)),
+                        tuple(w / total for _, w in pairs)
+                        + (0.0,) * (4 - len(pairs))))
+        # material binding -> UsdPreviewSurface (+ GeomSubset faces)
+        mat_idx = None
+        binding = UsdShade.MaterialBindingAPI(prim).ComputeBoundMaterial()
+        if binding and binding[0]:
+            mat_idx = mat_for(binding[0].GetPrim())
+        subset_face_mat = {}
+        for child in prim.GetChildren():
+            if child.GetTypeName() != "GeomSubset":
+                continue
+            sb = UsdShade.MaterialBindingAPI(
+                child).ComputeBoundMaterial()
+            if not sb or not sb[0]:
+                continue
+            sm = mat_for(sb[0].GetPrim())
+            for poly_i in (child.GetAttribute("indices").Get() or []):
+                subset_face_mat[int(poly_i)] = sm
+        # expand face-varying channels through fan triangulation
+        mf, corner_src, tri_poly = [], [], []
+        at = 0
+        for pi_, n in enumerate(counts):
+            poly = idx[at:at + n]
+            for i in range(1, n - 1):
+                mf.append((poly[0], poly[i], poly[i + 1]))
+                corner_src += [at, at + i, at + i + 1]
+                tri_poly.append(pi_)
+            at += n
+        n_corners = sum(counts)
+        def channel(data, default):
+            if len(data) == len(mv):
+                return [tuple(float(x) for x in d)
+                        if hasattr(d, "__len__") else (float(d),)
+                        for d in data], False
+            if len(data) == n_corners and corner_src:
+                return [tuple(float(x) for x in data[i])
+                        for i in corner_src], True
+            return [default] * len(mv), False
+        c_norm, fv_n = channel(m_norm, (0.0, 0.0, 1.0))
+        c_uv, fv_u = channel(m_uv, (0.0, 0.0))
+        c_col, fv_c = channel(m_col, (1.0, 1.0, 1.0))
+        if fv_n or fv_u or fv_c:
+            # per-corner model: expand vertices
+            new_v, new_f = [], []
+            new_n, new_uv, new_c = [], [], []
+            new_ji, new_jw = [], []
+            corner = 0
+            for face in mf:
+                ids = []
+                for vi in face:
+                    ids.append(len(new_v)); new_v.append(mv[vi])
+                    new_n.append(c_norm[corner] if fv_n else c_norm[vi])
+                    new_uv.append(c_uv[corner] if fv_u else c_uv[vi])
+                    col = c_col[corner] if fv_c else c_col[vi]
+                    new_c.append(col if len(col) == 4 else col + (1.0,))
+                    if joint_src:
+                        new_ji.append(joint_src[vi][0])
+                        new_jw.append(joint_src[vi][1])
+                    corner += 1
+                new_f.append(tuple(ids))
+            mv, mf = new_v, new_f
+            c_norm, c_uv, c_col = new_n, new_uv, new_c
+            mesh_ji, mesh_jw = new_ji, new_jw
+        else:
+            c_col = [c if len(c) == 4 else c + (1.0,) for c in c_col]
+            mesh_ji = [j for j, _ in joint_src]
+            mesh_jw = [w for _, w in joint_src]
+        any_normal |= bool(m_norm); any_uv |= bool(m_uv)
+        any_color |= bool(m_col)
+        verts.extend(mv)
+        faces.extend((base + a, base + b, base + c) for a, b, c in mf)
+        face_mats.extend(subset_face_mat.get(tp, mat_idx)
+                         for tp in tri_poly)
+        norms.extend(c_norm); uvs.extend(c_uv); colors.extend(c_col)
+        if len(mesh_ji) == len(mv):
+            joint_idx.extend(mesh_ji); joint_w.extend(mesh_jw)
+        else:
+            joint_idx.extend([(0, 0, 0, 0)] * len(mv))
+            joint_w.extend([(0.0, 0.0, 0.0, 0.0)] * len(mv))
+    if not verts or not faces:
         raise ValueError(f"no Mesh prim in {path}")
+    # UsdSkel: Skeleton + SkelAnimation (same conventions as native
+    # usd_abc.scene_extras; ancestor = Skeleton world transform)
+    skins, animations = [], []
+    tcps = stage.GetTimeCodesPerSecond() or 24
+    start_code = stage.GetStartTimeCode() or 0
+    for prim in skeleton_prims:
+        joint_paths = [str(j) for j in
+                       (prim.GetAttribute("joints").Get() or [])]
+        if not joint_paths:
+            continue
+        index_of = {jp: i for i, jp in enumerate(joint_paths)}
+        bind = prim.GetAttribute("bindTransforms").Get() or []
+        rest = prim.GetAttribute("restTransforms").Get() or []
+        ancestor = world_mat(prim)
+        _at, aq, asc = usd._decompose(ancestor)
+        joint_nodes, ibm = [], []
+        for i, jp in enumerate(joint_paths):
+            parent = index_of.get(
+                jp.rsplit("/", 1)[0] if "/" in jp else "")
+            if i < len(rest):
+                m = rest[i]
+                t, q, sc = usd._decompose(
+                    [float(m[c][r]) for r in range(4) for c in range(4)])
+            else:
+                t, q, sc = [0, 0, 0], (0, 0, 0, 1), [1, 1, 1]
+            if parent is None and ancestor != list(usd._IDENT):
+                t = list(_apply(ancestor, t))
+                q = usd._quat_mul(aq, q)
+                sc = [sc[k] * asc[k] for k in range(3)]
+            joint_nodes.append({
+                "name": jp.rsplit("/", 1)[-1], "parent": parent,
+                "translation": [float(v) for v in t],
+                "rotation": [float(v) for v in q],
+                "scale": [float(v) for v in sc]})
+            if i < len(bind):
+                m = bind[i]
+                bind_m = [float(m[c][r]) for r in range(4)
+                          for c in range(4)]
+                ibm.append(tuple(usd._transpose(usd._mat_inverse(
+                    _mat_mul(ancestor, bind_m)))))
+            else:
+                ibm.append(tuple(float(v) for v in usd._IDENT))
+        skins.append({
+            "joints": [jn["name"] for jn in joint_nodes],
+            "joint_paths": joint_paths, "joint_nodes": joint_nodes,
+            "skeleton": next((i for i, jn in enumerate(joint_nodes)
+                              if jn["parent"] is None), 0),
+            "inverse_bind_matrices": ibm,
+            "skeleton_path": str(prim.GetPath())})
+        anim_prim = None
+        rel = prim.GetRelationship("skel:animationSource")
+        targets = rel.GetTargets() if rel else []
+        if targets:
+            anim_prim = stage.GetPrimAtPath(targets[0])
+        if anim_prim is None or not anim_prim.IsValid():
+            anim_prim = next((c for c in prim.GetChildren()
+                              if c.GetTypeName() == "SkelAnimation"),
+                             None)
+        if anim_prim is None:
+            continue
+        channels = []
+        for prop, path_name in (("translations", "translation"),
+                                ("rotations", "rotation"),
+                                ("scales", "scale")):
+            attr = anim_prim.GetAttribute(prop)
+            if not attr:
+                continue
+            codes = attr.GetTimeSamples()
+            if codes:
+                per_code = [attr.Get(c) for c in codes]
+            elif attr.Get():
+                codes, per_code = [start_code], [attr.Get()]
+            else:
+                continue
+            times = [(c - start_code) / tcps for c in codes]
+            for j in range(len(joint_paths)):
+                values = []
+                for vals in per_code:
+                    v = vals[j] if j < len(vals) else \
+                        ((1, 0, 0, 0) if prop == "rotations"
+                         else (0, 0, 0))
+                    if prop == "rotations":
+                        # Gf.Quatf: GetImaginary xyz + GetReal w
+                        if hasattr(v, "GetImaginary"):
+                            im = v.GetImaginary()
+                            v = (float(im[0]), float(im[1]),
+                                 float(im[2]), float(v.GetReal()))
+                        else:
+                            v = (float(v[1]), float(v[2]), float(v[3]),
+                                 float(v[0]))
+                    else:
+                        v = tuple(float(x) for x in v[:3])
+                    if joint_nodes[j]["parent"] is None and \
+                            ancestor != list(usd._IDENT):
+                        if prop == "translations":
+                            v = _apply(ancestor, v)
+                        elif prop == "rotations":
+                            v = usd._quat_mul(aq, v)
+                        else:
+                            v = tuple(v[k] * asc[k] for k in range(3))
+                    values.append(v)
+                channels.append({
+                    "target_joint": j,
+                    "target_name": joint_nodes[j]["name"],
+                    "path": path_name, "times": times,
+                    "values": values, "interpolation": "LINEAR"})
+        if channels:
+            animations.append({"name": anim_prim.GetName(),
+                               "channels": channels})
+    has_skin = bool(skins and any(any(w) for w in joint_w))
+    return Model(verts, faces, norms if any_normal else [],
+                 uvs if any_uv else [], name=Path(path).stem,
+                 format=key,
+                 metadata={"via": "pxr (usd-core)",
+                           "up_axis": str(UsdGeom.GetStageUpAxis(stage)),
+                           "meters_per_unit":
+                               UsdGeom.GetStageMetersPerUnit(stage),
+                           "cameras": len(cameras), "lights": len(lights),
+                           "skel_prims": skel_info,
+                           "has_skinning": has_skin,
+                           "has_skel_animation": bool(animations)},
+                 joint_indices=joint_idx if has_skin else [],
+                 joint_weights=joint_w if has_skin else [],
+                 skins=skins, animations=animations,
+                 materials=materials,
+                 face_materials=face_mats if materials else [],
+                 colors=colors if any_color else [],
+                 cameras=cameras, lights=lights, nodes=nodes)
+
+
+def _load_blender(path, key):
+    """Real Blender headless (bpy) via extlib -- the only route that
+    reads modern .blend (zstd DNA); also imports .abc/.fbx/.usdc.
+    Evaluated-depsgraph geometry in world space + materials,
+    cameras/lights counted by name.  Raises FormatUnavailable with
+    the install hint when Blender is absent; never fakes a parse.
+    Wave34 error contract: Blender present but the file corrupt /
+    unreadable (extlib raises a raw RuntimeError carrying Blender's
+    own message, e.g. "Missing DNA block") -> ValueError naming
+    Blender, not a bare RuntimeError and not mislabelled as a
+    missing library."""
+    if not Path(path).exists():
+        raise FileNotFoundError(f"model file not found: {path}")
+    extlib = _sibling("extlib")
+    try:
+        r = extlib.load("blender").convert_inspect(path)
+    except extlib.ExtLibUnavailable as e:
+        raise FormatUnavailable(str(e)) from e
+    except RuntimeError as e:
+        raise ValueError(
+            f"Blender could not import {path} "
+            f"(corrupt or unsupported {key} file): {e}") from e
+    if not r["vertices"] or not r["faces"]:
+        raise ValueError(f"Blender found no triangle mesh in {path}")
+    return Model(
+        [tuple(float(x) for x in v) for v in r["vertices"]],
+        [tuple(int(i) for i in f) for f in r["faces"]],
+        name=Path(path).stem, format=key,
+        metadata={"via": r["via"], "blender_version":
+                  r["blender_version"], "objects": r["objects"],
+                  "cameras": r["cameras"], "lights": r["lights"],
+                  "limitations": "evaluated mesh geometry + "
+                                 "materials; armature/animation/"
+                                 "node graph not imported"},
+        materials=r["materials"],
+        face_materials=r["face_materials"]
+        if r["materials"] else [])
+
+
+def _save_via_blender(model, path):
+    """Export .blend/.usdc through real Blender: native GLB temp ->
+    Blender import -> save_as_mainfile / wm.usd_export.  Refuses
+    with the install hint when Blender is absent."""
+    import tempfile
+    extlib = _sibling("extlib")
+    try:
+        blender = extlib.load("blender")
+    except extlib.ExtLibUnavailable as e:
+        raise FormatUnavailable(str(e)) from e
+    with tempfile.TemporaryDirectory(prefix="ember_save_") as td:
+        tmp = Path(td) / "model.glb"
+        _save_glb(model, tmp)
+        try:
+            blender.convert(tmp, path)
+        except RuntimeError as e:
+            raise FormatUnavailable(
+                f"Blender export to {path} failed: {e}; hint: "
+                f"{FORMATS[Path(path).suffix.lower().lstrip('.')].install_hint}"
+            ) from e
+    return Path(path)
+
+
+def _load_external(path, key):
+    """Use assimp / pxr if genuinely installed; else honest error."""
+    if key in ("usdc", "usdz"):
+        return _load_pxr(path, key)
     if key == "abc":  # unreachable via load_model (native Ogawa); HDF5 only
         raise FormatUnavailable(
-            "HDF5-flavour Alembic import needs an external library "
-            "(alembic); install: pip install alembic, or convert with "
-            "abcconvert to Ogawa .abc / USDA / glTF")
-    if key != "blend":
-        # Catalogued external formats (STEP/SKP/PMX/...): nothing here
-        # reads them, and a generic trimesh attempt would only produce
-        # a confusing failure. Refuse with the conversion hint.
-        raise _external_error(key)
-    try:
-        import trimesh
-    except ImportError:
-        raise _external_error(key)
-    loaded = trimesh.load(str(path), force="mesh")
-    verts = [tuple(map(float, v)) for v in loaded.vertices]
-    faces = [tuple(map(int, f)) for f in loaded.faces]
-    return Model(verts, faces, name=Path(path).stem, format=key,
-                 metadata={"via": "trimesh"})
+            "HDF5-flavour Alembic import needs the Alembic C++ library "
+            "(no PyPI wheel; 'pip install alembic' is the unrelated "
+            "SQLAlchemy migration tool); convert with abcconvert to "
+            "Ogawa .abc / USDA / glTF")
+    if key == "blend":
+        # Wave34: assimp's Blend importer reads pre-2.8 uncompressed
+        # DNA only -- modern (zstd-compressed) .blend fails there
+        # (measured).  Real Blender headless is the portable route;
+        # assimp remains the fallback when Blender is absent.
+        extlib = _sibling("extlib")
+        if extlib.available("blender"):
+            return _load_blender(path, key)
+        return _load_assimp(path, key)
+    # Catalogued external formats (STEP/SKP/PMX/...): refuse with hint.
+    raise _external_error(key)
+
 
 
 _LOADERS = {"obj": _load_obj, "stl": _load_stl, "ply": _load_ply,
@@ -2896,12 +5533,26 @@ def fidelity_report(before: Model, after: Model) -> dict:
     }
 
 
-def load_model(path, time=None, variants=None) -> Model:
+def load_model(path, time=None, variants=None, via=None) -> Model:
     """Load any supported 3D model; format auto-detected (ext + magic).
 
     ``time`` selects USD timeSamples / Alembic sample; ``variants`` is a
     USD variant override {prim_path_or_name: {set: selection}}.
+    ``via="assimp"`` forces the real assimp library (cameras/lights/
+    hierarchy for FBX etc.); ``via="pxr"`` forces OpenUSD. Default
+    native parsers are used where they exist; Blend/USDC always go
+    through their real libraries and refuse honestly if absent.
     """
+    if via == "assimp":
+        return _load_assimp(Path(path),
+                            detect_format(Path(path)))
+    if via == "pxr":
+        return _load_pxr(Path(path), detect_format(Path(path)))
+    if via == "blender":
+        return _load_blender(Path(path), detect_format(Path(path)))
+    if via is not None:
+        raise ValueError(f"via must be None, 'assimp', 'pxr' or "
+                         f"'blender', got {via!r}")
     p = Path(path)
     if not p.exists():
         raise FileNotFoundError(f"model file not found: {p}")
@@ -2911,13 +5562,24 @@ def load_model(path, time=None, variants=None) -> Model:
         inner = p.name[:-3]
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / inner
-            target.write_bytes(gzip.decompress(p.read_bytes()))
+            try:
+                target.write_bytes(gzip.decompress(p.read_bytes()))
+            except Exception as e:
+                raise ValueError(
+                    f"could not import {p.name}: corrupt gzip "
+                    f"wrapper [{type(e).__name__}: {e}]") from e
             model = load_model(target, time=time, variants=variants)
             model.metadata["gzip_wrapper"] = p.name
             return model
     if p.suffix.lower() == ".zip":
         import tempfile
-        with zipfile.ZipFile(p) as zf:
+        try:
+            zf_ctx = zipfile.ZipFile(p)
+        except zipfile.BadZipFile as e:
+            raise ValueError(
+                f"could not import {p.name}: corrupt zip wrapper "
+                f"[{e}]") from e
+        with zf_ctx as zf:
             names = [n for n in zf.namelist() if not n.endswith("/")]
             known = [n for n in names
                      if Path(n).suffix.lower().lstrip(".") in _EXT_TO_KEY
@@ -2932,13 +5594,30 @@ def load_model(path, time=None, variants=None) -> Model:
                     return model
     data = p.read_bytes()
     key = detect_format(p, data)
-    if key in ("usda", "usdz"):
-        return _LOADERS[key](p, data, time=time, variants=variants)
-    if key == "abc":
-        return _load_abc(p, data, time=time)
-    if key in _LOADERS:
-        return _LOADERS[key](p, data)
-    return _load_external(p, key)
+    try:
+        if key in ("usda", "usdz"):
+            return _LOADERS[key](p, data, time=time, variants=variants)
+        if key == "abc":
+            return _load_abc(p, data, time=time)
+        if key in _LOADERS:
+            return _LOADERS[key](p, data)
+        return _load_external(p, key)
+    except (FormatUnavailable, FileNotFoundError):
+        raise
+    except ValueError as e:
+        if p.name in str(e):
+            raise
+        raise ValueError(f"could not import {p.name} ({key}): {e}") \
+            from e
+    except Exception as e:
+        # Wave38 corrupt-file contract: a truncated/garbage file of
+        # any native format raises ValueError naming the file and
+        # format -- never a leaked IndexError/KeyError/struct.error/
+        # XML ParseError/BadZipFile with no context.
+        raise ValueError(
+            f"could not import {p.name} ({key}, {len(data)} bytes): "
+            f"corrupt or unsupported file "
+            f"[{type(e).__name__}: {e}]") from e
 
 
 def save_model(model: Model, path, **options) -> Path:
@@ -2970,6 +5649,13 @@ def save_model(model: Model, path, **options) -> Path:
                   or (k == "ascii" and key == "fbx")}
         _SAVERS[key](model, p, **kwargs)
         return p
+    if key in ("blend", "usdc"):
+        # Wave34: real Blender writes both (save_as_mainfile /
+        # wm.usd_export); refuses honestly when Blender is absent.
+        if not model.faces:
+            raise ValueError("cannot export a skeleton-only model "
+                             "as a mesh")
+        return _save_via_blender(model, p)
     info = FORMATS[key]
     raise FormatUnavailable(
         f"{info.name} export is not supported here ({info.notes}); "
@@ -4964,6 +7650,13 @@ def _load_pcd(path, data):
                 row[f] = vals[0] if count == 1 else vals
             verts.append((row.get("x", 0), row.get("y", 0),
                           row.get("z", 0)))
+            if "rgb" in row or "rgba" in row:
+                packed = row.get("rgb", row.get("rgba"))
+                bits = struct.unpack("<I", struct.pack("<f", packed))[0] \
+                    if isinstance(packed, float) else int(packed)
+                colors.append((((bits >> 16) & 255) / 255.0,
+                               ((bits >> 8) & 255) / 255.0,
+                               (bits & 255) / 255.0, 1.0))
             if "normal_x" in row:
                 norms.append((row["normal_x"], row["normal_y"],
                               row["normal_z"]))
@@ -4976,7 +7669,10 @@ def _load_pcd(path, data):
 def _save_pcd(model, path):
     has_color = len(model.colors) == len(model.vertices) \
         and bool(model.vertices)
-    fields = "x y z rgb" if has_color else "x y z"
+    has_n = len(model.normals) == len(model.vertices) \
+        and bool(model.vertices)
+    fields = "x y z" + (" rgb" if has_color else "") \
+        + (" normal_x normal_y normal_z" if has_n else "")
     n = len(model.vertices)
     head = (f"# .PCD v0.7 - Point Cloud Data file format\nVERSION 0.7\n"
             f"FIELDS {fields}\nSIZE {'4 ' * len(fields.split())}\n"
@@ -4991,6 +7687,8 @@ def _save_pcd(model, path):
             packed = struct.unpack("<f", struct.pack(
                 "<I", (r << 16) | (g << 8) | b))[0]
             line += f" {packed:.9g}"
+        if has_n:
+            line += " " + " ".join(f"{c:.9g}" for c in model.normals[i])
         lines.append(line)
     Path(path).write_text(head + "\n".join(lines) + "\n")
 

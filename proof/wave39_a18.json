@@ -1,0 +1,893 @@
+{
+ "wave": 39,
+ "area": "A18-4 realtime 4K60",
+ "criterion": "e2e render+convert+encode wall fps native 3840x2160, >=60 median flips; control=wave36 qp24 sliced t6 (49.882fps, PSNR 49.704631); candidate counted only if PSNR>=control and KiB/f<=1.10x; proven gain needs paired_cpu<0.93 (wave38 noise floor ~+/-7%); all-intra/file-input/alt-codecs are diagnostics, never counted",
+ "scene": {
+  "objects": 655,
+  "upscaling": false,
+  "frame_repeat": false,
+  "same_scene_as_wave33_38": true
+ },
+ "machine": {
+  "cpu_count": 4,
+  "loadavg_end": [
+   3.13,
+   3.9,
+   2.65
+  ],
+  "ffmpeg": "ffmpeg version 9.1 Copyright (c) 2000-2026 the FFmpeg developers",
+  "compile_s": 18.26
+ },
+ "render_plus_pipe_devnull_fps": 100.02,
+ "encode_only_60f": {
+  "control_qp24_sliced_t6": {
+   "median_wall_fps": 26.04,
+   "median_cpu_s": 1.49,
+   "paired_cpu_ratio_vs_control": 1.0,
+   "paired_fps_ratio_vs_control": 1.0,
+   "kib_per_frame": 39.3,
+   "psnr_average": 49.704631,
+   "runs": [
+    {
+     "wall_fps": 19.28,
+     "cpu_s": 1.656
+    },
+    {
+     "wall_fps": 20.28,
+     "cpu_s": 1.626
+    },
+    {
+     "wall_fps": 26.17,
+     "cpu_s": 1.438
+    },
+    {
+     "wall_fps": 26.04,
+     "cpu_s": 1.49
+    },
+    {
+     "wall_fps": 42.35,
+     "cpu_s": 1.386
+    }
+   ],
+   "size_ratio_vs_control": 1.0,
+   "counted": true,
+   "output_md5": "f2f37bf574ca8909c1f0369f0ac0d79b"
+  },
+  "thread_input0": {
+   "median_wall_fps": 25.07,
+   "median_cpu_s": 1.552,
+   "paired_cpu_ratio_vs_control": 1.053,
+   "paired_fps_ratio_vs_control": 1.031,
+   "kib_per_frame": 39.3,
+   "psnr_average": 49.704631,
+   "runs": [
+    {
+     "wall_fps": 24.66,
+     "cpu_s": 1.599
+    },
+    {
+     "wall_fps": 20.98,
+     "cpu_s": 1.548
+    },
+    {
+     "wall_fps": 25.07,
+     "cpu_s": 1.552
+    },
+    {
+     "wall_fps": 26.84,
+     "cpu_s": 1.569
+    },
+    {
+     "wall_fps": 37.94,
+     "cpu_s": 1.478
+    }
+   ],
+   "size_ratio_vs_control": 1.0,
+   "counted": true,
+   "output_md5": "f2f37bf574ca8909c1f0369f0ac0d79b"
+  },
+  "lookahead_threads0": {
+   "median_wall_fps": 25.23,
+   "median_cpu_s": 1.499,
+   "paired_cpu_ratio_vs_control": 1.004,
+   "paired_fps_ratio_vs_control": 0.969,
+   "kib_per_frame": 39.3,
+   "psnr_average": 49.704631,
+   "runs": [
+    {
+     "wall_fps": 20.68,
+     "cpu_s": 1.663
+    },
+    {
+     "wall_fps": 25.88,
+     "cpu_s": 1.499
+    },
+    {
+     "wall_fps": 25.0,
+     "cpu_s": 1.469
+    },
+    {
+     "wall_fps": 25.23,
+     "cpu_s": 1.478
+    },
+    {
+     "wall_fps": 39.74,
+     "cpu_s": 1.541
+    }
+   ],
+   "size_ratio_vs_control": 1.0,
+   "counted": true,
+   "output_md5": "ccfcfde76ff5c9dd88aaab76edd0f600"
+  },
+  "ti0_lat0": {
+   "median_wall_fps": 31.46,
+   "median_cpu_s": 1.464,
+   "paired_cpu_ratio_vs_control": 1.018,
+   "paired_fps_ratio_vs_control": 1.173,
+   "kib_per_frame": 39.3,
+   "psnr_average": 49.704631,
+   "runs": [
+    {
+     "wall_fps": 40.09,
+     "cpu_s": 1.418
+    },
+    {
+     "wall_fps": 23.79,
+     "cpu_s": 1.668
+    },
+    {
+     "wall_fps": 26.95,
+     "cpu_s": 1.464
+    },
+    {
+     "wall_fps": 31.46,
+     "cpu_s": 1.44
+    },
+    {
+     "wall_fps": 39.82,
+     "cpu_s": 1.483
+    }
+   ],
+   "size_ratio_vs_control": 1.0,
+   "counted": true,
+   "output_md5": "ccfcfde76ff5c9dd88aaab76edd0f600"
+  },
+  "dct_decimate1_explicit": {
+   "median_wall_fps": 36.75,
+   "median_cpu_s": 1.479,
+   "paired_cpu_ratio_vs_control": 0.984,
+   "paired_fps_ratio_vs_control": 1.295,
+   "kib_per_frame": 39.3,
+   "psnr_average": 49.704631,
+   "runs": [
+    {
+     "wall_fps": 41.19,
+     "cpu_s": 1.377
+    },
+    {
+     "wall_fps": 26.25,
+     "cpu_s": 1.506
+    },
+    {
+     "wall_fps": 23.96,
+     "cpu_s": 1.479
+    },
+    {
+     "wall_fps": 36.75,
+     "cpu_s": 1.631
+    },
+    {
+     "wall_fps": 40.73,
+     "cpu_s": 1.364
+    }
+   ],
+   "size_ratio_vs_control": 1.0,
+   "counted": true,
+   "output_md5": "f2f37bf574ca8909c1f0369f0ac0d79b"
+  },
+  "sliced_t12": {
+   "median_wall_fps": 35.05,
+   "median_cpu_s": 1.505,
+   "paired_cpu_ratio_vs_control": 1.039,
+   "paired_fps_ratio_vs_control": 1.028,
+   "kib_per_frame": 40.5,
+   "psnr_average": 49.714501,
+   "runs": [
+    {
+     "wall_fps": 35.05,
+     "cpu_s": 1.487
+    },
+    {
+     "wall_fps": 20.86,
+     "cpu_s": 1.696
+    },
+    {
+     "wall_fps": 25.93,
+     "cpu_s": 1.494
+    },
+    {
+     "wall_fps": 35.67,
+     "cpu_s": 1.505
+    },
+    {
+     "wall_fps": 35.86,
+     "cpu_s": 1.568
+    }
+   ],
+   "size_ratio_vs_control": 1.031,
+   "counted": true,
+   "output_md5": "99da2615d6b0f6796273466dcb0801a1"
+  },
+  "sliced_t4": {
+   "median_wall_fps": 39.28,
+   "median_cpu_s": 1.453,
+   "paired_cpu_ratio_vs_control": 0.967,
+   "paired_fps_ratio_vs_control": 1.122,
+   "kib_per_frame": 39.0,
+   "psnr_average": 49.684158,
+   "runs": [
+    {
+     "wall_fps": 39.28,
+     "cpu_s": 1.602
+    },
+    {
+     "wall_fps": 22.75,
+     "cpu_s": 1.568
+    },
+    {
+     "wall_fps": 26.59,
+     "cpu_s": 1.453
+    },
+    {
+     "wall_fps": 42.18,
+     "cpu_s": 1.39
+    },
+    {
+     "wall_fps": 42.1,
+     "cpu_s": 1.398
+    }
+   ],
+   "size_ratio_vs_control": 0.992,
+   "counted": false,
+   "output_md5": "aac620399ea4f072fb0b811d1859a30e"
+  },
+  "frame_thread_t6": {
+   "median_wall_fps": 35.83,
+   "median_cpu_s": 1.668,
+   "paired_cpu_ratio_vs_control": 1.119,
+   "paired_fps_ratio_vs_control": 1.366,
+   "kib_per_frame": 38.8,
+   "psnr_average": 49.701441,
+   "runs": [
+    {
+     "wall_fps": 37.15,
+     "cpu_s": 1.796
+    },
+    {
+     "wall_fps": 27.71,
+     "cpu_s": 1.741
+    },
+    {
+     "wall_fps": 28.18,
+     "cpu_s": 1.658
+    },
+    {
+     "wall_fps": 35.83,
+     "cpu_s": 1.668
+    },
+    {
+     "wall_fps": 37.56,
+     "cpu_s": 1.652
+    }
+   ],
+   "size_ratio_vs_control": 0.987,
+   "counted": false,
+   "output_md5": "766745219b4f449d8615d367221b1ada"
+  },
+  "frame_thread_t4": {
+   "median_wall_fps": 40.02,
+   "median_cpu_s": 1.515,
+   "paired_cpu_ratio_vs_control": 1.019,
+   "paired_fps_ratio_vs_control": 1.336,
+   "kib_per_frame": 38.8,
+   "psnr_average": 49.701441,
+   "runs": [
+    {
+     "wall_fps": 43.1,
+     "cpu_s": 1.687
+    },
+    {
+     "wall_fps": 27.1,
+     "cpu_s": 1.515
+    },
+    {
+     "wall_fps": 29.8,
+     "cpu_s": 1.495
+    },
+    {
+     "wall_fps": 41.86,
+     "cpu_s": 1.51
+    },
+    {
+     "wall_fps": 40.02,
+     "cpu_s": 1.566
+    }
+   ],
+   "size_ratio_vs_control": 0.987,
+   "counted": false,
+   "output_md5": "f73d3d499825d3b80d879ad22c5cdbdf"
+  },
+  "low_delay_flag": {
+   "median_wall_fps": 34.46,
+   "median_cpu_s": 1.48,
+   "paired_cpu_ratio_vs_control": 1.036,
+   "paired_fps_ratio_vs_control": 1.243,
+   "kib_per_frame": 39.3,
+   "psnr_average": 49.704631,
+   "runs": [
+    {
+     "wall_fps": 41.28,
+     "cpu_s": 1.48
+    },
+    {
+     "wall_fps": 25.2,
+     "cpu_s": 1.381
+    },
+    {
+     "wall_fps": 24.08,
+     "cpu_s": 1.654
+    },
+    {
+     "wall_fps": 34.46,
+     "cpu_s": 1.543
+    },
+    {
+     "wall_fps": 41.95,
+     "cpu_s": 1.438
+    }
+   ],
+   "size_ratio_vs_control": 1.0,
+   "counted": true,
+   "output_md5": "f2f37bf574ca8909c1f0369f0ac0d79b"
+  },
+  "fflags_nobuffer": {
+   "median_wall_fps": 43.05,
+   "median_cpu_s": 1.451,
+   "paired_cpu_ratio_vs_control": 0.942,
+   "paired_fps_ratio_vs_control": 1.228,
+   "kib_per_frame": 38.9,
+   "psnr_average": 40.412926,
+   "runs": [
+    {
+     "wall_fps": 44.8,
+     "cpu_s": 1.363
+    },
+    {
+     "wall_fps": 24.9,
+     "cpu_s": 1.51
+    },
+    {
+     "wall_fps": 25.25,
+     "cpu_s": 1.526
+    },
+    {
+     "wall_fps": 43.1,
+     "cpu_s": 1.451
+    },
+    {
+     "wall_fps": 43.05,
+     "cpu_s": 1.306
+    }
+   ],
+   "size_ratio_vs_control": 0.99,
+   "counted": false,
+   "output_md5": "2737ef1505f0736c6c65b63e21be3508"
+  },
+  "all_intra_keyint1_DIAG": {
+   "median_wall_fps": 42.04,
+   "median_cpu_s": 1.495,
+   "paired_cpu_ratio_vs_control": 0.965,
+   "paired_fps_ratio_vs_control": 1.171,
+   "kib_per_frame": 179.3,
+   "psnr_average": 53.887756,
+   "runs": [
+    {
+     "wall_fps": 43.07,
+     "cpu_s": 1.33
+    },
+    {
+     "wall_fps": 23.74,
+     "cpu_s": 1.505
+    },
+    {
+     "wall_fps": 24.04,
+     "cpu_s": 1.521
+    },
+    {
+     "wall_fps": 42.04,
+     "cpu_s": 1.495
+    },
+    {
+     "wall_fps": 43.04,
+     "cpu_s": 1.338
+    }
+   ],
+   "size_ratio_vs_control": 4.562,
+   "counted": false,
+   "output_md5": "9f41aadffa153cf2756ae5bd72efff58"
+  },
+  "file_input_DIAG": {
+   "median_wall_fps": 27.17,
+   "median_cpu_s": 1.528,
+   "paired_cpu_ratio_vs_control": 1.026,
+   "paired_fps_ratio_vs_control": 1.152,
+   "kib_per_frame": 39.3,
+   "psnr_average": 49.704631,
+   "runs": [
+    {
+     "wall_fps": 27.17,
+     "cpu_s": 1.709
+    },
+    {
+     "wall_fps": 23.98,
+     "cpu_s": 1.637
+    },
+    {
+     "wall_fps": 25.78,
+     "cpu_s": 1.512
+    },
+    {
+     "wall_fps": 30.01,
+     "cpu_s": 1.528
+    },
+    {
+     "wall_fps": 43.26,
+     "cpu_s": 1.371
+    }
+   ],
+   "size_ratio_vs_control": 1.0,
+   "counted": false,
+   "output_md5": "f2f37bf574ca8909c1f0369f0ac0d79b"
+  }
+ },
+ "confirm_lat0_60f_x7": {
+  "control_qp24_sliced_t6": {
+   "median_wall_fps": 39.2,
+   "median_cpu_s": 1.539,
+   "paired_cpu_ratio_vs_control": 1.0,
+   "paired_fps_ratio_vs_control": 1.0,
+   "kib_per_frame": 39.3,
+   "psnr_average": 49.704631,
+   "runs": [
+    {
+     "wall_fps": 38.4,
+     "cpu_s": 1.539
+    },
+    {
+     "wall_fps": 37.64,
+     "cpu_s": 1.572
+    },
+    {
+     "wall_fps": 39.2,
+     "cpu_s": 1.552
+    },
+    {
+     "wall_fps": 40.87,
+     "cpu_s": 1.437
+    },
+    {
+     "wall_fps": 39.87,
+     "cpu_s": 1.475
+    },
+    {
+     "wall_fps": 39.36,
+     "cpu_s": 1.535
+    },
+    {
+     "wall_fps": 37.58,
+     "cpu_s": 1.559
+    }
+   ],
+   "size_ratio_vs_control": 1.0,
+   "counted": true
+  },
+  "lookahead_threads0": {
+   "median_wall_fps": 39.88,
+   "median_cpu_s": 1.495,
+   "paired_cpu_ratio_vs_control": 0.988,
+   "paired_fps_ratio_vs_control": 1.009,
+   "kib_per_frame": 39.3,
+   "psnr_average": 49.704631,
+   "runs": [
+    {
+     "wall_fps": 39.88,
+     "cpu_s": 1.521
+    },
+    {
+     "wall_fps": 42.83,
+     "cpu_s": 1.366
+    },
+    {
+     "wall_fps": 40.47,
+     "cpu_s": 1.479
+    },
+    {
+     "wall_fps": 39.56,
+     "cpu_s": 1.495
+    },
+    {
+     "wall_fps": 39.97,
+     "cpu_s": 1.458
+    },
+    {
+     "wall_fps": 37.87,
+     "cpu_s": 1.568
+    },
+    {
+     "wall_fps": 37.91,
+     "cpu_s": 1.514
+    }
+   ],
+   "size_ratio_vs_control": 1.0,
+   "counted": true
+  },
+  "lat0_t8": {
+   "median_wall_fps": 39.89,
+   "median_cpu_s": 1.458,
+   "paired_cpu_ratio_vs_control": 0.947,
+   "paired_fps_ratio_vs_control": 1.039,
+   "kib_per_frame": 39.6,
+   "psnr_average": 49.712683,
+   "runs": [
+    {
+     "wall_fps": 39.89,
+     "cpu_s": 1.458
+    },
+    {
+     "wall_fps": 45.2,
+     "cpu_s": 1.312
+    },
+    {
+     "wall_fps": 42.76,
+     "cpu_s": 1.37
+    },
+    {
+     "wall_fps": 35.56,
+     "cpu_s": 1.613
+    },
+    {
+     "wall_fps": 37.32,
+     "cpu_s": 1.55
+    },
+    {
+     "wall_fps": 35.49,
+     "cpu_s": 1.656
+    },
+    {
+     "wall_fps": 40.34,
+     "cpu_s": 1.447
+    }
+   ],
+   "size_ratio_vs_control": 1.008,
+   "counted": true
+  },
+  "lat0_t12": {
+   "median_wall_fps": 35.77,
+   "median_cpu_s": 1.495,
+   "paired_cpu_ratio_vs_control": 1.035,
+   "paired_fps_ratio_vs_control": 0.902,
+   "kib_per_frame": 40.5,
+   "psnr_average": 49.714501,
+   "runs": [
+    {
+     "wall_fps": 33.63,
+     "cpu_s": 1.607
+    },
+    {
+     "wall_fps": 37.31,
+     "cpu_s": 1.484
+    },
+    {
+     "wall_fps": 35.77,
+     "cpu_s": 1.495
+    },
+    {
+     "wall_fps": 36.87,
+     "cpu_s": 1.486
+    },
+    {
+     "wall_fps": 35.5,
+     "cpu_s": 1.538
+    },
+    {
+     "wall_fps": 35.31,
+     "cpu_s": 1.613
+    },
+    {
+     "wall_fps": 37.78,
+     "cpu_s": 1.44
+    }
+   ],
+   "size_ratio_vs_control": 1.031,
+   "counted": true
+  }
+ },
+ "segment_parallel_60f": {
+  "control_qp24_sliced_t6": {
+   "median_wall_fps": 23.92,
+   "median_cpu_s": 1.501,
+   "paired_cpu_ratio_vs_control": 1.0,
+   "paired_fps_ratio_vs_control": 1.0,
+   "kib_per_frame": 39.3,
+   "psnr_average": 49.704631,
+   "runs": [
+    {
+     "wall_fps": 15.28,
+     "cpu_s": 1.678
+    },
+    {
+     "wall_fps": 23.92,
+     "cpu_s": 1.348
+    },
+    {
+     "wall_fps": 39.72,
+     "cpu_s": 1.501
+    }
+   ],
+   "size_ratio_vs_control": 1.0,
+   "counted": true
+  },
+  "seg2_t3": {
+   "median_wall_fps": 12.32,
+   "median_cpu_s": 1.734,
+   "paired_cpu_ratio_vs_control": 1.152,
+   "paired_fps_ratio_vs_control": 0.515,
+   "kib_per_frame": 41.1,
+   "psnr_average": 50.038727,
+   "runs": [
+    {
+     "wall_fps": 17.59,
+     "cpu_s": 1.879
+    },
+    {
+     "wall_fps": 12.32,
+     "cpu_s": 1.734
+    },
+    {
+     "wall_fps": 11.51,
+     "cpu_s": 1.728
+    }
+   ],
+   "size_ratio_vs_control": 1.046,
+   "counted": true
+  },
+  "seg3_t2": {
+   "median_wall_fps": 22.48,
+   "median_cpu_s": 1.931,
+   "paired_cpu_ratio_vs_control": 1.286,
+   "paired_fps_ratio_vs_control": 0.953,
+   "kib_per_frame": 43.5,
+   "psnr_average": 50.315961,
+   "runs": [
+    {
+     "wall_fps": 22.48,
+     "cpu_s": 2.021
+    },
+    {
+     "wall_fps": 22.8,
+     "cpu_s": 1.828
+    },
+    {
+     "wall_fps": 19.85,
+     "cpu_s": 1.931
+    }
+   ],
+   "size_ratio_vs_control": 1.107,
+   "counted": false
+  },
+  "seg4_t2": {
+   "median_wall_fps": 19.0,
+   "median_cpu_s": 1.95,
+   "paired_cpu_ratio_vs_control": 1.299,
+   "paired_fps_ratio_vs_control": 0.794,
+   "kib_per_frame": 45.7,
+   "psnr_average": 50.481955,
+   "runs": [
+    {
+     "wall_fps": 14.82,
+     "cpu_s": 1.885
+    },
+    {
+     "wall_fps": 19.0,
+     "cpu_s": 2.177
+    },
+    {
+     "wall_fps": 22.93,
+     "cpu_s": 1.95
+    }
+   ],
+   "size_ratio_vs_control": 1.163,
+   "counted": false
+  }
+ },
+ "alt_codecs_30f_DIAG": {
+  "control30": {
+   "median_wall_fps": 34.08,
+   "median_cpu_s": 0.834,
+   "paired_cpu_ratio_vs_control": 1.0,
+   "paired_fps_ratio_vs_control": 1.0,
+   "kib_per_frame": 41.3,
+   "psnr_average": 50.205554,
+   "runs": [
+    {
+     "wall_fps": 29.62,
+     "cpu_s": 0.932
+    },
+    {
+     "wall_fps": 38.54,
+     "cpu_s": 0.736
+    }
+   ],
+   "counted": false
+  },
+  "svtav1_p13_qp28": {
+   "median_wall_fps": 5.36,
+   "median_cpu_s": 3.803,
+   "paired_cpu_ratio_vs_control": 4.619,
+   "paired_fps_ratio_vs_control": 0.153,
+   "kib_per_frame": 18.0,
+   "psnr_average": 45.596028,
+   "runs": [
+    {
+     "wall_fps": 3.43,
+     "cpu_s": 3.854
+    },
+    {
+     "wall_fps": 7.3,
+     "cpu_s": 3.753
+    }
+   ],
+   "counted": false
+  },
+  "vp9_rt_cpu8_crf20": {
+   "median_wall_fps": 7.88,
+   "median_cpu_s": 2.667,
+   "paired_cpu_ratio_vs_control": 3.223,
+   "paired_fps_ratio_vs_control": 0.224,
+   "kib_per_frame": 67.3,
+   "psnr_average": 52.087546,
+   "runs": [
+    {
+     "wall_fps": 5.0,
+     "cpu_s": 2.816
+    },
+    {
+     "wall_fps": 10.76,
+     "cpu_s": 2.518
+    }
+   ],
+   "counted": false
+  },
+  "x265_ultrafast_qp24": {
+   "median_wall_fps": 5.98,
+   "median_cpu_s": 4.494,
+   "paired_cpu_ratio_vs_control": 5.481,
+   "paired_fps_ratio_vs_control": 0.18,
+   "kib_per_frame": 23.7,
+   "psnr_average": 47.760975,
+   "runs": [
+    {
+     "wall_fps": 6.3,
+     "cpu_s": 4.386
+    },
+    {
+     "wall_fps": 5.66,
+     "cpu_s": 4.601
+    }
+   ],
+   "counted": false
+  },
+  "mpeg4_q3": {
+   "median_wall_fps": 20.99,
+   "median_cpu_s": 0.869,
+   "paired_cpu_ratio_vs_control": 1.048,
+   "paired_fps_ratio_vs_control": 0.658,
+   "kib_per_frame": 77.6,
+   "psnr_average": 50.910788,
+   "runs": [
+    {
+     "wall_fps": 28.94,
+     "cpu_s": 0.933
+    },
+    {
+     "wall_fps": 13.04,
+     "cpu_s": 0.806
+    }
+   ],
+   "counted": false
+  },
+  "mjpeg_q3": {
+   "median_wall_fps": 19.32,
+   "median_cpu_s": 1.356,
+   "paired_cpu_ratio_vs_control": 1.633,
+   "paired_fps_ratio_vs_control": 0.59,
+   "kib_per_frame": 241.1,
+   "psnr_average": 51.569957,
+   "runs": [
+    {
+     "wall_fps": 22.77,
+     "cpu_s": 1.462
+    },
+    {
+     "wall_fps": 15.87,
+     "cpu_s": 1.249
+    }
+   ],
+   "counted": false
+  }
+ },
+ "best_counted": "dct_decimate1_explicit",
+ "proven_gain": false,
+ "e2e_challenger": "lookahead_threads0",
+ "e2e_summary": {
+  "control_direct": {
+   "median_cpu_s": 3.697,
+   "paired_cpu_ratio_vs_control": 1.0,
+   "paired_fps_ratio_vs_control": 1.0,
+   "kib_per_frame": 38.0,
+   "psnr_average": 49.32202,
+   "runs": [
+    {
+     "wall_fps": 33.67,
+     "cpu_s": 3.485
+    },
+    {
+     "wall_fps": 26.73,
+     "cpu_s": 3.697
+    },
+    {
+     "wall_fps": 25.12,
+     "cpu_s": 3.779
+    }
+   ],
+   "best_fps": 33.671,
+   "median_fps": 26.73
+  },
+  "lookahead_threads0": {
+   "median_cpu_s": 3.366,
+   "paired_cpu_ratio_vs_control": 0.926,
+   "paired_fps_ratio_vs_control": 1.066,
+   "kib_per_frame": 38.0,
+   "psnr_average": 49.32202,
+   "runs": [
+    {
+     "wall_fps": 31.45,
+     "cpu_s": 3.366
+    },
+    {
+     "wall_fps": 28.5,
+     "cpu_s": 3.423
+    },
+    {
+     "wall_fps": 36.19,
+     "cpu_s": 3.356
+    }
+   ],
+   "best_fps": 36.193,
+   "median_fps": 31.45
+  }
+ },
+ "e2e_probe": {
+  "width": 3840,
+  "height": 2160,
+  "codec": "h264",
+  "nb_frames": 120
+ },
+ "control_median_fps_same_session": 26.73,
+ "challenger_median_fps": 31.45,
+ "gap_vs_60_control_x": 2.245,
+ "a18_4_pass_ready": false,
+ "projected_fps_vs_wave36_control": null,
+ "projected_gap_vs_60_x": 1.203,
+ "verdict": "NO: remaining legitimate candidates measured paired PSNR-gated; no proven gain beyond noise / alt codecs and parallel do not close the gap on this GPU-less quota cell. Needs HW encoder / more CPU quota / accepted quality tradeoff."
+}

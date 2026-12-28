@@ -45,7 +45,8 @@ from typing import Any, Iterable, Mapping, Optional, Sequence, Union
 __all__ = [
     "TimelineError", "Timeline", "Strip", "Transition", "Marker",
     "AudioStripSpec", "DuckingSpec", "LoudnormSpec",
-    "STRIP_KINDS", "TRANSITION_KINDS", "BLEND_MODES", "AUDIO_ROLES",
+    "STRIP_KINDS", "TRANSITION_KINDS", "TRANSITION_ALIASES",
+    "resolve_transition_kind", "BLEND_MODES", "AUDIO_ROLES",
     "LOUDNORM_PRESETS", "MARKER_COLORS",
     "make_timeline", "audio_strip", "loudnorm_preset", "ducking",
     "seconds_to_frames", "frames_to_seconds", "format_timecode",
@@ -93,12 +94,32 @@ _ALIASES = {
     "title": "text", "caption": "text", "subtitle": "text",
     "solid": "color", "colour": "color",
     "dissolve": "crossfade", "fade": "crossfade", "xfade": "crossfade",
-    "gamma": "gamma_cross", "slide": "wipe",
+    "cross": "crossfade", "cross_fade": "crossfade",
+    "alpha_cross": "crossfade",
+    "gamma": "gamma_cross", "gamma_crossfade": "gamma_cross",
+    "gamma_dissolve": "gamma_cross", "slide": "wipe",
     "over": "alpha_over", "under": "alpha_under",
     "dialogue": "voice", "dialog": "voice", "narration": "voice", "vo": "voice",
     "bed": "music", "score": "music", "background": "ambience",
     "gray": "grey",
 }
+
+
+# Wave26: transition aliases are a public, documented surface (Blender
+# VSE names + common synonyms), not a private accident.  Every alias
+# resolves through the same _resolve path Transition/Timeline use.
+TRANSITION_ALIASES = {k: _ALIASES[k] for k in (
+    "dissolve", "fade", "xfade", "cross", "cross_fade", "alpha_cross",
+    "gamma", "gamma_crossfade", "gamma_dissolve", "slide")}
+
+
+def resolve_transition_kind(value: Any) -> str:
+    """Canonical transition kind for a name/alias (``'dissolve'`` ->
+    ``'crossfade'``, ``'Gamma Cross'`` -> ``'gamma_cross'``).
+
+    Raises TimelineError naming the legal kinds for anything else --
+    an unknown alias is never silently mapped to a default."""
+    return _resolve(value, TRANSITION_KINDS, "transition kind")
 
 
 def _resolve(value: Any, allowed: Sequence[str], what: str) -> str:
@@ -567,6 +588,7 @@ class Strip:
     contrast: float = 1.0             # 0..3, 1 = unchanged
     saturation: float = 1.0           # 0..3, 0 = greyscale
     hue_deg: float = 0.0              # hue rotation, degrees
+    camera: Optional[str] = None      # camera bound to this strip
     meta: Mapping[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -661,7 +683,7 @@ class Strip:
                 "scale": self.scale, "rotation_deg": self.rotation_deg,
                 "brightness": self.brightness, "contrast": self.contrast,
                 "saturation": self.saturation, "hue_deg": self.hue_deg,
-                "meta": dict(self.meta)}
+                "camera": self.camera, "meta": dict(self.meta)}
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "Strip":
@@ -788,6 +810,8 @@ class Timeline:
         self.preview_range: Optional[tuple[int, int]] = None
         self.channel_locked: set[int] = set()
         self.channel_muted: set[int] = set()
+        self.cameras: dict[str, dict[str, Any]] = {}
+        self._active_camera: Optional[str] = None
 
     # -- frame/second conversion bound to this timeline --------------------
     def frames(self, seconds: float) -> int:
@@ -1189,6 +1213,75 @@ class Timeline:
                 active = m.camera
         return active
 
+    # -- multiple cameras / active select / camera per strip -------------
+    def add_camera(self, name: str, eye=(4, -7, 3), target=(0, 0, 0.7),
+                   fov: float = 40.0) -> "Timeline":
+        """Register a named camera (eye/target in metres, fov degrees).
+        The first camera added becomes the active camera."""
+        name = str(name).strip()
+        if not name:
+            raise TimelineError("A camera needs a name, e.g. 'CamWide'.")
+        if name in self.cameras:
+            raise TimelineError(f"Duplicate camera {name!r}; cameras: "
+                                f"{sorted(self.cameras)}.")
+        def _p(v, what):
+            try:
+                out = [float(x) for x in v]
+            except (TypeError, ValueError):
+                raise TimelineError(f"camera {what} must be [x, y, z], "
+                                    f"got {v!r}.") from None
+            if len(out) != 3:
+                raise TimelineError(f"camera {what} must be [x, y, z], "
+                                    f"got {v!r}.")
+            return out
+        eye, target = _p(eye, "eye"), _p(target, "target")
+        if eye == target:
+            raise TimelineError("camera eye and target must differ.")
+        fov = _num(fov, "fov")
+        if not 1 < fov < 175:
+            raise TimelineError(f"camera fov must be 1..175 degrees, "
+                                f"got {fov:g}.")
+        self.cameras[name] = {"eye": eye, "target": target, "fov": fov}
+        if self._active_camera is None:
+            self._active_camera = name
+        return self
+
+    def set_active_camera(self, name: str) -> "Timeline":
+        """Select the active camera (Blender's active camera). Marker
+        binds still switch at their frame in camera_at/resolve_camera."""
+        if name not in self.cameras:
+            raise TimelineError(f"No camera named {name!r}; cameras: "
+                                f"{sorted(self.cameras) or 'none yet'}. "
+                                "Add one with add_camera().")
+        self._active_camera = name
+        return self
+
+    @property
+    def active_camera(self) -> Optional[str]:
+        """Name of the manually selected active camera, or None."""
+        return self._active_camera
+
+    def set_strip_camera(self, strip_name: str, camera: str) -> "Timeline":
+        """Bind a camera to one strip (camera per strip)."""
+        if camera not in self.cameras:
+            raise TimelineError(f"No camera named {camera!r}; cameras: "
+                                f"{sorted(self.cameras) or 'none yet'}.")
+        strip = self.strip(strip_name)
+        self._replace_strip(strip, replace(strip, camera=camera))
+        return self
+
+    def camera_for_strip(self, strip_name: str) -> Optional[str]:
+        return self.strip(strip_name).camera
+
+    def resolve_camera(self, frame: int) -> Optional[str]:
+        """Camera that renders ``frame``: top strip's bound camera if
+        any, else the marker-bound camera at that frame (camera
+        switch at marker), else the active camera."""
+        top = self.top_strip_at(frame)
+        if top is not None and top.camera:
+            return top.camera
+        return self.camera_at(frame) or self._active_camera
+
     def roll_edit(self, name_a: str, name_b: str, frames: int):
         """Roll edit: move the cut between adjacent strips A|B by
         ``frames`` (A grows/shrinks, B's start+trim follow, total and
@@ -1487,6 +1580,8 @@ class Timeline:
                 "channels": self.channels,
                 "transitions": len(self.transitions),
                 "markers": len(self.markers),
+                "cameras": sorted(self.cameras),
+                "active_camera": self._active_camera,
                 "duration_frames": self.duration_frames,
                 "duration_seconds": self.duration_seconds,
                 "duration_timecode": format_timecode(self.duration_frames,
@@ -1506,7 +1601,9 @@ class Timeline:
                 "markers": [m.to_dict(self.fps) for m in self.markers],
                 "ducking": [d.to_dict() for d in self.ducking_specs],
                 "loudnorm": (self.loudnorm_spec.to_dict()
-                             if self.loudnorm_spec else None)}
+                             if self.loudnorm_spec else None),
+                "cameras": {k: dict(v) for k, v in self.cameras.items()},
+                "active_camera": self._active_camera}
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "Timeline":
@@ -1523,6 +1620,12 @@ class Timeline:
                             for d in data.get("ducking", [])]
         if data.get("loudnorm"):
             tl.loudnorm_spec = LoudnormSpec.from_dict(data["loudnorm"])
+        for cam_name, pose in (data.get("cameras") or {}).items():
+            tl.add_camera(cam_name, eye=pose.get("eye", (4, -7, 3)),
+                          target=pose.get("target", (0, 0, 0.7)),
+                          fov=pose.get("fov", 40.0))
+        if data.get("active_camera") in tl.cameras:
+            tl.set_active_camera(data["active_camera"])
         return tl
 
     def save(self, path: PathLike) -> Path:
@@ -1607,7 +1710,8 @@ def describe() -> dict[str, Any]:
             "marker_colors": list(MARKER_COLORS),
             "loudnorm_presets": {k: dict(v)
                                  for k, v in LOUDNORM_PRESETS.items()},
-            "aliases": dict(_ALIASES)}
+            "aliases": dict(_ALIASES),
+            "transition_aliases": dict(TRANSITION_ALIASES)}
 
 
 def cheat_sheet() -> str:

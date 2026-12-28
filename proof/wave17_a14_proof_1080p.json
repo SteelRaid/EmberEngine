@@ -79,7 +79,7 @@
   ],
   "world": {
     "name": "dawn_lagoon",
-    "source": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_a14_world.hdr",
+    "source": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_a14_world.hdr",
     "strength": 0.42,
     "rotation_deg": 0.0,
     "kelvin": null,
@@ -132,7 +132,7 @@
     ],
     "atlas_bytes": 774144
   },
-  "hdr_file": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_a14_world.hdr",
+  "hdr_file": "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_a14_world.hdr",
   "compositor": [
     "glare fog_glow",
     "color_balance",
@@ -278,11 +278,11 @@
   },
   "budget_ok": true,
   "files": [
-    "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_a14_hero_1080p.png",
-    "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_a14_raw_1080p.png",
-    "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_a14_contact_1080p.png",
-    "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_a14_vs_original_1080p.png",
-    "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_a14_world.hdr"
+    "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_a14_hero_1080p.png",
+    "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_a14_raw_1080p.png",
+    "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_a14_contact_1080p.png",
+    "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_a14_vs_original_1080p.png",
+    "~/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_a14_world.hdr"
   ],
   "honest_limits": [
     "Beauty is judged by eye; metrics are supporting evidence, not a substitute for looking at the hero PNG.",
