@@ -601,7 +601,9 @@ pub extern "C" fn ashen_pbr_render(
                 }
                 ct.area = (ct.sx[1] - ct.sx[0]) * (ct.sy[2] - ct.sy[0])
                     - (ct.sx[2] - ct.sx[0]) * (ct.sy[1] - ct.sy[0]);
-                if ct.area > 0.0 { ctris.push(ct); }  // backface / degenerate
+                // glTF CCW front face = negative signed screen area
+                // (sy grows downward); positive area is a backface.
+                if ct.area < 0.0 { ctris.push(ct); }
             }
         }
         let tile = p.tile;

@@ -1547,7 +1547,7 @@ def gradient(grid: VDBGrid) -> VDBGrid:
 
 
 def make_sphere_sdf(radius: float = 1.0, center=(0.0, 0.0, 0.0),
-                    voxel_size: float = 0.1, bandwidth: float = None,
+                    voxel_size: float = 0.1, bandwidth: float | None = None,
                     name: str = "surface") -> VDBGrid:
     """Analytic sphere level set (negative inside, background
     +bandwidth -- the OpenVDB level-set convention)."""
@@ -1575,7 +1575,7 @@ def _sdf_box(name, center, half_extent, voxel_size, bandwidth, sdf):
 
 
 def make_box_sdf(half_extents=(0.5, 0.5, 0.5), center=(0.0, 0.0, 0.0),
-                 voxel_size: float = 0.1, bandwidth: float = None,
+                 voxel_size: float = 0.1, bandwidth: float | None = None,
                  name: str = "surface") -> VDBGrid:
     """Analytic axis-aligned box level set (negative inside)."""
     bw = bandwidth if bandwidth is not None else 3 * voxel_size

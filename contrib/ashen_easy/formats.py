@@ -6161,14 +6161,14 @@ def _load_wrl(path, data):
                     if len(poly) >= 3:
                         faces.extend(_fan(poly))
                 norms, uvs = [], []
-                for field, width, sink in (("normal", 3, norms),
-                                           ("texCoord", 2, uvs)):
-                    sub = fields.get(field)
+                for field_name, width, sink in (("normal", 3, norms),
+                                                ("texCoord", 2, uvs)):
+                    sub = fields.get(field_name)
                     if isinstance(sub, tuple) and sub[0] == "USE":
                         sub = defs.get(sub[1])
                     if isinstance(sub, tuple):
                         flat2 = nums(sub[1].get(
-                            "vector" if field == "normal" else "point"))
+                            "vector" if field_name == "normal" else "point"))
                         sink += [tuple(flat2[i:i + width])
                                  for i in range(0, len(flat2) - width + 1,
                                                 width)]

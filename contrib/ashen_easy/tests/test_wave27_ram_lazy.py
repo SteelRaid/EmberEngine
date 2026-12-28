@@ -99,9 +99,9 @@ class TestSurfaceIntact(unittest.TestCase):
 
     def test_unknown_attribute_raises(self):
         with self.assertRaises(AttributeError):
-            ashen_easy.no_such_name_wave27
+            getattr(ashen_easy, "no_such_name_wave27")
         with self.assertRaises(AttributeError):
-            ashen_core.no_such_name_wave27
+            getattr(ashen_core, "no_such_name_wave27")
 
     def test_ai_native_lazy_module_resolves(self):
         # In __all__ but missing from the old lazy set (wave27 fix).

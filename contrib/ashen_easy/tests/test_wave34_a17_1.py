@@ -17,7 +17,27 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 import formats as F  # noqa: E402
 
-PROOF = ROOT / "proof"
+
+def _proof_dir(marker):
+    """Locate proof/ in either tree layout, cwd-independently.
+
+    Local tree: contrib/ashen_easy/proof/.  Published tree: proof/
+    at the repo root (audit HIGH-2 -- the old single hardcoded
+    location aborted pytest collection with FileNotFoundError
+    there).  Missing assets skip collection cleanly instead of
+    aborting the whole suite."""
+    here = Path(__file__).resolve().parent
+    candidates = [here.parent / "proof",
+                  *(p / "proof" for p in here.parents[1:3]),
+                  here / "proof"]
+    for cand in dict.fromkeys(candidates):
+        if (cand / marker).is_file():
+            return cand
+    raise unittest.SkipTest(
+        f"proof asset {marker!r} not found under any of "
+        f"{[str(c) for c in dict.fromkeys(candidates)]}")
+
+PROOF = _proof_dir("wave30_a17_1_source.json")
 TRUTH = json.loads((PROOF / "wave30_a17_1_source.json").read_text())
 PARENTS = [None, 0, 1, 2, 3, 2, 5, 6, 2, 8, 9, 0, 11, 12, 0, 14, 15]
 

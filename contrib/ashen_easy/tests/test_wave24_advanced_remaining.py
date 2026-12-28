@@ -3,7 +3,27 @@ import json
 import unittest
 from pathlib import Path
 
-PROOF = Path(__file__).parent.parent / "proof"
+
+def _proof_dir(marker):
+    """Locate proof/ in either tree layout, cwd-independently.
+
+    Local tree: contrib/ashen_easy/proof/.  Published tree: proof/
+    at the repo root (audit HIGH-2 -- the old single hardcoded
+    location aborted pytest collection with FileNotFoundError
+    there).  Missing assets skip collection cleanly instead of
+    aborting the whole suite."""
+    here = Path(__file__).resolve().parent
+    candidates = [here.parent / "proof",
+                  *(p / "proof" for p in here.parents[1:3]),
+                  here / "proof"]
+    for cand in dict.fromkeys(candidates):
+        if (cand / marker).is_file():
+            return cand
+    raise unittest.SkipTest(
+        f"proof asset {marker!r} not found under any of "
+        f"{[str(c) for c in dict.fromkeys(candidates)]}")
+
+PROOF = _proof_dir("wave24_advanced_remaining.json")
 D = json.loads((PROOF / "wave24_advanced_remaining.json").read_text())
 
 

@@ -59,7 +59,7 @@ class TestVseAdvancedSpec(unittest.TestCase):
         self.assertEqual(len(tl.markers), 4)
         self.assertTrue(tl.ducking_specs)
         self.assertIsNotNone(tl.loudnorm_spec)
-        speed = tl.strip("c_observatory")
+        speed = tl.strip("c_observatory")  # noqa: B005 -- Timeline.strip(name) lookup, not str.strip
         self.assertEqual((speed.speed, speed.trim_start_frames), (1.5, 30))
 
     @unittest.skipUnless(os.path.exists(PROOF_JSON),

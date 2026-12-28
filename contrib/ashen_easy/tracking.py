@@ -3316,7 +3316,7 @@ def bundle_adjust_sparse(cameras, points, observations, intrinsics=None,
                 lam = max(lam / 3, 1e-12)
                 improved = True
                 if rel < 1e-9 or cur_cost < 1e-18:
-                    run = run  # converged; outer loop will exit below
+                    # converged; outer loop will exit below
                     improved = "converged"
                 break
             lam *= 10

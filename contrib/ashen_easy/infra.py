@@ -117,12 +117,12 @@ class VirtualClock:
 
 
 # ---------------------------------------------------------------- logging
-_log_ctx = contextvars.ContextVar("ashen_log_ctx", default={})
+_log_ctx = contextvars.ContextVar("ashen_log_ctx", default=None)
 
 
 @contextmanager
 def log_context(**fields):
-    token = _log_ctx.set({**_log_ctx.get(), **fields})
+    token = _log_ctx.set({**(_log_ctx.get() or {}), **fields})
     try:
         yield
     finally:
@@ -157,7 +157,7 @@ class StructuredLogger:
             with self._lock:
                 self.dropped_below_level += 1
             return None
-        rec = dict(_log_ctx.get())
+        rec = dict(_log_ctx.get() or {})
         for k, v in fields.items():
             try:
                 json.dumps(v)
@@ -704,10 +704,16 @@ class JobQueue:
     priority/FIFO order when drain()ed (or immediately on submit)."""
 
     def __init__(self, workers=2, max_pending=1000, resources=None,
-                 events=None, logger=None, deterministic=False):
+                 events=None, logger=None, deterministic=False,
+                 max_history=1000):
         self.deterministic = bool(deterministic)
         self.workers = 0 if self.deterministic else max(1, int(workers))
         self.max_pending = int(max_pending)
+        # Retained terminal jobs for get()/stats(); oldest pruned past
+        # this (None = unbounded).  Callers holding the Job object keep
+        # it alive regardless; only queue-side lookup expires.
+        self.max_history = (None if max_history is None
+                            else max(0, int(max_history)))
         self.resources, self.events, self.logger = resources, events, logger
         self._heap = []                # (-priority, seq, job)
         self._seq = itertools.count()
@@ -750,6 +756,14 @@ class JobQueue:
         if self.logger:
             self.logger.debug("job_submitted", job=job.id, name=job.name)
         return job
+
+    def _prune_history(self):   # caller holds _cond
+        if self.max_history is None:
+            return
+        terminal = [j for j in self._jobs.values()
+                    if j.status in ("done", "failed", "cancelled")]
+        for job in terminal[:max(0, len(terminal) - self.max_history)]:
+            del self._jobs[job.id]
 
     def _emit(self, event, **payload):
         if self.events:
@@ -794,6 +808,8 @@ class JobQueue:
                 lease.release()
             job.finished_at = time.monotonic()
             job._done.set()
+        with self._cond:
+            self._prune_history()
         event = "job_finished" if job.status == "done" else "job_failed"
         self._emit(event, id=job.id, name=job.name,
                    attempts=job.attempts, error=job.error)
@@ -862,6 +878,7 @@ class JobQueue:
             job.finished_at = time.monotonic()
             job._done.set()
             self.cancelled += 1
+            self._prune_history()
         self._emit("job_cancelled", id=job.id, name=job.name)
         return True
 
@@ -902,7 +919,9 @@ class JobQueue:
             return {"workers": self.workers, "deterministic": self.deterministic,
                     "submitted": self.submitted, "completed": self.completed,
                     "failed": self.failed, "cancelled": self.cancelled,
-                    "by_status": by_status, "max_pending": self.max_pending}
+                    "by_status": by_status, "max_pending": self.max_pending,
+                    "retained": len(self._jobs),
+                    "max_history": self.max_history}
 
 
 # ---------------------------------------------------------------- scheduler
@@ -1126,6 +1145,7 @@ class AssetManager:
         self._loaded = {}      # key -> {data, meta, refs, mtime, size, sha256}
         self._paths = {}       # key -> Path (direct registrations)
         self._lock = threading.Lock()
+        self._load_locks = {}  # key -> [lock, waiters] (load outside _lock)
         self.loads = self.unloads = self.reloads = self.placeholders = 0
 
     def register(self, key, path):
@@ -1148,7 +1168,8 @@ class AssetManager:
         path, meta = self._resolve(key)
         if not path.is_file():
             if self.missing == "placeholder":
-                self.placeholders += 1
+                with self._lock:
+                    self.placeholders += 1
                 return {"key": key, "path": str(path), "placeholder": True,
                         "data": b"", "size": 0, "sha256": None, **meta}
             raise InfraError(f"asset {key!r} not found at {path}")
@@ -1179,16 +1200,39 @@ class AssetManager:
 
     def acquire_ref(self, key):
         key = str(key)
-        with self._lock:
-            entry = self._loaded.get(key)
-            if entry is None:
-                entry = {"record": self._load(key), "refs": 0}
-                self._loaded[key] = entry
-                self.loads += 1
-            entry["refs"] += 1
-            record = entry["record"]
+        while True:
+            with self._lock:
+                entry = self._loaded.get(key)
+                if entry is not None:
+                    entry["refs"] += 1
+                    refs, record = entry["refs"], entry["record"]
+                    break
+                slot = self._load_locks.setdefault(
+                    key, [threading.Lock(), 0])
+                slot[1] += 1
+            # Load under a per-key lock only: a slow disk for one key
+            # blocks neither other keys nor release()/stats() (wave37 #8).
+            try:
+                with slot[0]:
+                    with self._lock:
+                        entry = self._loaded.get(key)
+                    if entry is None:
+                        record = self._load(key)
+                        with self._lock:
+                            entry = self._loaded.get(key)
+                            if entry is None:
+                                entry = {"record": record, "refs": 0}
+                                self._loaded[key] = entry
+                                self.loads += 1
+            finally:
+                with self._lock:
+                    slot[1] -= 1
+                    if slot[1] == 0:
+                        self._load_locks.pop(key, None)
+            # loop: take the ref under _lock (entry may have been
+            # released to zero and dropped meanwhile -> reload cleanly)
         if self.events:
-            self.events.emit("asset_acquired", key=key, refs=entry["refs"],
+            self.events.emit("asset_acquired", key=key, refs=refs,
                              placeholder=record["placeholder"])
         return record
 

@@ -446,7 +446,6 @@ def render_png(scene_and_camera, path, width=1280, height=720):
                         "or an EasyScene. Example: render_png(make_scene([...]), 'shot.png').") from None
     if not str(path).lower().endswith(".png"):
         raise EasyError(f"Output path must end in .png, got {path!r}. Example: 'shot.png'.")
-    import sys
     if "ashen_core" not in sys.modules:
         here = os.path.dirname(os.path.abspath(__file__))
         for cand in (os.environ.get("ASHEN_CORE_SRC"),

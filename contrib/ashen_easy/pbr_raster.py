@@ -33,6 +33,9 @@ Pipeline (each stage is a real implementation, not a fake):
      Reinhard / linear also available for comparison.
 
 Conventions: metres, Y-up, linear HDR internally, sRGB hex albedo in.
+glTF 2.0 geometry in as-is: CCW front faces (winding agrees with
+vertex normals), UV origin top-left with v growing downward, REPEAT
+texture wrap by default (PBRMaterial.texture_wrap="clamp" to pin).
 Honest limits: CPU rasterizer (keep scenes < ~200k tris, res <= 1280x720
 for interactive-ish times); SSR only reflects what is on screen; SSAO is
 screen-space (halos possible at depth edges); transmission is
@@ -114,12 +117,130 @@ def _fresnel_roughness(cos_theta, f0, roughness):
 
 # ---------------------------------------------------------------- meshes
 
+def _finite_rows(name, value, cols, rows=None):
+    """Coerce ``value`` to an (n, cols) float array, failing cleanly.
+
+    NaN/Inf must be rejected here, at the API boundary: left in, they
+    surface deep in the rasterizer as a cryptic ``cannot convert float
+    NaN to integer`` (audit MED-3)."""
+    if value is None:
+        raise ValueError(
+            f"Mesh.{name} is required, got None; fix: pass an "
+            f"(n,{cols}) array of finite numbers")
+    try:
+        arr = np.asarray(value)
+        if arr.dtype == object or np.iscomplexobj(arr):
+            raise TypeError("not a real numeric array")
+        arr = arr.astype(float, copy=False)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(
+            f"Mesh.{name} must be an (n,{cols}) array of finite "
+            f"numbers, got {type(value).__name__}: {exc}") from None
+    if arr.ndim != 2 or arr.shape[1] != cols:
+        raise ValueError(
+            f"Mesh.{name} must have shape (n,{cols}), got {arr.shape}")
+    if rows is not None and arr.shape[0] != rows:
+        raise ValueError(
+            f"Mesh.{name} must have one row per vertex ({rows}), "
+            f"got {arr.shape[0]}")
+    bad = ~np.isfinite(arr)
+    if bad.any():
+        first = int(np.argmax(bad.any(axis=1)))
+        raise ValueError(
+            f"Mesh.{name} contains NaN or infinite values "
+            f"({int(bad.sum())} bad component(s), first at vertex "
+            f"{first}: {arr[first].tolist()}); fix: replace or drop "
+            f"the non-finite vertices before rendering")
+    return arr
+
+
+def _compute_normals(positions, indices):
+    """Area-weighted vertex normals from triangle winding.
+
+    Degenerate triangles contribute nothing; vertices left with a
+    zero normal (unreferenced or only in degenerate faces) get +Y so
+    shading stays finite instead of dividing by zero."""
+    normals = np.zeros_like(positions, dtype=float)
+    if len(indices):
+        tris = positions[indices]                    # (m,3,3)
+        face = np.cross(tris[:, 1] - tris[:, 0],
+                        tris[:, 2] - tris[:, 0])     # 2*area weighted
+        for corner in range(3):
+            np.add.at(normals, indices[:, corner], face)
+    length = np.linalg.norm(normals, axis=1, keepdims=True)
+    ok = length[:, 0] > 0
+    normals[ok] /= length[ok]
+    normals[~ok] = (0.0, 1.0, 0.0)
+    return normals
+
+
+def _validate_mesh(mesh):
+    """Validate/normalise a mesh in place; return it.
+
+    Runs in ``Mesh.__post_init__`` and again at the top of
+    ``render()``, so a mesh mutated after construction (or a
+    duck-typed mesh placed in ``scene._items`` directly) still fails
+    with a clean ValueError instead of a rasterizer crash, and
+    ``normals=None`` auto-computes (audit MED-2/MED-3)."""
+    positions = _finite_rows("positions", getattr(mesh, "positions", None), 3)
+    mesh.positions = positions
+    n = len(positions)
+    indices = getattr(mesh, "indices", None)
+    if indices is None:                              # triangle soup
+        if n % 3:
+            raise ValueError(
+                f"Mesh.indices is None and positions is not a triangle "
+                f"soup ({n} vertices is not a multiple of 3); fix: "
+                f"pass indices=(m,3) or one vertex per triangle corner")
+        indices = np.arange(n, dtype=np.int64).reshape(-1, 3)
+    else:
+        try:
+            raw = np.asarray(indices)
+            if raw.size == 0:
+                raw = raw.reshape(0, 3)
+            if raw.ndim != 2 or raw.shape[1] != 3:
+                raise ValueError(
+                    f"Mesh.indices must have shape (m,3), got {raw.shape}")
+            if not np.issubdtype(raw.dtype, np.integer):
+                as_float = raw.astype(float)
+                if not np.isfinite(as_float).all() or \
+                        not (as_float == np.floor(as_float)).all():
+                    raise ValueError(
+                        "Mesh.indices must contain finite integers, "
+                        "got non-integer or NaN/infinite values")
+                raw = as_float.astype(np.int64)
+        except (TypeError, ValueError) as exc:
+            if isinstance(exc, ValueError) and \
+                    str(exc).startswith("Mesh.indices"):
+                raise
+            raise ValueError(
+                f"Mesh.indices must be an (m,3) array of vertex "
+                f"indices: {exc}") from None
+        indices = raw
+        if len(indices) and (indices.min() < 0 or indices.max() >= n):
+            raise ValueError(
+                f"Mesh.indices out of range for {n} vertices: "
+                f"min={int(indices.min())}, max={int(indices.max())}; "
+                f"fix: indices must satisfy 0 <= i < {n}")
+    mesh.indices = indices
+    normals = getattr(mesh, "normals", None)
+    mesh.normals = (_compute_normals(positions, indices)
+                    if normals is None
+                    else _finite_rows("normals", normals, 3, rows=n))
+    uvs = getattr(mesh, "uvs", None)
+    mesh.uvs = None if uvs is None else _finite_rows("uvs", uvs, 2, rows=n)
+    return mesh
+
+
 @dataclass
 class Mesh:
-    positions: np.ndarray          # (n,3) float
-    normals: np.ndarray            # (n,3)
-    indices: np.ndarray            # (m,3) int
+    positions: np.ndarray          # (n,3) float, finite
+    normals: np.ndarray = None     # (n,3); None = auto-compute from faces
+    indices: np.ndarray = None     # (m,3) int; None = triangle soup
     uvs: np.ndarray = None         # optional (n,2) glTF TEXCOORD_0
+
+    def __post_init__(self):
+        _validate_mesh(self)
 
     def transformed(self, position=(0, 0, 0), scale=1.0, rotate_y=0.0):
         p = self.positions * np.asarray(scale, float)
@@ -144,7 +265,8 @@ def sphere(radius=0.5, segments=48, rings=32):
     for r in range(rings):
         for s in range(segments):
             a = r * (segments + 1) + s; b = a + segments + 1
-            idx += [(a, b, a + 1), (b, b + 1, a + 1)]
+            # glTF CCW front face: winding agrees with outward normals
+            idx += [(a, a + 1, b), (b, a + 1, b + 1)]
     return Mesh(np.array(pos), np.array(nor), np.array(idx))
 
 
@@ -152,7 +274,7 @@ def plane(size=10.0):
     h = size / 2
     pos = np.array([[-h, 0, -h], [h, 0, -h], [h, 0, h], [-h, 0, h]], float)
     nor = np.tile([0, 1, 0], (4, 1)).astype(float)
-    return Mesh(pos, nor, np.array([(0, 1, 2), (0, 2, 3)]))
+    return Mesh(pos, nor, np.array([(0, 2, 1), (0, 3, 2)]))
 
 
 def box(size=(1, 1, 1)):
@@ -169,7 +291,7 @@ def box(size=(1, 1, 1)):
     for n, corners in faces:
         base = len(pos)
         pos += corners; nor += [n] * 4
-        idx += [(base, base + 2, base + 1), (base, base + 3, base + 2)]
+        idx += [(base, base + 1, base + 2), (base, base + 2, base + 3)]
     return Mesh(np.array(pos, float), np.array(nor, float), np.array(idx))
 
 
@@ -183,7 +305,7 @@ def cylinder(radius=0.5, height=1.0, segments=40):
         nor += [d, d]
     for s in range(segments):
         a = 2 * s
-        idx += [(a, a + 2, a + 1), (a + 1, a + 2, a + 3)]
+        idx += [(a, a + 1, a + 2), (a + 1, a + 3, a + 2)]
     for sign, y in ((1, hh), (-1, -hh)):                    # caps
         base = len(pos)
         pos.append([0, y, 0]); nor.append([0, sign, 0])
@@ -193,7 +315,8 @@ def cylinder(radius=0.5, height=1.0, segments=40):
             nor.append([0, sign, 0])
         for s in range(segments):
             tri = (base, base + 1 + s, base + 2 + s)
-            idx.append(tri if sign > 0 else tri[::-1])
+            # ring runs x->z, so the raw fan faces -Y: reverse for +Y cap
+            idx.append(tri[::-1] if sign > 0 else tri)
     return Mesh(np.array(pos, float), np.array(nor, float), np.array(idx))
 
 
@@ -215,6 +338,7 @@ class PBRMaterial:
     normal_texture: np.ndarray = None
     normal_scale: float = 1.0
     double_sided: bool = False     # glTF doubleSided: render backfaces
+    texture_wrap: str = "repeat"   # glTF sampler default; or "clamp"
     # KHR_materials_transmission / _ior / _volume (wave26, A14-1):
     # transmission 1 = glass-like screen-space refraction in render();
     # thickness (m) scales the refraction offset + attenuation tint.
@@ -237,6 +361,10 @@ class PBRMaterial:
                         f"{name} must be (H,W,3+), got {tex.shape}; "
                         f"fix: pass an RGB image array")
                 setattr(self, name, np.ascontiguousarray(tex[..., :3]))
+        if self.texture_wrap not in ("repeat", "clamp"):
+            raise ValueError(
+                f"texture_wrap must be 'repeat' or 'clamp', "
+                f"got {self.texture_wrap!r}")
         if not 1.0 <= self.ior <= 2.5:
             raise ValueError(f"ior must be in [1,2.5], got {self.ior}")
         if self.thickness < 0:
@@ -251,14 +379,23 @@ class PBRMaterial:
             self.normal_texture))
 
 
-def _sample_texture(tex, uv):
-    """Bilinear repeat-wrap sample; uv (...,2) -> float RGB in [0,1].
+def _sample_texture(tex, uv, wrap="repeat"):
+    """Bilinear sample; uv (...,2) -> float RGB in [0,1].
 
     glTF UV origin is top-left, matching image row order, so v=0 is
-    row 0 (no flip)."""
+    the top row (row 0) and v grows downward -- no V flip.  The glTF
+    sampler default is REPEAT on both axes, so UVs outside [0,1]
+    (tiled assets, negative UVs) wrap; ``wrap="clamp"`` instead pins
+    to the edge texels (no opposite-edge bleed at v=0/1)."""
     h, w = tex.shape[:2]
-    x = (uv[..., 0] % 1.0) * w - 0.5
-    y = (uv[..., 1] % 1.0) * h - 0.5
+    if wrap == "clamp":
+        x = np.clip(uv[..., 0], 0.0, 1.0) * w - 0.5
+        y = np.clip(uv[..., 1], 0.0, 1.0) * h - 0.5
+        x = np.clip(x, 0.0, w - 1.0)
+        y = np.clip(y, 0.0, h - 1.0)
+    else:
+        x = (uv[..., 0] % 1.0) * w - 0.5
+        y = (uv[..., 1] % 1.0) * h - 0.5
     x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int)
     fx, fy = (x - x0)[..., None], (y - y0)[..., None]
     x0m, x1m, y0m, y1m = x0 % w, (x0 + 1) % w, y0 % h, (y0 + 1) % h
@@ -315,7 +452,8 @@ def _dir_to_uv(d):
 def _sample_equirect(img, dirs):
     h, w = img.shape[:2]
     u, v = _dir_to_uv(dirs)
-    x = (u * w - 0.5) % w
+    x = u * w - 0.5                       # u in [0,1]: wrap by hand
+    x = np.where(x < 0, x + w, x)
     y = np.clip(v * h - 0.5, 0, h - 1)
     x0, y0 = np.floor(x).astype(int) % w, np.floor(y).astype(int)
     x1, y1 = (x0 + 1) % w, np.minimum(y0 + 1, h - 1)
@@ -341,8 +479,57 @@ def _tangent_frame(n):
     return t, np.cross(n, t)
 
 
+# Split-sum IBL data is expensive to build (~seconds) and depends only
+# on the environment image, so it is cached across Environment
+# instances keyed by image content: a fresh Scene/Environment per
+# frame (the usual video loop) must not rebuild it every frame.
+# Bounded: a handful of environments, images up to 32 MiB.
+_IBL_CACHE = {}
+_DEFAULT_ENV_CACHE = {}
+
+
+def _env_cache_key(img):
+    if img.nbytes > 32 * 1024 * 1024:
+        return None
+    import hashlib
+    return (img.shape,
+            hashlib.blake2b(np.ascontiguousarray(img),
+                            digest_size=16).digest())
+
+
+def _ibl_cache_get(kind, img, params):
+    key = _env_cache_key(img)
+    if key is None:
+        return None, None
+    full = (kind, params, key)
+    return full, _IBL_CACHE.get(full)
+
+
+def _ibl_cache_put(full, value):
+    if full is None:
+        return
+    if len(_IBL_CACHE) >= 8:
+        _IBL_CACHE.clear()
+    _IBL_CACHE[full] = value
+
+
+def _default_environment(sun_dir):
+    """Cached procedural sky for render()'s env=None default, keyed by
+    sun direction -- rebuilding it (and its IBL) per fresh Scene was
+    the ~seconds-per-frame fixed overhead."""
+    key = tuple(round(float(v), 6) for v in sun_dir)
+    env = _DEFAULT_ENV_CACHE.get(key)
+    if env is None:
+        if len(_DEFAULT_ENV_CACHE) >= 4:
+            _DEFAULT_ENV_CACHE.clear()
+        env = Environment.procedural_sky(sun_dir=sun_dir)
+        _DEFAULT_ENV_CACHE[key] = env
+    return env
+
+
 class Environment:
-    """HDR equirect environment + split-sum IBL data (built lazily)."""
+    """HDR equirect environment + split-sum IBL data (built lazily,
+    cached across instances with identical image content)."""
 
     def __init__(self, equirect):
         self.img = np.asarray(equirect, dtype=np.float64)
@@ -376,9 +563,19 @@ class Environment:
     def prefiltered(self, levels=6, samples=256):
         if self._prefiltered is not None:
             return self._prefiltered
-        xi = _hammersley(samples)
+        cache_key, cached = _ibl_cache_get(
+            "prefiltered", self.img, (levels, samples))
+        if cached is not None:
+            self._prefiltered = cached
+            return cached
         mips = [self.img]
         for level in range(1, levels):
+            # Broader lobes converge with far fewer samples (and the
+            # wrap-blur below removes the rest): taper per level
+            # instead of paying `samples` at every mip.  Default:
+            # 128/64/32/32/32 instead of 256 x5 (~half the build).
+            n_samp = max(32, (samples // 2) >> (level - 1))
+            xi = _hammersley(n_samp)
             rough = level / (levels - 1)
             h_mip = max(8, self.img.shape[0] >> level)
             w_mip = h_mip * 2
@@ -407,7 +604,7 @@ class Environment:
                     - Nc[:, :, None, :]
                 ndotl = np.clip((Nc[:, :, None, :] * L).sum(-1), 0, None)
                 cols = _sample_equirect(self.img, L.reshape(-1, 3)).reshape(
-                    Nc.shape[0], w_mip, samples, 3)
+                    Nc.shape[0], w_mip, n_samp, 3)
                 mip[r0:r0 + 8] = (cols * ndotl[..., None]).sum(2) \
                     / np.maximum(ndotl.sum(2, keepdims=True), 1e-6)
             for _ in range(2):               # wrap-blur kills sample noise
@@ -415,29 +612,36 @@ class Environment:
                        + np.roll(mip, 1, 0) + np.roll(mip, -1, 0)) / 5.0
             mips.append(mip)
         self._prefiltered = mips
+        _ibl_cache_put(cache_key, mips)
         return mips
 
     def sample_prefiltered(self, dirs, roughness):
         mips = self.prefiltered()
         level = np.clip(roughness, 0, 1) * (len(mips) - 1)
         lo = np.floor(level).astype(int)
-        hi = np.minimum(lo + 1, len(mips) - 1)
         frac = (level - lo)[..., None]
         out = np.zeros(dirs.shape)
-        for lv in range(len(mips)):
-            m = (lo == lv) | (hi == lv)
-            if not m.any():
-                continue
-            s = _sample_equirect(mips[lv], dirs[m])
-            f = frac[..., 0][m][:, None]
-            wgt = np.where((lo[m] == lv)[:, None], 1 - f, f)
-            out[m] += s * wgt
+        # Group by the mip levels actually present (often one) and
+        # sample lo/hi per group: 2 equirect samples per pixel, no
+        # full-frame mask scan per level.
+        for lv in np.unique(lo):
+            m = lo == lv
+            f = frac[m]
+            s = _sample_equirect(mips[lv], dirs[m]) * (1 - f)
+            if lv + 1 < len(mips) and f.any():
+                s = s + _sample_equirect(mips[lv + 1], dirs[m]) * f
+            out[m] = s
         return out
 
     # -- diffuse irradiance (cosine convolution) --------------------------
     def irradiance(self, samples=256):
         if self._irradiance is not None:
             return self._irradiance
+        cache_key, cached = _ibl_cache_get(
+            "irradiance", self.img, (samples,))
+        if cached is not None:
+            self._irradiance = cached
+            return cached
         h, w = 32, 64
         v = (np.arange(h) + 0.5) / h
         u = (np.arange(w) + 0.5) / w
@@ -454,6 +658,7 @@ class Environment:
             + cos_t[:, None] * N[:, :, None, :]
         cols = _sample_equirect(self.img, L.reshape(-1, 3)).reshape(h, w, samples, 3)
         self._irradiance = cols.mean(2) * math.pi   # E = pi * mean(L) for cosine pdf
+        _ibl_cache_put(cache_key, self._irradiance)
         return self._irradiance
 
     def sample_irradiance(self, normals):
@@ -592,7 +797,12 @@ def _raster_tri(verts, mat, width, height, tan_half, aspect, depth, albedo,
             sx = (vx / (z * tan_half * aspect) * 0.5 + 0.5) * width + jitter[0]
             sy = (0.5 - vy / (z * tan_half) * 0.5) * height + jitter[1]
             area = (sx[1] - sx[0]) * (sy[2] - sy[0]) - (sx[2] - sx[0]) * (sy[1] - sy[0])
-            if area < 0 and getattr(mat, "double_sided", False):
+            # glTF 2.0 front faces are CCW in right-handed Y-up space.
+            # Screen y grows downward (sy flips view y), so a CCW front
+            # face has NEGATIVE signed screen area; positive = backface.
+            # (Keeping area > 0 culled every standard glTF front face
+            # and rendered meshes inside-out.)
+            if area > 0 and getattr(mat, "double_sided", False):
                 # backface of a double-sided material: swap winding and
                 # flip normals so it shades as the side facing camera
                 flipped = [verts[0].copy(), verts[2].copy(),
@@ -603,7 +813,7 @@ def _raster_tri(verts, mat, width, height, tan_half, aspect, depth, albedo,
                                    aspect, depth, albedo, normal, rough,
                                    metal, emissive, wpos, vpos,
                                    transmiss, ior_buf, thick_buf, jitter)
-            if area <= 0:                                  # backface / degenerate
+            if area >= 0:                                  # backface / degenerate
                 return
             x0, x1 = max(0, int(sx.min())), min(width - 1, int(sx.max()) + 1)
             y0, y1 = max(0, int(sy.min())), min(height - 1, int(sy.max()) + 1)
@@ -623,28 +833,32 @@ def _raster_tri(verts, mat, width, height, tan_half, aspect, depth, albedo,
             hit = inside & (frag_z < sub_depth)
             if not hit.any():
                 return
-            bary = np.stack([w0 / z[0], w1 / z[1], w2 / z[2]], axis=-1) \
-                * frag_z[..., None]
+            # Interpolate attributes at hit pixels only, not the
+            # whole bounding box (big triangles: most of the box).
+            bary = np.stack([(w0 / z[0])[hit], (w1 / z[1])[hit],
+                             (w2 / z[2])[hit]], axis=-1) \
+                * frag_z[hit][:, None]
             P = bary @ tri_pos
-            N = bary @ tri_nor
-            N /= np.maximum(np.linalg.norm(N, axis=-1, keepdims=True), 1e-9)
-            VP = np.stack([bary @ vx, bary @ vy, frag_z], axis=-1)
+            nrm = bary @ tri_nor
+            nrm /= np.maximum(np.linalg.norm(nrm, axis=-1, keepdims=True),
+                              1e-9)
+            VP = np.stack([bary @ vx, bary @ vy, frag_z[hit]], axis=-1)
             ys, xs = np.nonzero(hit)
             gyi, gxi = ys + y0, xs + x0
             depth[gyi, gxi] = frag_z[hit]
             alb = np.broadcast_to(mat.albedo, (len(ys), 3)).copy()
             rgh = np.full(len(ys), mat.roughness)
             met = np.full(len(ys), mat.metallic)
-            nrm = N[hit]
             if mat.textured:
                 tri_uv = np.stack([v[9:11] for v in verts])
-                uv = (bary @ tri_uv)[hit]
+                uv = bary @ tri_uv
+                wrap = getattr(mat, "texture_wrap", "repeat")
                 if mat.base_color_texture is not None:
                     alb = alb * srgb_to_linear(
-                        _sample_texture(mat.base_color_texture, uv))
+                        _sample_texture(mat.base_color_texture, uv, wrap))
                 if mat.metallic_roughness_texture is not None:
                     mr = _sample_texture(
-                        mat.metallic_roughness_texture, uv)
+                        mat.metallic_roughness_texture, uv, wrap)
                     rgh = rgh * mr[:, 1]      # glTF: G=roughness
                     met = met * mr[:, 2]      # glTF: B=metallic
                 if mat.normal_texture is not None:
@@ -660,8 +874,8 @@ def _raster_tri(verts, mat, width, height, tan_half, aspect, depth, albedo,
                         if ok.any():
                             tan = tan / np.maximum(ln, 1e-9)
                             bit = np.cross(nrm, tan) * np.sign(det)
-                            ts = _sample_texture(mat.normal_texture, uv) \
-                                * 2.0 - 1.0
+                            ts = _sample_texture(mat.normal_texture, uv,
+                                                 wrap) * 2.0 - 1.0
                             ts[:, :2] *= mat.normal_scale
                             pert = tan * ts[:, 0:1] + bit * ts[:, 1:2] \
                                 + nrm * ts[:, 2:3]
@@ -678,12 +892,37 @@ def _raster_tri(verts, mat, width, height, tan_half, aspect, depth, albedo,
                 transmiss[gyi, gxi] = getattr(mat, "transmission", 0.0)
                 ior_buf[gyi, gxi] = getattr(mat, "ior", 1.5)
                 thick_buf[gyi, gxi] = getattr(mat, "thickness", 0.0)
-            wpos[gyi, gxi] = P[hit]
-            vpos[gyi, gxi] = VP[hit]
+            wpos[gyi, gxi] = P
+            vpos[gyi, gxi] = VP
+
+
+_SHADOW_CACHE = {}
 
 
 def _shadow_map(items, light_dir, size=640):
-    """Orthographic depth from the light; returns (depth, basis, extent)."""
+    """Orthographic depth from the light; returns (depth, basis, extent).
+
+    Cached by geometry content + light + size: a static scene under a
+    moving camera (the video case) reuses the map instead of
+    re-rasterizing every triangle in Python each frame.  Animated
+    geometry hashes differently and rebuilds -- never stale.  The
+    returned depth array is shared; treat it as read-only."""
+    import hashlib
+    total = sum(np.asarray(m.positions).nbytes
+                + np.asarray(m.indices).nbytes for m, _ in items)
+    cache_key = None
+    if total <= 64 * 1024 * 1024:
+        parts = []
+        for m, _ in items:
+            for arr in (m.positions, m.indices):
+                a = np.ascontiguousarray(arr)
+                parts.append((a.shape, a.dtype.str,
+                              hashlib.blake2b(a, digest_size=16).digest()))
+        cache_key = (size, tuple(round(float(v), 6) for v in light_dir),
+                     tuple(parts))
+        cached = _SHADOW_CACHE.get(cache_key)
+        if cached is not None:
+            return cached
     L = np.asarray(light_dir, float); L /= np.linalg.norm(L)
     right = np.cross(L, [0, 1, 0])
     if np.linalg.norm(right) < 1e-6:
@@ -715,7 +954,12 @@ def _shadow_map(items, light_dir, size=640):
             sub = depth[y0:y1 + 1, x0:x1 + 1]
             upd = inside & (hgt > sub)
             sub[upd] = hgt[upd]
-    return depth, right, up, L, extent
+    result = (depth, right, up, L, extent)
+    if cache_key is not None:
+        if len(_SHADOW_CACHE) >= 4:
+            _SHADOW_CACHE.clear()
+        _SHADOW_CACHE[cache_key] = result
+    return result
 
 
 def _shadow_factor(smap, wpos, normal, light_dir, softness=1):
@@ -732,11 +976,13 @@ def _shadow_factor(smap, wpos, normal, light_dir, softness=1):
     sx = (px / extent * 0.5 + 0.5) * size
     sy = (0.5 - py / extent * 0.5) * size
     lit = np.zeros(px.shape)
+    ix0 = np.floor(sx).astype(int)
+    iy0 = np.floor(sy).astype(int)
     taps = range(-radius, radius + 1)
     for dx in taps:
+        ix = np.clip(ix0 + dx, 0, size - 1)
         for dy in taps:
-            ix = np.clip((sx + dx).astype(int), 0, size - 1)
-            iy = np.clip((sy + dy).astype(int), 0, size - 1)
+            iy = np.clip(iy0 + dy, 0, size - 1)
             lit += (pz >= depth[iy, ix] - 0.02)
     lit /= float((2 * radius + 1) ** 2)
     # outside the shadow camera there is no occluder data: lit, not
@@ -1136,8 +1382,7 @@ def bake_light_cache(scene, bounds, resolution=(4, 3, 3), samples=64,
     except ImportError:  # direct module import (tests/proofs)
         from lightprobes import ProbeGrid, fibonacci_sphere, sh_basis
     if scene.env is None:
-        scene.env = Environment.procedural_sky(
-            sun_dir=scene.light.direction)
+        scene.env = _default_environment(scene.light.direction)
     tris = _scene_triangles(scene)
     pos, nor, alb, emi, tri_uv, tex_id, textures = tris
     dirs = fibonacci_sphere(samples)
@@ -1369,67 +1614,36 @@ def render(scene, camera, width=960, height=540, exposure=1.0,
         raise ValueError(
             f"width/height must be ints 8..4096, got {width}x{height}")
     width, height = int(width), int(height)
+    # Re-validate at the render boundary: meshes mutated after
+    # construction (NaN positions/normals/uvs, normals set to None)
+    # fail cleanly here instead of deep in the rasterizer.
+    for _mesh, _mat in scene._items:
+        _validate_mesh(_mesh)
     if scene.env is None:
-        scene.env = Environment.procedural_sky(
-            sun_dir=scene.light.direction)
+        scene.env = _default_environment(scene.light.direction)
     g = _rasterize(scene._items, camera, width, height)
     depth, N, albedo = g["depth"], g["normal"], g["albedo"]
     rough = np.clip(g["roughness"], 0.03, 1.0)
     metal = g["metallic"]
     hit = np.isfinite(depth)
-    V = g["eye"] - g["world_pos"]
-    V /= np.maximum(np.linalg.norm(V, axis=-1, keepdims=True), 1e-9)
-    ndotv = np.clip((N * V).sum(-1), 0, 1)
-    f0 = 0.04 * (1 - metal[..., None]) + albedo * metal[..., None]
-
+    env = scene.env
     ao = ssao_pass(g, samples=ssao_samples, strength=ssao_strength, radius=ssao_radius, seed=seed) if ssao else np.ones_like(depth)
 
-    # ---- direct lighting (GGX) ----
+    # Shade hit pixels only.  Direct + IBL lighting used to run over
+    # the full frame in float64 (background pixels included, then
+    # discarded) -- a large slice of the fixed per-frame overhead at
+    # any triangle count.  Values at hit pixels are unchanged.
     hdr = np.zeros((height, width, 3))
-    lights = []
     L = np.asarray(scene.light.direction, float); L /= np.linalg.norm(L)
     shadow = np.ones_like(depth)
     if scene.light.shadows and scene._items:
+        # Full-frame: passes["shadow"] semantics (and Rust parity)
+        # cover background pixels too; lighting below uses [hit].
         smap = _shadow_map(scene._items, L, size=shadow_size)
-        shadow = _shadow_factor(smap, g["world_pos"], N, L, softness=shadow_softness)
+        shadow = _shadow_factor(smap, g["world_pos"], N, L,
+                                softness=shadow_softness)
     contact = contact_shadow_pass(g, L, steps=contact_steps) if contact_shadows \
         else np.ones_like(depth)
-    lights.append((np.broadcast_to(L, N.shape),
-                   np.array(scene.light.color) * scene.light.intensity,
-                   shadow * contact))
-    for pl in scene.point_lights:
-        to_l = np.asarray(pl.position, float) - g["world_pos"]
-        dist = np.linalg.norm(to_l, axis=-1, keepdims=True)
-        atten = point_contact_shadow(g, pl.position) \
-            if contact_shadows else np.ones_like(depth)
-        lights.append((to_l / np.maximum(dist, 1e-6),
-                       np.array(pl.color) * pl.intensity
-                       / np.maximum(dist[..., 0] ** 2, 0.01)[..., None],
-                       atten))
-    for Ldir, radiance, atten in lights:
-        H = Ldir + V
-        H /= np.maximum(np.linalg.norm(H, axis=-1, keepdims=True), 1e-9)
-        ndotl = np.clip((N * Ldir).sum(-1), 0, 1)
-        ndoth = np.clip((N * H).sum(-1), 0, 1)
-        vdoth = np.clip((V * H).sum(-1), 0, 1)
-        D = ggx_d(ndoth, rough)
-        G = smith_g(ndotv, ndotl, rough)
-        F = fresnel_schlick(vdoth[..., None], f0)
-        spec = np.minimum(D[..., None] * G[..., None] * F
-                          / np.maximum(4 * ndotv * ndotl, 1e-3)[..., None],
-                          40.0)   # clamp mirror-glint fireflies
-        kd = (1 - F) * (1 - metal[..., None])
-        diffuse = kd * albedo / math.pi
-        hdr += (diffuse + spec) * radiance * ndotl[..., None] * atten[..., None]
-
-    # ---- IBL split-sum ----
-    env = scene.env
-    refl_dir = 2 * (N * V).sum(-1, keepdims=True) * N - V
-    prefiltered = env.sample_prefiltered(refl_dir, rough)
-    lut = _sample_lut(ndotv, rough)
-    F_ibl = _fresnel_roughness(ndotv[..., None], f0, rough[..., None])
-    spec_ibl = prefiltered * (F_ibl * lut[..., 0:1] + lut[..., 1:2])
-    irradiance = env.sample_irradiance(N)
     probe_irr = None
     if probes is not None:
         flat_pos = g["world_pos"].reshape(-1, 3)
@@ -1443,25 +1657,72 @@ def render(scene, camera, width=960, height=540, exposure=1.0,
                 flat_pos[c0:c0 + 100000], flat_n[c0:c0 + 100000])
         probe_irr = probe_flat.reshape(height, width, 3) \
             * probe_strength
-        irradiance = irradiance * (1 - probe_blend) \
-            + probe_irr * probe_blend
-    kd_ibl = (1 - F_ibl) * (1 - metal[..., None])
-    diffuse_ibl = kd_ibl * albedo * irradiance / math.pi \
-        * (0.35 + 0.65 * contact)[..., None]
-    hdr += (diffuse_ibl + spec_ibl) * scene.ibl_intensity * ao[..., None]
+    if hit.any():
+        Nh, albedoh = N[hit], albedo[hit]
+        roughh, metalh = rough[hit], metal[hit]
+        wposh = g["world_pos"][hit]
+        V = g["eye"] - wposh
+        V /= np.maximum(np.linalg.norm(V, axis=-1, keepdims=True), 1e-9)
+        ndotv = np.clip((Nh * V).sum(-1), 0, 1)
+        f0 = 0.04 * (1 - metalh[:, None]) + albedoh * metalh[:, None]
 
-    hdr += g["emissive"]
-    hdr = np.where(hit[..., None], hdr, 0.0)
+        # ---- direct lighting (GGX) ----
+        lights = [(L, np.array(scene.light.color)
+                   * scene.light.intensity,
+                   shadow[hit] * contact[hit])]
+        for pl in scene.point_lights:
+            to_l = np.asarray(pl.position, float) - wposh
+            dist = np.linalg.norm(to_l, axis=-1, keepdims=True)
+            atten = point_contact_shadow(g, pl.position)[hit] \
+                if contact_shadows else np.ones(len(wposh))
+            lights.append((to_l / np.maximum(dist, 1e-6),
+                           np.array(pl.color) * pl.intensity
+                           / np.maximum(dist[:, 0] ** 2, 0.01)[:, None],
+                           atten))
+        hdr_hit = np.zeros((len(wposh), 3))
+        for Ldir, radiance, atten in lights:
+            H = Ldir + V
+            H /= np.maximum(np.linalg.norm(H, axis=-1, keepdims=True), 1e-9)
+            ndotl = np.clip((Nh * Ldir).sum(-1), 0, 1)
+            ndoth = np.clip((Nh * H).sum(-1), 0, 1)
+            vdoth = np.clip((V * H).sum(-1), 0, 1)
+            D = ggx_d(ndoth, roughh)
+            G = smith_g(ndotv, ndotl, roughh)
+            F = fresnel_schlick(vdoth[:, None], f0)
+            spec = np.minimum(D[:, None] * G[:, None] * F
+                              / np.maximum(4 * ndotv * ndotl, 1e-3)[:, None],
+                              40.0)   # clamp mirror-glint fireflies
+            kd = (1 - F) * (1 - metalh[:, None])
+            diffuse = kd * albedoh / math.pi
+            hdr_hit += (diffuse + spec) * radiance \
+                * ndotl[:, None] * atten[:, None]
 
-    # ---- background from environment ----
-    if background:
-        ys, xs = np.mgrid[0:height, 0:width]
+        # ---- IBL split-sum ----
+        refl_dir = 2 * (Nh * V).sum(-1, keepdims=True) * Nh - V
+        prefiltered = env.sample_prefiltered(refl_dir, roughh)
+        lut = _sample_lut(ndotv, roughh)
+        F_ibl = _fresnel_roughness(ndotv[:, None], f0, roughh[:, None])
+        spec_ibl = prefiltered * (F_ibl * lut[:, 0:1] + lut[:, 1:2])
+        irradiance = env.sample_irradiance(Nh)
+        if probe_irr is not None:
+            irradiance = irradiance * (1 - probe_blend) \
+                + probe_irr[hit] * probe_blend
+        kd_ibl = (1 - F_ibl) * (1 - metalh[:, None])
+        diffuse_ibl = kd_ibl * albedoh * irradiance / math.pi \
+            * (0.35 + 0.65 * contact[hit])[:, None]
+        hdr_hit += (diffuse_ibl + spec_ibl) * scene.ibl_intensity \
+            * ao[hit][:, None]
+        hdr[hit] = hdr_hit + g["emissive"][hit]
+
+    # ---- background from environment (non-hit pixels only) ----
+    if background and not hit.all():
+        ys, xs = np.nonzero(~hit)
         ndc_x = (xs + 0.5) / width * 2 - 1
         ndc_y = 1 - (ys + 0.5) / height * 2
-        dirs = (g["right"] * (ndc_x * g["tan_half"] * width / height)[..., None]
-                + g["up"] * (ndc_y * g["tan_half"])[..., None] + g["fwd"])
+        dirs = (g["right"] * (ndc_x * g["tan_half"] * width / height)[:, None]
+                + g["up"] * (ndc_y * g["tan_half"])[:, None] + g["fwd"])
         dirs /= np.linalg.norm(dirs, axis=-1, keepdims=True)
-        hdr = np.where(hit[..., None], hdr, env.background(dirs))
+        hdr[~hit] = env.background(dirs)
 
     # ---- transmission composite (refract opaque buffer) ----
     trans_weight = np.zeros_like(depth)

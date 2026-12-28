@@ -14,12 +14,33 @@ import io
 import json
 import math
 import sys
+import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import formats as F  # noqa: E402
 
-PROOF = Path(__file__).resolve().parent.parent / "proof"
+
+def _proof_dir(marker):
+    """Locate proof/ in either tree layout, cwd-independently.
+
+    Local tree: contrib/ashen_easy/proof/.  Published tree: proof/
+    at the repo root (audit HIGH-2 -- the old single hardcoded
+    location aborted pytest collection with FileNotFoundError
+    there).  Missing assets skip collection cleanly instead of
+    aborting the whole suite."""
+    here = Path(__file__).resolve().parent
+    candidates = [here.parent / "proof",
+                  *(p / "proof" for p in here.parents[1:3]),
+                  here / "proof"]
+    for cand in dict.fromkeys(candidates):
+        if (cand / marker).is_file():
+            return cand
+    raise unittest.SkipTest(
+        f"proof asset {marker!r} not found under any of "
+        f"{[str(c) for c in dict.fromkeys(candidates)]}")
+
+PROOF = _proof_dir("wave30_a17_1_source.json")
 ASSET = PROOF / "wave30_a17_1_asset.glb"
 TRUTH = json.loads((PROOF / "wave30_a17_1_source.json").read_text())
 RECORD = json.loads((PROOF / "wave30_a17_1.json").read_text())
@@ -137,7 +158,10 @@ def test_wave30_a17_1_proof_record_thresholds():
     assert checks["render"]["size"] == [1280, 720]
     assert all(p["nonbg_px"] > 3000 for p in checks["render"]["panels"])
     assert checks["render"]["texture_off_ablation_px_diff_gt8"] > 1000
-    assert (PROOF / "wave30_a17_1.png").stat().st_size > 10000
+    proof_img = next((PROOF / n for n in
+                      ("wave30_a17_1.png", "wave30_a17_1.jpg")
+                      if (PROOF / n).is_file()), None)
+    assert proof_img is not None and proof_img.stat().st_size > 10000
 
 
 if __name__ == "__main__":

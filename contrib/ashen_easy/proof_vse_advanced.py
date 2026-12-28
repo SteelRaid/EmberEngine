@@ -188,7 +188,7 @@ def main():
         edit.ripple_delete("a_hero")
         check("split + ripple_delete on copy",
               (first, second) == ("d_pbr", "d_pbr_2")
-              and edit.strip("b_unseen").frame_start == 0
+              and edit.strip("b_unseen").frame_start == 0  # noqa: B005 -- Timeline.strip(name) lookup, not str.strip
               and edit.validate() == [], edit.validate())
 
         out = PROOF / "vse_advanced_720p.mp4"

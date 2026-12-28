@@ -1257,8 +1257,9 @@ PRESETS = {
 }
 
 
-def make_volume(preset="smoke", **kw):
-    """``make_volume("fire", seed=3)`` -- preset by name, kwargs pass through."""
+def _make_volume_from_preset(preset="smoke", **kw):
+    """Preset by name, kwargs pass through (unvalidated; the public
+    ``make_volume`` below is the validated wave27 wrapper)."""
     try:
         factory = PRESETS[preset]
     except (KeyError, TypeError):
@@ -1558,7 +1559,7 @@ def _make_volume_validated(preset="smoke", **kw):
     """make_volume with preset validation (wave27): name normalised
     (case/space/alias), params validated before building."""
     checked = validate_preset(preset, **kw)
-    return PRESETS[checked["preset"]](**kw)
+    return _make_volume_from_preset(checked["preset"], **kw)
 
 
 make_volume = _make_volume_validated

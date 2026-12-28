@@ -96,7 +96,7 @@ _COLORS = {
     "hara": "green", "hari": "green", "hare": "green", "teal": "teal", "blue": "blue",
     "neela": "blue", "neeli": "blue", "neele": "blue", "sky": "sky", "aasmani": "sky",
     "purple": "purple", "baingani": "purple", "pink": "pink",
-    "gulabi": "pink", "baingani": "purple", "sand": "sand", "stone": "stone", "copper": "copper",
+    "gulabi": "pink", "sand": "sand", "stone": "stone", "copper": "copper",
     "tamba": "copper", "silver": "silver", "chandi": "silver",
     "charcoal": "charcoal",
 }
