@@ -364,7 +364,7 @@ Best proof images/videos compressed to keep total repo under 100MB. No engine fe
 - proof/wave23_volumes_raster_12_preview_writes_nothing.jpg
 - proof/wave23_volumes_raster_contact.jpg
 
-## Wave24 (breadth 740/1038 confirmed, candidates 755/1038 and advanced 107/120, A14 beauty NO, A18 4K60 NO)
+## Wave24 (adjudicated: breadth 740/1038 +0, advanced 104/120 +1 A17-5 only, A14 beauty NO, A18 4K60 NO)
 
 - proof/wave24_a14_beauty_1080p.jpg
 - proof/wave24_a14_beauty_raw_1080p.jpg
