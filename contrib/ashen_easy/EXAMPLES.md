@@ -199,3 +199,29 @@ prints each example's counts and check result
   frame pipelines, not the one-call video.
 - Scenes are composed from easy shapes only; for real models use
   `formats.load_model(...)`, for named-object editing `scene_graph`.
+
+## 8. Film examples (shot + move + shot list)
+
+Five golden-ready specs, separate from the four gallery scenes:
+`vertical_short` (9:16 push-in + hook/reveal shots), `product_orbit`
+(1:1 orbit), `establishing` (2.39:1 crane-up), `dialogue`
+(over-shoulder handheld + coverage shots), `aerial_reveal` (flyover).
+
+```python
+from ashen_easy.examples_easy import (
+    check_film_examples, describe_film_example, film_example_spec,
+    list_film_examples)
+from ashen_easy.golden import make_scene, plan_video
+
+assert list_film_examples() == ["vertical_short", "product_orbit",
+                                "establishing", "dialogue", "aerial_reveal"]
+assert check_film_examples()["ok"]
+for name in list_film_examples():
+    info = describe_film_example(name)
+    print(name, info["film"]["shot"], info["film"]["move"],
+          info["film"]["aspect"], info["objects"], "objects")
+spec = film_example_spec("vertical_short")
+assert spec["film"]["aspect"] == "9:16" and len(spec["shots"]) == 2
+scene, camera = make_scene(spec)       # framed by the film words
+assert plan_video(spec)["frames"] == 96
+```

@@ -1654,3 +1654,415 @@ def render_fast(scene, camera, width=1280, height=720, **kwargs):
     """One-call render (creates a renderer; reuse the class for speed)."""
     with InstancedRenderer(width, height, **kwargs) as renderer:
         return renderer.render(scene, camera)
+
+
+# ================================================================ breadth
+import math  # noqa: E402  (breadth section; module had none)
+# Planning breadth (CPU, numpy): matrices, cull/LOD selection, cascades,
+# spatial chunks, draw/memory estimates.  No GL needed for any of it.
+
+def _arr3(v, what):
+    a = np.asarray(v, dtype="f8")
+    if a.shape != (3,) or not np.all(np.isfinite(a)):
+        raise ValueError(f"{what} must be 3 finite numbers, got {v!r}")
+    return a
+
+
+def _centres_radii(centres, radii):
+    c = np.asarray(centres, dtype="f8").reshape(-1, 3)
+    r = np.asarray(radii, dtype="f8").reshape(-1)
+    if len(c) != len(r):
+        raise ValueError(f"{len(c)} centres but {len(r)} radii; one per centre")
+    if np.any(r < 0) or not np.all(np.isfinite(c)):
+        raise ValueError("centres must be finite and radii >= 0")
+    return c, r
+
+
+def look_at_matrix(eye, target, up=(0, 0, 1)):
+    """Row-major view matrix (Z-up world, camera looks down -Z view)."""
+    eye, target, up = _arr3(eye, "eye"), _arr3(target, "target"), _arr3(up, "up")
+    fwd = target - eye
+    if np.linalg.norm(fwd) < 1e-12:
+        raise ValueError("look_at eye and target coincide; move one")
+    fwd /= np.linalg.norm(fwd)
+    right = np.cross(fwd, up)
+    if np.linalg.norm(right) < 1e-9:
+        raise ValueError("look_at up is parallel to view direction; pick another up")
+    right /= np.linalg.norm(right)
+    true_up = np.cross(right, fwd)
+    m = np.eye(4)
+    m[0, :3], m[1, :3], m[2, :3] = right, true_up, -fwd
+    m[:3, 3] = -(m[:3, :3] @ eye)
+    return m
+
+
+def perspective_matrix(fov_degrees=60.0, aspect=16 / 9, near=0.1, far=500.0):
+    """OpenGL-style perspective projection (row-major, clip -w..w)."""
+    if not 0 < fov_degrees < 180 or aspect <= 0 or not 0 < near < far:
+        raise ValueError("perspective needs 0<fov<180, aspect>0, 0<near<far; "
+                         f"got fov={fov_degrees}, aspect={aspect}, "
+                         f"near={near}, far={far}")
+    f = 1.0 / math.tan(math.radians(fov_degrees) / 2)
+    m = np.zeros((4, 4))
+    m[0, 0] = f / aspect; m[1, 1] = f
+    m[2, 2] = (far + near) / (near - far)
+    m[2, 3] = 2 * far * near / (near - far)
+    m[3, 2] = -1.0
+    return m
+
+
+def ortho_matrix(left, right, bottom, top, near=0.1, far=500.0):
+    """OpenGL-style orthographic projection (shadow cameras, minimaps)."""
+    if right == left or top == bottom or far == near:
+        raise ValueError("ortho box must have non-zero width/height/depth")
+    m = np.eye(4)
+    m[0, 0] = 2 / (right - left); m[0, 3] = -(right + left) / (right - left)
+    m[1, 1] = 2 / (top - bottom); m[1, 3] = -(top + bottom) / (top - bottom)
+    m[2, 2] = -2 / (far - near); m[2, 3] = -(far + near) / (far - near)
+    return m
+
+
+def view_projection_matrix(eye, target, fov_degrees=60.0, aspect=16 / 9,
+                           near=0.1, far=500.0, up=(0, 0, 1)):
+    """Projection @ view, ready for frustum_planes()."""
+    return perspective_matrix(fov_degrees, aspect, near, far) @ \
+        look_at_matrix(eye, target, up)
+
+
+def frustum_corners(matrix):
+    """8 world-space frustum corners from a view-projection matrix."""
+    m = np.asarray(matrix, dtype="f8")
+    if m.shape != (4, 4):
+        raise ValueError(f"frustum_corners needs a 4x4 matrix, got {m.shape}")
+    inv = np.linalg.inv(m)
+    corners = []
+    for x, y, z in product((-1, 1), repeat=3):
+        p = inv @ np.array([x, y, z, 1.0])
+        corners.append(p[:3] / p[3])
+    return np.array(corners)
+
+
+def sphere_in_frustum(centre, radius, planes):
+    """Scalar conservative sphere/frustum test (one instance)."""
+    c = _arr3(centre, "centre")
+    planes = np.asarray(planes, dtype="f8")
+    return bool(np.all(planes[:, :3] @ c + planes[:, 3] >= -abs(radius)))
+
+
+def aabb_in_frustum(low, high, planes):
+    """Conservative AABB/frustum test (p-vertex method)."""
+    lo, hi = _arr3(low, "low"), _arr3(high, "high")
+    planes = np.asarray(planes, dtype="f8")
+    for n, d in zip(planes[:, :3], planes[:, 3]):
+        p = np.where(n >= 0, hi, lo)
+        if n @ p + d < 0:
+            return False
+    return True
+
+
+def distance_cull_mask(centres, eye, max_distance):
+    """True where centre is within max_distance of eye (draw distance)."""
+    c = np.asarray(centres, dtype="f8").reshape(-1, 3)
+    if max_distance <= 0:
+        raise ValueError(f"max_distance must be > 0, got {max_distance!r}")
+    return np.linalg.norm(c - _arr3(eye, "eye"), axis=1) <= max_distance
+
+
+def screen_size_mask(centres, radii, eye, min_fraction=0.002,
+                     fov_degrees=60.0):
+    """True where a sphere covers >= min_fraction of screen height.
+
+    The classic small-object cull: sub-pixel instances cost a draw for
+    nothing.  Fraction is angular diameter / vertical fov.
+    """
+    c, r = _centres_radii(centres, radii)
+    dist = np.maximum(np.linalg.norm(c - _arr3(eye, "eye"), axis=1), 1e-9)
+    frac = 2 * np.arctan2(r, dist) / math.radians(fov_degrees)
+    return frac >= min_fraction
+
+
+def sort_by_depth(centres, eye, front_to_back=True):
+    """Instance order indices by distance (opaque: front-to-back for
+    early-z; transparent: back-to-front for correct blending)."""
+    c = np.asarray(centres, dtype="f8").reshape(-1, 3)
+    d = np.linalg.norm(c - _arr3(eye, "eye"), axis=1)
+    order = np.argsort(d, kind="stable")
+    return order if front_to_back else order[::-1]
+
+
+def lod_histogram(centres, eye, distances=(10.0, 25.0, 60.0)):
+    """{lod_level: instance_count} for a centre set from ``eye``."""
+    levels = lod_levels(np.asarray(centres, dtype="f8").reshape(-1, 3),
+                        _arr3(eye, "eye"), distances)
+    return {int(k): int((levels == k).sum())
+            for k in range(len(tuple(distances)) + 1)}
+
+
+def select_instances(centres, radii, eye=None, planes=None,
+                    max_distance=None, min_screen_fraction=None,
+                    fov_degrees=60.0, occlude=False):
+    """Combined cull: frustum + distance + screen-size (+ occlusion).
+
+    Returns (keep_mask, stats dict with per-stage survivor counts) so a
+    caller can see which stage culled what -- no silent disappearing.
+    """
+    c, r = _centres_radii(centres, radii)
+    keep = np.ones(len(c), dtype=bool)
+    stats = {"total": int(len(c))}
+    if planes is not None:
+        keep &= visible_mask(c, r, planes)
+        stats["after_frustum"] = int(keep.sum())
+    if max_distance is not None:
+        if eye is None:
+            raise ValueError("max_distance culling needs eye=")
+        keep &= distance_cull_mask(c, eye, max_distance)
+        stats["after_distance"] = int(keep.sum())
+    if min_screen_fraction is not None:
+        if eye is None:
+            raise ValueError("screen-size culling needs eye=")
+        keep &= screen_size_mask(c, r, eye, min_screen_fraction, fov_degrees)
+        stats["after_screen_size"] = int(keep.sum())
+    if occlude:
+        if eye is None:
+            raise ValueError("occlusion culling needs eye=")
+        keep &= occlusion_mask(c, r, eye)
+        stats["after_occlusion"] = int(keep.sum())
+    stats["kept"] = int(keep.sum())
+    stats["culled"] = int(len(c) - keep.sum())
+    return keep, stats
+
+
+def spatial_chunks(centres, cell_size=10.0):
+    """Grid-partition instance indices: {cell_tuple: index_array}.
+
+    The unit of streaming/culling for big worlds: cull or load whole
+    cells.  Cell size ~ view distance / 4 is a sane start.
+    """
+    c = np.asarray(centres, dtype="f8").reshape(-1, 3)
+    if cell_size <= 0:
+        raise ValueError(f"cell_size must be > 0, got {cell_size!r}")
+    cells = {}
+    for i, p in enumerate(c):
+        key = tuple(np.floor(p / cell_size).astype(int))
+        cells.setdefault(key, []).append(i)
+    return {k: np.array(v) for k, v in sorted(cells.items())}
+
+
+def chunk_bounds(centres, radii, indices):
+    """(low, high, centre, radius) bounding a subset of instances."""
+    c, r = _centres_radii(centres, radii)
+    idx = np.asarray(indices, dtype=int)
+    if not len(idx):
+        raise ValueError("chunk_bounds needs at least one index")
+    lo = (c[idx] - r[idx][:, None]).min(axis=0)
+    hi = (c[idx] + r[idx][:, None]).max(axis=0)
+    centre = (lo + hi) / 2
+    radius = float(np.linalg.norm(hi - lo) / 2)
+    return lo, hi, centre, radius
+
+
+def cascade_splits(near=0.5, far=200.0, count=4, blend=0.5):
+    """Shadow cascade split distances (practical scheme: log/uniform mix).
+
+    ``blend`` 0 = uniform, 1 = logarithmic, 0.5 = the usual compromise.
+    Returns count+1 boundaries from near to far.
+    """
+    if not 0 < near < far or not isinstance(count, int) or count < 1 \
+            or not 0 <= blend <= 1:
+        raise ValueError("cascade_splits needs 0<near<far, count>=1, "
+                         f"blend in [0,1]; got near={near}, far={far}, "
+                         f"count={count}, blend={blend}")
+    out = [float(near)]
+    for i in range(1, count):
+        f = i / count
+        uniform = near + (far - near) * f
+        log = near * (far / near) ** f
+        out.append(uniform * (1 - blend) + log * blend)
+    out.append(float(far))
+    return out
+
+
+def compose_matrix(translate=(0, 0, 0), rotation_degrees=(0, 0, 0),
+                   scale=1.0):
+    """TRS -> 4x4 row-major matrix (XYZ Euler degrees, Z-up)."""
+    t = _arr3(translate, "translate")
+    sc = np.array([scale] * 3, dtype="f8") if np.isscalar(scale) \
+        else _arr3(scale, "scale")
+    rx, ry, rz = (math.radians(a) for a in _arr3(rotation_degrees, "rotation"))
+    cx, sx, cy, sy, cz, sz = (math.cos(rx), math.sin(rx), math.cos(ry),
+                              math.sin(ry), math.cos(rz), math.sin(rz))
+    rot_x = np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]])
+    rot_y = np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]])
+    rot_z = np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])
+    m = np.eye(4)
+    m[:3, :3] = rot_z @ rot_y @ rot_x @ np.diag(sc)
+    m[:3, 3] = t
+    return m
+
+
+def decompose_matrix(matrix):
+    """4x4 -> {translate, scale, rotation_degrees} (XYZ Euler).
+
+    Exact for TRS matrices without shear; mirrored (negative det)
+    matrices report the mirror on X scale.
+    """
+    m = np.asarray(matrix, dtype="f8")
+    if m.shape != (4, 4):
+        raise ValueError(f"decompose_matrix needs 4x4, got {m.shape}")
+    basis = m[:3, :3]
+    scale = np.linalg.norm(basis, axis=0)
+    if np.linalg.det(basis) < 0:
+        scale[0] = -scale[0]
+    rot = basis / np.where(scale == 0, 1, scale)
+    ry = math.asin(max(-1.0, min(1.0, -rot[2, 0])))
+    if abs(math.cos(ry)) > 1e-9:
+        rx = math.atan2(rot[2, 1], rot[2, 2])
+        rz = math.atan2(rot[1, 0], rot[0, 0])
+    else:
+        rx, rz = math.atan2(-rot[1, 2], rot[1, 1]), 0.0
+    return {"translate": tuple(m[:3, 3]), "scale": tuple(scale),
+            "rotation_degrees": tuple(math.degrees(a) for a in (rx, ry, rz))}
+
+
+def billboard_matrix(position, eye, up=(0, 0, 1), scale=1.0,
+                     cylindrical=True):
+    """Matrix orienting a quad at ``position`` to face ``eye``.
+
+    Cylindrical (default) keeps Z-up -- trees/signs; spherical faces
+    fully -- particles/glows.  Local +X right, +Z up-ish, -Y toward eye
+    (matching the text3d/prism front-face convention).
+    """
+    pos, eye = _arr3(position, "position"), _arr3(eye, "eye")
+    to_eye = eye - pos
+    if np.linalg.norm(to_eye) < 1e-12:
+        raise ValueError("billboard eye coincides with position")
+    if cylindrical:
+        to_eye[2] = 0.0
+        if np.linalg.norm(to_eye) < 1e-12:
+            to_eye = np.array([0.0, -1.0, 0.0])
+    fwd = to_eye / np.linalg.norm(to_eye)          # toward eye = local -Y
+    upv = _arr3(up, "up")
+    right = np.cross(upv, -fwd)
+    if np.linalg.norm(right) < 1e-9:
+        right = np.array([1.0, 0, 0])
+    right /= np.linalg.norm(right)
+    true_up = np.cross(-fwd, right)
+    m = np.eye(4)
+    m[:3, 0], m[:3, 1], m[:3, 2] = right * scale, -fwd * scale, true_up * scale
+    m[:3, 3] = pos
+    return m
+
+
+def instance_memory_estimate(instances, vertices_per_instance=36,
+                             batched_fraction=0.0):
+    """GPU byte estimate: instanced rows vs baked batch vertices.
+
+    Instanced: shared geometry once + INSTANCE_FLOATS per instance.
+    Batched fraction pays BATCH_VERTEX_FLOATS per vertex instead.
+    """
+    if instances < 0 or vertices_per_instance < 0 \
+            or not 0 <= batched_fraction <= 1:
+        raise ValueError("estimate needs instances>=0, vertices>=0, "
+                         "batched_fraction in [0,1]")
+    instanced = int(instances * (1 - batched_fraction))
+    batched = instances - instanced
+    row_bytes = instanced * INSTANCE_FLOATS * 4
+    batch_bytes = batched * vertices_per_instance * BATCH_VERTEX_FLOATS * 4
+    naive_bytes = instances * vertices_per_instance * BATCH_VERTEX_FLOATS * 4
+    return {"instances": int(instances), "instance_row_bytes": row_bytes,
+            "batch_vertex_bytes": batch_bytes,
+            "total_bytes": row_bytes + batch_bytes,
+            "naive_expanded_bytes": naive_bytes,
+            "saving_vs_naive": (1 - (row_bytes + batch_bytes) / naive_bytes)
+            if naive_bytes else 0.0}
+
+
+def draw_call_estimate(groups, chunks=0, passes=("shadow", "main")):
+    """Draw calls per pass: one per group + one per batch chunk.
+
+    ``groups``: iterable of instance counts (or an int group count).
+    Transparent groups should be counted in main only by the caller.
+    """
+    n_groups = groups if isinstance(groups, int) else len(list(groups))
+    per_pass = n_groups + int(chunks)
+    return {"per_pass": per_pass, "passes": list(passes),
+            "total": per_pass * len(tuple(passes))}
+
+
+def batch_plan_summary(compiled, threshold=8, max_instances=256,
+                       max_vertices=49152):
+    """plan_batches() distilled to counts (what will actually draw)."""
+    surface, depth, batched_groups, batched_instances = plan_batches(
+        compiled, threshold, max_instances, max_vertices)
+    return {"groups": len(compiled.groups),
+            "objects": compiled.objects,
+            "instanced_groups": len(compiled.groups) - len(batched_groups),
+            "batched_groups": len(batched_groups),
+            "batched_instances": int(batched_instances),
+            "surface_chunks": len(surface), "depth_chunks": len(depth),
+            "surface_chunk_vertices": int(sum(c.vertex_count
+                                              for c in surface))}
+
+
+def breadth_selftest():
+    """Embedded proof: matrices/culling/LOD/cascades/estimates."""
+    checks = []
+    def ok(name, cond):
+        checks.append(name)
+        if not cond:
+            raise ValueError(f"breadth_selftest failed: {name}")
+    vp = view_projection_matrix((0, -10, 2), (0, 0, 1))
+    planes = frustum_planes(vp)
+    ok("sphere_in", sphere_in_frustum((0, 0, 1), 0.5, planes))
+    ok("sphere_out", not sphere_in_frustum((0, -30, 1), 0.5, planes))
+    ok("aabb", aabb_in_frustum((-1, -1, 0), (1, 1, 2), planes)
+       and not aabb_in_frustum((50, -50, 0), (51, -49, 1), planes))
+    corners = frustum_corners(vp)
+    ok("corners", corners.shape == (8, 3) and np.all(np.isfinite(corners)))
+    centres = np.array([[0, 0, 1], [0, 50, 1], [30, 0, 1], [0, 5, 1]], float)
+    radii = np.ones(4)
+    keep, stats = select_instances(centres, radii, eye=(0, -10, 2),
+                                   planes=planes, max_distance=30)
+    ok("select", stats["total"] == 4 and stats["kept"] == int(keep.sum())
+       and keep[0])
+    ok("distance", distance_cull_mask(centres, (0, 0, 0), 10).tolist()
+       == [True, False, False, True])
+    ok("screen_size", screen_size_mask([[0, 0, 0], [0, 1000, 0]],
+                                       [1, 1], (0, -10, 0))[0])
+    ok("sort", sort_by_depth(centres, (0, -10, 0))[0] == 0
+       and sort_by_depth(centres, (0, -10, 0), False)[0] != 0)
+    hist = lod_histogram(centres, (0, 0, 0), distances=(10, 60))
+    ok("lod_hist", sum(hist.values()) == 4 and hist[0] >= 2)
+    cells = spatial_chunks(np.random.default_rng(1).uniform(-20, 20, (500, 3)),
+                           cell_size=10)
+    ok("chunks", sum(len(v) for v in cells.values()) == 500)
+    lo, hi, c, r = chunk_bounds(centres, radii, [0, 3])
+    ok("chunk_bounds", lo[1] <= 0 and hi[1] >= 5 and r > 0)
+    splits = cascade_splits(0.5, 200, 4)
+    ok("cascades", len(splits) == 5 and splits[0] == 0.5
+       and splits[-1] == 200 and splits == sorted(splits))
+    m = compose_matrix((1, 2, 3), (10, 20, 30), scale=(2, 1, 1))
+    d = decompose_matrix(m)
+    ok("compose_decompose", np.allclose(d["translate"], (1, 2, 3))
+       and np.allclose(d["scale"], (2, 1, 1), atol=1e-9)
+       and np.allclose(compose_matrix(d["translate"],
+                                       d["rotation_degrees"], d["scale"]),
+                       m, atol=1e-9))
+    bb = billboard_matrix((0, 0, 1), (0, -10, 1))
+    ok("billboard", np.allclose(bb[:3, 3], (0, 0, 1))
+       and bb[1, 1] > 0)          # local -Y (= -column1) faces eye at -Y
+    est = instance_memory_estimate(10000, 36)
+    ok("memory", est["saving_vs_naive"] > 0.9)
+    ok("draw_calls", draw_call_estimate([10, 5, 1], chunks=2)["total"] == 10)
+    ok("ortho", frustum_planes(ortho_matrix(-5, 5, -5, 5)).shape == (6, 4))
+    return {"module": "instancing", "checks": len(checks), "passed": checks}
+
+
+__all__ += ["look_at_matrix", "perspective_matrix", "ortho_matrix",
+            "view_projection_matrix", "frustum_corners", "sphere_in_frustum",
+            "aabb_in_frustum", "distance_cull_mask", "screen_size_mask",
+            "sort_by_depth", "lod_histogram", "select_instances",
+            "spatial_chunks", "chunk_bounds", "cascade_splits",
+            "compose_matrix", "decompose_matrix", "billboard_matrix",
+            "instance_memory_estimate", "draw_call_estimate",
+            "batch_plan_summary", "breadth_selftest"]

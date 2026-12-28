@@ -5,7 +5,7 @@
 EmberEngine is a fork/extension of [Ashen Engine](https://github.com/nkieswetter/ashen-engine) (Apache-2.0, see root `LICENSE`, `NOTICE`, `NOTICES.md`, `CC-BY-4.0.txt` and `Ashen Core/LICENSE.txt`; upstream README preserved as `UPSTREAM-ASHEN-README.md`). Built for AI agents: no GUI, no modelling, no 2D — full 3D only.
 
 ## Honest status (2026-12-28)
-- Breadth candidate **740/1,038 sub-features (71.3%)** = 608 strict (wave22) + 132 wave23 (11 groups x 12, no exact duplicates), advanced **103/120 (85.8%)** (101 + A05.6 external-PBR + A20.3 self-fix flips). Wave23 counts are candidate/pending final checklist adjudication, not Blender parity yet.
+- Breadth **740/1,038 sub-features (71.3%)** confirmed, advanced **103/120 (85.8%)** confirmed. Wave24 candidates pending adjudication: breadth 755/1,038, advanced 107/120. Not Blender parity yet: A14 beauty still NO by eye, A18 realtime 4K60 still NO, RAM still not below Ashen main (reduction last). Formats 39 native import / 38 export incl GLB/OBJ/FBX. Main render 3.06-4.41x vs Ashen was wave15 ABBA, stale until rerun on current tree.
 - Main render **3.06–4.41× faster than Ashen main** (720p ABBA, wave15, all measured scenes ≥3×; main render only, not every operation, not re-measured in wave22/23).
 - RAM is **not yet below main** — fork-easy peak RSS (VmHWM) +4.0% (colonnade) to +17.4% (meridian) vs upstream in `proof/ram_baseline.md`; RAM reduction is the last phase, not claimed done. Do not claim lower RAM.
 - Repo ~38.2MB / 1,277 files (<100MB), proof compressed/selected (raw ~430MB proof + Rust target/ excluded), no feature removed.

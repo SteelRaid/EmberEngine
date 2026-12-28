@@ -1840,3 +1840,953 @@ def procedural(kind, **kw):
 checker_texture, gradient_texture = checker, gradient
 noise_texture, brick_texture = noise, brick
 musgrave_texture, magic_texture = musgrave, magic
+
+
+# --------------------------------------------------------------------------
+# Ember breadth: texture ops, PBR-set derivation/validation, more
+# procedurals, atlas/UDIM/triplanar/mip sampling.  All deterministic,
+# stdlib-only, small-texture friendly (no numpy requirement).
+# --------------------------------------------------------------------------
+
+def _check_tex(tex, fn="operation"):
+    if not isinstance(tex, Texture):
+        raise TextureError(f"{fn} needs a Texture, got {type(tex).__name__}")
+    return tex
+
+
+def _map_rgb(tex, fn, *, role=None, color_space=None, name_suffix=""):
+    """Per-pixel fn(r,g,b,a bytes)->tuple bytes, alpha preserved by fn."""
+    _check_tex(tex)
+    c = tex.channels
+    out = bytearray(len(tex.data))
+    for i in range(0, len(tex.data), c):
+        px = tex.data[i:i + c]
+        rgb = (px[0],) * 3 if c == 1 else tuple(px[:3])
+        a = px[3] if c == 4 else 255
+        res = fn(rgb[0], rgb[1], rgb[2], a)
+        if c == 1:
+            out[i] = res[0]
+        else:
+            out[i:i + c] = bytes(res[:c])
+    return replace(tex, data=bytes(out),
+                   role=role or tex.role,
+                   color_space=color_space or tex.color_space,
+                   name=(tex.name + name_suffix) if name_suffix else tex.name)
+
+
+def _clamp_byte(v):
+    return max(0, min(255, round(v)))
+
+
+def invert(tex, *, channels="rgb"):
+    """Invert RGB (alpha untouched) or one channel name r/g/b/a."""
+    idx = {"rgb": (0, 1, 2), "r": (0,), "g": (1,), "b": (2,), "a": (3,)}
+    if channels not in idx:
+        raise TextureError(f"channels must be rgb|r|g|b|a, got {channels!r}")
+    def fn(r, g, b, a):
+        vals = [r, g, b, a]
+        for i in idx[channels]:
+            vals[i] = 255 - vals[i]
+        return tuple(vals)
+    return _map_rgb(tex, fn, name_suffix="_inv")
+
+
+def levels(tex, black=0.0, white=1.0, gamma=1.0):
+    """Input levels: remap [black,white] to [0,1] with midtone gamma."""
+    if not 0.0 <= black < white <= 1.0 or gamma <= 0:
+        raise TextureError("levels needs 0<=black<white<=1 and gamma>0")
+    lut = bytes(_clamp_byte((((i / 255 - black) / (white - black))
+                             if black < i / 255 < white else
+                             0.0 if i / 255 <= black else 1.0)
+                            ** (1.0 / gamma) * 255) for i in range(256))
+    return _map_rgb(tex, lambda r, g, b, a: (lut[r], lut[g], lut[b], a),
+                    name_suffix="_levels")
+
+
+def brightness_contrast(tex, brightness=0.0, contrast=0.0):
+    lut = bytes(_clamp_byte(((i / 255 - 0.5) * (1 + contrast) + 0.5
+                             + brightness) * 255) for i in range(256))
+    return _map_rgb(tex, lambda r, g, b, a: (lut[r], lut[g], lut[b], a))
+
+
+def gamma_adjust(tex, gamma=1.0):
+    if gamma <= 0:
+        raise TextureError("gamma must be > 0")
+    lut = bytes(_clamp_byte((i / 255) ** gamma * 255) for i in range(256))
+    return _map_rgb(tex, lambda r, g, b, a: (lut[r], lut[g], lut[b], a))
+
+
+def hue_shift(tex, hue=0.0, saturation=1.0, value=1.0):
+    """HSV adjust: hue in turns, saturation/value multipliers."""
+    import colorsys
+    def fn(r, g, b, a):
+        h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+        rgb = colorsys.hsv_to_rgb((h + hue) % 1.0,
+                                  max(0.0, min(1.0, s * saturation)),
+                                  max(0.0, min(1.0, v * value)))
+        return tuple(_clamp_byte(c * 255) for c in rgb) + (a,)
+    return _map_rgb(tex, fn, name_suffix="_hsv")
+
+
+def threshold(tex, level=0.5, invert_result=False):
+    cut = level * 255
+    def fn(r, g, b, a):
+        lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+        v = 255 if (lum >= cut) != invert_result else 0
+        return (v, v, v, a)
+    return _map_rgb(tex, fn, role="mask", color_space="non-color",
+                    name_suffix="_mask")
+
+
+def posterize(tex, levels_count=4):
+    if int(levels_count) < 2:
+        raise TextureError("posterize levels_count must be >= 2")
+    n = int(levels_count) - 1
+    lut = bytes(_clamp_byte(round(i / 255 * n) / n * 255) for i in range(256))
+    return _map_rgb(tex, lambda r, g, b, a: (lut[r], lut[g], lut[b], a))
+
+
+def _convolve(tex, kernel, divisor=None, offset=0.0):
+    _check_tex(tex)
+    k = len(kernel)
+    if k % 2 == 0 or any(len(row) != k for row in kernel):
+        raise TextureError("kernel must be square with odd size")
+    div = divisor if divisor is not None else (sum(sum(r) for r in kernel)
+                                               or 1.0)
+    rad, w, h, c = k // 2, tex.width, tex.height, tex.channels
+    out = bytearray(len(tex.data))
+    for y in range(h):
+        for x in range(w):
+            acc = [0.0] * c
+            for ky in range(k):
+                yy = min(h - 1, max(0, y + ky - rad))
+                for kx in range(k):
+                    xx = min(w - 1, max(0, x + kx - rad))
+                    i = (yy * w + xx) * c
+                    wgt = kernel[ky][kx]
+                    for ch in range(c):
+                        acc[ch] += tex.data[i + ch] * wgt
+            i = (y * w + x) * c
+            for ch in range(c):
+                out[i + ch] = tex.data[i + ch] if (c == 4 and ch == 3) \
+                    else _clamp_byte(acc[ch] / div + offset)
+    return replace(tex, data=bytes(out))
+
+
+def blur(tex, radius=1):
+    """Box blur (separable via repeated 3x3 for radius>1), edge-clamped."""
+    if int(radius) < 1:
+        raise TextureError("blur radius must be >= 1")
+    out = tex
+    for _ in range(int(radius)):
+        out = _convolve(out, [[1, 2, 1], [2, 4, 2], [1, 2, 1]])
+    return replace(out, name=tex.name + "_blur")
+
+
+def sharpen(tex, amount=1.0):
+    k = [[0, -amount, 0], [-amount, 1 + 4 * amount, -amount],
+         [0, -amount, 0]]
+    return replace(_convolve(tex, k, divisor=1.0), name=tex.name + "_sharp")
+
+
+def emboss(tex):
+    return replace(_convolve(tex, [[-2, -1, 0], [-1, 1, 1], [0, 1, 2]],
+                             divisor=1.0, offset=128),
+                   role="data", color_space="non-color",
+                   name=tex.name + "_emboss")
+
+
+def edge_detect(tex, strength=1.0):
+    """Sobel gradient magnitude -> grey mask (non-color)."""
+    gray = tex.grayscale()
+    gx = _convolve(gray, [[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]], divisor=1.0)
+    gy = _convolve(gray, [[-1, -2, -1], [0, 0, 0], [1, 2, 1]], divisor=1.0)
+    # _convolve clamps negatives; recompute signed via offset trick:
+    gx = _convolve(gray, [[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]],
+                   divisor=8.0, offset=128)
+    gy = _convolve(gray, [[-1, -2, -1], [0, 0, 0], [1, 2, 1]],
+                   divisor=8.0, offset=128)
+    out = bytes(_clamp_byte(math.hypot(a - 128, b - 128) * 2 * strength)
+                for a, b in zip(gx.data, gy.data))
+    return replace(gray, data=out, role="mask", color_space="non-color",
+                   name=tex.name + "_edges")
+
+
+def normal_strength(tex, strength=1.0):
+    """Scale tangent-space normal XY (strength 0 = flat)."""
+    def fn(r, g, b, a):
+        x = (r / 255 * 2 - 1) * strength
+        y = (g / 255 * 2 - 1) * strength
+        z = math.sqrt(max(0.0, 1.0 - min(1.0, x * x + y * y)))
+        return tuple(_clamp_byte((c * 0.5 + 0.5) * 255)
+                     for c in (x, y, z)) + (a,)
+    return _map_rgb(tex, fn, role="normal", color_space="non-color")
+
+
+def normal_invert_green(tex):
+    """OpenGL (+Y) <-> DirectX (-Y) normal map conversion."""
+    return _map_rgb(tex, lambda r, g, b, a: (r, 255 - g, b, a),
+                    role="normal", color_space="non-color",
+                    name_suffix="_dx")
+
+
+def normal_blend(base, detail, mode="reoriented"):
+    """Blend two normal maps: reoriented (RNM) or udn or linear."""
+    _check_tex(base); _check_tex(detail)
+    if base.size != detail.size:
+        raise TextureError(f"normal_blend sizes differ {base.size} vs "
+                           f"{detail.size}; resize first")
+    def dec(px):
+        return tuple(c / 255 * 2 - 1 for c in px[:3])
+    out = bytearray(base.width * base.height * 3)
+    for i in range(base.width * base.height):
+        t = dec(base.data[i * base.channels:(i + 1) * base.channels]
+                if base.channels >= 3 else (base.data[i],) * 3)
+        u = dec(detail.data[i * detail.channels:(i + 1) * detail.channels]
+                if detail.channels >= 3 else (detail.data[i],) * 3)
+        if mode == "reoriented":
+            # RNM: t=(t.xy, t.z+1), u=(-u.x,-u.y,u.z); n=t*dot(t,u)/t.z-u
+            tt = (t[0], t[1], t[2] + 1.0)
+            uu = (-u[0], -u[1], u[2])
+            d = sum(tt[j] * uu[j] for j in range(3))
+            n = tuple(tt[j] * d / tt[2] - uu[j] if tt[2] else u[j]
+                      for j in range(3))
+        elif mode == "udn":
+            n = (t[0] + u[0], t[1] + u[1], t[2])
+        elif mode == "linear":
+            n = tuple(t[j] + u[j] for j in range(3))
+        else:
+            raise TextureError("normal_blend mode must be reoriented|udn|linear")
+        length = math.sqrt(sum(c * c for c in n)) or 1.0
+        out[i * 3:(i + 1) * 3] = bytes(
+            _clamp_byte((c / length * 0.5 + 0.5) * 255) for c in n)
+    return Texture(base.width, base.height, bytes(out), channels=3,
+                   color_space="non-color", role="normal",
+                   name=base.name + "_blend", source="normal_blend",
+                   format="procedural")
+
+
+def height_to_ao(tex, strength=1.0, radius=2):
+    """Cheap AO from height: blurred height below local height occludes."""
+    _check_tex(tex)
+    gray = tex.grayscale()
+    blurred = blur(gray, radius)
+    out = bytes(_clamp_byte(255 - max(0, b - a) * 2 * strength)
+                for a, b in zip(gray.data, blurred.data))
+    return replace(gray, data=out, role="ao", color_space="non-color",
+                   name=tex.name + "_ao")
+
+
+def gloss_to_roughness(tex):
+    return replace(invert(tex.grayscale()), role="roughness",
+                   color_space="non-color", name=tex.name + "_roughness")
+
+
+def roughness_from_albedo(tex, base=0.6, variation=0.3):
+    """Darker albedo -> rougher (dirt/grime heuristic), grey output."""
+    gray = tex.grayscale()
+    lut = bytes(_clamp_byte((base + variation * (0.5 - i / 255)) * 255)
+                for i in range(256))
+    return replace(gray, data=gray.data.translate(lut), role="roughness",
+                   color_space="non-color", name=tex.name + "_roughness")
+
+
+def split_channels(tex):
+    """{'r': grey, 'g':..., 'b':..., 'a':...} single-channel textures."""
+    _check_tex(tex)
+    names = ("r", "g", "b", "a")[:tex.channels]
+    return {name: Texture(tex.width, tex.height,
+                          tex.data[i::tex.channels], channels=1,
+                          color_space="non-color", role="data",
+                          name=f"{tex.name}_{name}", source="split",
+                          format="procedural")
+            for i, name in enumerate(names)}
+
+
+def merge_channels(r, g, b, a=None, *, role="data"):
+    """Combine grey textures into RGB(A) (sizes must match)."""
+    for t in (r, g, b) + ((a,) if a else ()):
+        _check_tex(t)
+    if len({t.size for t in (r, g, b) + ((a,) if a else ())}) != 1:
+        raise TextureError("merge_channels sizes must match")
+    def plane(t):
+        return t.data[0::t.channels]
+    planes = [plane(r), plane(g), plane(b)] + ([plane(a)] if a else [])
+    ch = len(planes)
+    out = bytearray(r.width * r.height * ch)
+    for i, pl in enumerate(planes):
+        out[i::ch] = pl
+    return Texture(r.width, r.height, bytes(out), channels=ch,
+                   color_space=_resolve_space("auto", role)
+                   if role in ROLES else "non-color", role=role,
+                   name="merged", source="merge", format="procedural")
+
+
+def pack_orm(ao, roughness, metallic):
+    """Pack AO(R) Roughness(G) Metallic(B) -- glTF/Unreal ORM layout."""
+    tex = merge_channels(ao, roughness, metallic, role="data")
+    return replace(tex, name="orm")
+
+
+def unpack_orm(tex):
+    parts = split_channels(tex)
+    if not {"r", "g", "b"} <= set(parts):
+        raise TextureError("unpack_orm needs an RGB texture")
+    return {"ao": replace(parts["r"], role="ao"),
+            "roughness": replace(parts["g"], role="roughness"),
+            "metallic": replace(parts["b"], role="metallic")}
+
+
+def alpha_premultiply(tex):
+    if tex.channels != 4:
+        raise TextureError("alpha_premultiply needs RGBA")
+    return _map_rgb(tex, lambda r, g, b, a: (r * a // 255, g * a // 255,
+                                             b * a // 255, a))
+
+
+def alpha_unpremultiply(tex):
+    if tex.channels != 4:
+        raise TextureError("alpha_unpremultiply needs RGBA")
+    def fn(r, g, b, a):
+        if a == 0:
+            return (0, 0, 0, 0)
+        return tuple(min(255, c * 255 // a) for c in (r, g, b)) + (a,)
+    return _map_rgb(tex, fn)
+
+
+def crop(tex, x, y, width, height):
+    _check_tex(tex)
+    if x < 0 or y < 0 or x + width > tex.width or y + height > tex.height \
+            or width < 1 or height < 1:
+        raise TextureError(f"crop {(x, y, width, height)} outside "
+                           f"{tex.size}")
+    c = tex.channels
+    rows = [tex.data[((y + j) * tex.width + x) * c:
+                     ((y + j) * tex.width + x + width) * c]
+            for j in range(height)]
+    return replace(tex, width=width, height=height, data=b"".join(rows))
+
+
+def pad(tex, left=0, top=0, right=0, bottom=0, color="#000000"):
+    _check_tex(tex)
+    fill = bytes(parse_color(color, tex.channels))
+    w = tex.width + left + right
+    rows = [fill * w] * top
+    c = tex.channels
+    for y in range(tex.height):
+        rows.append(fill * left
+                    + tex.data[y * tex.width * c:(y + 1) * tex.width * c]
+                    + fill * right)
+    rows += [fill * w] * bottom
+    return replace(tex, width=w, height=tex.height + top + bottom,
+                   data=b"".join(rows))
+
+
+def roll(tex, dx=0, dy=0):
+    """Toroidal shift (tile offset) -- seams move, tiling preserved."""
+    _check_tex(tex)
+    c, w, h = tex.channels, tex.width, tex.height
+    dx, dy = dx % w, dy % h
+    rows = []
+    for y in range(h):
+        src = tex.data[((y - dy) % h) * w * c:((y - dy) % h + 1) * w * c]
+        rows.append(src[(w - dx) * c:] + src[:(w - dx) * c] if dx else src)
+    return replace(tex, data=b"".join(rows))
+
+
+def rotate90(tex, turns=1):
+    """Rotate by quarter turns clockwise."""
+    _check_tex(tex)
+    out = tex
+    for _ in range(int(turns) % 4):
+        w, h, c = out.width, out.height, out.channels
+        data = bytearray(w * h * c)
+        for y in range(h):
+            for x in range(w):
+                src = (y * w + x) * c
+                dst = (x * h + (h - 1 - y)) * c
+                data[dst:dst + c] = out.data[src:src + c]
+        out = replace(out, width=h, height=w, data=bytes(data))
+    return out
+
+
+def texture_stats(tex):
+    """Per-channel min/max/mean/std + luminance mean (0..1)."""
+    _check_tex(tex)
+    stats = []
+    for ch in range(tex.channels):
+        vals = tex.data[ch::tex.channels]
+        mean = sum(vals) / len(vals)
+        var = sum((v - mean) ** 2 for v in vals) / len(vals)
+        stats.append({"min": min(vals) / 255, "max": max(vals) / 255,
+                      "mean": mean / 255, "std": math.sqrt(var) / 255})
+    return {"size": tex.size, "channels": tex.channels,
+            "color_space": tex.color_space, "role": tex.role,
+            "per_channel": stats,
+            "average": tex.average_color()}
+
+
+def histogram(tex, bins=16):
+    """Luminance histogram counts (bins over 0..1)."""
+    gray = tex.grayscale().data
+    counts = [0] * int(bins)
+    for v in gray:
+        counts[min(int(bins) - 1, v * int(bins) // 256)] += 1
+    return counts
+
+
+def dominant_colors(tex, count=5):
+    """Top colours by 4-bit-per-channel quantised histogram -> #rrggbb."""
+    _check_tex(tex)
+    tally = {}
+    c = tex.channels
+    for i in range(0, len(tex.data), c):
+        px = tex.data[i:i + c]
+        rgb = (px[0],) * 3 if c == 1 else tuple(px[:3])
+        key = tuple(v >> 4 for v in rgb)
+        entry = tally.setdefault(key, [0, 0, 0, 0])
+        entry[0] += 1
+        for j in range(3):
+            entry[j + 1] += rgb[j]
+    ranked = sorted(tally.values(), reverse=True)[:int(count)]
+    return ["#%02x%02x%02x" % tuple(round(e[j + 1] / e[0]) for j in range(3))
+            for e in ranked]
+
+
+def seam_error(tex):
+    """Mean |left-right| + |top-bottom| edge difference (0 = tileable)."""
+    _check_tex(tex)
+    w, h, c = tex.width, tex.height, tex.channels
+    total, n = 0.0, 0
+    for y in range(h):
+        for ch in range(min(c, 3)):
+            total += abs(tex.data[(y * w) * c + ch]
+                         - tex.data[(y * w + w - 1) * c + ch]) / 255
+            n += 1
+    for x in range(w):
+        for ch in range(min(c, 3)):
+            total += abs(tex.data[x * c + ch]
+                         - tex.data[((h - 1) * w + x) * c + ch]) / 255
+            n += 1
+    return total / n if n else 0.0
+
+
+def make_tileable(tex, blend=0.25):
+    """Cross-blend opposite edges so the texture tiles (blend 0..0.5)."""
+    _check_tex(tex)
+    if not 0.0 < blend <= 0.5:
+        raise TextureError("make_tileable blend must be in (0, 0.5]")
+    w, h, c = tex.width, tex.height, tex.channels
+    bx, by = max(1, int(w * blend)), max(1, int(h * blend))
+    out = bytearray(tex.data)
+    def px(x, y, ch):
+        return tex.data[(y * w + x) * c + ch]
+    for y in range(h):
+        for x in range(w):
+            wx = max(0.0, 1.0 - min(x, w - 1 - x) / bx) if bx else 0
+            wy = max(0.0, 1.0 - min(y, h - 1 - y) / by) if by else 0
+            if wx == 0 and wy == 0:
+                continue
+            for ch in range(c):
+                v = px(x, y, ch)
+                if wx:
+                    v = v * (1 - wx * 0.5) + px(w - 1 - x, y, ch) * wx * 0.5
+                if wy:
+                    v = v * (1 - wy * 0.5) + px(x, h - 1 - y, ch) * wy * 0.5
+                out[(y * w + x) * c + ch] = _clamp_byte(v)
+    return replace(tex, data=bytes(out), name=tex.name + "_tileable")
+
+
+def distance_field(tex, threshold_level=0.5):
+    """Chamfer distance (px, normalised) from mask foreground -> grey SDF
+    approximation (unsigned; inside foreground = 0)."""
+    gray = tex.grayscale()
+    w, h = gray.width, gray.height
+    inf = float(w + h)
+    dist = [0.0 if v >= threshold_level * 255 else inf for v in gray.data]
+    for y in range(h):
+        for x in range(w):
+            i = y * w + x
+            if dist[i] == 0:
+                continue
+            for dx, dy, d in ((-1, 0, 1), (0, -1, 1), (-1, -1, 1.414),
+                              (1, -1, 1.414)):
+                xx, yy = x + dx, y + dy
+                if 0 <= xx < w and 0 <= yy < h:
+                    dist[i] = min(dist[i], dist[yy * w + xx] + d)
+    for y in reversed(range(h)):
+        for x in reversed(range(w)):
+            i = y * w + x
+            if dist[i] == 0:
+                continue
+            for dx, dy, d in ((1, 0, 1), (0, 1, 1), (1, 1, 1.414),
+                              (-1, 1, 1.414)):
+                xx, yy = x + dx, y + dy
+                if 0 <= xx < w and 0 <= yy < h:
+                    dist[i] = min(dist[i], dist[yy * w + xx] + d)
+    peak = max(dist) or 1.0
+    out = bytes(_clamp_byte(d / peak * 255) for d in dist)
+    return replace(gray, data=out, role="data", color_space="non-color",
+                   name=tex.name + "_sdf")
+
+
+def sample_lod(tex, u, v, lod=0.0):
+    """Sample a mip level (trilinear between adjacent levels)."""
+    _check_tex(tex)
+    levels = tex.mip_levels()
+    lod = max(0.0, min(float(len(levels) - 1), float(lod)))
+    lo, hi = int(math.floor(lod)), int(math.ceil(lod))
+    a = levels[lo].sample(u, v)
+    if lo == hi:
+        return a
+    b = levels[hi].sample(u, v)
+    f = lod - lo
+    return tuple(a[i] + (b[i] - a[i]) * f for i in range(len(a)))
+
+
+def triplanar_weights(normal, sharpness=4.0):
+    """Blend weights for XY/YZ/XZ projections from a surface normal."""
+    n = [abs(float(c)) for c in normal]
+    length = math.sqrt(sum(c * c for c in n)) or 1.0
+    w = [(c / length) ** sharpness for c in n]
+    total = sum(w) or 1.0
+    return tuple(c / total for c in w)  # (x->YZ, y->XZ, z->XY)
+
+
+def sample_triplanar(tex, point, normal, scale=1.0, sharpness=4.0):
+    """Triplanar sample: no UVs needed, blends 3 axis projections."""
+    _check_tex(tex)
+    x, y, z = (float(c) * scale for c in point)
+    wx, wy, wz = triplanar_weights(normal, sharpness)
+    samples = (tex.sample(y, z, apply_uv_transform=False),
+               tex.sample(x, z, apply_uv_transform=False),
+               tex.sample(x, y, apply_uv_transform=False))
+    return tuple(wx * samples[0][i] + wy * samples[1][i]
+                 + wz * samples[2][i] for i in range(tex.channels))
+
+
+def pack_atlas(textures, columns=None, padding=0):
+    """Grid-pack textures -> (atlas, {name: (u0, v0, u1, v1)}).
+    All must share size/channels (resize first if not)."""
+    textures = list(textures)
+    if not textures:
+        raise TextureError("pack_atlas needs at least one texture")
+    size, ch = textures[0].size, textures[0].channels
+    if any(t.size != size or t.channels != ch for t in textures):
+        raise TextureError("pack_atlas textures must share size/channels")
+    cols = columns or math.ceil(math.sqrt(len(textures)))
+    rows = math.ceil(len(textures) / cols)
+    cell_w, cell_h = size[0] + padding * 2, size[1] + padding * 2
+    w, h = cols * cell_w, rows * cell_h
+    out = bytearray(w * h * ch)
+    rects = {}
+    for idx, tex in enumerate(textures):
+        cx, cy = (idx % cols) * cell_w + padding, (idx // cols) * cell_h \
+            + padding
+        for y in range(size[1]):
+            src = tex.data[y * size[0] * ch:(y + 1) * size[0] * ch]
+            dst = ((cy + y) * w + cx) * ch
+            out[dst:dst + len(src)] = src
+        rects[tex.name or str(idx)] = (cx / w, 1 - (cy + size[1]) / h,
+                                       (cx + size[0]) / w, 1 - cy / h)
+    atlas = Texture(w, h, bytes(out), channels=ch,
+                    color_space=textures[0].color_space, role="albedo",
+                    name="atlas", source="pack_atlas", format="procedural")
+    return atlas, rects
+
+
+def udim_tile(u, v):
+    """UV -> UDIM tile number (1001 = origin tile, +1 per U, +10 per V)."""
+    return 1001 + int(math.floor(u)) + 10 * int(math.floor(v))
+
+
+def udim_uv(tile):
+    """UDIM tile -> (u_offset, v_offset)."""
+    tile = int(tile)
+    if tile < 1001:
+        raise TextureError(f"UDIM tile must be >= 1001, got {tile}")
+    return ((tile - 1001) % 10, (tile - 1001) // 10)
+
+
+def octahedral_encode(normal):
+    """Unit normal -> octahedral (u, v) in [0,1]^2 (compact normal store)."""
+    x, y, z = (float(c) for c in normal)
+    length = abs(x) + abs(y) + abs(z) or 1.0
+    x, y = x / length, y / length
+    if z < 0:
+        x, y = (1 - abs(y)) * (1 if x >= 0 else -1), \
+               (1 - abs(x)) * (1 if y >= 0 else -1)
+    return (x * 0.5 + 0.5, y * 0.5 + 0.5)
+
+
+def octahedral_decode(uv):
+    x, y = uv[0] * 2 - 1, uv[1] * 2 - 1
+    z = 1 - abs(x) - abs(y)
+    if z < 0:
+        x, y = (1 - abs(y)) * (1 if x >= 0 else -1), \
+               (1 - abs(x)) * (1 if y >= 0 else -1)
+    length = math.sqrt(x * x + y * y + z * z) or 1.0
+    return (x / length, y / length, z / length)
+
+
+# -- more procedurals (deterministic; periodic => tileable) ---------------
+def _gen(name, size, fn, *, channels=3, role="albedo", color_space="auto",
+         wrap="repeat", filter="linear", tiling=None, tex_name=""):
+    w, h = _size(size)
+    channels = _channels(channels)
+    out = bytearray(w * h * channels)
+    for y in range(h):
+        for x in range(w):
+            rgb = fn((x + 0.5) / w, (y + 0.5) / h, x, y)
+            px = parse_color(rgb, channels) if not isinstance(rgb, tuple) \
+                or len(rgb) != channels or any(isinstance(c, float)
+                                               for c in rgb) else rgb
+            if isinstance(rgb, tuple) and len(rgb) == channels and \
+                    all(isinstance(c, int) for c in rgb):
+                px = rgb
+            i = (y * w + x) * channels
+            out[i:i + channels] = bytes(_clamp_byte(c) for c in px)
+    return _procedural(name, w, h, bytes(out), channels, color_space, role,
+                       wrap, filter, tiling, tex_name)
+
+
+def _mixc(c1, c2, t):
+    a, b = parse_color(c1), parse_color(c2)
+    return tuple(round(a[i] + (b[i] - a[i]) * max(0.0, min(1.0, t)))
+                 for i in range(3))
+
+
+def wood(size=256, *, rings=8, color1="#6b4226", color2="#a9744f", seed=1,
+         **kw):
+    """Wood grain: sine rings warped by tileable fBm."""
+    w, h = _size(size)
+    vals = _fbm(w, h, 4, 4, 0.5, 2.0, int(seed), True)
+    return _gen("wood", size, lambda u, v, x, y: _mixc(
+        color1, color2, 0.5 + 0.5 * math.sin(
+            (u * rings + vals[y * w + x] * 1.5) * math.tau)), **kw)
+
+
+def marble(size=256, *, veins=3.0, color1="#e8e6e0", color2="#8a9199",
+           seed=1, **kw):
+    w, h = _size(size)
+    vals = _fbm(w, h, 4, 5, 0.55, 2.0, int(seed), True)
+    return _gen("marble", size, lambda u, v, x, y: _mixc(
+        color1, color2, abs(math.sin((u + v) * veins * math.pi
+                                     + vals[y * w + x] * 6.0)) ** 3), **kw)
+
+
+def granite(size=256, *, seed=1, **kw):
+    w, h = _size(size)
+    vals = _fbm(w, h, 32, 3, 0.6, 2.0, int(seed), True)
+    speckle = _fbm(w, h, 64, 2, 0.5, 2.0, int(seed) + 7, True)
+    def fn(u, v, x, y):
+        base = _mixc("#6e7278", "#b8bcc0", vals[y * w + x])
+        s = speckle[y * w + x]
+        return _mixc(base, "#2c2e33" if s > 0.72 else "#e8e8e8",
+                     0.8 if s > 0.72 or s < 0.28 else 0.0)
+    return _gen("granite", size, fn, **kw)
+
+
+def clouds(size=256, *, seed=1, color1="#7aa7c7", color2="#ffffff", **kw):
+    w, h = _size(size)
+    vals = _fbm(w, h, 4, 6, 0.55, 2.0, int(seed), True)
+    return _gen("clouds", size, lambda u, v, x, y: _mixc(
+        color1, color2, max(0.0, min(1.0, (vals[y * w + x] - 0.35) * 2.2))),
+        **kw)
+
+
+def stripes(size=256, *, count=8, color1="#1a1a1a", color2="#f2f2f2",
+            direction="vertical", **kw):
+    def fn(u, v, x, y):
+        t = u if direction == "vertical" else v if direction == "horizontal" \
+            else (u + v) / 2
+        return parse_color(color1 if int(t * count) % 2 == 0 else color2)
+    return _gen("stripes", size, fn, **kw)
+
+
+def dots(size=256, *, count=6, radius=0.32, color1="#f2f2f2",
+         color2="#c0392b", **kw):
+    def fn(u, v, x, y):
+        fu, fv = (u * count) % 1.0 - 0.5, (v * count) % 1.0 - 0.5
+        return parse_color(color2 if math.hypot(fu, fv) < radius else color1)
+    return _gen("dots", size, fn, **kw)
+
+
+def hex_tiles(size=256, *, count=6, color1="#3a6ea5", color2="#2c557f",
+              grout="#d8d0c4", **kw):
+    def fn(u, v, x, y):
+        # offset rows of hex-ish cells (pointy-top approximation)
+        row = int(v * count)
+        fu = ((u * count + (0.5 if row % 2 else 0.0)) % 1.0) - 0.5
+        fv = (v * count % 1.0) - 0.5
+        edge = max(abs(fu) * 1.15, abs(fv) + abs(fu) * 0.58)
+        if edge > 0.47:
+            return parse_color(grout)
+        return parse_color(color1 if (int(u * count) + row) % 2 == 0
+                           else color2)
+    return _gen("hex_tiles", size, fn, **kw)
+
+
+def scales(size=256, *, count=8, color1="#2e7d6b", color2="#57b8a2", **kw):
+    def fn(u, v, x, y):
+        row = int(v * count)
+        fu = ((u * count + (0.5 if row % 2 else 0.0)) % 1.0) - 0.5
+        fv = (v * count % 1.0)
+        d = math.hypot(fu, fv - 0.15)
+        return _mixc(color1, color2, max(0.0, min(1.0, 1.0 - d * 1.6)))
+    return _gen("scales", size, fn, **kw)
+
+
+def weave(size=256, *, count=16, color1="#7a2e3a", color2="#93384a", **kw):
+    def fn(u, v, x, y):
+        over = (int(u * count) + int(v * count)) % 2 == 0
+        shade = 0.75 + 0.25 * math.sin(
+            ((u if over else v) * count % 1.0) * math.pi)
+        base = parse_color(color1 if over else color2)
+        return tuple(round(c * shade) for c in base)
+    return _gen("weave", size, fn, **kw)
+
+
+def brushed_metal(size=256, *, seed=1, color="#b9bfc6", **kw):
+    w, h = _size(size)
+    vals = _fbm(w, h, 128, 2, 0.5, 2.0, int(seed), True)
+    base = parse_color(color)
+    def fn(u, v, x, y):
+        # stretch noise horizontally: sample same column band
+        f = 0.85 + 0.3 * vals[y * w + (x // 16) * 16 % w]
+        return tuple(round(c * f) for c in base)
+    return _gen("brushed_metal", size, fn, **kw)
+
+
+def rust(size=256, *, seed=1, **kw):
+    w, h = _size(size)
+    vals = _fbm(w, h, 8, 5, 0.6, 2.0, int(seed), True)
+    pits = _fbm(w, h, 48, 3, 0.5, 2.0, int(seed) + 3, True)
+    def fn(u, v, x, y):
+        base = _mixc("#5a3a26", "#a85a28", vals[y * w + x])
+        return _mixc(base, "#3a2415", 0.7 if pits[y * w + x] > 0.75 else 0.0)
+    return _gen("rust", size, fn, **kw)
+
+
+def concrete(size=256, *, seed=1, **kw):
+    w, h = _size(size)
+    vals = _fbm(w, h, 6, 5, 0.55, 2.0, int(seed), True)
+    grain = _fbm(w, h, 64, 2, 0.5, 2.0, int(seed) + 5, True)
+    return _gen("concrete", size, lambda u, v, x, y: _mixc(
+        "#83837e", "#b0b0aa", vals[y * w + x] * 0.7
+        + grain[y * w + x] * 0.3), **kw)
+
+
+def asphalt(size=256, *, seed=1, **kw):
+    w, h = _size(size)
+    vals = _fbm(w, h, 64, 3, 0.6, 2.0, int(seed), True)
+    return _gen("asphalt", size, lambda u, v, x, y: _mixc(
+        "#26262a", "#55555c", vals[y * w + x] ** 1.5), **kw)
+
+
+def leather(size=256, *, seed=1, color="#6b4226", **kw):
+    w, h = _size(size)
+    cells = _fbm(w, h, 24, 4, 0.5, 2.0, int(seed), True)
+    base = parse_color(color)
+    def fn(u, v, x, y):
+        f = 0.8 + 0.35 * cells[y * w + x]
+        return tuple(round(c * f) for c in base)
+    return _gen("leather", size, fn, **kw)
+
+
+def paper(size=256, *, seed=1, color="#f2ead8", **kw):
+    w, h = _size(size)
+    vals = _fbm(w, h, 48, 3, 0.5, 2.0, int(seed), True)
+    base = parse_color(color)
+    return _gen("paper", size, lambda u, v, x, y: tuple(
+        round(c * (0.94 + 0.08 * vals[y * w + x])) for c in base), **kw)
+
+
+def camouflage(size=256, *, seed=1, colors=("#4a5d23", "#6b7c3f", "#8a7a4a",
+                                             "#333d1a"), **kw):
+    w, h = _size(size)
+    vals = _fbm(w, h, 4, 4, 0.5, 2.0, int(seed), True)
+    vals2 = _fbm(w, h, 6, 4, 0.5, 2.0, int(seed) + 11, True)
+    def fn(u, v, x, y):
+        idx = int(vals[y * w + x] * len(colors)) % len(colors)
+        if vals2[y * w + x] > 0.68:
+            idx = (idx + 1) % len(colors)
+        return parse_color(colors[idx])
+    return _gen("camouflage", size, fn, **kw)
+
+
+def carbon_fiber(size=256, *, count=12, **kw):
+    def fn(u, v, x, y):
+        over = (int(u * count) + int(v * count)) % 2 == 0
+        t = ((v if over else u) * count) % 1.0
+        shade = 0.35 + 0.65 * math.sin(t * math.pi)
+        base = 28 if over else 18
+        return (round(base * shade + 12),) * 3
+    return _gen("carbon_fiber", size, fn, **kw)
+
+
+def contour_lines(size=256, *, levels_count=12, seed=1,
+                  color1="#e8e2d4", color2="#8a6a4a", **kw):
+    w, h = _size(size)
+    vals = _fbm(w, h, 4, 5, 0.55, 2.0, int(seed), True)
+    def fn(u, v, x, y):
+        frac = (vals[y * w + x] * levels_count) % 1.0
+        return parse_color(color2 if frac < 0.12 else color1)
+    return _gen("contour_lines", size, fn, **kw)
+
+
+_GENERATORS.update({
+    "wood": wood, "marble": marble, "granite": granite, "clouds": clouds,
+    "stripes": stripes, "dots": dots, "hex_tiles": hex_tiles,
+    "scales": scales, "weave": weave, "brushed_metal": brushed_metal,
+    "rust": rust, "concrete": concrete, "asphalt": asphalt,
+    "leather": leather, "paper": paper, "camouflage": camouflage,
+    "carbon_fiber": carbon_fiber, "contour_lines": contour_lines,
+})
+
+
+def list_procedurals():
+    return sorted(_GENERATORS)
+
+
+# -- PBR texture sets -------------------------------------------------------
+_FILENAME_ROLES = (
+    (("basecolor", "base_color", "albedo", "diffuse", "color"), "albedo"),
+    (("normal", "nrm", "norm"), "normal"),
+    (("roughness", "rough"), "roughness"),
+    (("metallic", "metalness", "metal"), "metallic"),
+    (("ambientocclusion", "ao", "occlusion"), "ao"),
+    (("height", "displacement", "disp"), "height"),
+    (("emissive", "emission"), "emissive"),
+    (("opacity", "alpha", "mask"), "alpha"),
+    (("orm",), "data"),
+)
+
+
+def classify_texture_filename(filename):
+    """'rock_BaseColor.png' -> 'albedo'; unknown -> None."""
+    stem = str(filename).replace("\\", "/").rsplit("/", 1)[-1].lower()
+    stem = stem.rsplit(".", 1)[0]
+    tokens = [t for t in stem.replace("-", "_").split("_") if t]
+    joined = "_".join(tokens)
+    for keys, role in _FILENAME_ROLES:
+        for key in keys:
+            if key in tokens or joined.endswith("_" + key) or \
+                    joined == key:
+                return role
+    return None
+
+
+def texture_set_from_filenames(filenames):
+    """Group filenames by PBR role: {role: filename} (+ 'unknown' list)."""
+    out, unknown = {}, []
+    for name in filenames:
+        role = classify_texture_filename(name)
+        if role is None:
+            unknown.append(name)
+        else:
+            out[role] = name
+    if unknown:
+        out["unknown"] = unknown
+    return out
+
+
+def derive_pbr_set(albedo=None, height=None, *, normal_strength_value=2.0,
+                   roughness_base=0.6, roughness_variation=0.3):
+    """Build a coherent PBR set from albedo and/or height:
+    albedo, height, normal (from height), roughness (from albedo),
+    ao (from height), metallic (black). Missing inputs are derived
+    from whichever is present; both missing raises."""
+    if albedo is None and height is None:
+        raise TextureError("derive_pbr_set needs albedo and/or height")
+    if height is None:
+        height = replace(albedo.grayscale(), role="height",
+                         color_space="non-color", name=albedo.name + "_height")
+    if albedo is None:
+        albedo = replace(height.convert_channels(3), role="albedo",
+                         color_space="srgb", name=height.name + "_albedo")
+    size = albedo.size
+    if height.size != size:
+        height = height.resize(size)
+    return {
+        "albedo": albedo,
+        "height": height,
+        "normal": height_to_normal(height, normal_strength_value),
+        "roughness": roughness_from_albedo(albedo, roughness_base,
+                                           roughness_variation),
+        "ao": height_to_ao(height),
+        "metallic": solid("#000000", size, channels=1, role="metallic",
+                          color_space="non-color"),
+    }
+
+
+def validate_texture_set(textures):
+    """Warnings list for a {role: Texture} PBR set: size mismatch,
+    wrong colour space (data maps must be non-color), missing albedo."""
+    warns = []
+    if "albedo" not in textures and "base_color" not in textures:
+        warns.append("no albedo/base_color map in set")
+    sizes = {role: tex.size for role, tex in textures.items()
+             if isinstance(tex, Texture)}
+    if len(set(sizes.values())) > 1:
+        warns.append(f"map sizes differ: {sizes}")
+    for role, tex in textures.items():
+        if not isinstance(tex, Texture):
+            warns.append(f"{role}: not a Texture")
+            continue
+        want = ROLES.get(role)
+        if want and tex.color_space != want:
+            warns.append(f"{role}: color_space {tex.color_space!r}, "
+                         f"expected {want!r}")
+        if role == "normal" and tex.channels < 3:
+            warns.append("normal map needs 3 channels")
+    return warns
+
+
+def equirect_to_cubemap_faces(tex, face_size=64):
+    """Equirect Texture -> {'px','nx','py','ny','pz','nz': Texture}
+    (Z-up: pz = zenith face). Samples tex.sample by direction."""
+    _check_tex(tex)
+    faces = {}
+    axes = {"px": (1, 0, 0), "nx": (-1, 0, 0), "py": (0, 1, 0),
+            "ny": (0, -1, 0), "pz": (0, 0, 1), "nz": (0, 0, -1)}
+    for name, axis in axes.items():
+        # build tangent frame
+        up = (0, 0, 1) if abs(axis[2]) < 0.9 else (0, 1, 0)
+        right = (axis[1] * up[2] - axis[2] * up[1],
+                 axis[2] * up[0] - axis[0] * up[2],
+                 axis[0] * up[1] - axis[1] * up[0])
+        rl = math.sqrt(sum(c * c for c in right)) or 1.0
+        right = tuple(c / rl for c in right)
+        true_up = (right[1] * axis[2] - right[2] * axis[1],
+                   right[2] * axis[0] - right[0] * axis[2],
+                   right[0] * axis[1] - right[1] * axis[0])
+        def fn(u, v, x, y, axis=axis, right=right, true_up=true_up):
+            a, b = u * 2 - 1, 1 - v * 2
+            d = tuple(axis[i] + right[i] * a + true_up[i] * b
+                      for i in range(3))
+            eu, ev = _dir_to_uv(d)
+            px = tex.sample(eu, ev, apply_uv_transform=False)
+            return tuple(_clamp_byte(c * 255) for c in px[:3])
+        faces[name] = _gen(f"cubemap_{name}", face_size, fn)
+    return faces
+
+
+__all__ += [
+    "invert", "levels", "brightness_contrast", "gamma_adjust", "hue_shift",
+    "threshold", "posterize", "blur", "sharpen", "emboss", "edge_detect",
+    "normal_strength", "normal_invert_green", "normal_blend",
+    "height_to_ao", "gloss_to_roughness", "roughness_from_albedo",
+    "split_channels", "merge_channels", "pack_orm", "unpack_orm",
+    "alpha_premultiply", "alpha_unpremultiply", "crop", "pad", "roll",
+    "rotate90", "texture_stats", "histogram", "dominant_colors",
+    "seam_error", "make_tileable", "distance_field", "sample_lod",
+    "triplanar_weights", "sample_triplanar", "pack_atlas", "udim_tile",
+    "udim_uv", "octahedral_encode", "octahedral_decode",
+    "wood", "marble", "granite", "clouds", "stripes", "dots", "hex_tiles",
+    "scales", "weave", "brushed_metal", "rust", "concrete", "asphalt",
+    "leather", "paper", "camouflage", "carbon_fiber", "contour_lines",
+    "list_procedurals", "classify_texture_filename",
+    "texture_set_from_filenames", "derive_pbr_set", "validate_texture_set",
+    "equirect_to_cubemap_faces",
+]

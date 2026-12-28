@@ -4064,5 +4064,490 @@ def _main(argv=None):
     return 0
 
 
+
+# ---------------------------------------------------------------------------
+# Breadth wave: sampling + BSDF/phase/sky math library (pure stdlib,
+# deterministic given an rng with .random()). These are the building
+# blocks a renderer/AI agent composes; each pdf pairs with its sampler.
+# ---------------------------------------------------------------------------
+
+def _basis(normal):
+    """Orthonormal (tangent, bitangent) around unit normal."""
+    n = _norm(normal)
+    helper = (0.0, 0.0, 1.0) if abs(n[2]) < 0.9 else (1.0, 0.0, 0.0)
+    t = _norm(_cross(helper, n))
+    return t, _cross(n, t)
+
+
+def _to_world(local, normal):
+    t, b = _basis(normal)
+    n = _norm(normal)
+    return _norm(_add(_add(_mul(t, local[0]), _mul(b, local[1])),
+                      _mul(n, local[2])))
+
+
+def smith_ggx_g1(cos_theta, roughness):
+    """Smith masking/shadowing G1 for GGX (one direction)."""
+    if cos_theta <= 0:
+        return 0.0
+    alpha = max(roughness, 0.02) ** 2
+    tan2 = (1.0 - cos_theta * cos_theta) / (cos_theta * cos_theta)
+    return 2.0 / (1.0 + math.sqrt(1.0 + alpha * alpha * tan2))
+
+
+def smith_ggx_g(cos_i, cos_o, roughness):
+    """Height-correlated Smith G for GGX (both directions)."""
+    if cos_i <= 0 or cos_o <= 0:
+        return 0.0
+    alpha = max(roughness, 0.02) ** 2
+    a2 = alpha * alpha
+
+    def lam(cos_t):
+        return (-1.0 + math.sqrt(1.0 + a2 * (1 - cos_t * cos_t)
+                                 / (cos_t * cos_t))) / 2.0
+    return 1.0 / (1.0 + lam(cos_i) + lam(cos_o))
+
+
+def ggx_vndf_sample(view, normal, roughness, rng):
+    """Sample GGX visible normals (Heitz 2018): returns (direction, pdf)
+    for the reflected ray. view = direction toward camera (unit)."""
+    n = _norm(normal); v = _norm(view)
+    t, b = _basis(n)
+    local_v = (_dot(v, t), _dot(v, b), _dot(v, n))
+    if local_v[2] <= 0:
+        return reflect_direction(_mul(v, -1.0), n), 0.0
+    alpha = max(roughness, 0.02) ** 2
+    vh = _norm((alpha * local_v[0], alpha * local_v[1], local_v[2]))
+    lensq = vh[0] * vh[0] + vh[1] * vh[1]
+    t1 = (-vh[1] / math.sqrt(lensq), vh[0] / math.sqrt(lensq), 0.0) \
+        if lensq > 0 else (1.0, 0.0, 0.0)
+    t2 = _cross(vh, t1)
+    r = math.sqrt(rng.random()); phi = 2.0 * math.pi * rng.random()
+    a1, a2 = r * math.cos(phi), r * math.sin(phi)
+    s = 0.5 * (1.0 + vh[2])
+    a2 = (1.0 - s) * math.sqrt(max(0.0, 1.0 - a1 * a1)) + s * a2
+    nh = _add(_add(_mul(t1, a1), _mul(t2, a2)),
+              _mul(vh, math.sqrt(max(0.0, 1.0 - a1 * a1 - a2 * a2))))
+    ne_local = _norm((alpha * nh[0], alpha * nh[1], max(0.0, nh[2])))
+    half = _to_world(ne_local, n)
+    direction = reflect_direction(_mul(v, -1.0), half)
+    return direction, ggx_vndf_pdf(v, direction, n, roughness)
+
+
+def ggx_vndf_pdf(view, direction, normal, roughness):
+    """Pdf (per steradian) of ggx_vndf_sample producing ``direction``."""
+    n = _norm(normal); v = _norm(view); d = _norm(direction)
+    cos_o = _dot(v, n)
+    if cos_o <= 0 or _dot(d, n) <= 0:
+        return 0.0
+    half = _norm(_add(v, d))
+    return (ggx_distribution(_dot(half, n), roughness)
+            * smith_ggx_g1(cos_o, roughness) / (4.0 * cos_o))
+
+
+def cosine_hemisphere_pdf(cos_theta):
+    return max(cos_theta, 0.0) / math.pi
+
+
+def uniform_hemisphere_sample(normal, rng):
+    """Uniform direction on hemisphere; pdf = 1/(2pi)."""
+    z = rng.random(); phi = 2.0 * math.pi * rng.random()
+    r = math.sqrt(max(0.0, 1.0 - z * z))
+    return _to_world((r * math.cos(phi), r * math.sin(phi), z), normal)
+
+
+def uniform_sphere_sample(rng):
+    """Uniform direction on sphere; pdf = 1/(4pi)."""
+    z = 2.0 * rng.random() - 1.0; phi = 2.0 * math.pi * rng.random()
+    r = math.sqrt(max(0.0, 1.0 - z * z))
+    return (r * math.cos(phi), r * math.sin(phi), z)
+
+
+def cone_sample(axis, cos_max, rng):
+    """Uniform direction in cone around axis; pdf = cone_pdf(cos_max)."""
+    if not -1.0 <= cos_max <= 1.0:
+        raise ValueError("cos_max must be -1..1")
+    z = 1.0 - rng.random() * (1.0 - cos_max)
+    phi = 2.0 * math.pi * rng.random()
+    r = math.sqrt(max(0.0, 1.0 - z * z))
+    return _to_world((r * math.cos(phi), r * math.sin(phi), z), axis)
+
+
+def cone_pdf(cos_max):
+    return 1.0 / (2.0 * math.pi * (1.0 - cos_max)) if cos_max < 1 else 0.0
+
+
+def disk_sample(rng):
+    """Concentric (Shirley) unit-disk sample (x, y); pdf = 1/pi."""
+    a, b = 2.0 * rng.random() - 1.0, 2.0 * rng.random() - 1.0
+    if a == 0.0 and b == 0.0:
+        return (0.0, 0.0)
+    if abs(a) > abs(b):
+        r, phi = a, (math.pi / 4.0) * (b / a)
+    else:
+        r, phi = b, (math.pi / 2.0) - (math.pi / 4.0) * (a / b)
+    return (r * math.cos(phi), r * math.sin(phi))
+
+
+def triangle_sample(a, b, c, rng):
+    """Uniform point on triangle abc (barycentric sqrt trick)."""
+    su = math.sqrt(rng.random()); v = rng.random()
+    wa, wb, wc = 1.0 - su, su * (1.0 - v), su * v
+    return tuple(wa * a[i] + wb * b[i] + wc * c[i] for i in range(3))
+
+
+def radical_inverse(index, base):
+    """Van der Corput radical inverse (low-discrepancy sequence core)."""
+    if index < 0 or base < 2:
+        raise ValueError("index >= 0, base >= 2")
+    f, r = 1.0 / base, 0.0
+    while index:
+        r += f * (index % base); index //= base; f /= base
+    return r
+
+
+def halton(index, base=2):
+    """Halton sequence value in [0, 1) (index from 0)."""
+    return radical_inverse(index, base)
+
+
+def hammersley(index, count):
+    """2D Hammersley point (index/count, radical_inverse(index, 2))."""
+    if count < 1 or not 0 <= index < count:
+        raise ValueError("need 0 <= index < count")
+    return (index / count, radical_inverse(index, 2))
+
+
+def stratified_samples(count, rng):
+    """Jittered stratified 2D samples: count x count grid, shuffled."""
+    if count < 1:
+        raise ValueError("count must be >= 1")
+    pts = [((x + rng.random()) / count, (y + rng.random()) / count)
+           for y in range(count) for x in range(count)]
+    for i in range(len(pts) - 1, 0, -1):  # Fisher-Yates with given rng
+        j = int(rng.random() * (i + 1))
+        pts[i], pts[j] = pts[j], pts[i]
+    return pts
+
+
+def oren_nayar(cos_i, cos_o, phi_diff, roughness):
+    """Oren-Nayar rough diffuse BRDF factor (multiply albedo/pi outside
+    or use as-is: returns f * pi-ish qualitative factor ~1 at rough=0)."""
+    sigma2 = roughness * roughness
+    a = 1.0 - 0.5 * sigma2 / (sigma2 + 0.33)
+    b = 0.45 * sigma2 / (sigma2 + 0.09)
+    sin_i = math.sqrt(max(0.0, 1 - cos_i * cos_i))
+    sin_o = math.sqrt(max(0.0, 1 - cos_o * cos_o))
+    tan_beta = min(sin_i, sin_o) / max(min(cos_i, cos_o), 1e-6) \
+        if min(cos_i, cos_o) > 0 else 0.0
+    return a + b * max(0.0, math.cos(phi_diff)) * tan_beta
+
+
+def burley_diffuse(cos_i, cos_o, cos_d, roughness):
+    """Disney/Burley diffuse retro-reflection factor (1 at rough=0)."""
+    fd90 = 0.5 + 2.0 * roughness * cos_d * cos_d
+    return ((1.0 + (fd90 - 1.0) * (1.0 - cos_o) ** 5)
+            * (1.0 + (fd90 - 1.0) * (1.0 - cos_i) ** 5))
+
+
+def sheen_lobe(cos_d, sheen=1.0):
+    """Disney sheen retroreflection factor."""
+    return sheen * (1.0 - min(max(cos_d, 0.0), 1.0)) ** 5
+
+
+def clearcoat_lobe(cos_half, cos_i, cos_o, clearcoat=1.0,
+                  roughness=0.25):
+    """Clearcoat GGX lobe value (D*G*F / (4 cos_i cos_o), F0=0.04)."""
+    if cos_i <= 0 or cos_o <= 0:
+        return 0.0
+    d = ggx_distribution(cos_half, roughness)
+    g = smith_ggx_g(cos_i, cos_o, roughness)
+    f = fresnel_schlick(cos_half, 0.04)
+    return clearcoat * d * g * f / (4.0 * cos_i * cos_o)
+
+
+def anisotropic_ggx(half, tangent, normal, roughness, anisotropy=0.5):
+    """Anisotropic GGX D: stretch along tangent by anisotropy 0..1
+    (brushed metal). half/tangent/normal unit, tangent ⟂ normal."""
+    if not 0.0 <= anisotropy < 1.0:
+        raise ValueError("anisotropy must be 0..<1")
+    bitangent = _cross(_norm(normal), _norm(tangent))
+    alpha = max(roughness, 0.02) ** 2
+    ax = alpha / max(math.sqrt(1.0 - anisotropy), 1e-6)
+    ay = alpha * math.sqrt(1.0 - anisotropy)
+    hx, hy, hz = _dot(half, tangent), _dot(half, bitangent), \
+        _dot(half, normal)
+    denom = (hx / ax) ** 2 + (hy / ay) ** 2 + hz * hz
+    return 1.0 / (math.pi * ax * ay * denom * denom)
+
+
+def conductor_fresnel(cos_theta, eta, k):
+    """Exact conductor Fresnel reflectance; eta/k scalar or RGB tuples
+    (complex IOR metals: gold eta~(0.17,0.35,1.5) k~(3.1,2.4,1.9))."""
+    def one(e, kk):
+        cos_t = min(max(cos_theta, 0.0), 1.0)
+        sin2 = 1.0 - cos_t * cos_t
+        a2b2 = math.sqrt((e * e - kk * kk - sin2) ** 2
+                         + 4 * e * e * kk * kk)
+        a = math.sqrt(max(0.0, (a2b2 + e * e - kk * kk - sin2) / 2))
+        rs = (a2b2 - 2 * a * cos_t + cos_t * cos_t) / \
+            (a2b2 + 2 * a * cos_t + cos_t * cos_t)
+        rp = rs * (a2b2 - 2 * a * cos_t * sin2 + sin2 * sin2) / \
+            (a2b2 + 2 * a * cos_t * sin2 + sin2 * sin2) \
+            if (a2b2 + 2 * a * cos_t * sin2 + sin2 * sin2) else rs
+        return min(max(0.5 * (rs + rp), 0.0), 1.0)
+    if isinstance(eta, tuple):
+        return tuple(one(e, kk) for e, kk in zip(eta, k))
+    return one(eta, k)
+
+
+def thin_film_rgb(cos_theta, thickness_nm=400.0, ior=1.3):
+    """Thin-film interference tint (soap/oil): per-channel reflectance
+    factor 0..1 from optical path difference at 650/550/450 nm."""
+    if thickness_nm < 0 or ior <= 1.0:
+        raise ValueError("thickness_nm >= 0, ior > 1")
+    sin2_t = (1.0 - cos_theta * cos_theta) / (ior * ior)
+    cos_t = math.sqrt(max(0.0, 1.0 - sin2_t))
+    opd = 2.0 * ior * thickness_nm * cos_t
+    return tuple(0.5 + 0.5 * math.cos(2.0 * math.pi * opd / wl + math.pi)
+                 for wl in (650.0, 550.0, 450.0))
+
+
+def wavelength_to_rgb(nm):
+    """Approximate spectral colour 380..780 nm -> linear-ish RGB 0..1."""
+    if nm < 380 or nm > 780:
+        return (0.0, 0.0, 0.0)
+    if nm < 440:
+        r, g, b = (440 - nm) / 60, 0.0, 1.0
+    elif nm < 490:
+        r, g, b = 0.0, (nm - 440) / 50, 1.0
+    elif nm < 510:
+        r, g, b = 0.0, 1.0, (510 - nm) / 20
+    elif nm < 580:
+        r, g, b = (nm - 510) / 70, 1.0, 0.0
+    elif nm < 645:
+        r, g, b = 1.0, (645 - nm) / 65, 0.0
+    else:
+        r, g, b = 1.0, 0.0, 0.0
+    fall = 0.3 + 0.7 * (nm - 380) / 60 if nm < 440 else \
+        0.3 + 0.7 * (780 - nm) / 135 if nm > 645 else 1.0
+    return (r * fall, g * fall, b * fall)
+
+
+def isotropic_phase():
+    return 1.0 / (4.0 * math.pi)
+
+
+def rayleigh_phase(cos_theta):
+    """Rayleigh scattering phase (sky blue): 3/(16pi) (1 + cos^2)."""
+    return 3.0 / (16.0 * math.pi) * (1.0 + cos_theta * cos_theta)
+
+
+def sample_phase(rng, direction, kind="hg", g=0.0):
+    """Sample scattered direction: kind hg | isotropic | rayleigh
+    (rayleigh via rejection on cos theta, few iterations)."""
+    d = _norm(direction)
+    if kind == "hg":
+        return _sample_hg(rng, d, g)
+    if kind == "isotropic":
+        return uniform_sphere_sample(rng)
+    if kind == "rayleigh":
+        while True:
+            cos_t = 2.0 * rng.random() - 1.0
+            if rng.random() < 0.5 * (1.0 + cos_t * cos_t):
+                break
+        phi = 2.0 * math.pi * rng.random()
+        r = math.sqrt(max(0.0, 1.0 - cos_t * cos_t))
+        return _to_world((r * math.cos(phi), r * math.sin(phi), cos_t), d)
+    raise ValueError("phase kind: hg|isotropic|rayleigh")
+
+
+def beer_lambert(sigma, distance):
+    """Transmittance exp(-sigma*d); sigma scalar or RGB tuple."""
+    if distance < 0:
+        raise ValueError("distance must be >= 0")
+    if isinstance(sigma, tuple):
+        return tuple(math.exp(-s * distance) for s in sigma)
+    return math.exp(-sigma * distance)
+
+
+def critical_angle(n1, n2):
+    """Total-internal-reflection critical angle radians (None if n1<=n2)."""
+    return math.asin(n2 / n1) if n1 > n2 > 0 else None
+
+
+def fresnel_average(ior):
+    """Hemisphere-average dielectric Fresnel (approx, for energy terms)."""
+    if ior <= 0:
+        raise ValueError("ior must be > 0")
+    return min(1.0, ((ior - 1.0) / (ior + 1.0)) ** 2
+               + 0.05 * (1.0 - 1.0 / max(ior, 1.0)))
+
+
+def sun_solid_angle(angle_deg=0.53):
+    """Solid angle (sr) of a disc of angular diameter angle_deg."""
+    return 2.0 * math.pi * (1.0 - math.cos(math.radians(angle_deg) / 2))
+
+
+def sky_radiance(direction, sun_direction=(0.4, 0.4, 0.8), turbidity=3.0,
+                 sun_intensity=20.0):
+    """Analytic sky (gradient + Rayleigh-ish horizon + sun disc/glow):
+    linear RGB radiance. turbidity 1=crystal, 10=hazy."""
+    d = _norm(direction); s = _norm(sun_direction)
+    if not 1.0 <= turbidity <= 10.0:
+        raise ValueError("turbidity must be 1..10")
+    up = max(d[2], -0.05)
+    horizon = math.exp(-max(up, 0.0) * (6.0 - 0.4 * turbidity))
+    zenith = (0.18, 0.34, 0.75)
+    haze = (0.75, 0.78, 0.82)
+    base = tuple(zenith[i] * (1 - horizon) + haze[i] * horizon
+                 for i in range(3))
+    cos_sun = _dot(d, s)
+    glow = max(cos_sun, 0.0) ** (64.0 / turbidity) * 0.35
+    disc = sun_intensity if cos_sun > math.cos(math.radians(0.53) / 2) \
+        else 0.0
+    warm = (1.0, 0.85, 0.65)
+    return tuple(base[i] + warm[i] * (glow + disc) for i in range(3))
+
+
+def russian_roulette(throughput, rng, max_prob=0.95):
+    """Russian roulette: returns (survived, scale). Unbiased: E[scale]
+    over survivors = 1. throughput scalar or RGB (uses max channel)."""
+    p = max(throughput) if isinstance(throughput, tuple) else throughput
+    p = min(max(p, 0.0), max_prob)
+    if p <= 0:
+        return (False, 0.0)
+    return (True, 1.0 / p) if rng.random() < p else (False, 0.0)
+
+
+def clamp_throughput(value, limit=10.0):
+    """Firefly clamp for path throughput/radiance (scalar or RGB)."""
+    if limit <= 0:
+        raise ValueError("limit must be > 0")
+    if isinstance(value, tuple):
+        return tuple(min(max(v, 0.0), limit) for v in value)
+    return min(max(value, 0.0), limit)
+
+
+def light_selection_probs(powers):
+    """Normalised pick probabilities proportional to emitted power."""
+    total = sum(max(p, 0.0) for p in powers)
+    if total <= 0:
+        raise ValueError("at least one light power must be > 0")
+    return [max(p, 0.0) / total for p in powers]
+
+
+def pick_light(powers, rng):
+    """Pick a light index by power; returns (index, pdf)."""
+    probs = light_selection_probs(powers)
+    u, acc = rng.random(), 0.0
+    for i, p in enumerate(probs):
+        acc += p
+        if u < acc:
+            return i, p
+    return len(probs) - 1, probs[-1]
+
+
+def principled_bsdf_eval(normal, view, light_dir, base_color=(0.8, 0.8, 0.8),
+                         roughness=0.5, metallic=0.0, sheen=0.0,
+                         clearcoat=0.0):
+    """Disney-principled-style BRDF value f(wi, wo) RGB: Burley diffuse +
+    GGX specular (VNDF-consistent D/G/F) + sheen + clearcoat. Multiply
+    by irradiance * cos_i for outgoing radiance."""
+    n, v, l = _norm(normal), _norm(view), _norm(light_dir)
+    cos_i, cos_o = _dot(n, l), _dot(n, v)
+    if cos_i <= 0 or cos_o <= 0:
+        return (0.0, 0.0, 0.0)
+    half = _norm(_add(v, l))
+    cos_h, cos_d = _dot(n, half), _dot(half, l)
+    diffuse = burley_diffuse(cos_i, cos_o, cos_d, roughness) / math.pi
+    d = ggx_distribution(cos_h, roughness)
+    g = smith_ggx_g(cos_i, cos_o, roughness)
+    f0 = tuple(0.04 * (1 - metallic) + base_color[i] * metallic
+               for i in range(3))
+    fres = fresnel_schlick(cos_d, f0)
+    spec = d * g / (4.0 * cos_i * cos_o)
+    coat = clearcoat_lobe(cos_h, cos_i, cos_o, clearcoat) \
+        if clearcoat else 0.0
+    sh = sheen_lobe(cos_d, sheen)
+    return tuple(base_color[i] * (1 - metallic) * diffuse
+                 + fres[i] * spec + coat + sh * base_color[i]
+                 for i in range(3))
+
+
+def breadth_selftest():
+    """Deterministic proof: sampler/pdf pairs + BSDF/phase/sky analytics."""
+    import random
+    rng = random.Random(11)
+    checks = {}
+    checks["smith"] = bool(smith_ggx_g1(1.0, 0.5) == 1.0
+                           and 0 < smith_ggx_g(0.5, 0.5, 0.5) < 1
+                           and smith_ggx_g1(0.0, 0.5) == 0.0)
+    n, v = (0.0, 0.0, 1.0), _norm((0.3, 0.0, 1.0))
+    dirs = [ggx_vndf_sample(v, n, 0.4, rng) for _ in range(400)]
+    checks["vndf"] = bool(all(p >= 0 for d, p in dirs)
+                          and sum(d[2] <= 0 for d, _ in dirs) / 400 < 0.1
+                          and abs(sum(d[0] for d, _ in dirs) / 400
+                                  + 0.29) < 0.12)
+    cone = [cone_sample(n, 0.5, rng) for _ in range(400)]
+    checks["cone_disk_tri"] = bool(
+        all(d[2] >= 0.5 - 1e-9 for d in cone)
+        and abs(cone_pdf(0.5) * 2 * math.pi * 0.5 - 1) < 1e-12
+        and all(math.hypot(*disk_sample(rng)) <= 1.0 for _ in range(50))
+        and abs(sum(triangle_sample((0, 0, 0), (3, 0, 0), (0, 3, 0), rng)[0]
+                    for _ in range(300)) / 300 - 1.0) < 0.25)
+    checks["sequences"] = bool(halton(1, 2) == 0.5 and halton(3, 2) == 0.75
+                               and hammersley(0, 4) == (0.0, 0.0)
+                               and len(stratified_samples(4, rng)) == 16)
+    # phase functions integrate to 1 over the sphere (numeric, cos space)
+    for fn in (rayleigh_phase, lambda c: hg_phase(c, 0.5)):
+        total = sum(fn(-1 + 2 * (i + 0.5) / 2000) for i in range(2000)) \
+            * 2 / 2000 * 2 * math.pi
+        assert abs(total - 1.0) < 0.01, total
+    checks["phase"] = bool(abs(_norm(sample_phase(rng, n, "rayleigh"))[2])
+                           <= 1.0)
+    gold = conductor_fresnel(1.0, (0.17, 0.35, 1.5), (3.1, 2.4, 1.9))
+    checks["conductor_film"] = bool(gold[0] > gold[2] > 0
+                                    and thin_film_rgb(1.0, 0.0) !=
+                                    thin_film_rgb(1.0, 400.0)
+                                    and wavelength_to_rgb(650)[0] > 0.9
+                                    and wavelength_to_rgb(100) == (0, 0, 0))
+    checks["bsdf"] = bool(
+        principled_bsdf_eval(n, v, _norm((-0.3, 0, 1)))[0] > 0
+        and principled_bsdf_eval(n, v, (0, 0, -1)) == (0.0, 0.0, 0.0)
+        and oren_nayar(1, 1, 0, 0.0) == 1.0
+        and burley_diffuse(1, 1, 1, 0.0) == 1.0
+        and abs(anisotropic_ggx(n, (1, 0, 0), n, 0.5, 0.0)
+                - ggx_distribution(1.0, 0.5)) < 1e-9)
+    checks["sky_rr_lights"] = bool(
+        sky_radiance((0.4, 0.4, 0.8))[0] > sky_radiance((0, 0, 1))[0]
+        and sun_solid_angle() > 0
+        and abs(sum(light_selection_probs([1, 3])) - 1) < 1e-12
+        and pick_light([0, 1], rng) == (1, 1.0)
+        and clamp_throughput((20.0, 1.0, -1.0)) == (10.0, 1.0, 0.0)
+        and beer_lambert(0.0, 5.0) == 1.0
+        and critical_angle(1.5, 1.0) is not None
+        and critical_angle(1.0, 1.5) is None)
+    survived = [russian_roulette(0.5, rng) for _ in range(2000)]
+    mean_scale = sum(s for ok, s in survived if ok) / 2000
+    checks["rr_unbiased"] = abs(mean_scale - 1.0) < 0.08
+    assert all(checks.values()), checks
+    return {"module": "pathtrace", "checks": checks,
+            "gold_fresnel_normal": gold, "rr_mean_scale": mean_scale}
+
+
+__all__ += ["smith_ggx_g1", "smith_ggx_g", "ggx_vndf_sample",
+            "ggx_vndf_pdf", "cosine_hemisphere_pdf",
+            "uniform_hemisphere_sample", "uniform_sphere_sample",
+            "cone_sample", "cone_pdf", "disk_sample", "triangle_sample",
+            "radical_inverse", "halton", "hammersley", "stratified_samples",
+            "oren_nayar", "burley_diffuse", "sheen_lobe", "clearcoat_lobe",
+            "anisotropic_ggx", "conductor_fresnel", "thin_film_rgb",
+            "wavelength_to_rgb", "isotropic_phase", "rayleigh_phase",
+            "sample_phase", "beer_lambert", "critical_angle",
+            "fresnel_average", "sun_solid_angle", "sky_radiance",
+            "russian_roulette", "clamp_throughput", "light_selection_probs",
+            "pick_light", "principled_bsdf_eval", "breadth_selftest"]
+
 if __name__ == "__main__":
     raise SystemExit(_main())

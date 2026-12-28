@@ -1538,3 +1538,186 @@ def load_cache_frame(directory, frame):
     return {"time": time,
             "positions": [tuple(p) for p in pos.tolist()],
             "velocities": [tuple(v) for v in vel.tolist()]}
+
+
+# ================================================================ breadth
+# Blender/Mantaflow fluid sub-features. Vectorised with numpy (the hot
+# FLIP/SPH step already runs in the Rust core when present).
+
+FLUID_MATERIALS = {
+    # density kg/m3, viscosity (SPH mu / FLIP kinematic), surface tension
+    "water": {"rest_density": 1000.0, "viscosity": 0.05,
+              "flip_viscosity": 0.0, "surface_tension": 0.072},
+    "honey": {"rest_density": 1420.0, "viscosity": 1.2,
+              "flip_viscosity": 0.08, "surface_tension": 0.06},
+    "oil": {"rest_density": 910.0, "viscosity": 0.35,
+            "flip_viscosity": 0.02, "surface_tension": 0.032},
+    "lava": {"rest_density": 2600.0, "viscosity": 2.5,
+             "flip_viscosity": 0.15, "surface_tension": 0.3},
+    "mercury": {"rest_density": 13534.0, "viscosity": 0.1,
+                "flip_viscosity": 0.0, "surface_tension": 0.465},
+}
+
+
+def fluid_material(name):
+    """Material preset dict for Liquid(**fluid_material('honey'))."""
+    if name not in FLUID_MATERIALS:
+        raise ValueError(f"material must be one of "
+                         f"{sorted(FLUID_MATERIALS)}, got {name!r}")
+    return dict(FLUID_MATERIALS[name])
+
+
+def fill_cylinder(sim, center, radius, height, spacing=None,
+                  velocity=(0, 0, 0)):
+    """Fill a vertical cylinder (bucket/tank inflow volume)."""
+    center = _vec(center, "center")
+    radius = _num(radius, "radius", lo=1e-9)
+    height = _num(height, "height", lo=1e-9)
+    before = len(sim._pos)
+    sim.fill_box((center[0] - radius, center[1] - radius, center[2]),
+                 (center[0] + radius, center[1] + radius,
+                  center[2] + height),
+                 spacing=spacing, velocity=velocity)
+    rel = sim._pos[before:] - _np.array([center[0], center[1], 0.0])
+    keep = rel[:, 0] ** 2 + rel[:, 1] ** 2 <= radius ** 2
+    sim._pos = _np.vstack([sim._pos[:before], sim._pos[before:][keep]])
+    sim._vel = _np.vstack([sim._vel[:before], sim._vel[before:][keep]])
+    sim._affine = _np.vstack([sim._affine[:before],
+                               sim._affine[before:][keep]])
+    sim._density = _np.full(len(sim._pos), sim.rest_density)
+    return sim
+
+
+def add_sphere_obstacle(sim, center, radius, velocity=(0, 0, 0)):
+    """Sphere obstacle approximated by its AABB (honest: the solver's
+    solid mask is voxel/AABB based). Returns the obstacle AABB."""
+    center = _vec(center, "center")
+    radius = _num(radius, "radius", lo=1e-9)
+    lo = tuple(center[i] - radius for i in range(3))
+    hi = tuple(center[i] + radius for i in range(3))
+    sim.add_obstacle(lo, hi, velocity=velocity)
+    return lo, hi
+
+
+def liquid_volume(sim):
+    """Estimated fluid volume m^3 (particles x spacing^3)."""
+    spacing = sim._spacing or min(sim.cell) * 0.55
+    return len(sim._pos) * spacing ** 3
+
+
+def surface_height(sim, x=None, y=None, radius=0.15):
+    """Highest particle z near (x, y) (default domain centre): a
+    fill-level probe. None when no particle is in range."""
+    if not len(sim._pos):
+        return None
+    cx = sim.origin[0] + sim.size[0] / 2 if x is None else float(x)
+    cy = sim.origin[1] + sim.size[1] / 2 if y is None else float(y)
+    near = ((sim._pos[:, 0] - cx) ** 2
+            + (sim._pos[:, 1] - cy) ** 2) <= radius ** 2
+    if not near.any():
+        return None
+    return float(sim._pos[near, 2].max())
+
+
+def splash(sim, center, power=2.0, radius=0.4, upward=1.0):
+    """Radial velocity impulse in the fluid (object hitting water).
+    Vectorised; returns particles affected."""
+    if not len(sim._pos):
+        return 0
+    center = _np.array(_vec(center, "center"))
+    radius = _num(radius, "radius", lo=1e-9)
+    delta = sim._pos - center
+    dist = _np.linalg.norm(delta, axis=1)
+    mask = dist <= radius
+    if not mask.any():
+        return 0
+    direction = delta[mask] / _np.maximum(dist[mask, None], 1e-9)
+    direction[:, 2] += float(upward)
+    falloff = (1.0 - dist[mask] / radius)[:, None]
+    sim._vel[mask] += direction * (float(power) * falloff)
+    return int(mask.sum())
+
+
+def stir(sim, center=(0.5, 0.5, 0.0), strength=1.0, radius=None):
+    """Tangential swirl velocity around a vertical axis (stirring a
+    tank / vortex guide). Returns particles affected."""
+    if not len(sim._pos):
+        return 0
+    center = _vec(center, "center")
+    rel_x = sim._pos[:, 0] - center[0]
+    rel_y = sim._pos[:, 1] - center[1]
+    dist = _np.hypot(rel_x, rel_y)
+    mask = dist > 1e-9
+    if radius is not None:
+        mask &= dist <= _num(radius, "radius", lo=1e-9)
+    if not mask.any():
+        return 0
+    scale = float(strength) / _np.maximum(dist[mask], 0.05)
+    sim._vel[mask, 0] += -rel_y[mask] * scale * 0.1
+    sim._vel[mask, 1] += rel_x[mask] * scale * 0.1
+    return int(mask.sum())
+
+
+def drain_below(sim, z):
+    """Remove particles below height z (drain plane); counted in
+    removed_particles. Returns count removed."""
+    if not len(sim._pos):
+        return 0
+    keep = sim._pos[:, 2] >= float(z)
+    removed = int((~keep).sum())
+    if removed:
+        sim.removed_particles += removed
+        sim._pos, sim._vel = sim._pos[keep], sim._vel[keep]
+        sim._affine = sim._affine[keep]
+        sim._density = _np.full(len(sim._pos), sim.rest_density)
+    return removed
+
+
+def scale_velocities(sim, factor):
+    """Multiply all particle velocities (slow-motion / energy trim)."""
+    sim._vel = sim._vel * _num(factor, "factor", lo=0)
+    return sim
+
+
+def merge_liquid(dst, src):
+    """Pour src's particles into dst (same domain assumed); src is
+    left untouched. Returns dst particle count."""
+    if len(src._pos):
+        dst._append(src._pos.copy(), src._vel.copy())
+    return len(dst._pos)
+
+
+def speed_colours(sim, vmax=None):
+    """Per-particle RGB by speed (blue slow -> red fast) for
+    velocity visualisation; vmax defaults to current max speed."""
+    if not len(sim._pos):
+        return []
+    speeds = _np.linalg.norm(sim._vel, axis=1)
+    top = float(vmax) if vmax else max(float(speeds.max()), 1e-9)
+    t = _np.clip(speeds / top, 0.0, 1.0)
+    return [(float(a), float(0.3 * (1 - abs(a - 0.5) * 2)), float(1 - a))
+            for a in t]
+
+
+def buoyancy_force(volume, fluid_density=1000.0, gravity=-9.81):
+    """Archimedes force magnitude N for a submerged volume (for
+    coupling a rigid body floating on this liquid)."""
+    return (_num(volume, "volume", lo=0)
+            * _num(fluid_density, "fluid_density", lo=0) * abs(gravity))
+
+
+def wave_tank(size=(3.0, 1.0, 1.2), depth=0.5, seed=0, **kw):
+    """Preset: tank filled to ``depth`` with a raised block at one end
+    ready to slosh (wave pool / tsunami shot)."""
+    sim = Liquid(size=size, seed=seed, **kw)
+    sim.fill_box((0.02, 0.02, 0.02),
+                 (size[0] - 0.02, size[1] - 0.02, depth))
+    sim.fill_box((0.02, 0.02, depth),
+                 (size[0] * 0.3, size[1] - 0.02, depth * 1.8))
+    return sim
+
+
+__all__ += ["FLUID_MATERIALS", "fluid_material", "fill_cylinder",
+            "add_sphere_obstacle", "liquid_volume", "surface_height",
+            "splash", "stir", "drain_below", "scale_velocities",
+            "merge_liquid", "speed_colours", "buoyancy_force", "wave_tank"]

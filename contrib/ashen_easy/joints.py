@@ -51,7 +51,8 @@ __all__ = ["JointError", "HingeJoint", "SliderJoint", "SpringJoint",
            "GenericJoint", "GenericSpringJoint", "MotorJoint",
            "hinge", "slider", "spring", "point", "fixed", "distance",
            "rope", "piston", "generic", "generic_spring", "motor",
-           "cheat_sheet"]
+           "JOINT_KINDS", "make_joint", "step_joint", "ragdoll",
+           "joint_summary", "cheat_sheet"]
 
 
 class JointError(ValueError):
@@ -125,6 +126,9 @@ class _Joint:
     anchor: tuple = None            # world point when b is None
     break_force: float = None       # newtons; None = unbreakable
     name: str = "joint"
+    enabled: bool = True            # Blender Enabled toggle
+    disable_collision: bool = False  # bodies don't collide with each other
+    override_iterations: int = 0    # 0 = world solver iterations
     broken: bool = field(default=False, init=False)
     break_load: float = field(default=0.0, init=False)   # load that snapped it
     load: float = field(default=0.0, init=False)         # last load, N
@@ -143,6 +147,10 @@ class _Joint:
                              "not both")
         if self.break_force is not None:
             self.break_force = _num(self.break_force, "break_force", lo=1e-9)
+        if int(self.override_iterations) != self.override_iterations \
+                or self.override_iterations < 0:
+            raise JointError("override_iterations must be an int >= 0")
+        self.override_iterations = int(self.override_iterations)
         self._init_geometry()
 
     # -- geometry hooks ---------------------------------------------------
@@ -885,3 +893,178 @@ def cheat_sheet():
         "  inside world.step()/bake(); worlds with joints use the Python\n"
         "  solver (Rust core has no joints yet)."
     )
+
+
+# ================================================================ breadth
+# Joint presets / reports (Blender rigid-body constraint workflows).
+
+def spring_tuning(mass, period=1.0, damping_ratio=0.2):
+    """(stiffness, damping) for a spring oscillating with ``period``
+    seconds on ``mass`` kg: k = m(2pi/T)^2, c = 2 zeta sqrt(km)."""
+    mass = _num(mass, "mass", lo=1e-9)
+    period = _num(period, "period", lo=1e-9)
+    damping_ratio = _num(damping_ratio, "damping_ratio", lo=0)
+    stiffness = mass * (2 * math.pi / period) ** 2
+    damping = 2 * damping_ratio * math.sqrt(stiffness * mass)
+    return stiffness, damping
+
+
+def pendulum(world, pivot=(0, 0, 4), length=2.0, angle_deg=35.0,
+             radius=0.25, mass=2.0, name="pendulum"):
+    """Preset: ball on a rope from ``pivot``, released at an angle.
+    Returns (body, joint)."""
+    pivot = _vec(pivot, "pivot")
+    length = _num(length, "length", lo=1e-9)
+    angle = math.radians(_num(angle_deg, "angle_deg"))
+    start = (pivot[0] + length * math.sin(angle), pivot[1],
+             pivot[2] - length * math.cos(angle))
+    body = world.ball(start, radius=radius, mass=mass, name=name)
+    joint = rope(world, body, anchor=pivot, length=length)
+    return body, joint
+
+
+def door(world, hinge_at=(0, 0, 1), width=1.0, height=2.0,
+         open_deg=100.0, motor_speed=45.0, name="door"):
+    """Preset: motorised hinged door panel. Returns (body, joint)."""
+    hinge_at = _vec(hinge_at, "hinge_at")
+    body = world.box((hinge_at[0] + width / 2, hinge_at[1], hinge_at[2]),
+                     size=(width, 0.08, height), name=name)
+    joint = hinge(world, body, pivot=hinge_at, axis=(0, 0, 1),
+                  limits=(0, open_deg), motor_speed=motor_speed)
+    return body, joint
+
+
+def chain(world, start=(0, 0, 4), links=6, link_length=0.4,
+          radius=0.09, mass=0.4, anchor=True):
+    """Preset: hanging chain of balls joined by rope joints (first
+    link anchored above ``start`` unless anchor=False).
+    Returns (bodies, joints)."""
+    start = _vec(start, "start")
+    links = max(1, int(links))
+    link_length = _num(link_length, "link_length", lo=1e-9)
+    bodies, joints = [], []
+    for i in range(links):
+        body = world.ball(
+            (start[0], start[1], start[2] - link_length * (i + 1)),
+            radius=radius, mass=mass, name=f"chain{i}")
+        bodies.append(body)
+        if i == 0:
+            if anchor:
+                joints.append(rope(world, body, anchor=start,
+                                   length=link_length))
+        else:
+            joints.append(rope(world, body, bodies[i - 1],
+                               length=link_length))
+    return bodies, joints
+
+
+def joint_report(world):
+    """[{name, kind, broken, load, break_force}] for every joint."""
+    return [{"name": j.name, "kind": type(j).__name__,
+             "broken": j.broken, "load": j.load,
+             "break_force": j.break_force} for j in world.joints]
+
+
+def broken_joints(world):
+    """Joints that have snapped (break_force exceeded)."""
+    return [j for j in world.joints if j.broken]
+
+
+def repair_joints(world):
+    """Un-break every joint (reset for next take); returns count."""
+    count = 0
+    for joint in world.joints:
+        if joint.broken:
+            joint.broken = False
+            joint.break_load = 0.0
+            joint.load = 0.0
+            count += 1
+    return count
+
+
+def break_all_joints(world):
+    """Force-break every joint (scripted collapse); returns count."""
+    count = 0
+    for joint in world.joints:
+        if not joint.broken:
+            joint.broken = True
+            count += 1
+    return count
+
+
+def max_joint_load(world):
+    """Highest current joint load in newtons (0 when no joints)."""
+    return max((j.load for j in world.joints), default=0.0)
+
+
+__all__ += ["spring_tuning", "pendulum", "door", "chain", "joint_report",
+            "broken_joints", "repair_joints", "break_all_joints",
+            "max_joint_load"]
+
+
+# ================================================================ breadth 2
+JOINT_KINDS = ("hinge", "slider", "spring", "point", "fixed", "distance",
+               "rope", "piston", "generic", "generic_spring", "motor")
+
+_FACTORIES = {}   # filled below, after factory functions exist
+
+
+def make_joint(kind, world, a, b=None, **kw):
+    """Create+register a joint by Blender kind name (data-driven rigs):
+    make_joint('hinge', world, door, pivot=(0,0,1), limits=(0,110))."""
+    kind = str(kind).strip().lower().replace("-", "_").replace(" ", "_")
+    factory = _FACTORIES.get(kind)
+    if factory is None:
+        raise JointError(f"unknown joint kind {kind!r}; have "
+                         f"{', '.join(JOINT_KINDS)}")
+    return factory(world, a, b, **kw)
+
+
+_FACTORIES.update({name: globals()[name] for name in JOINT_KINDS})
+
+
+def step_joint(joint, dt):
+    """Advance one joint manually (forces + solve), honouring the
+    Blender Enabled toggle and broken state.  Returns True if it acted.
+    Worlds normally call this inside step(); this is for custom loops."""
+    if not joint.enabled or joint.broken:
+        return False
+    dt = _num(dt, "dt", lo=1e-9)
+    joint.apply_forces(dt)
+    joint.solve(dt)
+    return True
+
+
+def ragdoll(world, bodies, kind="point", cone_deg=45.0, **kw):
+    """Ragdoll chain: connect consecutive bodies with ball-and-socket
+    (point, cone-limited) joints -- or ``kind='hinge'`` with an axis in
+    kw.  ``bodies`` is an ordered list (hips->spine->chest->head, or a
+    limb).  Returns the joints.  Collision between linked bodies is
+    disabled on each joint (Blender Disable Collisions)."""
+    bodies = list(bodies)
+    if len(bodies) < 2:
+        raise JointError("ragdoll needs at least two bodies")
+    joints = []
+    for parent, child in zip(bodies, bodies[1:]):
+        if kind == "point":
+            joint = point(world, child, parent, cone_deg=cone_deg,
+                          disable_collision=True, **kw)
+        elif kind == "hinge":
+            joint = hinge(world, child, parent,
+                          disable_collision=True, **kw)
+        else:
+            raise JointError("ragdoll kind must be 'point' or 'hinge'")
+        joints.append(joint)
+    return joints
+
+
+def joint_summary(world):
+    """Counts by kind + broken/enabled totals for a world's joints."""
+    by_kind = {}
+    for joint in world.joints:
+        kind = type(joint).__name__.replace("Joint", "").lower()
+        by_kind[kind] = by_kind.get(kind, 0) + 1
+    return {"total": len(world.joints), "by_kind": by_kind,
+            "broken": sum(1 for j in world.joints if j.broken),
+            "disabled": sum(1 for j in world.joints if not j.enabled),
+            "max_load": max_joint_load(world)}

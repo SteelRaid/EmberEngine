@@ -48,7 +48,9 @@ import math
 import numpy as np
 
 __all__ = ["SH", "ProbeGrid", "ReflectionProbe", "ReflectionProbeSet",
-           "bake_scene_grid", "fibonacci_sphere", "sh_basis", "shade_point"]
+           "bake_scene_grid", "fibonacci_sphere", "sh_basis", "shade_point",
+           "ReflectionPlane", "IrradianceVolume", "ProbeBakeSettings",
+           "CubemapProbe"]
 
 # L2 SH basis constants (real SH, Ramamoorthi & Hanrahan irradiance form).
 _C = (0.282095, 0.488603, 1.092548, 0.315392, 0.546274)
@@ -141,6 +143,25 @@ class SH:
         bands = np.array([0, 1, 1, 1, 2, 2, 2, 2, 2], float)
         w = np.exp(-float(strength) * bands * (bands + 1) / 8.0)
         return SH(self.coeffs * w[:, None])
+
+    def rotated_z(self, angle_deg):
+        """Environment rotated about Z by angle_deg (HDRI rotation):
+        exact L2 coefficient rotation, no resampling."""
+        a = math.radians(float(angle_deg))
+        c, sn = math.cos(a), math.sin(a)
+        c2, s2 = math.cos(2 * a), math.sin(2 * a)
+        out = self.coeffs.copy()
+        out[1] = self.coeffs[1] * c + self.coeffs[3] * sn
+        out[3] = self.coeffs[3] * c - self.coeffs[1] * sn
+        out[5] = self.coeffs[5] * c + self.coeffs[7] * sn
+        out[7] = self.coeffs[7] * c - self.coeffs[5] * sn
+        out[4] = self.coeffs[4] * c2 + self.coeffs[8] * s2
+        out[8] = -self.coeffs[4] * s2 + self.coeffs[8] * c2
+        return SH(out)
+
+    def average_colour(self):
+        """Mean radiance over the sphere (= DC term)."""
+        return tuple(self.coeffs[0] * _C[0])
 
     def __add__(self, other):
         return SH(self.coeffs + other.coeffs)
@@ -494,6 +515,32 @@ class ProbeGrid:
 
     __rmul__ = __mul__
 
+    def nearest_probe_distance(self, point):
+        """Distance to the nearest probe centre (coverage diagnostic:
+        large vs spacing = GI will be blurry/leaky there)."""
+        pos = self.probe_positions().reshape(-1, 3)
+        return float(np.min(np.linalg.norm(
+            pos - np.asarray(point, float), axis=1)))
+
+    def relight_directional(self, direction, colour, ambient=(0, 0, 0)):
+        """Add a directional light's SH to every probe (sun moved but
+        occlusion bake kept -- cheap dynamic-sun GI update)."""
+        add = SH.from_directional(direction, colour, ambient)
+        return ProbeGrid((self.lo, self.hi), self.resolution,
+                         self.coeffs + add.coeffs[None, None, None],
+                         distance_coeffs=self.distance_coeffs,
+                         validity=self.validity)
+
+    def rotated_z(self, angle_deg):
+        """Whole grid with environment rotated about Z (probe positions
+        unchanged; use when only the HDRI/sun azimuth changed)."""
+        coeffs = np.stack([SH(self.coeffs[idx]).rotated_z(angle_deg).coeffs
+                           for idx in np.ndindex(self.resolution)]
+                          ).reshape(self.resolution + (9, 3))
+        return ProbeGrid((self.lo, self.hi), self.resolution, coeffs,
+                         distance_coeffs=self.distance_coeffs,
+                         validity=self.validity)
+
     # -- IO -------------------------------------------------------------
     def save(self, path):
         if not str(path).endswith(".npz"):
@@ -583,7 +630,8 @@ class ReflectionProbe:
     """
 
     def __init__(self, center, faces, box=None, influence_radius=None,
-                 blend=0.5):
+                 blend=0.5, intensity=1.0, clipping_start=0.01,
+                 clipping_end=1000.0):
         faces = np.asarray(faces, dtype=np.float64)
         if faces.ndim != 4 or faces.shape[0] != 6 or faces.shape[3] != 3 \
                 or faces.shape[1] != faces.shape[2]:
@@ -611,6 +659,15 @@ class ReflectionProbe:
             raise ValueError(f"blend must be >= 0, got {blend!r}.")
         self.influence_radius = influence_radius
         self.blend = float(blend)
+        if intensity < 0:
+            raise ValueError(f"probe intensity must be >= 0, got {intensity!r}.")
+        if not 0 < clipping_start < clipping_end:
+            raise ValueError("probe clipping must satisfy 0 < start < end "
+                             f"(Eevee cubemap clipping), got "
+                             f"{clipping_start}/{clipping_end}.")
+        self.intensity = float(intensity)
+        self.clipping_start = float(clipping_start)
+        self.clipping_end = float(clipping_end)
 
     @classmethod
     def capture(cls, scene, center=(0.0, 0.0, 1.0), size=32, bounces=2,
@@ -743,7 +800,7 @@ class ReflectionProbe:
 
         out = bilinear(lo_lvl) * (1 - frac)[:, None] \
             + bilinear(hi_lvl) * frac[:, None]
-        return np.maximum(out, 0.0)
+        return np.maximum(out, 0.0) * self.intensity
 
     def sample(self, direction, roughness=0.0):
         """Prefiltered radiance along direction; roughness 0..1 picks mip."""
@@ -793,7 +850,9 @@ class ReflectionProbe:
                        bits.astype(np.float64) / 2 ** 32], axis=1)
         probe = ReflectionProbe(self.center, self.mips[0], box=self.box,
                                 influence_radius=self.influence_radius,
-                                blend=self.blend)
+                                blend=self.blend, intensity=self.intensity,
+                                clipping_start=self.clipping_start,
+                                clipping_end=self.clipping_end)
         levels = len(self.mips)
         for lvl in range(1, levels):
             rough = lvl / (levels - 1)
@@ -833,7 +892,7 @@ class ReflectionProbe:
                     np.einsum("ij,ikj->ik", normals, light), 0.0)
                 rad = self.sample_batch(
                     light.reshape(-1, 3), 0.0).reshape(
-                        len(normals), samples, 3)
+                        len(normals), samples, 3) / max(self.intensity, 1e-12)
                 out[f] = (np.einsum("ik,ikj->ij", ndotl, rad) /
                           np.maximum(ndotl.sum(axis=1, keepdims=True),
                                      1e-12)).reshape(size, size, 3)
@@ -943,3 +1002,206 @@ def shade_point(grid=None, reflections=None, *, point, normal, view_dir,
         else (0.0, 0.0, 0.0)
     total = tuple(np.array(diffuse) + np.array(specular))
     return {"diffuse": diffuse, "specular": specular, "total": total}
+
+# --------------------- Eevee probe objects: plane / volume / settings
+class ReflectionPlane:
+    """Blender/Eevee Reflection Plane probe: planar reflection for
+    floors/water. Mirrors points/directions about the plane, with
+    influence falloff, clip offset (hide geometry below the plane) and
+    backface culling flag. ``capture(fn)`` renders the mirrored view
+    from fn(point, direction)->RGB into a texture sampled by
+    reflect_uv(); without capture, sample() evaluates fn live via
+    ``scene_fn`` if given."""
+
+    def __init__(self, center=(0.0, 0.0, 0.0), normal=(0.0, 0.0, 1.0),
+                 size=(4.0, 4.0), falloff=1.0, clip_offset=0.01,
+                 backface_culling=True, intensity=1.0):
+        self.center = np.asarray(center, float)
+        n = np.asarray(normal, float)
+        if np.linalg.norm(n) < 1e-12:
+            raise ValueError("reflection plane normal must be non-zero.")
+        self.normal = n / np.linalg.norm(n)
+        if min(size) <= 0 or falloff < 0 or intensity < 0:
+            raise ValueError("plane size must be > 0, falloff/intensity >= 0.")
+        self.size = tuple(float(v) for v in size)
+        self.falloff = float(falloff)
+        self.clip_offset = float(clip_offset)
+        self.backface_culling = bool(backface_culling)
+        self.intensity = float(intensity)
+        helper = np.array([0.0, 0.0, 1.0]) if abs(self.normal[2]) < 0.9 \
+            else np.array([0.0, 1.0, 0.0])
+        self.right = np.cross(self.normal, helper)
+        self.right /= np.linalg.norm(self.right)
+        self.up = np.cross(self.right, self.normal)
+        self.texture = None
+
+    def reflect_point(self, point):
+        p = np.asarray(point, float)
+        d = float(np.dot(p - self.center, self.normal))
+        return tuple(p - 2 * d * self.normal)
+
+    def reflect_direction(self, direction):
+        d = np.asarray(direction, float)
+        d = d / np.linalg.norm(d)
+        return tuple(d - 2 * np.dot(d, self.normal) * self.normal)
+
+    def distance(self, point):
+        """Signed distance above the plane."""
+        return float(np.dot(np.asarray(point, float) - self.center,
+                            self.normal))
+
+    def is_clipped(self, point):
+        """True when point is below plane+clip_offset (not reflected)."""
+        return self.distance(point) < -self.clip_offset
+
+    def influence_weight(self, point):
+        """1 over the plane rect, smooth falloff outside its edges and
+        with height above the plane; 0 behind it (backface culling)."""
+        p = np.asarray(point, float)
+        rel = p - self.center
+        h = float(np.dot(rel, self.normal))
+        if self.backface_culling and h < 0:
+            return 0.0
+        u = abs(float(np.dot(rel, self.right))) - self.size[0] / 2
+        v = abs(float(np.dot(rel, self.up))) - self.size[1] / 2
+        outside = max(u, v, 0.0)
+        if self.falloff <= 0:
+            return 1.0 if outside == 0 else 0.0
+        t = min(1.0, max(0.0, 1.0 - outside / self.falloff))
+        return float(t * t * (3 - 2 * t))
+
+    def capture(self, fn, resolution=32):
+        """Render mirrored radiance: for each texel, cast from the
+        mirrored texel point along the mirrored normal via
+        fn(point, direction). Stores texture (res,res,3)."""
+        if resolution < 2:
+            raise ValueError("plane capture resolution must be >= 2.")
+        tex = np.zeros((resolution, resolution, 3))
+        for y in range(resolution):
+            for x in range(resolution):
+                u = (x + 0.5) / resolution - 0.5
+                v = (y + 0.5) / resolution - 0.5
+                p = self.center + self.right * u * self.size[0] \
+                    + self.up * v * self.size[1]
+                origin = np.asarray(self.reflect_point(
+                    p + self.normal * max(self.clip_offset, 1e-3)))
+                tex[y, x] = fn(tuple(origin),
+                               self.reflect_direction(self.normal))
+        self.texture = tex
+        return self
+
+    def sample(self, point, view_dir, roughness=0.0):
+        """Planar reflection colour at a surface point: reflect the
+        view about the plane normal, look up the captured texture at
+        the projected UV (roughness box-blurs via mip-style downsample
+        average of a small neighbourhood). Black without capture."""
+        if self.texture is None:
+            return (0.0, 0.0, 0.0)
+        v = np.asarray(view_dir, float)
+        v = v / np.linalg.norm(v)
+        refl = 2 * np.dot(self.normal, v) * self.normal - v
+        p = np.asarray(point, float)
+        # Intersect reflection ray with the plane for UV.
+        denom = float(np.dot(refl, self.normal))
+        if abs(denom) < 1e-9:
+            hit = p
+        else:
+            t = float(np.dot(self.center - p, self.normal)) / denom
+            hit = p + refl * max(t, 0.0)
+        rel = hit - self.center
+        u = float(np.dot(rel, self.right)) / self.size[0] + 0.5
+        w = float(np.dot(rel, self.up)) / self.size[1] + 0.5
+        tex = self.texture
+        res = tex.shape[0]
+        rad = int(round(min(1.0, max(0.0, roughness)) * 4))
+        cx = min(res - 1, max(0, int(u * res)))
+        cy = min(res - 1, max(0, int(w * res)))
+        patch = tex[max(0, cy - rad):cy + rad + 1,
+                    max(0, cx - rad):cx + rad + 1]
+        return tuple(patch.reshape(-1, 3).mean(axis=0)
+                     * self.intensity * self.influence_weight(point))
+
+
+class IrradianceVolume:
+    """Blender/Eevee Irradiance Volume probe object wrapping a
+    ProbeGrid with intensity, falloff (edge fade outside the volume),
+    bias (leak-reduction normal offset) and clipping settings."""
+
+    def __init__(self, grid, intensity=1.0, falloff=0.5, bias=0.05,
+                 clipping_start=0.01, clipping_end=1000.0):
+        if intensity < 0 or falloff < 0 or bias < 0:
+            raise ValueError("volume intensity/falloff/bias must be >= 0.")
+        if not 0 < clipping_start < clipping_end:
+            raise ValueError("volume clipping must satisfy 0 < start < end.")
+        self.grid = grid
+        self.intensity = float(intensity)
+        self.falloff = float(falloff)
+        self.bias = float(bias)
+        self.clipping_start = float(clipping_start)
+        self.clipping_end = float(clipping_end)
+
+    def influence_weight(self, point):
+        p = np.asarray(point, float)
+        outside = np.maximum(np.maximum(self.grid.lo - p, p - self.grid.hi), 0)
+        d = float(np.linalg.norm(outside))
+        if d == 0:
+            return 1.0
+        if self.falloff <= 0 or d >= self.falloff:
+            return 0.0
+        t = 1.0 - d / self.falloff
+        return float(t * t * (3 - 2 * t))
+
+    def irradiance(self, point, normal):
+        n = np.asarray(normal, float)
+        n = n / np.linalg.norm(n)
+        biased = np.asarray(point, float) + n * self.bias
+        return tuple(self.grid.irradiance(tuple(biased), tuple(n))
+                     * self.intensity * self.influence_weight(point))
+
+    def diffuse_gi(self, point, normal, albedo):
+        alb = np.asarray(albedo, float)
+        return tuple(alb / math.pi * np.asarray(
+            self.irradiance(point, normal)))
+
+
+CubemapProbe = ReflectionProbe  # Blender name for the same object
+
+
+class ProbeBakeSettings:
+    """Eevee indirect-light bake settings with a memory estimate, so
+    an agent can pick resolution before baking (cubemap size, irradiance
+    grid resolution, samples, bounces, visibility/clipping)."""
+
+    def __init__(self, cubemap_size=256, grid_resolution=(8, 8, 4),
+                 samples=256, bounces=2, visibility=True,
+                 clipping_start=0.01, clipping_end=1000.0):
+        if cubemap_size < 4 or cubemap_size & (cubemap_size - 1):
+            raise ValueError("cubemap_size must be a power of two >= 4.")
+        res = tuple(int(r) for r in grid_resolution)
+        if len(res) != 3 or min(res) < 1:
+            raise ValueError("grid_resolution must be 3 ints >= 1.")
+        if samples < 8 or bounces < 0:
+            raise ValueError("samples >= 8 and bounces >= 0 required.")
+        if not 0 < clipping_start < clipping_end:
+            raise ValueError("clipping must satisfy 0 < start < end.")
+        self.cubemap_size = int(cubemap_size)
+        self.grid_resolution = res
+        self.samples = int(samples)
+        self.bounces = int(bounces)
+        self.visibility = bool(visibility)
+        self.clipping_start = float(clipping_start)
+        self.clipping_end = float(clipping_end)
+
+    def memory_bytes(self, cubemap_probes=1):
+        grid = int(np.prod(self.grid_resolution)) * (9 * 3 + (9 * 2 if self.visibility else 0)) * 8
+        mips = sum((self.cubemap_size >> i) ** 2 for i in range(20)
+                   if (self.cubemap_size >> i) >= 1)
+        cube = cubemap_probes * 6 * mips * 3 * 8
+        return {"grid_bytes": grid, "cubemap_bytes": cube,
+                "total_bytes": grid + cube}
+
+    def bake_rays(self):
+        """Rays a full bake traces (grid probes x samples + cubemaps)."""
+        return {"grid_rays": int(np.prod(self.grid_resolution)) * self.samples,
+                "cubemap_rays_per_probe": 6 * self.cubemap_size ** 2}
+

@@ -13,8 +13,14 @@ Honest capability split (see ``supported_formats()`` / ``FORMATS``):
   (mesh + normals/UVs + skin weights), X3D (IndexedFaceSet + normals/UVs),
   3DS (mesh chunks), USDA, USDZ containing USDA, Alembic Ogawa (.abc),
   FBX (binary 7.x + ASCII subset, ``fbx_io.py``), OFF/NOFF/STOFF, BVH
-  (skeleton + motion, no mesh faces). That is 14 native import and 14
-  native export formats.
+  (skeleton + motion, no mesh faces). That core set is joined by a breadth wave (3MF, AMF, VRML97/X3DV,
+  DXF mesh, VTK, Gmsh, Abaqus, Nastran, SMF, Medit, Irrlicht,
+  DirectX .x text, LightWave LWO/LWS, MD2, MD3, SMD, Maya ASCII
+  subset, PMD, URDF, and XYZ/PTS/PCD/LAS/TRC point clouds), plus
+  .gz/.zip wrappers and an honest external catalogue (STEP, IGES,
+  3DM, SKP, MAX, MB, C4D, HIP, ZPR, PMX, E57, LAZ, X3DB, NanoVDB)
+  that refuses with a conversion hint instead of faking a parse.
+  Counts: see self_test() / supported_formats().
 * External library required: USDC binary (and USDZ containing USDC),
   HDF5-flavour Alembic, Blend. If ``pxr`` / ``trimesh`` happen to be
   installed they are used for import; otherwise
@@ -64,7 +70,10 @@ from xml.etree import ElementTree as ET
 
 __all__ = ["Model", "FormatInfo", "FormatUnavailable", "FORMATS",
            "load_model", "save_model", "detect_format", "supported_formats",
-           "format_info", "fidelity_report"]
+           "format_info", "fidelity_report", "format_matrix",
+           "validate_model", "weld_vertices", "inspect_model",
+           "convert_model", "load_model_bytes", "save_model_bytes",
+           "self_test"]
 
 
 class FormatUnavailable(RuntimeError):
@@ -2619,6 +2628,11 @@ def _load_external(path, key):
             "HDF5-flavour Alembic import needs an external library "
             "(alembic); install: pip install alembic, or convert with "
             "abcconvert to Ogawa .abc / USDA / glTF")
+    if key != "blend":
+        # Catalogued external formats (STEP/SKP/PMX/...): nothing here
+        # reads them, and a generic trimesh attempt would only produce
+        # a confusing failure. Refuse with the conversion hint.
+        raise _external_error(key)
     try:
         import trimesh
     except ImportError:
@@ -2768,6 +2782,31 @@ def load_model(path, time=None, variants=None) -> Model:
     p = Path(path)
     if not p.exists():
         raise FileNotFoundError(f"model file not found: {p}")
+    if p.suffix.lower() == ".gz" and len(p.suffixes) >= 2:
+        import gzip
+        import tempfile
+        inner = p.name[:-3]
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / inner
+            target.write_bytes(gzip.decompress(p.read_bytes()))
+            model = load_model(target, time=time, variants=variants)
+            model.metadata["gzip_wrapper"] = p.name
+            return model
+    if p.suffix.lower() == ".zip":
+        import tempfile
+        with zipfile.ZipFile(p) as zf:
+            names = [n for n in zf.namelist() if not n.endswith("/")]
+            known = [n for n in names
+                     if Path(n).suffix.lower().lstrip(".") in _EXT_TO_KEY
+                     and Path(n).suffix.lower() not in (".mtl",)]
+            if known:
+                with tempfile.TemporaryDirectory() as tmp:
+                    zf.extractall(tmp)
+                    model = load_model(Path(tmp) / known[0],
+                                       time=time, variants=variants)
+                    model.metadata["zip_wrapper"] = p.name
+                    model.metadata["zip_entries"] = names
+                    return model
     data = p.read_bytes()
     key = detect_format(p, data)
     if key in ("usda", "usdz"):
@@ -2783,6 +2822,14 @@ def save_model(model: Model, path, **options) -> Path:
     """Export by extension. Options: stl binary=True, ply binary=False,
     fbx ascii=False (binary 7400 default)."""
     p = Path(path)
+    if p.suffix.lower() == ".gz" and len(p.suffixes) >= 2:
+        import gzip
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            inner = Path(tmp) / p.name[:-3]
+            save_model(model, inner, **options)
+            p.write_bytes(gzip.compress(inner.read_bytes()))
+            return p
     ext = p.suffix.lower().lstrip(".")
     key = _EXT_TO_KEY.get(ext)
     if key is None:
@@ -2792,7 +2839,7 @@ def save_model(model: Model, path, **options) -> Path:
         if key == "bvh":
             _SAVERS[key](model, p)
             return p
-        if not model.faces:
+        if not model.faces and key not in _POINT_KEYS and key != "vtk":
             raise ValueError("cannot export a skeleton-only model as a mesh; "
                              "export .bvh to keep skeleton+motion")
         kwargs = {k: v for k, v in options.items()
@@ -2804,3 +2851,2578 @@ def save_model(model: Model, path, **options) -> Path:
     raise FormatUnavailable(
         f"{info.name} export is not supported here ({info.notes}); "
         f"hint: {info.install_hint}")
+
+
+# ======================================================================
+# Breadth wave: more native formats (stdlib only, honest subsets).
+# Each loader/saver below is a real parser/writer for the named subset;
+# anything outside it is reported in metadata or raised, never faked.
+# Registration happens in _register_breadth_formats() at the end, which
+# mutates FORMATS/_EXT_TO_KEY/_LOADERS/_SAVERS in place so load_model,
+# save_model, detect_format and format_info all see the new formats.
+# ======================================================================
+def _xml_root(data, what):
+    try:
+        return ET.fromstring(data)
+    except ET.ParseError as e:
+        raise ValueError(f"bad {what} XML: {e}") from e
+
+
+def _kids(el, name):
+    return [c for c in el if _local(c.tag) == name]
+
+
+def _kid(el, name):
+    return next((c for c in el if _local(c.tag) == name), None)
+
+
+def _desc(el, name):
+    return [c for c in el.iter() if _local(c.tag) == name]
+
+
+def _hex_color(text):
+    """'#RRGGBB' / '#RRGGBBAA' -> [r,g,b,a] floats, or None."""
+    if not text:
+        return None
+    t = text.strip().lstrip("#")
+    if len(t) not in (6, 8):
+        return None
+    try:
+        vals = [int(t[i:i + 2], 16) / 255.0 for i in range(0, len(t), 2)]
+    except ValueError:
+        return None
+    return vals + [1.0] * (4 - len(vals))
+
+
+def _color_hex(rgba):
+    vals = (list(rgba) + [1.0])[:4]
+    return "#" + "".join(f"{max(0, min(255, round(float(c) * 255))):02X}"
+                         for c in vals)
+
+
+def _esc(text):
+    return (str(text).replace("&", "&amp;").replace("<", "&lt;")
+            .replace(">", "&gt;").replace('"', "&quot;"))
+
+
+def _merge_into(dst, src, matrix=None):
+    """Append src Model geometry into dst lists; matrix is 4x4 row-major
+    row-vector (world = [x y z 1] @ M) or None. Returns face offset."""
+    base = len(dst["vertices"])
+    for v in src.vertices:
+        if matrix is None:
+            dst["vertices"].append(tuple(v))
+        else:
+            x, y, z = v
+            dst["vertices"].append(tuple(
+                x * matrix[a] + y * matrix[4 + a] + z * matrix[8 + a]
+                + matrix[12 + a] for a in range(3)))
+    dst["faces"] += [(base + a, base + b, base + c) for a, b, c in src.faces]
+    if len(src.normals) == len(src.vertices):
+        dst["normals"] += list(src.normals)
+    if len(src.uvs) == len(src.vertices):
+        dst["uvs"] += list(src.uvs)
+    if len(src.colors) == len(src.vertices):
+        dst["colors"] += list(src.colors)
+    return base
+
+
+def _merged_model(parts, path, fmt, metadata=None):
+    dst = {"vertices": [], "faces": [], "normals": [], "uvs": [],
+           "colors": []}
+    for src, matrix in parts:
+        _merge_into(dst, src, matrix)
+    n = len(dst["vertices"])
+    return Model(dst["vertices"], dst["faces"],
+                 dst["normals"] if len(dst["normals"]) == n else [],
+                 dst["uvs"] if len(dst["uvs"]) == n else [],
+                 name=Path(path).stem, format=fmt, metadata=metadata or {},
+                 colors=dst["colors"] if len(dst["colors"]) == n else [])
+
+
+def _rpy_matrix(xyz, rpy, scale=(1.0, 1.0, 1.0)):
+    """URDF-style fixed-axis roll/pitch/yaw + translation + scale -> 4x4
+    row-major row-vector matrix."""
+    r, p, y = rpy
+    cr, sr, cp, sp, cy, sy = (math.cos(r), math.sin(r), math.cos(p),
+                              math.sin(p), math.cos(y), math.sin(y))
+    # R = Rz(y) @ Ry(p) @ Rx(r), column-vector; store transposed rows.
+    rot = [[cy * cp, cy * sp * sr - sy * cr, cy * sp * cr + sy * sr],
+           [sy * cp, sy * sp * sr + cy * cr, sy * sp * cr - cy * sr],
+           [-sp, cp * sr, cp * cr]]
+    m = [0.0] * 16
+    for i in range(3):
+        for j in range(3):
+            m[i * 4 + j] = rot[j][i] * scale[i]
+    m[12], m[13], m[14], m[15] = xyz[0], xyz[1], xyz[2], 1.0
+    return tuple(m)
+
+
+# ------------------------------------------------------------------ 3MF
+def _load_3mf(path, data):
+    import io
+    try:
+        zf = zipfile.ZipFile(io.BytesIO(data))
+    except zipfile.BadZipFile as e:
+        raise ValueError(f"bad 3MF (not an OPC zip): {e}") from e
+    names = zf.namelist()
+    model_name = next((n for n in names
+                       if n.lower().endswith(".model")), None)
+    if model_name is None:
+        raise ValueError(f"no 3D/*.model part in 3MF {path}: {names}")
+    root = _xml_root(zf.read(model_name), "3MF")
+    unit = root.get("unit", "millimeter")
+    materials, mat_by_id = [], {}
+    for bm in _desc(root, "basematerials"):
+        pid = bm.get("id")
+        for i, base in enumerate(_kids(bm, "base")):
+            mat_by_id[(pid, i)] = len(materials)
+            materials.append({
+                "name": base.get("name", f"material{len(materials)}"),
+                "base_color": _hex_color(base.get("displaycolor"))
+                or [1, 1, 1, 1], "metallic": 0.0, "roughness": 1.0})
+    objects = {}
+    for obj in _desc(root, "object"):
+        mesh = _kid(obj, "mesh")
+        if mesh is None:
+            comps = _kid(obj, "components")
+            objects[obj.get("id")] = ("components", comps, obj)
+            continue
+        verts = []
+        v_el = _kid(mesh, "vertices")
+        if v_el is not None:
+            for v in _kids(v_el, "vertex"):
+                verts.append((float(v.get("x", 0)), float(v.get("y", 0)),
+                              float(v.get("z", 0))))
+        faces, face_mats = [], []
+        t_el = _kid(mesh, "triangles")
+        if t_el is not None:
+            for t in _kids(t_el, "triangle"):
+                faces.append((int(t.get("v1")), int(t.get("v2")),
+                              int(t.get("v3"))))
+                pid, p1 = t.get("pid", obj.get("pid")), t.get("p1")
+                if p1 is None:
+                    p1 = obj.get("pindex")
+                face_mats.append(mat_by_id.get((pid, int(p1)))
+                                 if pid is not None and p1 is not None
+                                 else None)
+        objects[obj.get("id")] = ("mesh", Model(
+            verts, faces, name=obj.get("name", ""), format="3mf",
+            materials=materials, face_materials=face_mats), obj)
+
+    def resolve(oid, matrix, depth=0):
+        if depth > 16 or oid not in objects:
+            return []
+        kind, payload, _obj = objects[oid]
+        if kind == "mesh":
+            return [(payload, matrix)]
+        out = []
+        if payload is not None:
+            for comp in _kids(payload, "component"):
+                sub = _3mf_transform(comp.get("transform"))
+                out += resolve(comp.get("objectid"),
+                               _mat_mul(matrix, sub) if matrix and sub
+                               else (sub or matrix), depth + 1)
+        return out
+
+    parts = []
+    build = _kid(root, "build")
+    if build is not None:
+        for item in _kids(build, "item"):
+            parts += resolve(item.get("objectid"),
+                             _3mf_transform(item.get("transform")))
+    if not parts:  # no build section: take every mesh object as-is
+        parts = [(payload, None) for kind, payload, _o in objects.values()
+                 if kind == "mesh"]
+    if not parts:
+        raise ValueError(f"no mesh objects in 3MF {path}")
+    model = _merged_model(parts, path, "3mf",
+                          {"unit": unit, "objects": len(objects),
+                           "part": model_name})
+    # face materials survive the merge only if every part carried them
+    fm = []
+    for src, _m in parts:
+        fm += (list(src.face_materials)
+               if len(src.face_materials) == len(src.faces)
+               else [None] * len(src.faces))
+    if materials and any(v is not None for v in fm):
+        model.materials = materials
+        model.face_materials = fm
+    return model
+
+
+def _3mf_transform(text):
+    """3MF transform: 12 numbers, row-vector 3x4 (m00 m01 m02 m10 ...)."""
+    if not text:
+        return None
+    vals = [float(x) for x in text.split()]
+    if len(vals) != 12:
+        return None
+    return tuple(vals[0:3] + [0.0] + vals[3:6] + [0.0] + vals[6:9]
+                 + [0.0] + vals[9:12] + [1.0])
+
+
+def _save_3mf(model, path):
+    mats = model.materials or [{"name": "material",
+                                 "base_color": [1, 1, 1, 1]}]
+    bases = "".join(
+        f'<base name="{_esc(m.get("name", "material"))}" '
+        f'displaycolor="{_color_hex(m.get("base_color", [1, 1, 1, 1]))}"/>'
+        for m in mats)
+    verts = "".join(f'<vertex x="{x:.9g}" y="{y:.9g}" z="{z:.9g}"/>'
+                    for x, y, z in model.vertices)
+    tris = []
+    for i, (a, b, c) in enumerate(model.faces):
+        mi = (model.face_materials[i]
+              if i < len(model.face_materials) else None)
+        pid = f' pid="2" p1="{mi}"' if mi is not None else ' pid="2" p1="0"'
+        tris.append(f'<triangle v1="{a}" v2="{b}" v3="{c}"{pid}/>')
+    doc = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+           '<model unit="millimeter" xml:lang="en-US" '
+           'xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
+           f'<resources><basematerials id="2">{bases}</basematerials>'
+           f'<object id="1" type="model" name="{_esc(model.name or "model")}">'
+           f'<mesh><vertices>{verts}</vertices>'
+           f'<triangles>{"".join(tris)}</triangles></mesh></object>'
+           '</resources><build><item objectid="1"/></build></model>')
+    content_types = ('<?xml version="1.0" encoding="UTF-8"?>'
+                     '<Types xmlns="http://schemas.openxmlformats.org/'
+                     'package/2006/content-types">'
+                     '<Default Extension="rels" ContentType="application/'
+                     'vnd.openxmlformats-package.relationships+xml"/>'
+                     '<Default Extension="model" ContentType="application/'
+                     'vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>')
+    rels = ('<?xml version="1.0" encoding="UTF-8"?>'
+            '<Relationships xmlns="http://schemas.openxmlformats.org/'
+            'package/2006/relationships"><Relationship Target='
+            '"/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft'
+            '.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>')
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("[Content_Types].xml", content_types)
+        zf.writestr("_rels/.rels", rels)
+        zf.writestr("3D/3dmodel.model", doc)
+
+
+# ------------------------------------------------------------------ AMF
+def _load_amf(path, data):
+    if data[:2] == b"PK":  # compressed AMF: zip holding one .amf
+        import io
+        zf = zipfile.ZipFile(io.BytesIO(data))
+        name = next((n for n in zf.namelist()
+                     if n.lower().endswith(".amf")), None)
+        if name is None:
+            raise ValueError(f"no .amf inside compressed AMF {path}")
+        data = zf.read(name)
+    root = _xml_root(data, "AMF")
+    materials, mat_by_id = [], {}
+    for mat in _desc(root, "material"):
+        color = _kid(mat, "color")
+        rgba = [1.0, 1.0, 1.0, 1.0]
+        if color is not None:
+            for i, ch in enumerate("rgba"):
+                el = _kid(color, ch)
+                if el is not None and el.text:
+                    rgba[i] = float(el.text)
+        mat_by_id[mat.get("id")] = len(materials)
+        materials.append({"name": f"material{mat.get('id')}",
+                          "base_color": rgba, "metallic": 0.0,
+                          "roughness": 1.0})
+    parts, face_mats = [], []
+    for obj in _desc(root, "object"):
+        mesh = _kid(obj, "mesh")
+        if mesh is None:
+            continue
+        verts = []
+        v_el = _kid(mesh, "vertices")
+        if v_el is not None:
+            for v in _kids(v_el, "vertex"):
+                coord = _kid(v, "coordinates")
+                if coord is None:
+                    continue
+                verts.append(tuple(float((_kid(coord, ax).text or 0))
+                                   if _kid(coord, ax) is not None else 0.0
+                                   for ax in "xyz"))
+        faces = []
+        for vol in _kids(mesh, "volume"):
+            mi = mat_by_id.get(vol.get("materialid"))
+            for t in _kids(vol, "triangle"):
+                faces.append(tuple(int(_kid(t, f"v{i}").text)
+                                   for i in (1, 2, 3)))
+                face_mats.append(mi)
+        parts.append((Model(verts, faces, format="amf"), None))
+    if not parts:
+        raise ValueError(f"no mesh objects in AMF {path}")
+    model = _merged_model(parts, path, "amf",
+                          {"unit": root.get("unit", "millimeter")})
+    if materials and any(v is not None for v in face_mats):
+        model.materials, model.face_materials = materials, face_mats
+    return model
+
+
+def _save_amf(model, path):
+    mats = model.materials or [{"name": "material",
+                                 "base_color": [1, 1, 1, 1]}]
+    mat_xml = "".join(
+        f'<material id="{i + 1}"><color>'
+        + "".join(f"<{ch}>{c:.6g}</{ch}>" for ch, c in
+                  zip("rgba", (list(m.get("base_color", [1, 1, 1, 1]))
+                               + [1])[:4]))
+        + "</color></material>" for i, m in enumerate(mats))
+    verts = "".join(
+        f"<vertex><coordinates><x>{x:.9g}</x><y>{y:.9g}</y>"
+        f"<z>{z:.9g}</z></coordinates></vertex>"
+        for x, y, z in model.vertices)
+    by_mat = {}
+    for i, face in enumerate(model.faces):
+        mi = (model.face_materials[i]
+              if i < len(model.face_materials) else None)
+        by_mat.setdefault(mi or 0, []).append(face)
+    vols = "".join(
+        f'<volume materialid="{mi + 1}">'
+        + "".join(f"<triangle><v1>{a}</v1><v2>{b}</v2><v3>{c}</v3>"
+                  "</triangle>" for a, b, c in faces) + "</volume>"
+        for mi, faces in sorted(by_mat.items()))
+    Path(path).write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        f'<amf unit="millimeter" version="1.1">{mat_xml}'
+        f'<object id="0"><mesh><vertices>{verts}</vertices>{vols}'
+        "</mesh></object></amf>\n")
+
+
+# ------------------------------------------------------- VRML97 / X3DV
+_VRML_TOKEN = re.compile(r'"[^"]*"|[{}[\],]|[^\s{}[\],]+')
+
+
+def _vrml_parse(text):
+    """Parse VRML node tree -> nested (type, {field: value}) where values
+    are numbers, strings, lists, or child nodes."""
+    tokens = _VRML_TOKEN.findall(
+        re.sub(r"#[^\n]*", "", text))
+    pos = [0]
+
+    def peek():
+        return tokens[pos[0]] if pos[0] < len(tokens) else None
+
+    def take():
+        tok = peek()
+        pos[0] += 1
+        return tok
+
+    def value():
+        tok = peek()
+        if tok == "[":
+            take()
+            out = []
+            while peek() not in ("]", None):
+                if peek() == ",":
+                    take()
+                    continue
+                out.append(value())
+            take()
+            return out
+        if tok is None:
+            return None
+        # node: TypeName { ... } or DEF name TypeName { ... } / USE name
+        save = pos[0]
+        name = None
+        if tok == "DEF":
+            take(); name = take(); tok = peek()
+        if tok == "USE":
+            take()
+            return ("USE", take())
+        if tok and (tok[0].isalpha() or tok[0] == "_") and \
+                pos[0] + 1 < len(tokens) and tokens[pos[0] + 1] == "{":
+            node_type = take(); take()  # type, {
+            fields = {}
+            while peek() not in ("}", None):
+                field = take()
+                if field in ("IS",):
+                    take(); continue
+                if peek() == "IS":
+                    take(); take(); continue
+                fields[field] = value()
+            take()  # }
+            return (node_type, fields, name)
+        pos[0] = save
+        tok = take()
+        if tok is None:
+            return None
+        if tok.startswith('"'):
+            return tok[1:-1]
+        try:
+            return float(tok) if any(c in tok for c in ".eE") \
+                and not tok.lstrip("+-").isdigit() else int(tok)
+        except ValueError:
+            return tok  # TRUE/FALSE/enum
+
+    roots = []
+    while peek() is not None:
+        if peek() in ("}", "]", ","):
+            take(); continue
+        roots.append(value())
+    return roots
+
+
+def _load_wrl(path, data):
+    text = data.decode("utf-8", "replace")
+    roots = _vrml_parse(text)
+    defs = {}
+
+    def collect(node):
+        if isinstance(node, tuple) and len(node) == 3:
+            if node[2]:
+                defs[node[2]] = node
+            for v in node[1].values():
+                collect(v)
+        elif isinstance(node, list):
+            for v in node:
+                collect(v)
+    for r in roots:
+        collect(r)
+    parts = []
+
+    def nums(v):
+        if isinstance(v, list):
+            out = []
+            for item in v:
+                out += nums(item)
+            return out
+        return [float(v)] if isinstance(v, (int, float)) else []
+
+    def walk(node, matrix):
+        if isinstance(node, list):
+            for v in node:
+                walk(v, matrix)
+            return
+        if not (isinstance(node, tuple) and len(node) >= 2):
+            return
+        if node[0] == "USE":
+            target = defs.get(node[1])
+            if target is not None:
+                walk(target, matrix)
+            return
+        node_type, fields = node[0], node[1]
+        if node_type == "Transform":
+            t = (nums(fields.get("translation")) + [0, 0, 0])[:3]
+            s = (nums(fields.get("scale")) + [1, 1, 1])[:3]
+            rot = nums(fields.get("rotation"))
+            local = _rpy_matrix(t, (0, 0, 0), tuple(s))
+            if len(rot) == 4 and rot[3]:
+                ax, ay, az, ang = rot
+                ln = math.sqrt(ax * ax + ay * ay + az * az) or 1.0
+                ax, ay, az = ax / ln, ay / ln, az / ln
+                c, sn, ic = math.cos(ang), math.sin(ang), 1 - math.cos(ang)
+                # Rodrigues, column-vector, stored transposed (row-vector)
+                r = [[c + ax * ax * ic, ax * ay * ic - az * sn,
+                      ax * az * ic + ay * sn],
+                     [ay * ax * ic + az * sn, c + ay * ay * ic,
+                      ay * az * ic - ax * sn],
+                     [az * ax * ic - ay * sn, az * ay * ic + ax * sn,
+                      c + az * az * ic]]
+                rot_m = [0.0] * 16
+                for i in range(3):
+                    for j in range(3):
+                        rot_m[i * 4 + j] = r[j][i]
+                rot_m[15] = 1.0
+                local = _mat_mul(tuple(rot_m), local)
+            matrix = _mat_mul(matrix, local) if matrix else local
+        if node_type in ("IndexedFaceSet", "IndexedTriangleSet"):
+            coord = fields.get("coord")
+            if isinstance(coord, tuple) and coord[0] == "USE":
+                coord = defs.get(coord[1])
+            if isinstance(coord, tuple):
+                flat = nums(coord[1].get("point"))
+                verts = [tuple(flat[i:i + 3])
+                         for i in range(0, len(flat) - 2, 3)]
+                faces = []
+                if node_type == "IndexedTriangleSet":
+                    idx = [int(x) for x in nums(fields.get("index"))]
+                    faces = [(idx[i], idx[i + 1], idx[i + 2])
+                             for i in range(0, len(idx) - 2, 3)]
+                else:
+                    poly = []
+                    for i in (int(x) for x in
+                              nums(fields.get("coordIndex"))):
+                        if i == -1:
+                            if len(poly) >= 3:
+                                faces.extend(_fan(poly))
+                            poly = []
+                        else:
+                            poly.append(i)
+                    if len(poly) >= 3:
+                        faces.extend(_fan(poly))
+                norms, uvs = [], []
+                for field, width, sink in (("normal", 3, norms),
+                                           ("texCoord", 2, uvs)):
+                    sub = fields.get(field)
+                    if isinstance(sub, tuple) and sub[0] == "USE":
+                        sub = defs.get(sub[1])
+                    if isinstance(sub, tuple):
+                        flat2 = nums(sub[1].get(
+                            "vector" if field == "normal" else "point"))
+                        sink += [tuple(flat2[i:i + width])
+                                 for i in range(0, len(flat2) - width + 1,
+                                                width)]
+                parts.append((Model(
+                    verts, faces,
+                    norms if len(norms) == len(verts) else [],
+                    uvs if len(uvs) == len(verts) else [],
+                    format="wrl"), matrix))
+        for v in fields.values():
+            walk(v, matrix)
+
+    for r in roots:
+        walk(r, None)
+    if not parts:
+        raise ValueError(f"no IndexedFaceSet mesh in VRML {path} "
+                         "(only IndexedFaceSet/TriangleSet geometry "
+                         "is native; primitives/extrusions are not)")
+    return _merged_model(parts, path, "wrl",
+                         {"vrml_version": text.splitlines()[0][:40]
+                          if text.splitlines() else ""})
+
+
+def _save_wrl(model, path):
+    pts = ", ".join(f"{x:.9g} {y:.9g} {z:.9g}"
+                    for x, y, z in model.vertices)
+    idx = ", ".join(f"{a}, {b}, {c}, -1" for a, b, c in model.faces)
+    extra = ""
+    if len(model.normals) == len(model.vertices):
+        extra += (" normal Normal { vector ["
+                  + ", ".join(f"{a:.9g} {b:.9g} {c:.9g}"
+                              for a, b, c in model.normals) + "] }")
+    if len(model.uvs) == len(model.vertices):
+        extra += (" texCoord TextureCoordinate { point ["
+                  + ", ".join(f"{u:.9g} {v:.9g}" for u, v in model.uvs)
+                  + "] }")
+    color = ""
+    if model.materials:
+        rgba = (list(model.materials[0].get("base_color", [1, 1, 1, 1]))
+                + [1])[:4]
+        color = (f"appearance Appearance {{ material Material "
+                 f"{{ diffuseColor {rgba[0]:.6g} {rgba[1]:.6g} "
+                 f"{rgba[2]:.6g} }} }} ")
+    Path(path).write_text(
+        "#VRML V2.0 utf8\n"
+        f"Shape {{ {color}geometry IndexedFaceSet {{ "
+        f"coord Coordinate {{ point [{pts}] }} coordIndex [{idx}]"
+        f"{extra} }} }}\n")
+
+
+# ------------------------------------------------------------------ DXF
+def _load_dxf(path, data):
+    text = data.decode("utf-8", "replace")
+    lines = [ln.strip() for ln in text.splitlines()]
+    pairs = [(lines[i], lines[i + 1] if i + 1 < len(lines) else "")
+             for i in range(0, len(lines) - 1, 2)]
+    verts, faces, index = [], [], {}
+
+    def vert_id(p):
+        key = tuple(round(c, 9) for c in p)
+        if key not in index:
+            index[key] = len(verts)
+            verts.append(tuple(p))
+        return index[key]
+
+    entities = {}
+    i = 0
+    polyface = None  # (vertex list, face index tuples)
+    counts = {}
+    while i < len(pairs):
+        code, val = pairs[i]
+        if code != "0":
+            i += 1
+            continue
+        kind = val.upper()
+        counts[kind] = counts.get(kind, 0) + 1
+        i += 1
+        groups = {}
+        while i < len(pairs) and pairs[i][0] != "0":
+            groups.setdefault(pairs[i][0], []).append(pairs[i][1])
+            i += 1
+        entities.setdefault(kind, []).append(groups)
+        if kind == "3DFACE":
+            pts = []
+            for n in range(4):
+                try:
+                    pts.append(tuple(float(groups[str(base + n)][0])
+                                     for base in (10, 20, 30)))
+                except (KeyError, ValueError):
+                    break
+            if len(pts) >= 3:
+                ids = [vert_id(p) for p in pts]
+                if len(ids) == 4 and ids[3] != ids[2]:
+                    faces.extend(_fan(ids))
+                else:
+                    faces.append(tuple(ids[:3]))
+        elif kind == "POLYLINE":
+            flags = int(float(groups.get("70", ["0"])[0]))
+            polyface = ([], []) if flags & 64 else None
+        elif kind == "VERTEX" and polyface is not None:
+            flags = int(float(groups.get("70", ["0"])[0]))
+            if flags & 128:  # polyface face record: indices in 71..74
+                idx = [int(float(groups[str(c)][0])) for c in
+                       ("71", "72", "73", "74") if c in groups]
+                idx = [abs(v) - 1 for v in idx if v]
+                if len(idx) >= 3:
+                    polyface[1].append(idx)
+            elif flags & 64:
+                polyface[0].append(tuple(
+                    float(groups.get(str(b), ["0"])[0]) for b in (10, 20, 30)))
+        elif kind == "SEQEND" and polyface is not None:
+            base = len(verts)
+            verts += polyface[0]
+            for idx in polyface[1]:
+                faces.extend(_fan([base + j for j in idx]))
+            polyface = None
+    if not faces:
+        raise ValueError(f"no 3DFACE/polyface mesh in DXF {path}; "
+                         f"entities seen: {sorted(counts)} (curves/"
+                         "solids/blocks are not native DXF mesh)")
+    return Model(verts, faces, name=Path(path).stem, format="dxf",
+                 metadata={"entities": counts})
+
+
+def _save_dxf(model, path):
+    out = ["0", "SECTION", "2", "ENTITIES"]
+    for a, b, c in model.faces:
+        out += ["0", "3DFACE", "8", "0"]
+        for n, idx in enumerate((a, b, c, c)):
+            x, y, z = model.vertices[idx]
+            out += [str(10 + n), f"{x:.9g}", str(20 + n), f"{y:.9g}",
+                    str(30 + n), f"{z:.9g}"]
+    out += ["0", "ENDSEC", "0", "EOF"]
+    Path(path).write_text("\n".join(out) + "\n")
+
+
+# ------------------------------------------------------------------ VTK
+def _load_vtk(path, data):
+    head = data[:4096].decode("latin-1")
+    lines = head.splitlines()
+    if not lines or not lines[0].startswith("# vtk DataFile"):
+        raise ValueError(f"not a legacy VTK file: {path}")
+    binary = any(ln.strip().upper() == "BINARY" for ln in lines[:4])
+    dataset = next((ln.split()[-1].upper() for ln in lines
+                    if ln.strip().upper().startswith("DATASET")), "")
+    if dataset not in ("POLYDATA", "UNSTRUCTURED_GRID"):
+        raise ValueError(f"VTK DATASET {dataset or '?'} not native "
+                         "(POLYDATA/UNSTRUCTURED_GRID only)")
+    # Tokenise: header keywords are text even in binary files; numeric
+    # payloads in binary files are big-endian. Walk with a byte cursor.
+    text = data.decode("latin-1")
+    verts, faces, norms, colors = [], [], [], []
+    pos = 0
+    token_re = re.compile(r"\S+")
+
+    def next_token():
+        nonlocal pos
+        m = token_re.search(text, pos)
+        if not m:
+            return None
+        pos = m.end()
+        return m.group(0)
+
+    def read_numbers(count, fmt):
+        nonlocal pos
+        if binary:
+            # payload starts after the newline ending the keyword line
+            nl = data.find(b"\n", pos)
+            start = nl + 1
+            size = struct.calcsize(">" + fmt)
+            vals = struct.unpack(">" + str(count) + fmt,
+                                 data[start:start + count * size])
+            pos = start + count * size
+            return list(vals)
+        return [float(next_token()) for _ in range(count)]
+
+    cell_types = []
+    while True:
+        tok = next_token()
+        if tok is None:
+            break
+        up = tok.upper()
+        if up == "POINTS":
+            n = int(next_token()); dtype = next_token().lower()
+            fmt = {"float": "f", "double": "d", "int": "i"}.get(dtype, "f")
+            flat = read_numbers(n * 3, fmt)
+            verts = [tuple(flat[i:i + 3]) for i in range(0, n * 3, 3)]
+        elif up in ("POLYGONS", "TRIANGLE_STRIPS", "CELLS"):
+            n = int(next_token()); total = int(next_token())
+            flat = [int(v) for v in read_numbers(total, "i")]
+            at = 0
+            for _ in range(n):
+                k = flat[at]; cell = flat[at + 1:at + 1 + k]
+                at += 1 + k
+                if up == "TRIANGLE_STRIPS":
+                    for j in range(len(cell) - 2):
+                        tri = (cell[j], cell[j + 1], cell[j + 2])
+                        faces.append(tri if j % 2 == 0
+                                     else (tri[1], tri[0], tri[2]))
+                elif up == "POLYGONS":
+                    if k >= 3:
+                        faces.extend(_fan(cell))
+                else:
+                    cell_types.append(cell)
+        elif up == "CELL_TYPES":
+            n = int(next_token())
+            types = [int(v) for v in read_numbers(n, "i")]
+            for cell, t in zip(cell_types, types):
+                if t == 5 and len(cell) == 3:      # VTK_TRIANGLE
+                    faces.append(tuple(cell))
+                elif t == 9 and len(cell) >= 4:    # VTK_QUAD
+                    faces.extend(_fan(cell))
+                elif t == 10 and len(cell) == 4:   # VTK_TETRA -> 4 faces
+                    a, b, c, d = cell
+                    faces += [(a, c, b), (a, b, d), (b, c, d), (c, a, d)]
+        elif up == "NORMALS":
+            next_token(); dtype = next_token().lower()
+            fmt = "d" if dtype == "double" else "f"
+            flat = read_numbers(len(verts) * 3, fmt)
+            norms = [tuple(flat[i:i + 3])
+                     for i in range(0, len(flat) - 2, 3)]
+        elif up == "COLOR_SCALARS":
+            next_token(); ncomp = int(next_token())
+            flat = read_numbers(len(verts) * ncomp, "f")
+            colors = [tuple(flat[i:i + ncomp]) + (1.0,) * (4 - ncomp)
+                      for i in range(0, len(flat) - ncomp + 1, ncomp)]
+        elif up in ("SCALARS", "VECTORS", "TENSORS", "FIELD",
+                    "TEXTURE_COORDINATES", "LOOKUP_TABLE"):
+            # skip one attribute block we do not model, honestly counted
+            if up == "LOOKUP_TABLE":
+                next_token()
+                read_numbers(len(verts) * 4, "f")
+            elif up == "SCALARS":
+                next_token(); next_token()
+                # optional numComp then LOOKUP_TABLE line follows; the
+                # table itself is consumed by its own branch above
+            elif up in ("VECTORS", "TEXTURE_COORDINATES"):
+                next_token(); dtype = next_token().lower()
+                width = 3 if up == "VECTORS" else 2
+                read_numbers(len(verts) * width,
+                             "d" if dtype == "double" else "f")
+    if not verts:
+        raise ValueError(f"no POINTS in VTK {path}")
+    return Model(verts, faces,
+                 norms if len(norms) == len(verts) else [], [],
+                 name=Path(path).stem, format="vtk",
+                 kind="mesh" if faces else "points",
+                 metadata={"dataset": dataset, "binary": binary},
+                 colors=colors if len(colors) == len(verts) else [])
+
+
+def _save_vtk(model, path):
+    lines = ["# vtk DataFile Version 3.0", model.name or "ashen",
+             "ASCII", "DATASET POLYDATA", f"POINTS {len(model.vertices)} float"]
+    lines += [f"{x:.9g} {y:.9g} {z:.9g}" for x, y, z in model.vertices]
+    if model.faces:
+        lines.append(f"POLYGONS {len(model.faces)} {len(model.faces) * 4}")
+        lines += [f"3 {a} {b} {c}" for a, b, c in model.faces]
+    if len(model.normals) == len(model.vertices) and model.vertices:
+        lines += ["POINT_DATA " + str(len(model.vertices)),
+                  "NORMALS normals float"]
+        lines += [f"{a:.9g} {b:.9g} {c:.9g}" for a, b, c in model.normals]
+    Path(path).write_text("\n".join(lines) + "\n")
+
+
+# ------------------------------------------------- Gmsh / Abaqus / Nastran
+def _load_msh(path, data):
+    text = data.decode("utf-8", "replace")
+    version = 2.2
+    m = re.search(r"\$MeshFormat\s+([\d.]+)", text)
+    if m:
+        version = float(m.group(1))
+    verts, faces = [], []
+    if version >= 4.0:
+        node_map = {}
+        sec = re.search(r"\$Nodes(.*?)(\$EndNodes)", text, re.S)
+        if sec:
+            toks = sec.group(1).split()
+            # numEntityBlocks numNodes minTag maxTag, then per block:
+            # entityDim entityTag parametric numNodes, tags, coords
+            it = iter(toks)
+            blocks = int(next(it)); next(it); next(it); next(it)
+            for _ in range(blocks):
+                next(it); next(it); parametric = int(next(it))
+                count = int(next(it))
+                tags = [int(next(it)) for _ in range(count)]
+                for tag in tags:
+                    xyz = tuple(float(next(it)) for _ in range(3))
+                    if parametric:
+                        for _ in range(3):
+                            next(it)
+                    node_map[tag] = len(verts)
+                    verts.append(xyz)
+        sec = re.search(r"\$Elements(.*?)(\$EndElements)", text, re.S)
+        if sec:
+            toks = sec.group(1).split()
+            it = iter(toks)
+            blocks = int(next(it)); next(it); next(it); next(it)
+            widths = {2: 3, 3: 4, 4: 4}  # tri, quad, tet
+            for _ in range(blocks):
+                next(it); next(it); etype = int(next(it))
+                count = int(next(it))
+                width = widths.get(etype)
+                for _ in range(count):
+                    next(it)  # element tag
+                    if width is None:
+                        raise ValueError(
+                            f"Gmsh element type {etype} not native "
+                            "(2=tri, 3=quad, 4=tet only)")
+                    ids = [node_map[int(next(it))] for _ in range(width)]
+                    if etype == 4:
+                        a, b, c, d = ids
+                        faces += [(a, c, b), (a, b, d), (b, c, d),
+                                  (c, a, d)]
+                    else:
+                        faces.extend(_fan(ids))
+    else:
+        sec = re.search(r"\$Nodes(.*?)(\$EndNodes)", text, re.S)
+        node_map = {}
+        if sec:
+            rows = [ln.split() for ln in sec.group(1).strip().splitlines()
+                    if ln.split()]
+            for row in rows[1:]:
+                node_map[int(row[0])] = len(verts)
+                verts.append(tuple(float(x) for x in row[1:4]))
+        sec = re.search(r"\$Elements(.*?)(\$EndElements)", text, re.S)
+        if sec:
+            rows = [ln.split() for ln in sec.group(1).strip().splitlines()
+                    if ln.split()]
+            for row in rows[1:]:
+                etype, ntags = int(row[1]), int(row[2])
+                ids = [node_map[int(x)] for x in row[3 + ntags:]]
+                if etype == 2 and len(ids) >= 3:
+                    faces.append(tuple(ids[:3]))
+                elif etype == 3 and len(ids) >= 4:
+                    faces.extend(_fan(ids[:4]))
+                elif etype == 4 and len(ids) >= 4:
+                    a, b, c, d = ids[:4]
+                    faces += [(a, c, b), (a, b, d), (b, c, d), (c, a, d)]
+    if not verts:
+        raise ValueError(f"no nodes in Gmsh {path}")
+    return Model(verts, faces, name=Path(path).stem, format="msh",
+                 kind="mesh" if faces else "points",
+                 metadata={"msh_version": version})
+
+
+def _save_msh(model, path):
+    out = ["$MeshFormat", "2.2 0 8", "$EndMeshFormat", "$Nodes",
+           str(len(model.vertices))]
+    out += [f"{i + 1} {x:.9g} {y:.9g} {z:.9g}"
+            for i, (x, y, z) in enumerate(model.vertices)]
+    out += ["$EndNodes", "$Elements", str(len(model.faces))]
+    out += [f"{i + 1} 2 2 1 1 {a + 1} {b + 1} {c + 1}"
+            for i, (a, b, c) in enumerate(model.faces)]
+    out.append("$EndElements")
+    Path(path).write_text("\n".join(out) + "\n")
+
+
+def _load_inp(path, data):
+    text = data.decode("utf-8", "replace")
+    verts, node_map, faces, skipped = [], {}, [], {}
+    mode, etype = None, ""
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("**"):
+            continue
+        if line.startswith("*"):
+            head = line[1:].split(",")[0].strip().upper()
+            mode = head if head in ("NODE", "ELEMENT") else None
+            m = re.search(r"TYPE\s*=\s*([A-Za-z0-9]+)", line, re.I)
+            etype = m.group(1).upper() if m else ""
+            continue
+        parts = [p.strip() for p in line.split(",") if p.strip() != ""]
+        if mode == "NODE" and len(parts) >= 4:
+            node_map[int(float(parts[0]))] = len(verts)
+            verts.append(tuple(float(x) for x in parts[1:4]))
+        elif mode == "ELEMENT" and len(parts) >= 4:
+            ids = [node_map[int(float(x))] for x in parts[1:]
+                   if int(float(x)) in node_map]
+            if etype.startswith("C3D4") and len(ids) == 4:
+                a, b, c, d = ids
+                faces += [(a, c, b), (a, b, d), (b, c, d), (c, a, d)]
+            elif len(ids) == 3:
+                faces.append(tuple(ids))
+            elif len(ids) == 4:
+                faces.extend(_fan(ids))
+            else:
+                skipped[etype] = skipped.get(etype, 0) + 1
+    if not verts:
+        raise ValueError(f"no *NODE entries in Abaqus {path}")
+    return Model(verts, faces, name=Path(path).stem, format="inp",
+                 kind="mesh" if faces else "points",
+                 metadata={"skipped_element_types": skipped})
+
+
+def _save_inp(model, path):
+    out = ["*Heading", model.name or "ashen", "*Node"]
+    out += [f"{i + 1}, {x:.9g}, {y:.9g}, {z:.9g}"
+            for i, (x, y, z) in enumerate(model.vertices)]
+    out.append("*Element, type=S3")
+    out += [f"{i + 1}, {a + 1}, {b + 1}, {c + 1}"
+            for i, (a, b, c) in enumerate(model.faces)]
+    Path(path).write_text("\n".join(out) + "\n")
+
+
+def _load_bdf(path, data):
+    text = data.decode("utf-8", "replace")
+    verts, node_map, faces = [], {}, []
+    pending = []
+    for raw in text.splitlines():
+        line = raw.split("$")[0].rstrip()
+        if not line.strip():
+            continue
+        if "," in line:
+            fields = [f.strip() for f in line.split(",")]
+        else:  # fixed 8-char fields (small-field format)
+            fields = [line[i:i + 8].strip()
+                      for i in range(0, min(len(line), 80), 8)]
+        card = fields[0].upper().rstrip("*")
+        if card == "GRID" and len(fields) >= 6:
+            # GRID, ID, CP, X1, X2, X3
+            node_map[int(float(fields[1]))] = len(verts)
+            verts.append(tuple(float(fields[i]) for i in (3, 4, 5)))
+        elif card in ("CTRIA3", "CQUAD4"):
+            pending.append((card, fields))
+    for card, fields in pending:
+        # CTRIA3, EID, PID, G1, G2, G3 ; CQUAD4 adds G4
+        ids = [node_map[int(float(fields[i]))]
+               for i in range(3, 6 if card == "CTRIA3" else 7)
+               if i < len(fields) and fields[i]]
+        if len(ids) >= 3:
+            faces.extend(_fan(ids))
+    if not verts:
+        raise ValueError(f"no GRID cards in Nastran {path}")
+    return Model(verts, faces, name=Path(path).stem, format="bdf",
+                 kind="mesh" if faces else "points")
+
+
+def _save_bdf(model, path):
+    out = ["$ Ashen Nastran export", "BEGIN BULK"]
+    out += [f"GRID,{i + 1},,{x:.9g},{y:.9g},{z:.9g}"
+            for i, (x, y, z) in enumerate(model.vertices)]
+    out += [f"CTRIA3,{i + 1},1,{a + 1},{b + 1},{c + 1}"
+            for i, (a, b, c) in enumerate(model.faces)]
+    out.append("ENDDATA")
+    Path(path).write_text("\n".join(out) + "\n")
+
+
+# ------------------------------------------------------- SMF / Medit / Irr
+def _load_smf(path, data):
+    verts, faces, norms = [], [], []
+    for line in data.decode("utf-8", "replace").splitlines():
+        parts = line.split()
+        if not parts or parts[0].startswith("#"):
+            continue
+        if parts[0] == "v" and len(parts) >= 4:
+            verts.append(tuple(float(x) for x in parts[1:4]))
+        elif parts[0] == "vn" and len(parts) >= 4:
+            norms.append(tuple(float(x) for x in parts[1:4]))
+        elif parts[0] == "f" and len(parts) >= 4:
+            faces.extend(_fan([int(x) - 1 for x in parts[1:]]))
+    if not verts:
+        raise ValueError(f"no vertices in SMF {path}")
+    return Model(verts, faces,
+                 norms if len(norms) == len(verts) else [], [],
+                 name=Path(path).stem, format="smf")
+
+
+def _save_smf(model, path):
+    out = [f"# {model.name or 'ashen'}"]
+    out += [f"v {x:.9g} {y:.9g} {z:.9g}" for x, y, z in model.vertices]
+    if len(model.normals) == len(model.vertices):
+        out += [f"vn {a:.9g} {b:.9g} {c:.9g}"
+                for a, b, c in model.normals]
+    out += [f"f {a + 1} {b + 1} {c + 1}" for a, b, c in model.faces]
+    Path(path).write_text("\n".join(out) + "\n")
+
+
+def _load_mesh_medit(path, data):
+    text = data.decode("utf-8", "replace")
+    verts, faces = [], []
+    section, remaining = None, 0
+    for line in text.splitlines():
+        parts = line.split()
+        if not parts:
+            continue
+        head = parts[0].lower()
+        if head in ("vertices", "triangles", "quadrilaterals",
+                    "tetrahedra", "edges"):
+            section, remaining = head, None
+            continue
+        if head in ("end", "dimension", "meshversionformatted"):
+            section = None
+            continue
+        if section and remaining is None:
+            remaining = int(float(parts[0]))
+            continue
+        if section == "vertices" and remaining:
+            verts.append(tuple(float(x) for x in parts[:3]))
+            remaining -= 1
+        elif section in ("triangles", "quadrilaterals", "tetrahedra") \
+                and remaining:
+            width = {"triangles": 3, "quadrilaterals": 4,
+                     "tetrahedra": 4}[section]
+            ids = [int(x) - 1 for x in parts[:width]]
+            if section == "tetrahedra":
+                a, b, c, d = ids
+                faces += [(a, c, b), (a, b, d), (b, c, d), (c, a, d)]
+            else:
+                faces.extend(_fan(ids))
+            remaining -= 1
+    if not verts:
+        raise ValueError(f"no Vertices in Medit mesh {path}")
+    return Model(verts, faces, name=Path(path).stem, format="mesh",
+                 kind="mesh" if faces else "points")
+
+
+def _save_mesh_medit(model, path):
+    out = ["MeshVersionFormatted", "1", "Dimension", "3", "Vertices",
+           str(len(model.vertices))]
+    out += [f"{x:.9g} {y:.9g} {z:.9g} 0" for x, y, z in model.vertices]
+    out += ["Triangles", str(len(model.faces))]
+    out += [f"{a + 1} {b + 1} {c + 1} 0" for a, b, c in model.faces]
+    out.append("End")
+    Path(path).write_text("\n".join(out) + "\n")
+
+
+def _load_irrmesh(path, data):
+    root = _xml_root(data, "Irrlicht mesh")
+    parts = []
+    for buf in _desc(root, "buffer"):
+        v_el = _kid(buf, "vertices")
+        i_el = _kid(buf, "indices")
+        if v_el is None or i_el is None:
+            continue
+        vtype = v_el.get("type", "standard")
+        width = {"standard": 8, "2tcoords": 10, "tangents": 14}.get(
+            vtype, 8)
+        flat = [float(x) for x in (v_el.text or "").split()]
+        verts, norms, uvs = [], [], []
+        for i in range(0, len(flat) - width + 1, width):
+            rec = flat[i:i + width]
+            verts.append(tuple(rec[0:3]))
+            norms.append(tuple(rec[3:6]))
+            uvs.append(tuple(rec[6:8]))
+        idx = [int(x) for x in (i_el.text or "").split()]
+        faces = [(idx[i], idx[i + 1], idx[i + 2])
+                 for i in range(0, len(idx) - 2, 3)]
+        parts.append((Model(verts, faces, norms, uvs,
+                            format="irrmesh"), None))
+    if not parts:
+        raise ValueError(f"no buffers in Irrlicht mesh {path}")
+    return _merged_model(parts, path, "irrmesh")
+
+
+def _save_irrmesh(model, path):
+    norms = (model.normals if len(model.normals) == len(model.vertices)
+             else model.computed_normals())
+    uvs = (model.uvs if len(model.uvs) == len(model.vertices)
+           else [(0.0, 0.0)] * len(model.vertices))
+    recs = " ".join(
+        f"{x:.9g} {y:.9g} {z:.9g} {a:.9g} {b:.9g} {c:.9g} "
+        f"{u:.9g} {v:.9g}"
+        for (x, y, z), (a, b, c), (u, v)
+        in zip(model.vertices, norms, uvs))
+    idx = " ".join(str(i) for face in model.faces for i in face)
+    Path(path).write_text(
+        '<?xml version="1.0"?>\n<mesh><buffer><material type="solid"/>'
+        f'<vertices type="standard">{recs}</vertices>'
+        f"<indices>{idx}</indices></buffer></mesh>\n")
+
+
+# ---------------------------------------------------------- DirectX .x
+def _load_x(path, data):
+    text = data.decode("utf-8", "replace")
+    if not text.startswith("xof "):
+        raise ValueError(f"not a DirectX .x file: {path}")
+    if " txt " not in text[:16] and "txt" not in text[:16]:
+        raise FormatUnavailable(
+            "binary/compressed DirectX .x is not native; re-export as "
+            "text .x (xof 0303txt) or convert to glTF/OBJ")
+    verts, faces, norms, uvs = [], [], [], []
+
+    def block(name, start=0):
+        m = re.search(r"\b" + name + r"\b[^{]*\{", text[start:])
+        if not m:
+            return None
+        at = start + m.end()
+        depth = 1
+        i = at
+        while i < len(text) and depth:
+            depth += {"{": 1, "}": -1}.get(text[i], 0)
+            i += 1
+        return text[at:i - 1]
+
+    def numbers(body):
+        return [float(x) for x in re.findall(
+            r"[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?", body or "")]
+
+    mesh = block("Mesh")
+    if mesh is None:
+        raise ValueError(f"no Mesh template in DirectX .x {path}")
+    # strip nested templates so their numbers do not pollute the mesh
+    outer = re.sub(r"\b\w+\s*(?:\w+\s*)?\{[^{}]*\}", "", mesh)
+    nums = numbers(outer)
+    if not nums:
+        raise ValueError(f"empty Mesh in DirectX .x {path}")
+    n = int(nums[0])
+    flat = nums[1:1 + n * 3]
+    verts = [tuple(flat[i:i + 3]) for i in range(0, len(flat) - 2, 3)]
+    rest = nums[1 + n * 3:]
+    if rest:
+        nf = int(rest[0])
+        at = 1
+        for _ in range(nf):
+            if at >= len(rest):
+                break
+            k = int(rest[at])
+            cell = [int(v) for v in rest[at + 1:at + 1 + k]]
+            at += 1 + k
+            if len(cell) >= 3:
+                faces.extend(_fan(cell))
+    for name, width, sink in (("MeshNormals", 3, norms),
+                              ("MeshTextureCoords", 2, uvs)):
+        body = block(name)
+        if body:
+            vals = numbers(body)
+            if vals:
+                count = int(vals[0])
+                flat = vals[1:1 + count * width]
+                sink += [tuple(flat[i:i + width])
+                         for i in range(0, len(flat) - width + 1, width)]
+    return Model(verts, faces,
+                 norms if len(norms) == len(verts) else [],
+                 uvs if len(uvs) == len(verts) else [],
+                 name=Path(path).stem, format="x")
+
+
+def _save_x(model, path):
+    norms = (model.normals if len(model.normals) == len(model.vertices)
+             else model.computed_normals())
+    uvs = (model.uvs if len(model.uvs) == len(model.vertices)
+           else [(0.0, 0.0)] * len(model.vertices))
+    out = ["xof 0303txt 0032", "Mesh {",
+           f" {len(model.vertices)};",
+           ";,\n".join(f" {x:.9g};{y:.9g};{z:.9g}"
+                       for x, y, z in model.vertices) + ";;",
+           f" {len(model.faces)};",
+           ";,\n".join(f" 3;{a},{b},{c}" for a, b, c in model.faces) + ";;",
+           " MeshNormals {", f"  {len(norms)};",
+           ";,\n".join(f"  {a:.9g};{b:.9g};{c:.9g}"
+                       for a, b, c in norms) + ";;",
+           f"  {len(model.faces)};",
+           ";,\n".join(f"  3;{a},{b},{c}" for a, b, c in model.faces)
+           + ";;", " }",
+           " MeshTextureCoords {", f"  {len(uvs)};",
+           ";,\n".join(f"  {u:.9g};{v:.9g}" for u, v in uvs) + ";;",
+           " }", "}"]
+    Path(path).write_text("\n".join(out) + "\n")
+
+
+# ------------------------------------------------------------- LightWave
+def _load_lwo(path, data):
+    if data[:4] != b"FORM" or data[8:12] not in (b"LWO2", b"LWOB"):
+        raise ValueError(f"not a LightWave object (FORM LWO2/LWOB): {path}")
+    lwo2 = data[8:12] == b"LWO2"
+    verts, faces, uvs = [], [], []
+    layers, surfaces = 0, []
+    pos = 12
+    layer_base = 0
+    pending_uv = {}
+    while pos + 8 <= len(data):
+        cid = data[pos:pos + 4]
+        size = struct.unpack(">I", data[pos + 4:pos + 8])[0]
+        body = data[pos + 8:pos + 8 + size]
+        pos += 8 + size + (size & 1)
+        if cid == b"LAYR":
+            layers += 1
+            layer_base = len(verts)
+        elif cid == b"PNTS":
+            flat = struct.unpack(">" + "f" * (len(body) // 4),
+                                 body[:len(body) // 4 * 4])
+            verts += [tuple(flat[i:i + 3])
+                      for i in range(0, len(flat) - 2, 3)]
+        elif cid == b"POLS" and body[:4] == b"FACE":
+            at = 4
+            while at + 2 <= len(body):
+                count = struct.unpack(">H", body[at:at + 2])[0] & 0x03FF
+                at += 2
+                ids = []
+                for _ in range(count):
+                    if at >= len(body):
+                        break
+                    if body[at] == 0xFF:  # VX: 4-byte index
+                        ids.append(struct.unpack(
+                            ">I", body[at:at + 4])[0] & 0x00FFFFFF)
+                        at += 4
+                    else:
+                        ids.append(struct.unpack(
+                            ">H", body[at:at + 2])[0])
+                        at += 2
+                if len(ids) >= 3:
+                    faces.extend(_fan([layer_base + i for i in ids]))
+        elif cid == b"VMAP" and body[:4] == b"TXUV":
+            at = 4
+            dim = struct.unpack(">H", body[at:at + 2])[0]
+            at += 2
+            end = body.find(b"\x00", at)
+            at = end + 1 + ((end - at + 1) & 1)
+            while at < len(body):
+                if body[at] == 0xFF:
+                    idx = struct.unpack(">I", body[at:at + 4])[0] \
+                        & 0x00FFFFFF
+                    at += 4
+                else:
+                    idx = struct.unpack(">H", body[at:at + 2])[0]
+                    at += 2
+                vals = struct.unpack(">" + "f" * dim,
+                                     body[at:at + 4 * dim])
+                at += 4 * dim
+                if dim >= 2:
+                    pending_uv[layer_base + idx] = (vals[0], vals[1])
+        elif cid == b"SURF":
+            end = body.find(b"\x00")
+            surfaces.append(body[:end].decode("latin-1"))
+    if pending_uv and len(pending_uv) == len(verts):
+        uvs = [pending_uv[i] for i in range(len(verts))]
+    if not verts:
+        raise ValueError(f"no PNTS points in LightWave {path}")
+    return Model(verts, faces, [], uvs, name=Path(path).stem,
+                 format="lwo", kind="mesh" if faces else "points",
+                 metadata={"layers": layers, "surfaces": surfaces,
+                           "lwo2": lwo2})
+
+
+def _save_lwo(model, path):
+    def chunk(cid, body):
+        return cid + struct.pack(">I", len(body)) + body + \
+            (b"\x00" if len(body) & 1 else b"")
+
+    def vx(i):
+        return struct.pack(">I", i | 0xFF000000) if i >= 0xFF00 \
+            else struct.pack(">H", i)
+
+    pnts = b"".join(struct.pack(">3f", *v) for v in model.vertices)
+    pols = b"FACE" + b"".join(
+        struct.pack(">H", 3) + vx(a) + vx(b) + vx(c)
+        for a, b, c in model.faces)
+    layr = struct.pack(">HH3f", 0, 0, 0.0, 0.0, 0.0) + b"Layer\x00\x00"
+    body = b"LWO2" + chunk(b"LAYR", layr) + chunk(b"PNTS", pnts)
+    if model.faces:
+        body += chunk(b"POLS", pols)
+    if len(model.uvs) == len(model.vertices) and model.vertices:
+        name = b"UV\x00\x00"
+        vmap = b"TXUV" + struct.pack(">H", 2) + name + b"".join(
+            vx(i) + struct.pack(">2f", *uv)
+            for i, uv in enumerate(model.uvs))
+        body += chunk(b"VMAP", vmap)
+    Path(path).write_bytes(b"FORM" + struct.pack(">I", len(body)) + body)
+
+
+# --------------------------------------------------------- Quake MD2/MD3
+def _load_md2(path, data):
+    if len(data) < 68 or data[:4] != b"IDP2":
+        raise ValueError(f"not a Quake II MD2: {path}")
+    (version, skin_w, skin_h, frame_size, n_skins, n_verts, n_st,
+     n_tris, _glcmds, n_frames, ofs_skins, ofs_st, ofs_tris, _ofs_frames,
+     _ofs_gl, _ofs_end) = struct.unpack("<16i", data[4:68])
+    if version != 8:
+        raise ValueError(f"MD2 version {version}, expected 8")
+    uvs_st = []
+    for i in range(n_st):
+        s, t = struct.unpack_from("<2h", data, ofs_st + i * 4)
+        uvs_st.append((s / skin_w if skin_w else 0.0,
+                       t / skin_h if skin_h else 0.0))
+    tris, st_idx = [], []
+    for i in range(n_tris):
+        v = struct.unpack_from("<3H3H", data, ofs_tris + i * 12)
+        tris.append(tuple(v[:3]))
+        st_idx.append(tuple(v[3:]))
+    skins = [data[ofs_skins + i * 64:ofs_skins + i * 64 + 64]
+             .split(b"\x00")[0].decode("latin-1") for i in range(n_skins)]
+    # Expand corners: MD2 UVs are per-corner, Model UVs are per-vertex.
+    verts, uvs, faces = [], [], []
+    corner = {}
+    frame_verts = []
+    for f in range(n_frames):
+        base = _ofs_frames + f * frame_size
+        scale = struct.unpack_from("<3f", data, base)
+        trans = struct.unpack_from("<3f", data, base + 12)
+        name = data[base + 24:base + 40].split(b"\x00")[0].decode("latin-1")
+        pts = []
+        for i in range(n_verts):
+            bx, by, bz, _ni = data[base + 40 + i * 4:base + 44 + i * 4]
+            pts.append((bx * scale[0] + trans[0],
+                        by * scale[1] + trans[1],
+                        bz * scale[2] + trans[2]))
+        frame_verts.append((name, pts))
+    if not frame_verts:
+        raise ValueError(f"no frames in MD2 {path}")
+    first = frame_verts[0][1]
+    for tri, st in zip(tris, st_idx):
+        face = []
+        for vi, si in zip(tri, st):
+            key = (vi, si)
+            if key not in corner:
+                corner[key] = len(verts)
+                verts.append(first[vi])
+                uvs.append(uvs_st[si] if si < len(uvs_st) else (0, 0))
+            face.append(corner[key])
+        faces.append(tuple(face))
+    morphs = []
+    for name, pts in frame_verts[1:]:
+        deltas = []
+        for (vi, _si) in sorted(corner, key=lambda k: corner[k]):
+            deltas.append(tuple(pts[vi][a] - first[vi][a]
+                                for a in range(3)))
+        morphs.append({"name": name, "positions": deltas, "normals": []})
+    return Model(verts, faces, [], uvs, name=Path(path).stem,
+                 format="md2", morph_targets=morphs,
+                 metadata={"skins": skins, "frames": n_frames,
+                           "frame_names": [n for n, _ in frame_verts],
+                           "note": "frame 0 is the mesh; later frames "
+                                   "are morph_targets (deltas)"})
+
+
+def _save_md2(model, path):
+    verts = model.vertices
+    if len(verts) > 65535 or len(model.faces) > 65535:
+        raise ValueError("MD2 holds at most 65535 verts/tris")
+    uvs = (model.uvs if len(model.uvs) == len(verts)
+           else [(0.0, 0.0)] * len(verts))
+    skin_w = skin_h = 256
+    frames = [(model.name or "frame0", verts)] + [
+        (mt.get("name", f"frame{i + 1}"),
+         [tuple(v[a] + d[a] for a in range(3))
+          for v, d in zip(verts, mt["positions"])])
+        for i, mt in enumerate(model.morph_targets)
+        if len(mt.get("positions", [])) == len(verts)]
+    frame_size = 40 + len(verts) * 4
+    header_size = 68
+    ofs_skins = header_size
+    ofs_st = ofs_skins
+    ofs_tris = ofs_st + len(verts) * 4
+    ofs_frames = ofs_tris + len(model.faces) * 12
+    ofs_end = ofs_frames + len(frames) * frame_size
+    out = bytearray()
+    out += b"IDP2" + struct.pack(
+        "<16i", 8, skin_w, skin_h, frame_size, 0, len(verts), len(verts),
+        len(model.faces), 0, len(frames), ofs_skins, ofs_st, ofs_tris,
+        ofs_frames, ofs_end, ofs_end)
+    for u, v in uvs:
+        out += struct.pack("<2h", round(u * skin_w), round(v * skin_h))
+    for a, b, c in model.faces:
+        out += struct.pack("<3H3H", a, b, c, a, b, c)
+    for name, pts in frames:
+        lo = [min(p[a] for p in pts) for a in range(3)] if pts else [0] * 3
+        hi = [max(p[a] for p in pts) for a in range(3)] if pts else [0] * 3
+        scale = [(hi[a] - lo[a]) / 255.0 or 1.0 for a in range(3)]
+        out += struct.pack("<3f3f", *scale, *lo)
+        out += name.encode("latin-1", "replace")[:15].ljust(16, b"\x00")
+        for p in pts:
+            out += bytes([max(0, min(255, round((p[a] - lo[a])
+                                                / scale[a])))
+                          for a in range(3)] + [0])
+    Path(path).write_bytes(bytes(out))
+
+
+def _load_md3(path, data):
+    if len(data) < 108 or data[:4] != b"IDP3":
+        raise ValueError(f"not a Quake III MD3: {path}")
+    (_ver, _name, _flags, n_frames, _tags, n_surfaces, _skins,
+     ofs_frames, _ofs_tags, ofs_surfaces, _ofs_end) = struct.unpack_from(
+        "<i64s6i3i", data, 4)
+    frame_names = []
+    for i in range(n_frames):
+        at = ofs_frames + i * 56
+        frame_names.append(data[at + 40:at + 56].split(b"\x00")[0]
+                           .decode("latin-1"))
+    parts, at = [], ofs_surfaces
+    for _ in range(n_surfaces):
+        if data[at:at + 4] != b"IDP3":
+            raise ValueError(f"bad MD3 surface magic at {at} in {path}")
+        (s_name, _sflags, s_frames, _shaders, s_verts, s_tris,
+         ofs_tris, _ofs_shaders, ofs_st, ofs_xyzn, ofs_end) = \
+            struct.unpack_from("<64s10i", data, at + 4)
+        uvs = [struct.unpack_from("<2f", data, at + ofs_st + i * 8)
+               for i in range(s_verts)]
+        verts = []
+        for i in range(s_verts):
+            x, y, z, _n = struct.unpack_from("<3hH", data,
+                                             at + ofs_xyzn + i * 8)
+            verts.append((x / 64.0, y / 64.0, z / 64.0))
+        faces = [struct.unpack_from("<3i", data, at + ofs_tris + i * 12)
+                 for i in range(s_tris)]
+        parts.append((Model(verts, faces, [], uvs, format="md3",
+                            name=s_name.split(b"\x00")[0]
+                            .decode("latin-1")), None))
+        at += ofs_end
+    if not parts:
+        raise ValueError(f"no surfaces in MD3 {path}")
+    model = _merged_model(parts, path, "md3",
+                          {"frames": n_frames,
+                           "frame_names": frame_names,
+                           "surfaces": len(parts),
+                           "note": "frame 0 geometry; tags/shaders "
+                                   "counted, not modelled"})
+    return model
+
+
+def _save_md3(model, path):
+    verts, faces = model.vertices, model.faces
+    uvs = (model.uvs if len(model.uvs) == len(verts)
+           else [(0.0, 0.0)] * len(verts))
+    name = (model.name or "model").encode("latin-1", "replace")[:63]
+    # surface: header 108, tris, shaders(0), st, xyzn
+    s_ofs_tris = 108
+    s_ofs_shaders = s_ofs_tris + len(faces) * 12
+    s_ofs_st = s_ofs_shaders
+    s_ofs_xyzn = s_ofs_st + len(verts) * 8
+    s_ofs_end = s_ofs_xyzn + len(verts) * 8
+    # MD3 surface header is 108 bytes: ident, name[64], then 10 ints
+    # (flags, numFrames, numShaders, numVerts, numTriangles,
+    #  ofsTriangles, ofsShaders, ofsSt, ofsXyzn, ofsEnd).
+    surface = bytearray()
+    surface += b"IDP3" + name.ljust(64, b"\x00")
+    surface += struct.pack("<10i", 0, 1, 0, len(verts), len(faces),
+                           s_ofs_tris, s_ofs_shaders, s_ofs_st,
+                           s_ofs_xyzn, s_ofs_end)
+    for a, b, c in faces:
+        surface += struct.pack("<3i", a, b, c)
+    for u, v in uvs:
+        surface += struct.pack("<2f", u, v)
+    for x, y, z in verts:
+        surface += struct.pack(
+            "<3hH", max(-32768, min(32767, round(x * 64))),
+            max(-32768, min(32767, round(y * 64))),
+            max(-32768, min(32767, round(z * 64))), 0)
+    ofs_frames = 108
+    ofs_tags = ofs_frames + 56
+    ofs_surfaces = ofs_tags
+    out = bytearray()
+    out += b"IDP3" + struct.pack("<i", 15) + name.ljust(64, b"\x00")
+    out += struct.pack("<6i", 0, 1, 0, 1, 0, ofs_frames)
+    out += struct.pack("<3i", ofs_tags, ofs_surfaces,
+                       ofs_surfaces + len(surface))
+    # frame: bounds(6f) localOrigin(3f) radius(f) name[16] = 56
+    lo = [min((v[a] for v in verts), default=0) for a in range(3)]
+    hi = [max((v[a] for v in verts), default=0) for a in range(3)]
+    out += struct.pack("<10f", *lo, *hi, 0, 0, 0,
+                       max(hi[a] - lo[a] for a in range(3)) / 2 or 1.0)
+    out += b"frame0".ljust(16, b"\x00")
+    out += surface
+    Path(path).write_bytes(bytes(out))
+
+
+# ------------------------------------------------------------ Valve SMD
+def _load_smd(path, data):
+    text = data.decode("utf-8", "replace")
+    section = None
+    bones, verts, faces, norms, uvs = {}, [], [], [], []
+    joint_idx, joint_w, materials, face_mats = [], [], [], []
+    corner = {}
+    tri = []
+    time_now = 0
+    skeleton = {}
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("//"):
+            continue
+        if line in ("nodes", "skeleton", "triangles", "vertexanimation",
+                    "end"):
+            section = None if line == "end" else line
+            continue
+        if section == "nodes":
+            m = re.match(r'(\d+)\s+"([^"]*)"\s+(-?\d+)', line)
+            if m:
+                bones[int(m.group(1))] = {"name": m.group(2),
+                                          "parent": int(m.group(3))}
+        elif section == "skeleton":
+            if line.startswith("time"):
+                time_now = int(line.split()[1])
+            else:
+                p = line.split()
+                if len(p) >= 7:
+                    skeleton.setdefault(time_now, {})[int(p[0])] = \
+                        [float(x) for x in p[1:7]]
+        elif section == "triangles":
+            if not tri and not re.match(r"^-?\d+\s", line):
+                mat_name = line.strip('"')
+                if mat_name not in [m["name"] for m in materials]:
+                    materials.append({"name": mat_name,
+                                      "base_color": [1, 1, 1, 1],
+                                      "metallic": 0.0, "roughness": 1.0})
+                tri_mat = next(i for i, m in enumerate(materials)
+                               if m["name"] == mat_name)
+                tri = [tri_mat]
+                continue
+            p = line.split()
+            if len(p) < 9:
+                continue
+            bone = int(p[0])
+            pos = tuple(float(x) for x in p[1:4])
+            norm = tuple(float(x) for x in p[4:7])
+            uv = tuple(float(x) for x in p[7:9])
+            links = [(bone, 1.0)]
+            if len(p) >= 10:
+                n_links = int(p[9])
+                links = [(int(p[10 + 2 * i]), float(p[11 + 2 * i]))
+                         for i in range(n_links)
+                         if 11 + 2 * i < len(p)] or links
+            key = (pos, norm, uv, tuple(links))
+            if key not in corner:
+                corner[key] = len(verts)
+                verts.append(pos); norms.append(norm); uvs.append(uv)
+                total = sum(w for _b, w in links) or 1.0
+                top = sorted(links, key=lambda kv: -kv[1])[:4]
+                joint_idx.append(tuple([b for b, _w in top]
+                                       + [0] * (4 - len(top))))
+                joint_w.append(tuple([w / total for _b, w in top]
+                                     + [0.0] * (4 - len(top))))
+            tri.append(corner[key])
+            if len(tri) == 4:
+                faces.append(tuple(tri[1:]))
+                face_mats.append(tri[0])
+                tri = []
+    if not faces:
+        raise ValueError(f"no triangles in SMD {path}")
+    joints = [bones[i]["name"] for i in sorted(bones)]
+    return Model(verts, faces, norms, uvs, name=Path(path).stem,
+                 format="smd", joint_indices=joint_idx,
+                 joint_weights=joint_w, materials=materials,
+                 face_materials=face_mats,
+                 skins=[{"joints": joints,
+                         "joint_nodes": [bones[i]["parent"]
+                                         for i in sorted(bones)],
+                         "skeleton": None,
+                         "inverse_bind_matrices": []}] if joints else [],
+                 metadata={"bones": len(bones),
+                           "skeleton_frames": len(skeleton)})
+
+
+def _save_smd(model, path):
+    norms = (model.normals if len(model.normals) == len(model.vertices)
+             else model.computed_normals())
+    uvs = (model.uvs if len(model.uvs) == len(model.vertices)
+           else [(0.0, 0.0)] * len(model.vertices))
+    joints = []
+    if model.skins:
+        joints = list(model.skins[0].get("joints") or [])
+    if not joints:
+        joints = ["root"]
+    out = ["version 1", "nodes"]
+    out += [f'{i} "{name}" -1' for i, name in enumerate(joints)]
+    out += ["end", "skeleton", "time 0"]
+    out += [f"{i} 0 0 0 0 0 0" for i in range(len(joints))]
+    out += ["end", "triangles"]
+    for fi, face in enumerate(model.faces):
+        mi = (model.face_materials[fi]
+              if fi < len(model.face_materials) else None)
+        mat = (model.materials[mi]["name"]
+               if mi is not None and mi < len(model.materials)
+               else "material")
+        out.append(str(mat))
+        for idx in face:
+            x, y, z = model.vertices[idx]
+            a, b, c = norms[idx]
+            u, v = uvs[idx]
+            if idx < len(model.joint_indices):
+                links = [(j, w) for j, w in zip(
+                    model.joint_indices[idx], model.joint_weights[idx])
+                    if w > 0] or [(0, 1.0)]
+            else:
+                links = [(0, 1.0)]
+            link_text = " ".join(f"{j} {w:.6g}" for j, w in links)
+            out.append(f"{links[0][0]} {x:.9g} {y:.9g} {z:.9g} "
+                       f"{a:.9g} {b:.9g} {c:.9g} {u:.9g} {v:.9g} "
+                       f"{len(links)} {link_text}")
+    out.append("end")
+    Path(path).write_text("\n".join(out) + "\n")
+
+
+# ------------------------------------------------------------- Maya .ma
+def _load_ma(path, data):
+    text = data.decode("utf-8", "replace")
+    verts, faces = [], []
+    # setAttr ".vt[0:7]" -type "float3" x y z ... ;
+    for m in re.finditer(r'setAttr\s+"\.vt(?:\[\d+:\d+\])?"[^;]*?;'
+                         r'|setAttr\s+"[^"]*\.vt(?:\[\d+:\d+\])?"[^;]*?;',
+                         text, re.S):
+        nums = [float(x) for x in re.findall(
+            r"[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?",
+            m.group(0).split('"float3"')[-1])]
+        verts = [tuple(nums[i:i + 3])
+                 for i in range(0, len(nums) - 2, 3)]
+    for m in re.finditer(r'"polyFaces"\s+([^;]*);', text, re.S):
+        toks = m.group(1).split()
+        i = 0
+        while i < len(toks):
+            if toks[i] == "f" and i + 1 < len(toks):
+                k = int(toks[i + 1])
+                ids = [int(toks[i + 2 + j]) for j in range(k)]
+                faces.extend(_fan(ids))
+                i += 2 + k
+            elif toks[i] in ("h", "mc", "mu", "mh"):
+                # hole/uv records: skip their counts conservatively
+                if i + 1 < len(toks) and toks[i + 1].lstrip("-").isdigit():
+                    i += 2 + int(toks[i + 1])
+                else:
+                    i += 1
+            else:
+                i += 1
+    if not verts or not faces:
+        raise ValueError(f"no mesh .vt/.fc data in Maya ASCII {path} "
+                         "(subset: poly mesh vertices + faces; UVs/"
+                         "normals/materials not read)")
+    return Model(verts, faces, name=Path(path).stem, format="ma",
+                 metadata={"note": "Maya ASCII poly subset: .vt/.fc only"})
+
+
+def _save_ma(model, path):
+    name = re.sub(r"[^A-Za-z0-9_]", "_", model.name or "model")
+    vt = " ".join(f"{x:.9g} {y:.9g} {z:.9g}"
+                  for x, y, z in model.vertices)
+    fc = " ".join(f"f 3 {a} {b} {c}" for a, b, c in model.faces)
+    Path(path).write_text(
+        "//Maya ASCII 2024 scene\n"
+        f'createNode transform -n "{name}";\n'
+        f'createNode mesh -n "{name}Shape" -p "{name}";\n'
+        f'\tsetAttr ".vt[0:{len(model.vertices) - 1}]" '
+        f'-type "float3" {vt};\n'
+        f'\tsetAttr ".fc[0:{len(model.faces) - 1}]" '
+        f'-type "polyFaces" {fc};\n')
+
+
+# ------------------------------------------------------------------ PMD
+def _load_pmd(path, data):
+    if len(data) < 283 or data[:3] != b"Pmd":
+        raise ValueError(f"not an MMD PMD file: {path}")
+    name = data[11:31].split(b"\x00")[0].decode("shift_jis", "replace")
+    at = 283
+    n_verts = struct.unpack_from("<I", data, at)[0]; at += 4
+    verts, norms, uvs, joint_idx, joint_w = [], [], [], [], []
+    for _ in range(n_verts):
+        x, y, z, a, b, c, u, v, b0, b1, w, _edge = struct.unpack_from(
+            "<3f3f2f2HBb", data, at)
+        at += 38
+        verts.append((x, y, z)); norms.append((a, b, c)); uvs.append((u, v))
+        joint_idx.append((b0, b1, 0, 0))
+        joint_w.append((w / 100.0, 1.0 - w / 100.0, 0.0, 0.0))
+    n_idx = struct.unpack_from("<I", data, at)[0]; at += 4
+    idx = struct.unpack_from("<" + "H" * n_idx, data, at)
+    at += 2 * n_idx
+    faces = [(idx[i], idx[i + 1], idx[i + 2])
+             for i in range(0, n_idx - 2, 3)]
+    materials, face_mats = [], []
+    if at + 4 <= len(data):
+        n_mat = struct.unpack_from("<I", data, at)[0]; at += 4
+        face_at = 0
+        for mi in range(n_mat):
+            if at + 70 > len(data):
+                break
+            r, g, b, alpha = struct.unpack_from("<4f", data, at)
+            count = struct.unpack_from("<I", data, at + 64)[0]
+            tex = data[at + 48:at + 68].split(b"\x00")[0] \
+                .decode("shift_jis", "replace")
+            materials.append({"name": tex or f"material{mi}",
+                              "base_color": [r, g, b, alpha],
+                              "metallic": 0.0, "roughness": 1.0})
+            for _ in range(count // 3):
+                if face_at < len(faces):
+                    face_mats.append(mi)
+                    face_at += 1
+            at += 70
+    return Model(verts, faces, norms, uvs, name=name or Path(path).stem,
+                 format="pmd", joint_indices=joint_idx,
+                 joint_weights=joint_w, materials=materials,
+                 face_materials=face_mats,
+                 metadata={"note": "PMD geometry/skin/materials; bones/"
+                                   "morphs/IK counted by format, not read"})
+
+
+def _save_pmd(model, path):
+    if len(model.vertices) > 65535:
+        raise ValueError("PMD holds at most 65535 vertices")
+    norms = (model.normals if len(model.normals) == len(model.vertices)
+             else model.computed_normals())
+    uvs = (model.uvs if len(model.uvs) == len(model.vertices)
+           else [(0.0, 0.0)] * len(model.vertices))
+    out = bytearray()
+    out += b"Pmd" + struct.pack("<f", 1.0)
+    out += (model.name or "model").encode("shift_jis", "replace")[:19] \
+        .ljust(20, b"\x00")
+    out += b"Ashen PMD export".ljust(256, b"\x00")
+    out += struct.pack("<I", len(model.vertices))
+    for i, (x, y, z) in enumerate(model.vertices):
+        b0, b1, w = 0, 0, 100
+        if i < len(model.joint_indices):
+            b0 = model.joint_indices[i][0]
+            b1 = model.joint_indices[i][1] \
+                if len(model.joint_indices[i]) > 1 else b0
+            w = round(100 * model.joint_weights[i][0])
+        out += struct.pack("<3f3f2f2HBb", x, y, z, *norms[i], *uvs[i],
+                           b0, b1, w, 0)
+    out += struct.pack("<I", len(model.faces) * 3)
+    for face in model.faces:
+        out += struct.pack("<3H", *face)
+    mats = model.materials or [{"name": "", "base_color": [1, 1, 1, 1]}]
+    out += struct.pack("<I", len(mats))
+    for mi, mat in enumerate(mats):
+        rgba = (list(mat.get("base_color", [1, 1, 1, 1])) + [1])[:4]
+        count = sum(1 for i in range(len(model.faces))
+                    if (model.face_materials[i]
+                        if i < len(model.face_materials) else 0) == mi) * 3
+        out += struct.pack("<4f", *rgba)
+        out += struct.pack("<f3f3f", 5.0, 0, 0, 0, 0, 0, 0)
+        out += struct.pack("<2B", 0, 0)
+        out += struct.pack("<I", count)
+        out += str(mat.get("name", "")).encode("shift_jis", "replace")[:19] \
+            .ljust(20, b"\x00")
+    # bone count 0, IK count 0 (minimal valid tail for our reader)
+    out += struct.pack("<HH", 0, 0)
+    Path(path).write_bytes(bytes(out))
+
+
+# ------------------------------------------------- URDF / LWS references
+def _load_urdf(path, data):
+    root = _xml_root(data, "URDF")
+    parts, missing = [], []
+    for visual in _desc(root, "visual") + _desc(root, "collision"):
+        geom = _kid(visual, "geometry")
+        if geom is None:
+            continue
+        origin = _kid(visual, "origin")
+        xyz = [float(x) for x in (origin.get("xyz", "0 0 0").split()
+                                  if origin is not None else [])] or [0, 0, 0]
+        rpy = [float(x) for x in (origin.get("rpy", "0 0 0").split()
+                                  if origin is not None else [])] or [0, 0, 0]
+        mesh_el = _kid(geom, "mesh")
+        if mesh_el is not None:
+            filename = mesh_el.get("filename", "")
+            scale = [float(x) for x in
+                     mesh_el.get("scale", "1 1 1").split()]
+            if len(scale) == 1:
+                scale = scale * 3
+            rel = re.sub(r"^package://[^/]+/", "", filename)
+            target = Path(path).parent / rel
+            if not target.is_file():
+                target = Path(path).parent / Path(rel).name
+            if not target.is_file():
+                missing.append(filename)
+                continue
+            sub = load_model(target)
+            parts.append((sub, _rpy_matrix(xyz, rpy, tuple(scale))))
+            continue
+        # primitive geometry: box/cylinder/sphere as real triangulated mesh
+        prim = None
+        box = _kid(geom, "box")
+        cyl = _kid(geom, "cylinder")
+        sph = _kid(geom, "sphere")
+        if box is not None:
+            sx, sy, sz = [float(x) / 2 for x in
+                          box.get("size", "1 1 1").split()]
+            v = [(x, y, z) for z in (-sz, sz) for y in (-sy, sy)
+                 for x in (-sx, sx)]
+            # reorder to a standard cube corner set
+            v = [(-sx, -sy, -sz), (sx, -sy, -sz), (sx, sy, -sz),
+                 (-sx, sy, -sz), (-sx, -sy, sz), (sx, -sy, sz),
+                 (sx, sy, sz), (-sx, sy, sz)]
+            f = [(0, 2, 1), (0, 3, 2), (4, 5, 6), (4, 6, 7), (0, 1, 5),
+                 (0, 5, 4), (2, 3, 7), (2, 7, 6), (0, 4, 7), (0, 7, 3),
+                 (1, 2, 6), (1, 6, 5)]
+            prim = Model(v, f, format="urdf")
+        elif cyl is not None or sph is not None:
+            if cyl is not None:
+                radius = float(cyl.get("radius", 0.5))
+                length = float(cyl.get("length", 1.0))
+                seg, rings = 24, [(-length / 2, radius),
+                                  (length / 2, radius)]
+            else:
+                radius = float(sph.get("radius", 0.5))
+                seg = 24
+                rings = [(radius * math.cos(math.pi * i / 12),
+                          radius * math.sin(math.pi * i / 12))
+                         for i in range(13)]
+            v, f = [], []
+            for z, r in rings:
+                for i in range(seg):
+                    ang = 2 * math.pi * i / seg
+                    v.append((r * math.cos(ang), r * math.sin(ang), z))
+            for ring in range(len(rings) - 1):
+                for i in range(seg):
+                    a = ring * seg + i
+                    b = ring * seg + (i + 1) % seg
+                    f += [(a, b, b + seg), (a, b + seg, a + seg)]
+            prim = Model(v, f, format="urdf")
+        if prim is not None:
+            parts.append((prim, _rpy_matrix(xyz, rpy)))
+    if not parts:
+        raise ValueError(f"no resolvable geometry in URDF {path}; "
+                         f"missing mesh files: {missing}")
+    return _merged_model(parts, path, "urdf",
+                         {"robot": root.get("name", ""),
+                          "missing_meshes": missing,
+                          "note": "visual+collision geometry merged; "
+                                  "joints/dynamics not modelled"})
+
+
+def _save_urdf(model, path):
+    p = Path(path)
+    mesh_name = p.stem + ".obj"
+    save_model(model, p.parent / mesh_name)
+    name = _esc(model.name or p.stem)
+    p.write_text(
+        '<?xml version="1.0"?>\n'
+        f'<robot name="{name}"><link name="base_link"><visual>'
+        f'<geometry><mesh filename="{_esc(mesh_name)}"/></geometry>'
+        "</visual></link></robot>\n")
+
+
+def _load_lws(path, data):
+    text = data.decode("utf-8", "replace")
+    parts, missing = [], []
+    for m in re.finditer(r"LoadObjectLayer\s+\d+\s+(\S+)|LoadObject\s+(\S+)",
+                         text):
+        rel = (m.group(1) or m.group(2)).strip('"')
+        target = Path(path).parent / rel
+        if not target.is_file():
+            target = Path(path).parent / Path(rel).name
+        if target.is_file():
+            parts.append((load_model(target), None))
+        else:
+            missing.append(rel)
+    if not parts:
+        raise ValueError(f"no resolvable LoadObject in LightWave scene "
+                         f"{path}; missing: {missing}")
+    return _merged_model(parts, path, "lws",
+                         {"missing_objects": missing,
+                          "note": "object geometry merged at identity; "
+                                  "scene animation/channels not modelled"})
+
+
+# ------------------------------------------------------------ point clouds
+def _points_model(verts, path, fmt, colors=None, norms=None, meta=None):
+    n = len(verts)
+    return Model(verts, [],
+                 norms if norms and len(norms) == n else [], [],
+                 name=Path(path).stem, format=fmt, kind="points",
+                 metadata=meta or {},
+                 colors=colors if colors and len(colors) == n else [])
+
+
+def _load_xyz(path, data):
+    verts, colors = [], []
+    for line in data.decode("utf-8", "replace").splitlines():
+        parts = line.replace(",", " ").split()
+        if len(parts) < 3:
+            continue
+        try:
+            vals = [float(x) for x in parts]
+        except ValueError:
+            continue
+        verts.append(tuple(vals[:3]))
+        if len(vals) >= 6:
+            rgb = vals[3:6]
+            if max(rgb) > 1.0:
+                rgb = [c / 255.0 for c in rgb]
+            colors.append(tuple(rgb) + (1.0,))
+    if not verts:
+        raise ValueError(f"no points in XYZ {path}")
+    return _points_model(verts, path, "xyz", colors)
+
+
+def _save_xyz(model, path):
+    lines = []
+    for i, (x, y, z) in enumerate(model.vertices):
+        line = f"{x:.9g} {y:.9g} {z:.9g}"
+        if i < len(model.colors):
+            line += " " + " ".join(f"{c:.6g}"
+                                   for c in model.colors[i][:3])
+        lines.append(line)
+    Path(path).write_text("\n".join(lines) + "\n")
+
+
+def _load_pts(path, data):
+    lines = [ln for ln in data.decode("utf-8", "replace").splitlines()
+             if ln.strip()]
+    verts, colors = [], []
+    start = 0
+    if lines and len(lines[0].split()) == 1:
+        try:
+            int(lines[0].split()[0])
+            start = 1
+        except ValueError:
+            pass
+    for line in lines[start:]:
+        parts = line.replace(",", " ").split()
+        if len(parts) < 3:
+            continue
+        vals = [float(x) for x in parts]
+        verts.append(tuple(vals[:3]))
+        if len(vals) >= 7:  # x y z intensity r g b
+            colors.append(tuple(c / 255.0 if c > 1 else c
+                                for c in vals[4:7]) + (1.0,))
+    if not verts:
+        raise ValueError(f"no points in PTS {path}")
+    return _points_model(verts, path, "pts", colors)
+
+
+def _save_pts(model, path):
+    lines = [str(len(model.vertices))]
+    for i, (x, y, z) in enumerate(model.vertices):
+        rgb = model.colors[i][:3] if i < len(model.colors) else (1, 1, 1)
+        lines.append(f"{x:.9g} {y:.9g} {z:.9g} 0 "
+                     + " ".join(str(round(c * 255)) for c in rgb))
+    Path(path).write_text("\n".join(lines) + "\n")
+
+
+def _load_pcd(path, data):
+    header = {}
+    offset = 0
+    for line in data.split(b"\n"):
+        offset += len(line) + 1
+        text = line.decode("latin-1").strip()
+        if not text or text.startswith("#"):
+            continue
+        key, _, rest = text.partition(" ")
+        header[key.upper()] = rest.strip()
+        if key.upper() == "DATA":
+            break
+    fields = header.get("FIELDS", "x y z").split()
+    sizes = [int(x) for x in header.get("SIZE", "4 4 4").split()]
+    types = header.get("TYPE", "F F F").split()
+    counts = [int(x) for x in header.get("COUNT", "1 1 1").split()]
+    n = int(header.get("POINTS", header.get("WIDTH", "0")))
+    mode = header.get("DATA", "ascii").lower()
+    if mode == "binary_compressed":
+        raise FormatUnavailable(
+            "PCD binary_compressed (LZF) is not native; convert to "
+            "ascii/binary PCD or PLY with PCL")
+    fmt_chars = {"F": {4: "f", 8: "d"}, "I": {1: "b", 2: "h", 4: "i",
+                                              8: "q"},
+                 "U": {1: "B", 2: "H", 4: "I", 8: "Q"}}
+    record = []
+    for f, size, typ, count in zip(fields, sizes, types, counts):
+        record.append((f, fmt_chars[typ.upper()][size], count, size))
+    verts, colors, norms = [], [], []
+    if mode == "binary":
+        stride = sum(size * count for _f, _c, count, size in record)
+        for i in range(n):
+            at = offset + i * stride
+            row = {}
+            for f, ch, count, size in record:
+                vals = struct.unpack_from("<" + ch * count, data, at)
+                at += size * count
+                row[f] = vals[0] if count == 1 else vals
+            verts.append((row.get("x", 0), row.get("y", 0),
+                          row.get("z", 0)))
+            if "rgb" in row or "rgba" in row:
+                packed = row.get("rgb", row.get("rgba"))
+                bits = struct.unpack("<I", struct.pack("<f", packed))[0] \
+                    if isinstance(packed, float) else int(packed)
+                colors.append((((bits >> 16) & 255) / 255.0,
+                               ((bits >> 8) & 255) / 255.0,
+                               (bits & 255) / 255.0, 1.0))
+            if "normal_x" in row:
+                norms.append((row["normal_x"], row["normal_y"],
+                              row["normal_z"]))
+    else:
+        rows = data[offset:].decode("utf-8", "replace").splitlines()
+        for line in rows[:n] if n else rows:
+            parts = line.split()
+            if len(parts) < 3:
+                continue
+            row = {}
+            at = 0
+            for f, _ch, count, _size in record:
+                vals = [float(x) for x in parts[at:at + count]]
+                at += count
+                row[f] = vals[0] if count == 1 else vals
+            verts.append((row.get("x", 0), row.get("y", 0),
+                          row.get("z", 0)))
+            if "normal_x" in row:
+                norms.append((row["normal_x"], row["normal_y"],
+                              row["normal_z"]))
+    if not verts:
+        raise ValueError(f"no points in PCD {path}")
+    return _points_model(verts, path, "pcd", colors, norms,
+                         {"fields": fields, "data": mode})
+
+
+def _save_pcd(model, path):
+    has_color = len(model.colors) == len(model.vertices) \
+        and bool(model.vertices)
+    fields = "x y z rgb" if has_color else "x y z"
+    n = len(model.vertices)
+    head = (f"# .PCD v0.7 - Point Cloud Data file format\nVERSION 0.7\n"
+            f"FIELDS {fields}\nSIZE {'4 ' * len(fields.split())}\n"
+            f"TYPE {'F ' * len(fields.split())}\n"
+            f"COUNT {'1 ' * len(fields.split())}\nWIDTH {n}\nHEIGHT 1\n"
+            f"VIEWPOINT 0 0 0 1 0 0 0\nPOINTS {n}\nDATA ascii\n")
+    lines = []
+    for i, (x, y, z) in enumerate(model.vertices):
+        line = f"{x:.9g} {y:.9g} {z:.9g}"
+        if has_color:
+            r, g, b = [round(c * 255) for c in model.colors[i][:3]]
+            packed = struct.unpack("<f", struct.pack(
+                "<I", (r << 16) | (g << 8) | b))[0]
+            line += f" {packed:.9g}"
+        lines.append(line)
+    Path(path).write_text(head + "\n".join(lines) + "\n")
+
+
+def _load_las(path, data):
+    if len(data) < 227 or data[:4] != b"LASF":
+        raise ValueError(f"not a LAS file: {path}")
+    major, minor = data[24], data[25]
+    header_size = struct.unpack_from("<H", data, 94)[0]
+    offset = struct.unpack_from("<I", data, 96)[0]
+    point_format = data[104] & 0x3F
+    record_len = struct.unpack_from("<H", data, 105)[0]
+    if major == 1 and minor >= 4:
+        n = struct.unpack_from("<Q", data, 247)[0] \
+            if len(data) >= 255 else 0
+    else:
+        n = struct.unpack_from("<I", data, 107)[0]
+    scales = struct.unpack_from("<3d", data, 131)
+    offsets = struct.unpack_from("<3d", data, 155)
+    rgb_at = {2: 20, 3: 28, 5: 28, 7: 30, 8: 30, 10: 30}.get(point_format)
+    verts, colors = [], []
+    for i in range(n):
+        at = offset + i * record_len
+        if at + 12 > len(data):
+            break
+        xi, yi, zi = struct.unpack_from("<3i", data, at)
+        verts.append((xi * scales[0] + offsets[0],
+                      yi * scales[1] + offsets[1],
+                      zi * scales[2] + offsets[2]))
+        if rgb_at is not None and at + rgb_at + 6 <= len(data):
+            r, g, b = struct.unpack_from("<3H", data, at + rgb_at)
+            colors.append((r / 65535.0, g / 65535.0, b / 65535.0, 1.0))
+    if not verts:
+        raise ValueError(f"no points in LAS {path}")
+    return _points_model(verts, path, "las", colors,
+                         meta={"las_version": f"{major}.{minor}",
+                               "point_format": point_format,
+                               "header_size": header_size})
+
+
+def _save_las(model, path):
+    has_color = len(model.colors) == len(model.vertices) \
+        and bool(model.vertices)
+    point_format = 2 if has_color else 0
+    record_len = 26 if has_color else 20
+    scale = 0.001
+    lo = [min((v[a] for v in model.vertices), default=0.0)
+          for a in range(3)]
+    hi = [max((v[a] for v in model.vertices), default=0.0)
+          for a in range(3)]
+    header = bytearray(227)
+    header[0:4] = b"LASF"
+    header[24], header[25] = 1, 2
+    header[26:58] = b"Ashen".ljust(32, b"\x00")
+    header[58:90] = b"ashen_easy formats".ljust(32, b"\x00")
+    struct.pack_into("<HH", header, 90, 1, 2026)
+    struct.pack_into("<H", header, 94, 227)
+    struct.pack_into("<I", header, 96, 227)
+    struct.pack_into("<I", header, 100, 0)
+    header[104] = point_format
+    struct.pack_into("<H", header, 105, record_len)
+    struct.pack_into("<I", header, 107, len(model.vertices))
+    struct.pack_into("<15I", header, 111, len(model.vertices),
+                     *([0] * 14))
+    struct.pack_into("<3d", header, 131, scale, scale, scale)
+    struct.pack_into("<3d", header, 155, *lo)
+    struct.pack_into("<6d", header, 179, hi[0], lo[0], hi[1], lo[1],
+                     hi[2], lo[2])
+    out = bytearray(header)
+    for i, v in enumerate(model.vertices):
+        out += struct.pack("<3iHBBbBH", *[
+            round((v[a] - lo[a]) / scale) for a in range(3)],
+            0, 0, 0, 0, 0, 0)[:20]
+        if has_color:
+            out += struct.pack("<3H", *[round(c * 65535)
+                                        for c in model.colors[i][:3]])
+    Path(path).write_bytes(bytes(out))
+
+
+def _load_trc(path, data):
+    lines = data.decode("utf-8", "replace").splitlines()
+    markers, frames = [], []
+    seen_header = False
+    for line in lines:
+        parts = line.split("\t") if "\t" in line else line.split()
+        if parts and parts[0] == "Frame#":
+            markers = [p for p in parts[2:] if p]
+            seen_header = True
+        elif seen_header and parts and parts[0].isdigit() \
+                and len(parts) >= 5:
+            vals = [float(x) for x in parts[2:]]
+            frames.append([tuple(vals[i:i + 3])
+                           for i in range(0, len(vals) - 2, 3)])
+    if not frames:
+        raise ValueError(f"no marker frames in TRC {path}")
+    return _points_model(frames[0], path, "trc",
+                         meta={"markers": markers,
+                               "frames": len(frames),
+                               "note": "frame 0 points; later frames "
+                                       "counted, not modelled"})
+
+
+def _save_trc(model, path):
+    names = [f"M{i + 1}" for i in range(len(model.vertices))]
+    out = ["PathFileType\t4\t(X/Y/Z)\t" + (model.name or "ashen"),
+           "DataRate\tCameraRate\tNumFrames\tNumMarkers\tUnits\t"
+           "OrigDataRate\tOrigDataStartFrame\tOrigNumFrames",
+           f"60\t60\t1\t{len(names)}\tm\t60\t1\t1",
+           "Frame#\tTime\t" + "\t".join(names),
+           "\t\t" + "\t".join(f"X{i + 1}\tY{i + 1}\tZ{i + 1}"
+                              for i in range(len(names))),
+           "1\t0.0\t" + "\t".join(f"{c:.9g}" for v in model.vertices
+                                  for c in v)]
+    Path(path).write_text("\n".join(out) + "\n")
+
+
+# ------------------------------------------------- registry + easy API
+_POINT_KEYS = {"xyz", "pts", "pcd", "las", "trc"}
+
+
+def _register(key, name, exts, imp, exp, status, loader=None, saver=None,
+              lib="", hint="", notes=""):
+    FORMATS[key] = _fi(name, exts, imp, exp, status, lib, hint, notes)
+    for ext in exts:
+        _EXT_TO_KEY[ext] = key
+    if loader is not None:
+        _LOADERS[key] = loader
+    if saver is not None:
+        _SAVERS[key] = saver
+
+
+def _register_breadth_formats():
+    if "3mf" in FORMATS:
+        return
+    # aliases onto existing native loaders
+    _EXT_TO_KEY["vrm"] = "glb"       # VRM is binary glTF + extension
+    _EXT_TO_KEY["noff"] = "off"
+    _EXT_TO_KEY["stoff"] = "off"
+    _EXT_TO_KEY["coff"] = "off"
+    native = [
+        ("3mf", "3D Manufacturing Format", ["3mf"], _load_3mf, _save_3mf,
+         "OPC zip, mesh objects, components, build-item transforms, "
+         "basematerials + per-triangle material; slices/textures not read"),
+        ("amf", "Additive Manufacturing File", ["amf"], _load_amf,
+         _save_amf, "XML (plain or zipped) objects/volumes/material "
+         "colours; curved triangles/constellations not read"),
+        ("wrl", "VRML97 / X3D classic", ["wrl", "vrml", "x3dv"],
+         _load_wrl, _save_wrl,
+         "IndexedFaceSet/TriangleSet, DEF/USE, nested Transform "
+         "translation/rotation/scale, normals/UVs; primitives, "
+         "extrusions, PROTOs and scripts are not native"),
+        ("dxf", "AutoCAD DXF (mesh)", ["dxf"], _load_dxf, _save_dxf,
+         "ASCII 3DFACE + POLYLINE polyface mesh import, 3DFACE export; "
+         "curves/solids/blocks/materials not native"),
+        ("vtk", "VTK legacy", ["vtk"], _load_vtk, _save_vtk,
+         "POLYDATA + UNSTRUCTURED_GRID (tri/quad/tet), ASCII + binary "
+         "(big-endian payloads), point normals/colours; other datasets "
+         "and field data not native"),
+        ("msh", "Gmsh MSH", ["msh"], _load_msh, _save_msh,
+         "MSH 2.x + 4.x ASCII nodes, tri/quad/tet elements; binary MSH "
+         "and higher-order elements not native"),
+        ("inp", "Abaqus input", ["inp"], _load_inp, _save_inp,
+         "*NODE + *ELEMENT tri/quad/C3D4-tet; other element types "
+         "counted in metadata, steps/materials not read"),
+        ("bdf", "Nastran bulk data", ["bdf", "nas"], _load_bdf,
+         _save_bdf, "GRID + CTRIA3/CQUAD4, free and 8-char fixed field; "
+         "loads/constraints/materials not read"),
+        ("smf", "Simple Mesh Format", ["smf"], _load_smf, _save_smf,
+         "v/vn/f"),
+        ("mesh", "Medit mesh", ["mesh"], _load_mesh_medit,
+         _save_mesh_medit, "Vertices/Triangles/Quadrilaterals/"
+         "Tetrahedra (tet -> surface faces)"),
+        ("irrmesh", "Irrlicht mesh", ["irrmesh", "irr"], _load_irrmesh,
+         _save_irrmesh, "XML buffers: standard/2tcoords/tangents "
+         "vertices + indices; materials not read"),
+        ("x", "DirectX X", ["x"], _load_x, _save_x,
+         "text (xof txt) Mesh + MeshNormals + MeshTextureCoords; "
+         "binary/compressed .x and skinning templates not native"),
+        ("lwo", "LightWave object", ["lwo"], _load_lwo, _save_lwo,
+         "LWO2/LWOB PNTS/POLS FACE/VMAP TXUV, layers merged; surfaces "
+         "listed in metadata, subdivision/weight maps not read"),
+        ("md2", "Quake II model", ["md2"], _load_md2, _save_md2,
+         "skins listed, per-corner UVs expanded, frame 0 mesh + later "
+         "frames as morph targets; 8-bit frame quantisation is inherent"),
+        ("md3", "Quake III model", ["md3"], _load_md3, _save_md3,
+         "surfaces merged, UVs, frame names; tags/shaders counted, "
+         "later frames not modelled; 1/64-unit quantisation inherent"),
+        ("smd", "Valve SMD", ["smd"], _load_smd, _save_smd,
+         "nodes/skeleton counted, triangles with material, normals, "
+         "UVs and multi-link skin weights"),
+        ("ma", "Maya ASCII", ["ma"], _load_ma, _save_ma,
+         "poly mesh .vt/.fc subset only; UVs/normals/materials/"
+         "animation not read, .mb binary is external"),
+        ("pmd", "MMD PMD", ["pmd"], _load_pmd, _save_pmd,
+         "geometry/normals/UVs/2-bone skin/materials; bones/morphs/IK "
+         "not read; PMX is external"),
+        ("urdf", "URDF robot description", ["urdf"], _load_urdf,
+         _save_urdf, "visual+collision mesh files resolved beside the "
+         ".urdf (package:// stripped), origin xyz/rpy/scale, box/"
+         "cylinder/sphere primitives triangulated; joints/dynamics "
+         "not modelled; export writes a sibling .obj"),
+        ("lws", "LightWave scene", ["lws"], _load_lws, None,
+         "LoadObject/LoadObjectLayer geometry merged at identity; "
+         "scene animation/channels not modelled, no writer"),
+        ("xyz", "XYZ point cloud", ["xyz"], _load_xyz, _save_xyz,
+         "x y z [r g b], kind='points'"),
+        ("pts", "PTS point cloud", ["pts"], _load_pts, _save_pts,
+         "count header, x y z intensity r g b, kind='points'"),
+        ("pcd", "PCL point cloud", ["pcd"], _load_pcd, _save_pcd,
+         "ascii + binary fields x/y/z/rgb/normal_*; "
+         "binary_compressed (LZF) not native"),
+        ("las", "LAS point cloud", ["las"], _load_las, _save_las,
+         "LAS 1.2/1.4 scaled xyz + RGB point formats; LAZ compression "
+         "and waveforms not native"),
+        ("trc", "TRC motion capture", ["trc"], _load_trc, _save_trc,
+         "marker frame 0 as points; later frames counted in metadata"),
+    ]
+    for key, name, exts, loader, saver, notes in native:
+        _register(key, name, exts, True, saver is not None,
+                  "native-basic", loader, saver, notes=notes)
+    # Honest external catalogue: known formats with no native reader/
+    # writer here. can_import=False means nothing in this module reads
+    # it even with the hint installed -- convert in the named tool.
+    external = [
+        ("step", "STEP CAD", ["step", "stp"], "pythonocc-core / cascadio",
+         "pip install cascadio (STEP->GLB) or pythonocc-core; or export "
+         "glTF/OBJ/STL from the CAD tool",
+         "B-rep CAD: no native tessellation here"),
+        ("iges", "IGES CAD", ["iges", "igs"], "pythonocc-core",
+         "export STEP/glTF/STL from the CAD tool",
+         "B-rep/surface CAD: no native tessellation here"),
+        ("sat", "ACIS SAT", ["sat"], "ACIS kernel",
+         "export STEP/glTF/STL from the CAD tool", "proprietary B-rep"),
+        ("xt", "Parasolid", ["x_t", "x_b"], "Parasolid kernel",
+         "export STEP/glTF/STL from the CAD tool", "proprietary B-rep"),
+        ("3dm", "Rhino 3DM", ["3dm"], "rhino3dm",
+         "pip install rhino3dm, or export glTF/OBJ from Rhino",
+         "OpenNURBS B-rep/mesh: no native reader here"),
+        ("skp", "SketchUp", ["skp"], "SketchUp SDK",
+         "export glTF/OBJ/DAE from SketchUp", "proprietary format"),
+        ("max", "3ds Max scene", ["max"], "3ds Max",
+         "export FBX/glTF from 3ds Max", "proprietary scene format"),
+        ("mb", "Maya binary", ["mb"], "Maya",
+         "save as Maya ASCII (.ma, native subset) or export FBX/glTF",
+         "proprietary binary; .ma subset is native"),
+        ("c4d", "Cinema 4D scene", ["c4d"], "Cinema 4D",
+         "export FBX/glTF/OBJ from Cinema 4D", "proprietary scene"),
+        ("hip", "Houdini scene", ["hip", "hipnc"], "Houdini",
+         "export Alembic/USD/FBX from Houdini", "proprietary scene"),
+        ("zpr", "ZBrush project", ["zpr", "ztl"], "ZBrush",
+         "export OBJ/glTF from ZBrush", "proprietary sculpt format"),
+        ("pmx", "MMD PMX", ["pmx"], "MMD tools",
+         "convert PMX->PMD (native) or glTF with an MMD tool",
+         "variable-width indices/bones/morphs: no native reader here"),
+        ("e57", "E57 point cloud", ["e57"], "pye57",
+         "pip install pye57, or convert to LAS/PLY/PCD",
+         "ASTM E57 scans: no native reader here"),
+        ("laz", "LAZ point cloud", ["laz"], "laspy + lazrs",
+         "pip install laspy[lazrs], or decompress to LAS (native)",
+         "compressed LAS: no native decompressor here"),
+        ("x3db", "X3D binary", ["x3db"], "X3D tooling",
+         "convert to .x3d (native) or .wrl (native)",
+         "Fast Infoset encoding: no native reader here"),
+        ("nvdb", "NanoVDB", ["nvdb"], "NanoVDB/OpenVDB",
+         "convert to .vdb (see vdb_io.py) with OpenVDB tools",
+         "GPU volume format: no native reader here"),
+    ]
+    for key, name, exts, lib, hint, notes in external:
+        _register(key, name, exts, False, False, "external",
+                  lib=lib, hint=hint, notes=notes)
+
+
+_register_breadth_formats()
+
+
+def format_matrix() -> dict:
+    """One-glance capability table: {ext: {name,status,import,export}}."""
+    return {ext: {"name": f.name, "status": f.status,
+                  "import": f.can_import, "export": f.can_export,
+                  "notes": f.notes}
+            for f in FORMATS.values() for ext in f.extensions}
+
+
+def validate_model(model: Model) -> dict:
+    """Structural check an agent can trust: index range, NaN/Inf,
+    degenerate faces, channel lengths, duplicate vertices."""
+    issues = []
+    n = len(model.vertices)
+    for i, v in enumerate(model.vertices):
+        if len(v) != 3 or not all(math.isfinite(float(c)) for c in v):
+            issues.append(f"vertex {i} not finite xyz: {v!r}")
+            break
+    bad_index = [f for f in model.faces
+                 if len(f) != 3 or any(not 0 <= j < n for j in f)]
+    if bad_index:
+        issues.append(f"{len(bad_index)} faces with out-of-range indices")
+    degenerate = 0
+    for a, b, c in model.faces:
+        if a == b or b == c or a == c:
+            degenerate += 1
+            continue
+        if all(0 <= j < n for j in (a, b, c)):
+            pa, pb, pc = model.vertices[a], model.vertices[b], \
+                model.vertices[c]
+            u = [pb[i] - pa[i] for i in range(3)]
+            v = [pc[i] - pa[i] for i in range(3)]
+            cross = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2],
+                     u[0] * v[1] - u[1] * v[0])
+            if sum(x * x for x in cross) == 0.0:
+                degenerate += 1
+    for channel in ("normals", "uvs", "colors", "joint_indices",
+                    "joint_weights"):
+        vals = getattr(model, channel)
+        if vals and len(vals) != n:
+            issues.append(f"{channel} has {len(vals)} entries for "
+                          f"{n} vertices")
+    if model.face_materials and \
+            len(model.face_materials) != len(model.faces):
+        issues.append(f"face_materials has {len(model.face_materials)} "
+                      f"entries for {len(model.faces)} faces")
+    seen = {}
+    duplicates = 0
+    for v in model.vertices:
+        key = tuple(v)
+        duplicates += key in seen
+        seen[key] = True
+    return {"ok": not issues, "issues": issues, "vertices": n,
+            "faces": len(model.faces), "degenerate_faces": degenerate,
+            "duplicate_vertices": duplicates, "kind": model.kind,
+            "bounds": model.bounds()}
+
+
+def weld_vertices(model: Model, tolerance: float = 0.0) -> Model:
+    """Merge duplicate vertices (exact, or within ``tolerance`` grid),
+    remapping faces and every per-vertex channel. Returns a new Model;
+    degenerate faces created by welding are dropped and counted in
+    metadata['welded']."""
+    index, verts, remap = {}, [], []
+    for v in model.vertices:
+        if tolerance > 0:
+            key = tuple(round(c / tolerance) for c in v)
+        else:
+            key = tuple(v)
+        if key not in index:
+            index[key] = len(verts)
+            verts.append(tuple(v))
+        remap.append(index[key])
+    keep = [remap.index(i) for i in range(len(verts))]
+    faces, dropped = [], 0
+    for a, b, c in model.faces:
+        face = (remap[a], remap[b], remap[c])
+        if len(set(face)) < 3:
+            dropped += 1
+        else:
+            faces.append(face)
+    out = Model(verts, faces, name=model.name, format=model.format,
+                kind=model.kind, metadata=dict(model.metadata),
+                materials=list(model.materials),
+                face_materials=list(model.face_materials)
+                if len(model.face_materials) == len(model.faces) else [])
+    if len(model.face_materials) == len(model.faces) and dropped:
+        kept = [i for i, (a, b, c) in enumerate(model.faces)
+                if len({remap[a], remap[b], remap[c]}) == 3]
+        out.face_materials = [model.face_materials[i] for i in kept]
+    for channel in ("normals", "uvs", "colors", "joint_indices",
+                    "joint_weights"):
+        vals = getattr(model, channel)
+        if len(vals) == len(model.vertices):
+            setattr(out, channel, [vals[i] for i in keep])
+    out.metadata["welded"] = {"before": len(model.vertices),
+                              "after": len(verts),
+                              "dropped_faces": dropped}
+    return out
+
+
+def inspect_model(path) -> dict:
+    """Load and summarise in one call (counts, bounds, channels,
+    materials, validation) -- the cheap 'what is this file?' answer."""
+    model = load_model(path)
+    return {"path": str(path), "format": model.format,
+            "name": model.name, "kind": model.kind,
+            "vertices": model.vertex_count, "faces": model.face_count,
+            "bounds": model.bounds(),
+            "normals": len(model.normals), "uvs": len(model.uvs),
+            "colors": len(model.colors),
+            "materials": [m.get("name") for m in model.materials],
+            "skins": len(model.skins),
+            "animations": len(model.animations),
+            "morph_targets": len(model.morph_targets),
+            "metadata": model.metadata,
+            "validation": validate_model(model)}
+
+
+def convert_model(source, dest, **options) -> dict:
+    """load + save + measured fidelity report in one call."""
+    model = load_model(source)
+    save_model(model, dest, **options)
+    back = load_model(dest)
+    return {"source": str(source), "dest": str(dest),
+            "from_format": model.format, "to_format": back.format,
+            "fidelity": fidelity_report(model, back)}
+
+
+def load_model_bytes(data: bytes, extension: str) -> Model:
+    """Load from memory (agents/pipelines). Sibling files (OBJ .mtl,
+    glTF external buffers, URDF meshes) cannot resolve from bytes --
+    use load_model(path) for those."""
+    import tempfile
+    ext = extension.lower().lstrip(".")
+    with tempfile.TemporaryDirectory() as tmp:
+        p = Path(tmp) / f"model.{ext}"
+        p.write_bytes(data)
+        return load_model(p)
+
+
+def save_model_bytes(model: Model, extension: str, **options) -> bytes:
+    """Serialise to memory. Formats that write siblings (OBJ .mtl,
+    URDF .obj) return only the main file's bytes."""
+    import tempfile
+    ext = extension.lower().lstrip(".")
+    with tempfile.TemporaryDirectory() as tmp:
+        p = Path(tmp) / f"model.{ext}"
+        save_model(model, p, **options)
+        return p.read_bytes()
+
+
+def self_test() -> dict:
+    """Proof: round-trip a cube + point cloud through every breadth
+    format, check external catalogue honesty, bytes/convert/validate/
+    weld APIs. Returns counts; raises on any failure."""
+    import tempfile
+    cube_v = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0),
+              (0, 0, 1), (1, 0, 1), (1, 1, 1), (0, 1, 1)]
+    cube_f = [(0, 2, 1), (0, 3, 2), (4, 5, 6), (4, 6, 7), (0, 1, 5),
+              (0, 5, 4), (2, 3, 7), (2, 7, 6), (0, 4, 7), (0, 7, 3),
+              (1, 2, 6), (1, 6, 5)]
+    cube = Model(list(cube_v), list(cube_f), name="cube")
+    cube.normals = cube.computed_normals()
+    cube.uvs = [(i / 7, (7 - i) / 7) for i in range(8)]
+    cube.materials = [{"name": "red", "base_color": [1, 0, 0, 1],
+                       "metallic": 0.0, "roughness": 0.5},
+                      {"name": "blue", "base_color": [0, 0, 1, 1],
+                       "metallic": 0.0, "roughness": 0.5}]
+    cube.face_materials = [i % 2 for i in range(12)]
+    mesh_exts = ["3mf", "amf", "wrl", "dxf", "vtk", "msh", "inp", "bdf",
+                 "smf", "mesh", "irrmesh", "x", "lwo", "md2", "md3",
+                 "smd", "ma", "pmd", "urdf"]
+    point_exts = ["xyz", "pts", "pcd", "las", "trc"]
+    results = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        for ext in mesh_exts:
+            p = Path(tmp) / f"cube.{ext}"
+            save_model(cube, p)
+            back = load_model(p)
+            lo, hi = back.bounds()
+            tol = 0.02 if ext in ("md2", "md3", "las") else 1e-4
+            assert back.face_count == 12, (ext, back.face_count)
+            assert all(abs(a) < tol for a in lo), (ext, lo)
+            assert all(abs(a - 1) < tol for a in hi), (ext, hi)
+            results[ext] = {"vertices": back.vertex_count,
+                            "faces": back.face_count,
+                            "materials": len(back.materials)}
+        # LWS import-only: scene referencing the cube.lwo just written
+        scene = Path(tmp) / "scene.lws"
+        scene.write_text("LWSC\nLoadObjectLayer 1 cube.lwo\n")
+        assert load_model(scene).face_count == 12
+        results["lws"] = {"faces": 12}
+        points = Model([(0, 0, 0), (1, 2, 3), (-1, 0.5, 2)], [],
+                       name="cloud", kind="points",
+                       colors=[(1, 0, 0, 1), (0, 1, 0, 1), (0, 0, 1, 1)])
+        for ext in point_exts:
+            p = Path(tmp) / f"cloud.{ext}"
+            save_model(points, p)
+            back = load_model(p)
+            assert back.kind == "points" and back.vertex_count == 3, \
+                (ext, back.kind, back.vertex_count)
+            assert abs(back.vertices[1][1] - 2) < 0.01, (ext, back.vertices)
+            results[ext] = {"points": back.vertex_count}
+        # gzip + zip wrappers
+        gz = Path(tmp) / "cube.obj.gz"
+        save_model(cube, gz)
+        assert load_model(gz).face_count == 12
+        results["obj.gz"] = {"faces": 12}
+        # bytes + convert + inspect + validate + weld
+        assert load_model_bytes(save_model_bytes(cube, "3mf"),
+                                "3mf").face_count == 12
+        conv = convert_model(Path(tmp) / "cube.3mf",
+                             Path(tmp) / "cube_out.glb")
+        assert conv["fidelity"]["faces_after"] == 12
+        info = inspect_model(Path(tmp) / "cube.wrl")
+        assert info["validation"]["ok"], info
+        welded = weld_vertices(load_model(Path(tmp) / "cube.smd"))
+        assert welded.vertex_count == 8, welded.vertex_count
+
+        # foreign-style fixtures (hand-written, not our writer's output)
+        wrl = Path(tmp) / "foreign.wrl"
+        wrl.write_text("#VRML V2.0 utf8\nTransform { translation 10 0 0 "
+                       "children [ Shape { geometry IndexedFaceSet { "
+                       "coord Coordinate { point [0 0 0, 1 0 0, 0 1 0] } "
+                       "coordIndex [0, 1, 2, -1] } } ] }\n")
+        m = load_model(wrl)
+        assert m.face_count == 1 and m.bounds()[0][0] == 10, m.bounds()
+        dxf = Path(tmp) / "foreign.dxf"
+        dxf.write_text("0\nSECTION\n2\nENTITIES\n0\nPOLYLINE\n70\n64\n"
+                       "0\nVERTEX\n70\n64\n10\n0\n20\n0\n30\n0\n"
+                       "0\nVERTEX\n70\n64\n10\n1\n20\n0\n30\n0\n"
+                       "0\nVERTEX\n70\n64\n10\n0\n20\n1\n30\n0\n"
+                       "0\nVERTEX\n70\n128\n71\n1\n72\n2\n73\n3\n"
+                       "0\nSEQEND\n0\nENDSEC\n0\nEOF\n")
+        assert load_model(dxf).face_count == 1
+        msh4 = Path(tmp) / "foreign.msh"
+        msh4.write_text("$MeshFormat\n4.1 0 8\n$EndMeshFormat\n"
+                        "$Nodes\n1 3 1 3\n2 1 0 3\n1\n2\n3\n"
+                        "0 0 0\n1 0 0\n0 1 0\n$EndNodes\n"
+                        "$Elements\n1 1 1 1\n2 1 2 1\n1 1 2 3\n"
+                        "$EndElements\n")
+        assert load_model(msh4).face_count == 1
+        vtkb = Path(tmp) / "foreign.vtk"
+        vtkb.write_bytes(
+            b"# vtk DataFile Version 3.0\ntri\nBINARY\n"
+            b"DATASET POLYDATA\nPOINTS 3 float\n"
+            + struct.pack(">9f", 0, 0, 0, 1, 0, 0, 0, 1, 0)
+            + b"\nPOLYGONS 1 4\n" + struct.pack(">4i", 3, 0, 1, 2))
+        assert load_model(vtkb).face_count == 1
+        bdf_fixed = Path(tmp) / "foreign.bdf"
+        def card(*fields):
+            return "".join(str(f).ljust(8) if i == 0
+                           else str(f).rjust(8)
+                           for i, f in enumerate(fields)) + "\n"
+        bdf_fixed.write_text(
+            card("GRID", 1, "", "0.", "0.", "0.")
+            + card("GRID", 2, "", "1.", "0.", "0.")
+            + card("GRID", 3, "", "0.", "1.", "0.")
+            + card("CTRIA3", 1, 1, 1, 2, 3))
+        assert load_model(bdf_fixed).face_count == 1, \
+            load_model(bdf_fixed).vertices
+        results["foreign_fixtures"] = {"wrl_transform": 1,
+                                       "dxf_polyface": 1, "gmsh4": 1,
+                                       "vtk_binary": 1, "bdf_fixed": 1}
+        # external catalogue: honest refusal, with hint
+        for ext in ("step", "skp", "pmx", "e57", "laz"):
+            p = Path(tmp) / f"x.{ext}"
+            p.write_bytes(b"not a real file")
+            try:
+                load_model(p)
+                raise AssertionError(f"{ext} should refuse")
+            except FormatUnavailable as e:
+                assert format_info(ext).install_hint in str(e) or \
+                    "export" in str(e) or "convert" in str(e) \
+                    or "pip install" in str(e), (ext, e)
+            results[ext] = {"external": True}
+    native = [f for f in supported_formats() if f.status != "external"]
+    external = [f for f in supported_formats() if f.status == "external"]
+    return {"ok": True, "roundtrips": results,
+            "native_import": sum(f.can_import for f in native),
+            "native_export": sum(f.can_export for f in native),
+            "external_catalogued": len(external),
+            "extensions": len(format_matrix())}

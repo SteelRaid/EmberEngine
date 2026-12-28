@@ -3430,3 +3430,359 @@ def describe() -> dict[str, Any]:
                    "passes='full', aov_values={'heat': {'sphere': 0.9}})"
                    ".save_exr('passes.exr', compression='zip')",
     }
+
+
+# ---------------------------------------------------------------------------
+# Breadth wave: derived passes + pass algebra/analytics (pure array ops,
+# work on PassResult fields, EXR channel dicts, or raw numpy arrays).
+# ---------------------------------------------------------------------------
+
+def _pass_arr(value, what="pass"):
+    a = np.asarray(value, dtype=np.float64)
+    if a.ndim not in (2, 3) or 0 in a.shape:
+        raise PassError(f"{what} must be HxW or HxWxC, got {a.shape}")
+    return a
+
+
+def depth_to_disparity(depth, focal_px=1000.0, baseline=0.1):
+    """Stereo disparity px = focal*baseline/depth (sky/inf -> 0)."""
+    if focal_px <= 0 or baseline <= 0:
+        raise PassError("focal_px and baseline must be > 0")
+    d = _pass_arr(depth, "depth")
+    return np.where(np.isfinite(d) & (d > 0),
+                    focal_px * baseline / np.maximum(d, 1e-9), 0.0)
+
+
+def disparity_to_depth(disparity, focal_px=1000.0, baseline=0.1):
+    """Inverse of depth_to_disparity (0 disparity -> inf/sky)."""
+    if focal_px <= 0 or baseline <= 0:
+        raise PassError("focal_px and baseline must be > 0")
+    d = _pass_arr(disparity, "disparity")
+    return np.where(d > 0, focal_px * baseline / np.maximum(d, 1e-9),
+                    np.inf)
+
+
+def mist_from_depth(depth, start=5.0, end=50.0, curve="linear"):
+    """Blender mist pass from depth: 0 at start, 1 at end/sky.
+    curve: linear | quadratic | inverse_quadratic (mist falloff modes)."""
+    if end <= start:
+        raise PassError("mist end must exceed start")
+    d = _pass_arr(depth, "depth")
+    t = np.clip((np.where(np.isfinite(d), d, end) - start) / (end - start),
+                0.0, 1.0)
+    if curve == "linear":
+        return t.astype(np.float32)
+    if curve == "quadratic":
+        return (t * t).astype(np.float32)
+    if curve == "inverse_quadratic":
+        return (1.0 - (1.0 - t) ** 2).astype(np.float32)
+    raise PassError(f"mist curve must be linear|quadratic|"
+                    f"inverse_quadratic, got {curve!r}")
+
+
+def encode_normal_octahedral(normal):
+    """HxWx3 unit normals -> HxWx2 octahedral encoding (sky 0 -> (0.5,0.5)
+    flagged by exact centre; decode of centre returns +Z)."""
+    n = _pass_arr(normal, "normal")
+    if n.shape[2] != 3:
+        raise PassError("normal must be HxWx3")
+    length = np.linalg.norm(n, axis=2, keepdims=True)
+    u = np.where(length > 0, n / np.maximum(length, 1e-12),
+                 np.array([0.0, 0.0, 1.0]))
+    denom = np.abs(u).sum(axis=2, keepdims=True)
+    p = u[..., :2] / np.maximum(denom, 1e-12)
+    below = u[..., 2] < 0
+    folded = (1.0 - np.abs(p[..., ::-1])) * np.sign(
+        np.where(p == 0, 1.0, p))
+    p = np.where(below[..., None], folded, p)
+    return (p * 0.5 + 0.5).astype(np.float32)
+
+
+def decode_normal_octahedral(encoded):
+    """Inverse of encode_normal_octahedral -> HxWx3 unit normals."""
+    e = _pass_arr(encoded, "encoded normal")
+    if e.shape[2] != 2:
+        raise PassError("encoded normal must be HxWx2")
+    p = e * 2.0 - 1.0
+    z = 1.0 - np.abs(p).sum(axis=2)
+    xy = np.where(z[..., None] < 0,
+                  (1.0 - np.abs(p[..., ::-1])) * np.sign(
+                      np.where(p == 0, 1.0, p)), p)
+    n = np.concatenate([xy, z[..., None]], axis=2)
+    return (n / np.maximum(np.linalg.norm(n, axis=2, keepdims=True),
+                           1e-12)).astype(np.float32)
+
+
+def position_from_depth(depth, eye=(0.0, 0.0, 0.0), forward=(0.0, 1.0, 0.0),
+                        up=(0.0, 0.0, 1.0), fov_deg=50.0):
+    """Reconstruct world position pass from depth + camera (Z-up, metres).
+    Depth is ray distance (as render_passes emits); sky/inf -> eye point
+    flagged by depth itself, position = 0 there to match the pass."""
+    d = _pass_arr(depth, "depth")
+    h, w = d.shape[:2]
+    eye_v = np.asarray(eye, float); fwd = np.asarray(forward, float)
+    up_v = np.asarray(up, float)
+    if eye_v.shape != (3,) or fwd.shape != (3,) or up_v.shape != (3,):
+        raise PassError("eye/forward/up must be 3-vectors")
+    fwd = fwd / max(np.linalg.norm(fwd), 1e-12)
+    right = np.cross(fwd, up_v)
+    if np.linalg.norm(right) < 1e-9:
+        raise PassError("forward parallel to up")
+    right /= np.linalg.norm(right)
+    true_up = np.cross(right, fwd)
+    tan_half = math.tan(math.radians(fov_deg) / 2.0)
+    aspect = w / h
+    xs = (2.0 * (np.arange(w) + 0.5) / w - 1.0) * tan_half * aspect
+    ys = (1.0 - 2.0 * (np.arange(h) + 0.5) / h) * tan_half
+    dirs = (fwd[None, None, :] + xs[None, :, None] * right[None, None, :]
+            + ys[:, None, None] * true_up[None, None, :])
+    dirs /= np.linalg.norm(dirs, axis=2, keepdims=True)
+    finite = np.isfinite(d) & (d > 0)
+    pos = eye_v[None, None, :] + dirs * np.where(finite, d, 0)[..., None]
+    return np.where(finite[..., None], pos, 0.0).astype(np.float32)
+
+
+def normal_from_depth(depth, eye=(0.0, 0.0, 0.0), forward=(0.0, 1.0, 0.0),
+                      up=(0.0, 0.0, 1.0), fov_deg=50.0):
+    """Face normals from depth via position finite differences (sky = 0).
+    Oriented toward the camera; silhouette pixels are approximate."""
+    pos = position_from_depth(depth, eye, forward, up, fov_deg).astype(
+        np.float64)
+    d = _pass_arr(depth, "depth")
+    dx = np.gradient(pos, axis=1); dy = np.gradient(pos, axis=0)
+    n = np.cross(dy, dx)
+    length = np.linalg.norm(n, axis=2, keepdims=True)
+    n = np.where(length > 0, n / np.maximum(length, 1e-12), 0.0)
+    view = np.asarray(eye, float)[None, None, :] - pos
+    flip = np.sum(n * view, axis=2, keepdims=True) < 0
+    n = np.where(flip, -n, n)
+    finite = (np.isfinite(d) & (d > 0))[..., None]
+    return np.where(finite, n, 0.0).astype(np.float32)
+
+
+def fresnel_from_normal(normal, view_dir=(0.0, -1.0, 0.0), f0=0.04):
+    """Schlick fresnel HxW from normal pass + view_dir = direction from
+    surface toward camera (default -Y: camera in front of a -Y face)."""
+    n = _pass_arr(normal, "normal")
+    if n.shape[2] != 3 or not 0.0 <= f0 <= 1.0:
+        raise PassError("normal HxWx3 and f0 0..1 required")
+    v = np.asarray(view_dir, float)
+    v = v / max(np.linalg.norm(v), 1e-12)
+    cos_t = np.clip(np.sum(n * v, axis=2), 0.0, 1.0)
+    sky = np.linalg.norm(n, axis=2) == 0
+    return np.where(sky, 0.0, f0 + (1 - f0) * (1 - cos_t) ** 5
+                    ).astype(np.float32)
+
+
+def edge_mask(depth=None, normal=None, depth_threshold=0.1,
+              normal_threshold=0.3):
+    """Silhouette/crease mask HxW 0..1 from depth and/or normal jumps
+    (toon outlines, holdout dilation seed, denoise guide check)."""
+    if depth is None and normal is None:
+        raise PassError("edge_mask needs depth= and/or normal=")
+    mask = None
+    if depth is not None:
+        d = _pass_arr(depth, "depth")
+        finite = np.where(np.isfinite(d), d, np.nanmax(
+            d[np.isfinite(d)]) if np.isfinite(d).any() else 0.0)
+        gx = np.abs(np.gradient(finite, axis=1))
+        gy = np.abs(np.gradient(finite, axis=0))
+        rel = np.maximum(gx, gy) / np.maximum(finite, 1e-6)
+        mask = np.clip(rel / max(depth_threshold, 1e-9), 0, 1)
+        sky = ~np.isfinite(d)  # geometry/sky silhouette is always an edge
+        sky_edge = sky.copy()
+        sky_edge[:, 1:] |= sky[:, :-1] != sky[:, 1:]
+        sky_edge[:, :-1] |= sky[:, :-1] != sky[:, 1:]
+        sky_edge[1:, :] |= sky[:-1, :] != sky[1:, :]
+        sky_edge[:-1, :] |= sky[:-1, :] != sky[1:, :]
+        mask = np.where(sky_edge & ~sky, 1.0, mask)
+    if normal is not None:
+        n = _pass_arr(normal, "normal")
+        gx = np.linalg.norm(np.gradient(n, axis=1), axis=2)
+        gy = np.linalg.norm(np.gradient(n, axis=0), axis=2)
+        m2 = np.clip(np.maximum(gx, gy) / max(normal_threshold, 1e-9), 0, 1)
+        mask = m2 if mask is None else np.maximum(mask, m2)
+    return mask.astype(np.float32)
+
+
+def id_to_color(object_id, seed=0):
+    """Deterministic flat colour per id (object-index preview), HxWx3
+    float32 0..1; id 0 = black. Same id -> same colour, any frame."""
+    ids = np.asarray(object_id)
+    if ids.ndim != 2:
+        raise PassError("object_id must be HxW")
+    out = np.zeros(ids.shape + (3,), np.float32)
+    for ident in np.unique(ids):
+        if ident == 0:
+            continue
+        # splitmix-style hash -> hue-ish spread, stable across runs
+        h = (int(ident) * 2654435761 + int(seed) * 40503) & 0xFFFFFFFF
+        rgb = [((h >> shift) & 0xFF) / 255.0 for shift in (0, 8, 16)]
+        out[ids == ident] = [0.25 + 0.75 * c for c in rgb]
+    return out
+
+
+def remap_ids(object_id, mapping, default=0):
+    """Relabel an id pass through {old: new}; unmapped -> default
+    (default=None keeps unmapped ids unchanged)."""
+    ids = np.asarray(object_id)
+    if ids.ndim != 2:
+        raise PassError("object_id must be HxW")
+    out = ids.copy() if default is None else np.full_like(ids, default)
+    for old, new in mapping.items():
+        out[ids == old] = new
+    return out
+
+
+def uv_checker(uv, scale=8.0, color_a=(1.0, 1.0, 1.0),
+               color_b=(0.1, 0.1, 0.1)):
+    """Checkerboard from a UV pass (UV-distortion debug view), HxWx3."""
+    a = _pass_arr(uv, "uv")
+    if a.shape[2] != 2 or scale <= 0:
+        raise PassError("uv must be HxWx2 and scale > 0")
+    cell = (np.floor(a[..., 0] * scale)
+            + np.floor(a[..., 1] * scale)) % 2
+    ca, cb = np.asarray(color_a, float), np.asarray(color_b, float)
+    return np.where(cell[..., None] > 0, cb, ca).astype(np.float32)
+
+
+def normalize_pass(value, percentile=99.0, invert=False):
+    """Scale a pass to 0..1 by a robust percentile (preview/grading).
+    invert=True flips (near=white depth previews)."""
+    a = _pass_arr(value)
+    finite = a[np.isfinite(a)]
+    if not finite.size:
+        raise PassError("pass has no finite values")
+    hi = np.percentile(finite, percentile)
+    lo = np.percentile(finite, 100.0 - percentile) \
+        if percentile > 50 else finite.min()
+    out = np.clip((np.where(np.isfinite(a), a, hi) - lo)
+                  / max(hi - lo, 1e-12), 0, 1)
+    return (1.0 - out if invert else out).astype(np.float32)
+
+
+def pass_stats(value):
+    """JSON-able stats for any pass array (finite-aware)."""
+    a = _pass_arr(value)
+    finite = a[np.isfinite(a)]
+    if not finite.size:
+        return {"shape": list(a.shape), "finite": 0}
+    return {"shape": list(a.shape), "finite": int(finite.size),
+            "min": float(finite.min()), "max": float(finite.max()),
+            "mean": float(finite.mean()),
+            "p50": float(np.percentile(finite, 50)),
+            "p99": float(np.percentile(finite, 99)),
+            "zeros": int((finite == 0).sum())}
+
+
+def compare_passes(a, b):
+    """Diff analytics between two same-shape passes (regression checks):
+    max/mean abs error, RMSE, PSNR (peak = max |b|), exact-match flag."""
+    x, y = _pass_arr(a, "a"), _pass_arr(b, "b")
+    if x.shape != y.shape:
+        raise PassError(f"shapes differ {x.shape} vs {y.shape}")
+    diff = np.nan_to_num(x, nan=0.0, posinf=0.0, neginf=0.0) \
+        - np.nan_to_num(y, nan=0.0, posinf=0.0, neginf=0.0)
+    mse = float(np.mean(diff ** 2))
+    peak = float(np.max(np.abs(y[np.isfinite(y)]))) if np.isfinite(y).any() \
+        else 1.0
+    return {"shape": list(x.shape), "max_abs": float(np.max(np.abs(diff))),
+            "mean_abs": float(np.mean(np.abs(diff))),
+            "rmse": math.sqrt(mse),
+            "psnr_db": float(10 * math.log10(peak * peak / mse))
+            if mse > 0 else float("inf"),
+            "exact": bool(np.array_equal(
+                np.where(np.isfinite(x), x, 0), np.where(np.isfinite(y), y, 0)))}
+
+
+def stack_passes(passes):
+    """Dict of HxW/HxWxC passes -> (HxWxN float32, channel_names) tensor
+    for ML/denoiser input; names like 'depth', 'normal.X'."""
+    if not passes:
+        raise PassError("stack_passes needs at least one pass")
+    names, cols, shape = [], [], None
+    for name, value in passes.items():
+        a = _pass_arr(value, name)
+        if shape is None:
+            shape = a.shape[:2]
+        elif a.shape[:2] != shape:
+            raise PassError(f"pass {name!r} shape {a.shape[:2]} != {shape}")
+        if a.ndim == 2:
+            names.append(name); cols.append(a)
+        else:
+            for i in range(a.shape[2]):
+                names.append(f"{name}.{'XYZW'[i] if i < 4 else i}")
+                cols.append(a[..., i])
+    return np.stack(cols, axis=2).astype(np.float32), names
+
+
+def unstack_passes(tensor, names):
+    """Inverse of stack_passes: tensor + names -> dict of passes."""
+    t = _pass_arr(tensor, "tensor")
+    if t.ndim != 3 or t.shape[2] != len(names):
+        raise PassError("tensor channels must match names")
+    out: dict[str, Any] = {}
+    for i, name in enumerate(names):
+        base, _, _ = name.partition(".")
+        out.setdefault(base, []).append(t[..., i])
+    return {k: (v[0] if len(v) == 1 else np.stack(v, axis=2))
+            for k, v in out.items()}
+
+
+def breadth_selftest():
+    """Deterministic proof: derived passes on a synthetic depth/normal."""
+    yy, xx = np.mgrid[0:36, 0:48]
+    depth = (5.0 + xx * 0.05).astype(np.float32)
+    depth[:, 40:] = np.inf                      # sky strip
+    normal = np.zeros((36, 48, 3), np.float32)
+    normal[..., 1] = -1.0; normal[:, 40:] = 0   # facing camera (-Y look)
+    checks = {}
+    disp = depth_to_disparity(depth)
+    checks["disparity"] = bool(np.allclose(
+        disparity_to_depth(disp)[:, :40], depth[:, :40], rtol=1e-5)
+        and disp[:, 45].max() == 0)
+    mist = mist_from_depth(depth, 5, 7)
+    checks["mist"] = bool(mist[0, 0] == 0 and mist[0, 45] == 1
+                          and mist_from_depth(depth, 5, 7, "quadratic")
+                          [0, 20] < mist[0, 20])
+    enc = encode_normal_octahedral(normal)
+    dec = decode_normal_octahedral(enc)
+    checks["octahedral"] = bool(np.allclose(dec[:, :40], normal[:, :40],
+                                            atol=1e-5))
+    pos = position_from_depth(depth, eye=(0, -6, 1.6))
+    dist = np.linalg.norm(pos[:, :40] - np.array([0, -6, 1.6]), axis=2)
+    checks["position"] = bool(np.allclose(dist, depth[:, :40], atol=1e-4)
+                              and pos[:, 45].max() == 0)
+    nfd = normal_from_depth(depth, eye=(0, -6, 1.6))
+    checks["normal_from_depth"] = bool(
+        np.linalg.norm(nfd[18, 20]) > 0.99 and nfd[18, 45].max() == 0)
+    checks["fresnel_edge"] = bool(
+        abs(float(fresnel_from_normal(normal)[18, 20]) - 0.04) < 1e-5
+        and edge_mask(depth=depth)[:, 39].max() > 0.5)
+    ids = np.zeros((36, 48), np.int32); ids[5:20, 5:20] = 3
+    ids[10:30, 25:40] = 7
+    checks["ids"] = bool(id_to_color(ids)[10, 10].max() > 0
+                         and id_to_color(ids)[0, 0].max() == 0
+                         and remap_ids(ids, {3: 9})[10, 10] == 9
+                         and remap_ids(ids, {3: 9})[15, 30] == 0)
+    uv = np.stack([xx / 48, yy / 36], axis=2).astype(np.float32)
+    checks["uv_norm"] = bool(len(np.unique(
+        uv_checker(uv, 4).reshape(-1, 3), axis=0)) == 2
+        and normalize_pass(depth).max() == 1.0)
+    tensor, names = stack_passes({"depth": depth, "normal": normal})
+    back = unstack_passes(tensor, names)
+    checks["stack"] = bool(tensor.shape == (36, 48, 4)
+                           and np.allclose(back["normal"], normal)
+                           and compare_passes(depth, depth)["exact"]
+                           and pass_stats(depth)["finite"] == 36 * 40)
+    assert all(checks.values()), checks
+    return {"module": "passes", "checks": checks,
+            "channels": names, "depth_stats": pass_stats(depth)}
+
+
+__all__ += ["depth_to_disparity", "disparity_to_depth", "mist_from_depth",
+            "encode_normal_octahedral", "decode_normal_octahedral",
+            "position_from_depth", "normal_from_depth",
+            "fresnel_from_normal", "edge_mask", "id_to_color", "remap_ids",
+            "uv_checker", "normalize_pass", "pass_stats", "compare_passes",
+            "stack_passes", "unstack_passes", "breadth_selftest"]

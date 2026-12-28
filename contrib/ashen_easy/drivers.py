@@ -44,7 +44,7 @@ __all__ = ["Driver", "DriverSystem", "DriverError", "parse_path",
 
 DRIVER_TYPES = ("scripted", "average", "sum", "min", "max")
 VARIABLE_TYPES = ("single_property", "transform_channel", "distance",
-                  "rotational_difference")
+                  "rotational_difference", "context_property")
 
 _AXES = {"x": 0, "y": 1, "z": 2}
 _CHANNELS = ("location", "rotation", "scale")
@@ -278,6 +278,16 @@ def variable_value(spec, state, frame=0.0):
     if not isinstance(spec, dict):
         raise DriverError(f"bad driver variable {spec!r}")
     kind = spec.get("type", "single_property")
+    if kind == "context_property":
+        # Blender Context Property variable: scene frame / fps / time.
+        prop = spec.get("property", "frame")
+        if prop == "frame":
+            return float(frame)
+        if prop in ("fps", "time"):
+            fps = float(spec.get("fps", 24.0))
+            return fps if prop == "fps" else float(frame) / fps
+        raise DriverError(f"context property must be frame/fps/time, "
+                          f"got {prop!r}")
     if kind == "single_property":
         return get_channel(state, spec["path"])
     if kind == "transform_channel":
@@ -354,7 +364,8 @@ class Driver:
     frame), applied in order."""
 
     def __init__(self, target, expression=None, variables=None, *,
-                 modifiers=(), mute=False, driver_type="scripted"):
+                 modifiers=(), mute=False, driver_type="scripted",
+                 use_self=False):
         parse_path(target)
         if driver_type not in DRIVER_TYPES:
             raise DriverError(f"driver_type must be one of {DRIVER_TYPES}")
@@ -376,7 +387,8 @@ class Driver:
         if expression:
             missing = [n for n in expression_names(expression)
                        if n not in self.variables
-                       and n not in ("frame", "time", "fps")]
+                       and n not in ("frame", "time", "fps")
+                       and not (use_self and n.startswith("self_"))]
             if missing:
                 raise DriverError(
                     f"expression uses unbound {missing}; pass "
@@ -395,6 +407,16 @@ class Driver:
                                   f"an ashen_easy.animation FModifier")
             self.modifiers.append(m)
         self.mute = bool(mute)
+        # Blender Use Self: expression may read `self_<channel>` of the
+        # driven object (self_location_z, self_rotation_x, self_scale_y).
+        self.use_self = bool(use_self)
+        if use_self and expression:
+            missing = [n for n in expression_names(expression)
+                       if n.startswith("self_") and n not in self.variables]
+            # self_* names are bound at evaluation, not via variables
+            self._self_names = missing
+        else:
+            self._self_names = []
 
     @property
     def dependencies(self):
@@ -408,6 +430,17 @@ class Driver:
                "time": float(frame) / float(fps) if fps else 0.0}
         for name, src in self.variables.items():
             env[name] = variable_value(src, state, frame)
+        if self.use_self:
+            owner = parse_path(self.target)[0]
+            for name in self._self_names:
+                parts = name.split("_")
+                if len(parts) != 3 or parts[1] not in _CHANNELS \
+                        or parts[2] not in _AXES:
+                    raise DriverError(
+                        f"bad self variable {name!r}; use "
+                        f"self_location_z / self_rotation_x / self_scale_y")
+                env[name] = get_channel(
+                    state, f"{owner}.{parts[1]}.{parts[2]}")
         try:
             if self.driver_type == "scripted":
                 v = _eval(self._tree, env)
@@ -444,7 +477,7 @@ class Driver:
                               if not callable(v)},
                 "modifiers": [list(m) if isinstance(m, tuple) else m.to_dict()
                               for m in self.modifiers],
-                "mute": self.mute}
+                "mute": self.mute, "use_self": self.use_self}
 
     @classmethod
     def from_dict(cls, d):
@@ -457,10 +490,39 @@ class Driver:
                 modifiers.append(tuple(m))
         return cls(d["target"], d.get("expression"), d.get("variables"),
                    modifiers=modifiers, mute=d.get("mute", False),
-                   driver_type=d.get("driver_type", "scripted"))
+                   driver_type=d.get("driver_type", "scripted"),
+                   use_self=d.get("use_self", False))
 
     def __repr__(self):
         return f"Driver({self.target!r} = {self.expression!r})"
+
+    def copy_to(self, target):
+        """Copy Driver: same expression/variables driving ``target``."""
+        return Driver.from_dict({**self.to_dict(), "target": target})
+
+    def rename_variable(self, old, new):
+        """Rename a variable and its uses in the expression."""
+        if old not in self.variables:
+            raise DriverError(f"no variable {old!r}; have "
+                              f"{sorted(self.variables)}")
+        if not new.isidentifier() or new in self.variables:
+            raise DriverError(f"bad new variable name {new!r}")
+        self.variables[new] = self.variables.pop(old)
+        if self.expression:
+            import re as _re
+            self.expression = _re.sub(rf"\b{_re.escape(old)}\b", new,
+                                      self.expression)
+            self._tree = _parse(self.expression)
+        return self
+
+    def debug(self, state, frame=0.0, fps=24.0):
+        """Driver debug info: variable values + result at ``frame``."""
+        return {"target": self.target, "expression": self.expression,
+                "driver_type": self.driver_type, "mute": self.mute,
+                "variables": {n: variable_value(src, state, frame)
+                              for n, src in self.variables.items()},
+                "dependencies": self.dependencies,
+                "value": self.value(state, frame, fps)}
 
 
 class DriverSystem:

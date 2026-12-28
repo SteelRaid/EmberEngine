@@ -40,6 +40,8 @@ __all__ = [
     "light_rig", "three_point_rig", "RIGS", "WORLD_PRESETS",
     "kelvin_to_rgb", "kelvin_to_linear_rgb", "kelvin_to_hex", "KELVIN_PRESETS",
     "resolve_color", "cheat_sheet", "contact_shadow_factor",
+    "IESProfile", "GoboPattern", "NishitaSky", "LightAnimation",
+    "ev100", "exposure_multiplier", "luminance", "AREA_SHAPES",
 ]
 
 Vec = tuple  # (x, y, z) floats, Z-up, metres
@@ -175,6 +177,174 @@ def resolve_color(color=None, kelvin=None):
     return rgb
 
 
+
+# ------------------------------------------------- IES profiles + gobos
+@dataclass(frozen=True)
+class IESProfile:
+    """Photometric candela distribution (Blender IES texture node).
+
+    ``candela[v][h]`` for vertical angles (deg from light axis/nadir)
+    and horizontal angles (deg around axis). ``intensity_at`` bilinearly
+    interpolates and wraps horizontally; ``factor_at`` normalises by the
+    peak so it multiplies a light's power without changing its peak.
+    Parse real LM-63 files with ``from_text``/``from_file``.
+    """
+    vertical_deg: tuple = (0.0, 45.0, 90.0, 180.0)
+    horizontal_deg: tuple = (0.0,)
+    candela: tuple = ((1.0,), (0.7,), (0.25,), (0.0,))
+    lumens: float = -1.0
+    multiplier: float = 1.0
+
+    def __post_init__(self):
+        v=tuple(float(x) for x in self.vertical_deg); h=tuple(float(x) for x in self.horizontal_deg)
+        c=tuple(tuple(float(x) for x in row) for row in self.candela)
+        if len(v)<2 or any(v[i]>=v[i+1] for i in range(len(v)-1)) or v[0]<0 or v[-1]>180:
+            raise ValueError(f"IES vertical angles must increase within 0..180, got {v!r}.")
+        if not h or len(c)!=len(v) or any(len(r)!=len(h) for r in c):
+            raise ValueError("IES candela must be a [vertical][horizontal] grid matching the angles.")
+        if any(x<0 or not math.isfinite(x) for r in c for x in r):
+            raise ValueError("IES candela values must be finite and >= 0.")
+        for n,val in (("vertical_deg",v),("horizontal_deg",h),("candela",c)):
+            object.__setattr__(self,n,val)
+        object.__setattr__(self,"multiplier",_num(self.multiplier,"IES multiplier",0))
+
+    @property
+    def peak(self): return max(max(r) for r in self.candela)*self.multiplier
+
+    def intensity_at(self, vertical_deg, horizontal_deg=0.0):
+        v=min(max(float(vertical_deg),self.vertical_deg[0]),self.vertical_deg[-1])
+        i=max(0,min(len(self.vertical_deg)-2,
+            next((k for k in range(len(self.vertical_deg)-1) if v<=self.vertical_deg[k+1]),len(self.vertical_deg)-2)))
+        fv=(v-self.vertical_deg[i])/max(self.vertical_deg[i+1]-self.vertical_deg[i],1e-9)
+        h=self.horizontal_deg
+        if len(h)==1:
+            return (self.candela[i][0]*(1-fv)+self.candela[i+1][0]*fv)*self.multiplier
+        span=h[-1]-h[0]
+        x=h[0]+((float(horizontal_deg)-h[0])%span if span>=360 else min(max(float(horizontal_deg),h[0]),h[-1])-h[0])
+        j=max(0,min(len(h)-2,next((k for k in range(len(h)-1) if x<=h[k+1]),len(h)-2)))
+        fh=(x-h[j])/max(h[j+1]-h[j],1e-9)
+        top=self.candela[i][j]*(1-fh)+self.candela[i][j+1]*fh
+        bot=self.candela[i+1][j]*(1-fh)+self.candela[i+1][j+1]*fh
+        return (top*(1-fv)+bot*fv)*self.multiplier
+
+    def factor_at(self, vertical_deg, horizontal_deg=0.0):
+        return self.intensity_at(vertical_deg,horizontal_deg)/self.peak if self.peak>0 else 0.0
+
+    def total_lumens(self, steps=180):
+        """Integrate candela over the sphere (trapezoid, axisymmetric
+        average over horizontal planes) -> lumens."""
+        total=0.0
+        for k in range(steps+1):
+            th=math.pi*k/steps
+            avg=sum(self.intensity_at(math.degrees(th),h) for h in self.horizontal_deg)/len(self.horizontal_deg)
+            w=0.5 if k in (0,steps) else 1.0
+            total+=w*avg*math.sin(th)
+        return total*2*math.pi/steps
+
+    @classmethod
+    def from_text(cls, text):
+        """Parse IES LM-63 text (TILT=NONE; type-C photometry)."""
+        lines=[ln.strip() for ln in str(text).splitlines()]
+        idx=next((i for i,ln in enumerate(lines) if ln.upper().startswith("TILT")),None)
+        if idx is None: raise ValueError("IES text has no TILT= line; not an LM-63 file.")
+        if "NONE" not in lines[idx].upper():
+            raise ValueError(f"Only TILT=NONE IES files supported, got {lines[idx]!r}.")
+        nums=[]
+        for ln in lines[idx+1:]:
+            nums += [float(t) for t in ln.replace(","," ").split()]
+        if len(nums)<13: raise ValueError("IES data truncated after TILT line.")
+        # lamps, lumens, multiplier, n_vert, n_horiz, type, units, w,l,h,
+        # ballast, future, input_watts, then angles, then candela grid.
+        lumens,mult=nums[1],nums[2]; nv,nh=int(nums[3]),int(nums[4])
+        need=13+nv+nh+nv*nh
+        if len(nums)<need: raise ValueError(f"IES data truncated: need {need} numbers, got {len(nums)}.")
+        v=tuple(nums[13:13+nv]); h=tuple(nums[13+nv:13+nv+nh])
+        vals=nums[13+nv+nh:need]
+        # LM-63 stores candela per horizontal plane, vertical fastest.
+        candela=tuple(tuple(vals[j*nv+i] for j in range(nh)) for i in range(nv))
+        return cls(v,h,candela,lumens=lumens,multiplier=mult)
+
+    @classmethod
+    def from_file(cls, path):
+        with open(path,encoding="utf-8",errors="replace") as f: return cls.from_text(f.read())
+
+    @classmethod
+    def preset(cls, name="downlight"):
+        presets={
+          "downlight":((0,30,60,90,180),((1.0,),(0.92,),(0.55,),(0.05,),(0.0,))),
+          "wall_washer":((0,20,45,70,90,180),((0.4,),(1.0,),(0.9,),(0.5,),(0.1,),(0.0,))),
+          "batwing":((0,30,55,75,90,180),((0.55,),(0.8,),(1.0,),(0.85,),(0.2,),(0.0,))),
+          "isotropic":((0,90,180),((1.0,),(1.0,),(1.0,))),
+        }
+        key=str(name).strip().lower()
+        if key not in presets:
+            raise ValueError(f"Unknown IES preset '{name}'.{_suggest(key,presets)} Valid: {', '.join(sorted(presets))}.")
+        v,c=presets[key]; return cls(tuple(float(x) for x in v),(0.0,),c)
+
+    def to_dict(self):
+        return dict(vertical_deg=list(self.vertical_deg),horizontal_deg=list(self.horizontal_deg),
+                    candela=[list(r) for r in self.candela],lumens=self.lumens,multiplier=self.multiplier)
+    @classmethod
+    def from_dict(cls,data):
+        if isinstance(data,(cls,type(None))): return data
+        if isinstance(data,str): return cls.preset(data)
+        return cls(**dict(data))
+
+
+@dataclass(frozen=True)
+class GoboPattern:
+    """Procedural gobo/cookie projected by a spot (Blender light texture).
+
+    pattern: stripes | grid | blinds | circle | ring | noise | checker.
+    ``factor(u,v)`` with u,v in -1..1 across the cone; scale/rotation/
+    softness shape it. Deterministic (hash noise, no RNG state)."""
+    pattern: str = "grid"
+    scale: float = 3.0
+    rotation_deg: float = 0.0
+    softness: float = 0.15
+    invert: bool = False
+    def __post_init__(self):
+        pat=str(self.pattern).strip().lower()
+        valid=("stripes","grid","blinds","circle","ring","noise","checker","none")
+        if pat not in valid:
+            raise ValueError(f"Unknown gobo pattern '{self.pattern}'.{_suggest(pat,valid)} Valid: {', '.join(valid)}.")
+        object.__setattr__(self,"pattern",pat)
+        object.__setattr__(self,"scale",_num(self.scale,"gobo scale",0.01))
+        object.__setattr__(self,"rotation_deg",_num(self.rotation_deg,"gobo rotation_deg"))
+        object.__setattr__(self,"softness",_num(self.softness,"gobo softness",0,1))
+    def factor(self,u,v):
+        if self.pattern=="none": return 1.0
+        a=math.radians(self.rotation_deg)
+        x=(u*math.cos(a)-v*math.sin(a))*self.scale
+        y=(u*math.sin(a)+v*math.cos(a))*self.scale
+        soft=max(self.softness,1e-3)
+        def band(t):  # 1 inside |frac|<.25, smooth edge
+            d=abs(t-round(t))
+            return _smoothstep(0.25+soft,0.25-soft,d)
+        if self.pattern in ("stripes","blinds"): f=band(x)
+        elif self.pattern=="grid": f=max(band(x),band(y)) if False else 1.0-(1-band(x))*(1-band(y))
+        elif self.pattern=="checker": f=1.0 if (math.floor(x)+math.floor(y))%2==0 else 0.15
+        elif self.pattern=="circle":
+            f=_smoothstep(0.8+soft,0.8-soft,math.hypot(u,v)*self.scale/3)
+        elif self.pattern=="ring":
+            f=_smoothstep(soft,0.0,abs(math.hypot(u,v)*self.scale/3-0.7))
+        else:  # value noise, bilinear hash lattice
+            ix,iy=math.floor(x),math.floor(y); fx,fy=x-ix,y-iy
+            def h(i,j):
+                n=math.sin(i*127.1+j*311.7)*43758.5453; return n-math.floor(n)
+            sx=fx*fx*(3-2*fx); sy=fy*fy*(3-2*fy)
+            f=(h(ix,iy)*(1-sx)+h(ix+1,iy)*sx)*(1-sy)+(h(ix,iy+1)*(1-sx)+h(ix+1,iy+1)*sx)*sy
+            f=_smoothstep(0.35,0.65,f)
+        return 1.0-f if self.invert else min(1.0,max(0.0,f))
+    def to_dict(self):
+        return dict(pattern=self.pattern,scale=self.scale,rotation_deg=self.rotation_deg,
+                    softness=self.softness,invert=self.invert)
+    @classmethod
+    def from_dict(cls,data):
+        if isinstance(data,(cls,type(None))): return data
+        if isinstance(data,str): return cls(data)
+        return cls(**dict(data))
+
 # ------------------------------------------------------------------ shadows
 @dataclass(frozen=True)
 class ShadowParams:
@@ -192,6 +362,11 @@ class ShadowParams:
     contact_shadow: bool = False   # Eevee-style contact hardening
     contact_distance: float = 0.2  # metres the contact ray marches
     contact_thickness: float = 0.05
+    strength: float = 1.0      # 0..1 shadow darkness (Eevee/Cycles)
+    filter_type: str = "pcf"   # hard | pcf | pcss | vsm | esm
+    cascade_split_lambda: float = 0.5  # CSM log/uniform blend 0..1
+    cascade_fade: float = 0.1  # CSM cascade blend band fraction
+    clip_start: object = None  # Eevee shadow clip start (None = near)
 
     def __post_init__(self):
         if not isinstance(self.map_size, int) or self.map_size < 256 or self.map_size > 8192 \
@@ -209,6 +384,16 @@ class ShadowParams:
                                _num(getattr(self, name), f"shadow {name}", 0))
         if not isinstance(self.cascades, int) or not 1 <= self.cascades <= 4:
             raise ValueError(f"shadow cascades must be an integer 1..4, got {self.cascades!r}.")
+        object.__setattr__(self,"strength",_num(self.strength,"shadow strength",0,1))
+        ft=str(self.filter_type).strip().lower()
+        if ft not in ("hard","pcf","pcss","vsm","esm"):
+            raise ValueError(f"shadow filter_type must be hard/pcf/pcss/vsm/esm, got {self.filter_type!r}.")
+        object.__setattr__(self,"filter_type",ft)
+        object.__setattr__(self,"cascade_split_lambda",
+                           _num(self.cascade_split_lambda,"cascade_split_lambda",0,1))
+        object.__setattr__(self,"cascade_fade",_num(self.cascade_fade,"cascade_fade",0,0.9))
+        if self.clip_start is not None:
+            object.__setattr__(self,"clip_start",_num(self.clip_start,"shadow clip_start",0))
 
     @classmethod
     def quality(cls, name="medium"):
@@ -237,7 +422,10 @@ class ShadowParams:
                     near=self.near, far=self.far, cascades=self.cascades,
                     contact_shadow=self.contact_shadow,
                     contact_distance=self.contact_distance,
-                    contact_thickness=self.contact_thickness)
+                    contact_thickness=self.contact_thickness,
+                    strength=self.strength, filter_type=self.filter_type,
+                    cascade_split_lambda=self.cascade_split_lambda,
+                    cascade_fade=self.cascade_fade, clip_start=self.clip_start)
 
     @classmethod
     def from_dict(cls, data):
@@ -282,12 +470,28 @@ class _Base:
     enabled: bool = True
     cast_shadow: bool = True
     shadow: object = None      # ShadowParams | quality name | dict | bool
+    diffuse_factor: float = 1.0       # Cycles light contribution factors
+    glossy_factor: float = 1.0
+    transmission_factor: float = 1.0
+    volume_factor: float = 1.0
+    multiple_importance: bool = True  # Cycles MIS sampling of this light
+    max_bounces: int = 1024           # Cycles per-light bounce cap
+    shadow_caustics: bool = False     # Cycles shadow-caustics casting
+    light_group: object = None        # light-group / pass name
+    exposure: float = 0.0             # stops; power *= 2**exposure
 
     def __post_init__(self):
         object.__setattr__(self, "name", str(self.name) or "light")
         object.__setattr__(self, "power", _num(self.power, f"{self.kind} power", 0,
                                                example="Example: power=2 (sun) or power=40 (point)."))
         resolve_color(self.color, self.kelvin)  # validate eagerly
+        for fname in ("diffuse_factor","glossy_factor","transmission_factor","volume_factor"):
+            object.__setattr__(self,fname,_num(getattr(self,fname),fname,0,10))
+        object.__setattr__(self,"exposure",_num(self.exposure,"exposure",-16,16))
+        if not isinstance(self.max_bounces,int) or self.max_bounces<0:
+            raise ValueError(f"max_bounces must be an int >= 0, got {self.max_bounces!r}.")
+        if self.light_group is not None:
+            object.__setattr__(self,"light_group",str(self.light_group))
         sh = _shadow(self.shadow)
         if not self.cast_shadow and sh.enabled:
             sh = replace(sh, enabled=False)
@@ -312,13 +516,33 @@ class _Base:
         return replace(self, **changes)
 
     def _scale(self, amount):
+        amount = amount * self.diffuse_factor * (2.0 ** self.exposure)
         return tuple(c * amount for c in self.rgb) if self.enabled else (0.0, 0.0, 0.0)
+
+    @property
+    def effective_power(self):
+        return self.power * (2.0 ** self.exposure) if self.enabled else 0.0
+
+    def contribution_factor(self, kind="diffuse"):
+        """Cycles contribution factor for diffuse/glossy(specular)/
+        transmission/volume."""
+        key=str(kind).strip().lower()
+        key={"specular":"glossy","scatter":"volume"}.get(key,key)
+        if key not in ("diffuse","glossy","transmission","volume"):
+            raise ValueError(f"Unknown contribution '{kind}'. Valid: diffuse, glossy, transmission, volume.")
+        return getattr(self, key+"_factor")
 
     def _common_dict(self):
         return dict(type=self.kind, name=self.name, power=self.power,
                     color=list(self.color) if isinstance(self.color, (list, tuple)) else self.color,
                     kelvin=self.kelvin, enabled=self.enabled,
-                    cast_shadow=self.cast_shadow, shadow=self.shadow.to_dict())
+                    cast_shadow=self.cast_shadow, shadow=self.shadow.to_dict(),
+                    diffuse_factor=self.diffuse_factor, glossy_factor=self.glossy_factor,
+                    transmission_factor=self.transmission_factor,
+                    volume_factor=self.volume_factor,
+                    multiple_importance=self.multiple_importance,
+                    max_bounces=self.max_bounces, shadow_caustics=self.shadow_caustics,
+                    light_group=self.light_group, exposure=self.exposure)
 
 
 @dataclass(frozen=True)
@@ -392,6 +616,7 @@ class PointLight(_Base):
     radius: float = 0.1
     range: object = None       # metres; None = infinite (smooth cutoff at range)
     decay: float = 2.0         # 2 = physical inverse-square
+    ies: object = None         # IESProfile | preset name | dict
 
     kind = "point"
 
@@ -402,11 +627,16 @@ class PointLight(_Base):
         object.__setattr__(self, "decay", _num(self.decay, "point decay", 0, 4))
         if self.range is not None:
             object.__setattr__(self, "range", _num(self.range, "point range", 0.001))
+        object.__setattr__(self, "ies", IESProfile.from_dict(self.ies))
 
     def irradiance_at(self, point=(0, 0, 0), normal=None):
         to_light = _sub(self.position, _vec(point, "point"))
         d = _len(to_light)
         amount = _falloff(self.power, d, self.decay, self.radius, self.range)
+        if self.ies is not None and d > 1e-12:
+            down = _unit(_sub(_vec(point, "point"), self.position))
+            amount *= self.ies.factor_at(math.degrees(math.acos(min(1.0,max(-1.0,-down[2])))),
+                                         math.degrees(math.atan2(down[1],down[0]))%360)
         if normal is not None and d > 1e-12:
             amount *= max(0.0, _dot(_unit(_vec(normal, "normal"), "normal"),
                                     _unit(to_light)))
@@ -414,7 +644,8 @@ class PointLight(_Base):
 
     def to_dict(self):
         return {**self._common_dict(), "position": list(self.position),
-                "radius": self.radius, "range": self.range, "decay": self.decay}
+                "radius": self.radius, "range": self.range, "decay": self.decay,
+                "ies": self.ies.to_dict() if self.ies else None}
 
 
 @dataclass(frozen=True)
@@ -431,6 +662,9 @@ class SpotLight(_Base):
     radius: float = 0.1
     range: object = None
     decay: float = 2.0
+    show_cone: bool = False    # Blender viewport cone display flag
+    gobo: object = None        # GoboPattern | pattern name | dict
+    ies: object = None         # IESProfile | preset name | dict
 
     kind = "spot"
 
@@ -444,6 +678,8 @@ class SpotLight(_Base):
         object.__setattr__(self, "decay", _num(self.decay, "spot decay", 0, 4))
         if self.range is not None:
             object.__setattr__(self, "range", _num(self.range, "spot range", 0.001))
+        object.__setattr__(self, "gobo", GoboPattern.from_dict(self.gobo))
+        object.__setattr__(self, "ies", IESProfile.from_dict(self.ies))
         if self.direction is not None:
             object.__setattr__(self, "direction",
                                _unit(_vec(self.direction, "spot direction"), "spot direction"))
@@ -455,6 +691,33 @@ class SpotLight(_Base):
                                  "Fix: move target, e.g. target=(0, 0, 0), position=(0, -4, 5).")
             object.__setattr__(self, "target", target)
             object.__setattr__(self, "direction", _unit(_sub(target, self.position)))
+
+    @property
+    def solid_angle(self):
+        """Cone solid angle in steradians."""
+        return 2*math.pi*(1-math.cos(math.radians(self.cone_deg/2)))
+
+    def cone_uv(self, point):
+        """(u,v) in -1..1 across the cone at point (gobo projection)."""
+        to_point=_sub(_vec(point,"point"),self.position)
+        d=_len(to_point)
+        if d<1e-12: return (0.0,0.0)
+        helper=(0.0,0.0,1.0) if abs(self.direction[2])<0.9 else (0.0,1.0,0.0)
+        right=_unit((self.direction[1]*helper[2]-self.direction[2]*helper[1],
+                     self.direction[2]*helper[0]-self.direction[0]*helper[2],
+                     self.direction[0]*helper[1]-self.direction[1]*helper[0]))
+        up=(right[1]*self.direction[2]-right[2]*self.direction[1],
+            right[2]*self.direction[0]-right[0]*self.direction[2],
+            right[0]*self.direction[1]-right[1]*self.direction[0])
+        axial=max(_dot(to_point,self.direction),1e-9)
+        tan_half=math.tan(math.radians(self.cone_deg/2))
+        return (_dot(to_point,right)/(axial*tan_half),
+                _dot(to_point,up)/(axial*tan_half))
+
+    def gobo_factor(self, point):
+        if self.gobo is None: return 1.0
+        u,v=self.cone_uv(point)
+        return self.gobo.factor(u,v) if abs(u)<=1 and abs(v)<=1 else 0.0
 
     def cone_factor(self, point):
         """0 outside the cone, 1 in the full-strength core, smooth between."""
@@ -471,7 +734,10 @@ class SpotLight(_Base):
         to_light = _sub(self.position, point)
         d = _len(to_light)
         amount = _falloff(self.power, d, self.decay, self.radius, self.range) \
-            * self.cone_factor(point)
+            * self.cone_factor(point) * self.gobo_factor(point)
+        if self.ies is not None and d > 1e-12:
+            cosang=min(1.0,max(-1.0,_dot(_unit(_sub(point,self.position)),self.direction)))
+            amount *= self.ies.factor_at(math.degrees(math.acos(cosang)))
         if normal is not None and d > 1e-12:
             amount *= max(0.0, _dot(_unit(_vec(normal, "normal"), "normal"), _unit(to_light)))
         return self._scale(amount)
@@ -481,7 +747,10 @@ class SpotLight(_Base):
                 "target": list(self.target) if self.target else None,
                 "direction": list(self.direction), "cone_deg": self.cone_deg,
                 "blend": self.blend, "radius": self.radius,
-                "range": self.range, "decay": self.decay}
+                "range": self.range, "decay": self.decay,
+                "show_cone": self.show_cone,
+                "gobo": self.gobo.to_dict() if self.gobo else None,
+                "ies": self.ies.to_dict() if self.ies else None}
 
 
 @dataclass(frozen=True)
@@ -495,9 +764,11 @@ class AreaLight(_Base):
     direction: object = None
     width: float = 2.0
     height: float = 1.0
-    shape: str = "rect"        # 'rect' | 'disk' (width = diameter)
+    shape: str = "rect"        # rect|square|disk|ellipse (Blender shapes)
     range: object = None
     spread_deg: float = 180.0  # Blender spread: emission cone full angle
+    is_portal: bool = False    # Cycles portal light (guides env sampling)
+    two_sided: bool = False    # emit from both faces
 
     kind = "area"
 
@@ -507,9 +778,12 @@ class AreaLight(_Base):
         object.__setattr__(self, "width", _num(self.width, "area width", 0.001))
         object.__setattr__(self, "height", _num(self.height, "area height", 0.001))
         shape = str(self.shape).strip().lower()
-        if shape not in ("rect", "disk"):
-            raise ValueError(f"area shape must be 'rect' or 'disk', got {self.shape!r}.")
+        shape = {"rectangle":"rect","circle":"disk"}.get(shape,shape)
+        if shape not in AREA_SHAPES:
+            raise ValueError(f"area shape must be one of {AREA_SHAPES}, got {self.shape!r}.")
         object.__setattr__(self, "shape", shape)
+        if shape == "square":
+            object.__setattr__(self, "height", self.width)
         if self.range is not None:
             object.__setattr__(self, "range", _num(self.range, "area range", 0.001))
         object.__setattr__(self, "spread_deg",
@@ -528,8 +802,9 @@ class AreaLight(_Base):
 
     @property
     def area(self):
-        return math.pi * (self.width / 2) ** 2 if self.shape == "disk" \
-            else self.width * self.height
+        if self.shape == "disk": return math.pi * (self.width / 2) ** 2
+        if self.shape == "ellipse": return math.pi * self.width/2 * self.height/2
+        return self.width * self.height
 
     def irradiance_at(self, point=(0, 0, 0), normal=None):
         """Lambertian emitter approximation: power*cos(emit)*cos(receive)/(pi d^2)."""
@@ -538,7 +813,8 @@ class AreaLight(_Base):
         d = _len(to_point)
         if d < 1e-9:
             return self._scale(self.power)
-        cos_emit = max(0.0, _dot(self.direction, _unit(to_point)))
+        cos_emit = _dot(self.direction, _unit(to_point))
+        cos_emit = abs(cos_emit) if self.two_sided else max(0.0, cos_emit)
         if self.spread_deg < 180.0:  # cone edge, smooth over last 10%
             half = math.radians(self.spread_deg / 2)
             cos_emit *= _smoothstep(math.cos(half), math.cos(half * 0.9),
@@ -556,9 +832,11 @@ class AreaLight(_Base):
                 "target": list(self.target) if self.target else None,
                 "direction": list(self.direction), "width": self.width,
                 "height": self.height, "shape": self.shape, "range": self.range,
-                "spread_deg": self.spread_deg}
+                "spread_deg": self.spread_deg, "is_portal": self.is_portal,
+                "two_sided": self.two_sided}
 
 
+AREA_SHAPES = ("rect", "square", "disk", "ellipse")
 Light = (SunLight, PointLight, SpotLight, AreaLight)
 _KINDS = {"sun": SunLight, "directional": SunLight, "point": PointLight,
           "bulb": PointLight, "spot": SpotLight, "spotlight": SpotLight,
@@ -568,6 +846,10 @@ _ALIASES = {"at": "position", "pos": "position", "look_at": "target",
             "aim": "target", "temp": "kelvin", "temperature": "kelvin",
             "strength": "power", "intensity": "power", "colour": "color",
             "angle": "cone_deg", "cone": "cone_deg", "penumbra": "blend",
+            "spot_size": "cone_deg", "spot_blend": "blend",
+            "cutoff_distance": "range", "custom_distance": "range",
+            "shadow_soft_size": "radius", "size_y": "height",
+            "specular_factor": "glossy_factor", "portal": "is_portal",
             "size": None}  # size handled per-kind below
 
 
@@ -774,6 +1056,35 @@ class LightRig:
         raise ValueError(f"No light named '{name}' in rig '{self.name}'. "
                          f"Lights: {', '.join(l.name for l in self.lights) or '(none)' }.")
 
+    def groups(self):
+        """{light_group: [lights]} (None key = ungrouped)."""
+        out={}
+        for l in self.lights: out.setdefault(l.light_group,[]).append(l)
+        return out
+
+    def by_group(self, group):
+        return [l for l in self.lights if l.light_group==group]
+
+    def set_group_enabled(self, group, enabled=True):
+        """Enable/disable a whole light group (returns count changed)."""
+        n=0
+        for i,l in enumerate(self.lights):
+            if l.light_group==group and l.enabled!=enabled:
+                self.lights[i]=l.replace(enabled=enabled); n+=1
+        return n
+
+    def group_irradiance(self, point=(0,0,0), normal=None):
+        """{group: linear RGB} light-group passes at a point."""
+        out={}
+        for group,lights in self.groups().items():
+            tot=[0.0,0.0,0.0]
+            for l in lights:
+                if l.enabled:
+                    rgb=l.irradiance_at(point,normal)
+                    for i in range(3): tot[i]+=rgb[i]
+            out[group]=tuple(tot)
+        return out
+
     def irradiance_at(self, point=(0, 0, 0), normal=None):
         """Total linear RGB from every enabled light at a point."""
         total = [0.0, 0.0, 0.0]
@@ -915,6 +1226,138 @@ def light_rig(name="three_point", target=(0, 0, 1), scale=4.0):
     return _rig(key, target, scale)
 
 
+
+# ------------------------------------------- Nishita sky / animation / EV
+@dataclass(frozen=True)
+class NishitaSky:
+    """Blender Sky Texture (Nishita) parameters + analytic radiance.
+
+    Honest limit: radiance() is a Rayleigh/Mie-style analytic gradient
+    with a sun disc shaped by altitude/air/dust/ozone -- not the full
+    Nishita multiple-scattering tables. Parameter names/ranges match
+    Blender (sun_elevation/rotation, altitude km, air/dust/ozone
+    density, sun_disc/intensity/diameter) so specs port 1:1."""
+    sun_elevation_deg: float = 35.0
+    sun_rotation_deg: float = 0.0
+    altitude_km: float = 0.0
+    air_density: float = 1.0
+    dust_density: float = 1.0
+    ozone_density: float = 1.0
+    sun_disc: bool = True
+    sun_intensity: float = 1.0
+    sun_diameter_deg: float = 0.526
+    strength: float = 1.0
+    def __post_init__(self):
+        object.__setattr__(self,"sun_elevation_deg",_num(self.sun_elevation_deg,"sun_elevation_deg",-90,90))
+        object.__setattr__(self,"sun_rotation_deg",_num(self.sun_rotation_deg,"sun_rotation_deg")%360)
+        for n,hi in (("altitude_km",60),("air_density",10),("dust_density",10),
+                     ("ozone_density",10),("sun_intensity",100),("strength",100)):
+            object.__setattr__(self,n,_num(getattr(self,n),n,0,hi))
+        object.__setattr__(self,"sun_diameter_deg",_num(self.sun_diameter_deg,"sun_diameter_deg",0,10))
+    @property
+    def sun_direction(self):
+        e,a=math.radians(self.sun_elevation_deg),math.radians(self.sun_rotation_deg)
+        return (math.cos(e)*math.cos(a),math.cos(e)*math.sin(a),math.sin(e))
+    def radiance(self, direction):
+        d=_unit(_vec(direction,"direction"),"direction")
+        elev=math.degrees(math.asin(min(1,max(-1,d[2]))))
+        sun_elev=self.sun_elevation_deg
+        day=_smoothstep(-6,12,sun_elev)
+        # Air mass grows at horizon + with density, thins with altitude.
+        airmass=(1.0/max(math.sin(math.radians(max(elev,0.5)))+0.15,0.15)) \
+            * self.air_density * math.exp(-self.altitude_km/8.0)
+        rayleigh=(0.18,0.38,0.85)
+        warm=_smoothstep(25,-2,sun_elev)  # sunset reddening
+        horizon=(0.75+0.35*warm,0.72-0.18*warm,0.78-0.45*warm)
+        t=_smoothstep(-2,55,elev)
+        dust=max(0.0,self.dust_density-1)*0.12
+        ozone=max(0.0,self.ozone_density-1)*0.05
+        base=tuple((horizon[i]*(1-t)+rayleigh[i]*t)*day
+                   *math.exp(-0.06*airmass*(2-i)*0.4)
+                   *(1-dust if i==2 else 1.0)*(1-ozone if i==0 else 1.0)
+                   for i in range(3))
+        if elev<0: base=tuple(c*0.25 for c in base)  # ground bounce
+        cosang=min(1.0,max(-1.0,_dot(d,self.sun_direction)))
+        ang=math.degrees(math.acos(cosang))
+        glow=math.exp(-ang/18.0)*(0.35+0.5*warm+0.2*self.dust_density)*day
+        disc=0.0
+        if self.sun_disc and ang<=self.sun_diameter_deg/2:
+            disc=18.0*self.sun_intensity*day
+        return tuple((base[i]+glow*(1.0,0.75-0.3*warm,0.5-0.35*warm)[i]+disc)
+                     *self.strength for i in range(3))
+    def sun_light(self, name="sun", **kw):
+        kw.setdefault("power",2.2*_smoothstep(-4,20,self.sun_elevation_deg))
+        kw.setdefault("kelvin",round(2400+4100*_smoothstep(-2,45,self.sun_elevation_deg)))
+        return SunLight(name=name,direction=self.sun_direction,
+                        angular_diameter_deg=max(self.sun_diameter_deg,0.01),**kw)
+    def to_world_spec(self, name="nishita"):
+        zen=self.radiance((0,0,1)); hor=self.radiance((1,0,0.02))
+        return WorldSpec(name=name,strength=self.strength,
+                         rotation_deg=self.sun_rotation_deg,
+                         horizon=tuple(min(c,2.0) for c in hor),
+                         zenith=tuple(min(c,2.0) for c in zen))
+    def to_dict(self):
+        return {k:getattr(self,k) for k in
+                ("sun_elevation_deg","sun_rotation_deg","altitude_km","air_density",
+                 "dust_density","ozone_density","sun_disc","sun_intensity",
+                 "sun_diameter_deg","strength")}
+    @classmethod
+    def from_dict(cls,data): return cls(**dict(data))
+
+
+def luminance(rgb):
+    """Rec.709 linear luminance."""
+    r,g,b=_vec(rgb,"rgb"); return 0.2126*r+0.7152*g+0.0722*b
+
+def ev100(aperture, shutter_s, iso=100.0):
+    """Exposure value at ISO 100 from f-number/shutter (Blender filmic
+    exposure planning): EV = log2(N^2/t) - log2(iso/100)."""
+    n=_num(aperture,"aperture",0.1); t=_num(shutter_s,"shutter_s",1e-6)
+    return math.log2(n*n/t)-math.log2(_num(iso,"iso",1)/100.0)
+
+def exposure_multiplier(stops):
+    return 2.0**_num(stops,"stops",-32,32)
+
+
+@dataclass(frozen=True)
+class LightAnimation:
+    """Keyframed light (Blender f-curve subset): power/kelvin/exposure
+    keyframes {frame: value}, linear or smooth (Catmull-Rom-ish
+    smoothstep between keys). sample(frame) -> new light."""
+    light: object
+    power_keys: tuple = ()     # ((frame, power), ...)
+    kelvin_keys: tuple = ()
+    exposure_keys: tuple = ()
+    interpolation: str = "smooth"
+    def __post_init__(self):
+        if not isinstance(self.light,Light):
+            raise ValueError(f"LightAnimation needs a light, got {self.light!r}.")
+        if self.interpolation not in ("linear","smooth","constant"):
+            raise ValueError("interpolation must be linear/smooth/constant.")
+        for name in ("power_keys","kelvin_keys","exposure_keys"):
+            keys=tuple(sorted((float(f),float(v)) for f,v in getattr(self,name)))
+            object.__setattr__(self,name,keys)
+    def _eval(self,keys,frame,default):
+        if not keys: return default
+        if frame<=keys[0][0]: return keys[0][1]
+        if frame>=keys[-1][0]: return keys[-1][1]
+        for (f0,v0),(f1,v1) in zip(keys,keys[1:]):
+            if f0<=frame<=f1:
+                if self.interpolation=="constant": return v0
+                t=(frame-f0)/max(f1-f0,1e-9)
+                if self.interpolation=="smooth": t=t*t*(3-2*t)
+                return v0+(v1-v0)*t
+        return default
+    def sample(self,frame):
+        f=_num(frame,"frame")
+        changes={}
+        if self.power_keys: changes["power"]=max(0.0,self._eval(self.power_keys,f,self.light.power))
+        if self.kelvin_keys:
+            changes["kelvin"]=self._eval(self.kelvin_keys,f,5600); changes["color"]=None
+        if self.exposure_keys: changes["exposure"]=self._eval(self.exposure_keys,f,0.0)
+        return self.light.replace(**changes) if changes else self.light
+
+
 def cheat_sheet():
     return (
         "ashen_easy lights cheat sheet\n"
@@ -935,5 +1378,9 @@ def cheat_sheet():
         "  rig.apply_to_scene(scene) -> report (Core renders sun+world only;\n"
         "    HDRI world renders via pathtrace.Scene(world=...); point/spot/area\n"
         "    render via multilight.install_multilight(renderer, rig, shadows=True))\n"
-        "  Units metres, Z-up. Power: sun ~2, point/spot/area tens (1/d^2)."
+        "  Units metres, Z-up. Power: sun ~2, point/spot/area tens (1/d^2).\n"
+        "  Breadth: diffuse/glossy/transmission/volume_factor, light_group,\n"
+        "    exposure stops, IESProfile.from_file/preset, GoboPattern, area\n"
+        "    square/ellipse/is_portal/two_sided, NishitaSky, LightAnimation,\n"
+        "    ShadowParams(strength, filter_type, cascades/cascade_fade)"
     )

@@ -56,7 +56,9 @@ from typing import Any, Callable, Iterable, Mapping, Optional, Union
 __all__ = ["FfmpegPipe", "EncoderPipeError", "pipe_command",
            "render_sequence_pipe", "encode_frames", "describe",
            "probe_video", "encode_resumable", "encode_batch_resumable",
-           "encode_preset_resumable", "resume_status"]
+           "encode_preset_resumable", "resume_status",
+           "estimate_file_size", "bitrate_for_target_size",
+           "gif_commands", "thumbnail_command"]
 
 PathLike = Union[str, os.PathLike]
 
@@ -491,7 +493,9 @@ def render_sequence_pipe(renderer: Any, frame_scene: Callable[[float], Any],
 def describe() -> dict[str, Any]:
     """Catalogue for AI/human discovery."""
     return {"functions": ["FfmpegPipe", "pipe_command", "encode_frames",
-                          "render_sequence_pipe"],
+                          "render_sequence_pipe", "estimate_file_size",
+                          "bitrate_for_target_size", "gif_commands",
+                          "thumbnail_command"],
             "codecs": sorted(_CODECS), "x264_presets": sorted(_X264_PRESETS),
             "default": {"codec": "libx264", "crf": 18, "preset": "medium",
                         "pix_fmt": "yuv420p"},
@@ -823,3 +827,94 @@ def encode_preset_resumable(frame_at: Callable[[int], Any], out: PathLike,
                               chunk_frames=chunk_frames, **kw)
     result["preset"] = p.to_dict()
     return result
+
+
+# ------------------------------------------------- size planning / gif / thumb
+def estimate_file_size(duration_s: float, *, video_kbps: float,
+                       audio_kbps: float = 0.0,
+                       overhead_pct: float = 1.0) -> dict[str, Any]:
+    """Predicted container size for a bitrate encode (upload planning).
+
+    ``bytes = (video+audio kbps) * duration / 8`` plus container
+    overhead. CRF encodes vary with content -- use
+    :func:`bitrate_for_target_size` when a hard cap (e.g. 25 MB) rules.
+    """
+    if duration_s <= 0 or video_kbps <= 0 or audio_kbps < 0:
+        raise ValueError("duration_s/video_kbps must be > 0, audio_kbps >= 0")
+    if not 0 <= overhead_pct <= 20:
+        raise ValueError(f"overhead_pct must be 0..20, got {overhead_pct}")
+    raw = (video_kbps + audio_kbps) * 1000.0 * duration_s / 8.0
+    total = raw * (1.0 + overhead_pct / 100.0)
+    return {"bytes": int(round(total)), "mb": round(total / 1e6, 3),
+            "duration_s": duration_s, "video_kbps": video_kbps,
+            "audio_kbps": audio_kbps, "overhead_pct": overhead_pct}
+
+
+def bitrate_for_target_size(duration_s: float, target_mb: float, *,
+                            audio_kbps: float = 128.0,
+                            overhead_pct: float = 1.0) -> dict[str, Any]:
+    """Video kbps that lands a file at ``target_mb`` (decimal MB).
+
+    Inverse of :func:`estimate_file_size`; raises when audio alone
+    already busts the target, so the agent picks a bigger cap or
+    shorter cut instead of getting a negative bitrate.
+    """
+    if duration_s <= 0 or target_mb <= 0:
+        raise ValueError("duration_s and target_mb must be > 0")
+    budget_kbps = target_mb * 1e6 * 8.0 / duration_s / 1000.0
+    budget_kbps /= (1.0 + overhead_pct / 100.0)
+    video = budget_kbps - audio_kbps
+    if video <= 0:
+        raise ValueError(
+            f"audio at {audio_kbps} kbps alone exceeds {target_mb} MB for "
+            f"{duration_s}s; raise target_mb or lower audio_kbps")
+    return {"video_kbps": round(video, 1), "audio_kbps": audio_kbps,
+            "target_mb": target_mb, "duration_s": duration_s,
+            "ffmpeg_args": ["-b:v", f"{int(round(video))}k",
+                            "-maxrate", f"{int(round(video * 1.5))}k",
+                            "-bufsize", f"{int(round(video * 3))}k"]}
+
+
+def gif_commands(src: PathLike, out: PathLike, *, fps: float = 12,
+                 width: int = 480, start_s: float = 0.0,
+                 duration_s: Optional[float] = None,
+                 palette: Optional[PathLike] = None) -> list[list[str]]:
+    """Two ffmpeg argv lists for a quality GIF (palettegen -> paletteuse).
+
+    The single-pass GIF encoder's fixed palette bands badly; generating
+    a per-clip 256-colour palette first is the standard fix. Run both
+    commands in order; the palette PNG is left for reuse/inspection.
+    """
+    if not 1 <= fps <= 50 or width < 16 or start_s < 0:
+        raise ValueError("fps 1..50, width >= 16, start_s >= 0 required")
+    if Path(str(out)).suffix.lower() != ".gif":
+        raise ValueError(f"out must end .gif, got {out!r}")
+    pal = str(palette) if palette else str(out) + ".palette.png"
+    seek = (["-ss", _fmt_num(start_s)] if start_s else []) + \
+           (["-t", _fmt_num(duration_s)] if duration_s else [])
+    vf = f"fps={_fmt_num(fps)},scale={width}:-1:flags=lanczos"
+    return [
+        ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *seek,
+         "-i", str(src), "-vf", vf + ",palettegen=stats_mode=diff", pal],
+        ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *seek,
+         "-i", str(src), "-i", pal, "-lavfi",
+         vf + " [x]; [x][1:v] paletteuse=dither=bayer:bayer_scale=5",
+         str(out)],
+    ]
+
+
+def thumbnail_command(src: PathLike, out: PathLike, *,
+                      at_s: float = 1.0, width: int = 640) -> list[str]:
+    """ffmpeg argv extracting one poster frame (fast input seek).
+
+    ``-ss`` before ``-i`` seeks by keyframe then decodes accurately to
+    ``at_s``; width keeps aspect (even height for encoders). Output
+    must be .png/.jpg/.webp.
+    """
+    if at_s < 0 or width < 16:
+        raise ValueError("at_s >= 0 and width >= 16 required")
+    if Path(str(out)).suffix.lower() not in (".png", ".jpg", ".jpeg", ".webp"):
+        raise ValueError(f"out must be .png/.jpg/.webp, got {out!r}")
+    return ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+            "-ss", _fmt_num(at_s), "-i", str(src), "-frames:v", "1",
+            "-vf", f"scale={width}:-2", str(out)]

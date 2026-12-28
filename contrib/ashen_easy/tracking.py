@@ -80,6 +80,7 @@ __all__ = [
     "reconstruct", "apply_similarity", "set_scale", "orient_reconstruction",
     "solve_tripod", "solve_object", "solved_camera_keyframes",
     "camera_animation_tracks", "export_colmap", "depth_from_views",
+    "join_tracks", "cleanup_tracks", "track_stats",
 ]
 
 _EPS = 1e-12
@@ -4311,3 +4312,104 @@ Limits: no SLAM/rolling shutter; stabilization + reconstruction assume a
 mostly-static scene; reconstruction needs translation parallax (tripod
 shots: solve_tripod); Brown-Conrady k1,k2,p1,p2 only; scale unobservable
 until set_scale; >=6 known points (>=4 planar); BVH/TRC/CSV, no C3D."""
+
+
+# ------------------------------------------------- track editing (Clip Editor)
+def _as_track_list(tracks):
+    """Accept {name: MarkerTrack}, [MarkerTrack] or one MarkerTrack."""
+    if isinstance(tracks, MarkerTrack):
+        return [tracks]
+    if isinstance(tracks, dict):
+        return list(tracks.values())
+    out = list(tracks)
+    for t in out:
+        if not isinstance(t, MarkerTrack):
+            raise TypeError(f"expected MarkerTrack, got {type(t).__name__}")
+    return out
+
+
+def join_tracks(a, b, name=None):
+    """Join two tracks of the same feature (Blender: Join Tracks).
+
+    Frames present in both keep the higher-score point; frames only in
+    one are carried over. Result is sorted by frame. Use when a marker
+    was re-seeded after occlusion and must become one solve track.
+    """
+    for t in (a, b):
+        if not isinstance(t, MarkerTrack):
+            raise TypeError(f"join_tracks needs MarkerTracks, got {type(t).__name__}")
+    by_frame = {}
+    for t in (a, b):
+        for p in t.points:
+            old = by_frame.get(p.frame)
+            if old is None or (p.position is not None and
+                               (old.position is None or p.score > old.score)):
+                by_frame[p.frame] = TrackPoint(p.frame, p.position,
+                                               p.score, p.status)
+    return MarkerTrack(name or a.name,
+                       [by_frame[f] for f in sorted(by_frame)])
+
+
+def track_stats(tracks):
+    """Per-track + overall quality stats for a solve cleanup decision.
+
+    Each track: frames, tracked, coverage, mean_score, longest_gap,
+    mean_step_px / max_step_px (frame-to-frame motion; a huge max step
+    flags a swapped identity). Overall adds counts and mean coverage.
+    """
+    rows = []
+    for t in _as_track_list(tracks):
+        pts = sorted(t.points, key=lambda p: p.frame)
+        tracked = [p for p in pts if p.position is not None]
+        steps = [math.dist(p.position, q.position)
+                 for p, q in zip(tracked, tracked[1:])
+                 if q.frame == p.frame + 1]
+        gap = longest = 0
+        for p in pts:
+            gap = gap + 1 if p.position is None else 0
+            longest = max(longest, gap)
+        rows.append({
+            "name": t.name, "frames": len(pts), "tracked": len(tracked),
+            "coverage": round(len(tracked) / len(pts), 4) if pts else 0.0,
+            "mean_score": round(t.mean_score, 4),
+            "longest_gap": longest,
+            "mean_step_px": round(sum(steps) / len(steps), 3) if steps else 0.0,
+            "max_step_px": round(max(steps), 3) if steps else 0.0,
+            "first_frame": tracked[0].frame if tracked else None,
+            "last_frame": tracked[-1].frame if tracked else None})
+    return {"tracks": rows, "count": len(rows),
+            "mean_coverage": round(sum(r["coverage"] for r in rows) / len(rows), 4)
+            if rows else 0.0,
+            "total_tracked": sum(r["tracked"] for r in rows)}
+
+
+def cleanup_tracks(tracks, *, min_tracked=8, min_coverage=0.0,
+                   min_mean_score=0.0, max_step_px=None):
+    """Drop weak tracks before a solve (Blender: Clean Up Tracks).
+
+    Keeps tracks with at least ``min_tracked`` tracked frames,
+    ``coverage >= min_coverage``, ``mean_score >= min_mean_score`` and
+    (if given) no single-frame jump over ``max_step_px``. Returns
+    ``{"kept": [...], "dropped": [{"name", "reasons": [...]}]}`` so the
+    agent sees exactly why each track was removed; inputs untouched.
+    """
+    if min_tracked < 0 or not 0.0 <= min_coverage <= 1.0:
+        raise ValueError("min_tracked >= 0 and min_coverage in 0..1 required")
+    track_list = _as_track_list(tracks)
+    stats = track_stats(track_list)["tracks"]  # positional: names may repeat
+    kept, dropped = [], []
+    for t, s in zip(track_list, stats):
+        reasons = []
+        if s["tracked"] < min_tracked:
+            reasons.append(f"tracked {s['tracked']} < {min_tracked}")
+        if s["coverage"] < min_coverage:
+            reasons.append(f"coverage {s['coverage']} < {min_coverage}")
+        if s["mean_score"] < min_mean_score:
+            reasons.append(f"mean_score {s['mean_score']} < {min_mean_score}")
+        if max_step_px is not None and s["max_step_px"] > max_step_px:
+            reasons.append(f"max_step_px {s['max_step_px']} > {max_step_px}")
+        if reasons:
+            dropped.append({"name": t.name, "reasons": reasons})
+        else:
+            kept.append(t)
+    return {"kept": kept, "dropped": dropped}

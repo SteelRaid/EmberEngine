@@ -69,6 +69,13 @@ __all__ = [
     "mirror_bone_name", "corrective_value", "retarget_pose",
     "solve_two_bone_ik", "transform_point", "identity_matrix",
     "cheat_sheet",
+    # breadth: envelopes / b-bones / vertex groups / weight-paint ops /
+    # rotation modes / pose flip + apply-as-rest
+    "envelope_weights", "bbone_points", "VertexGroups",
+    "clean_weights", "quantize_weights", "weight_levels",
+    "gradient_weights", "transfer_weights",
+    "euler_to_quaternion", "quaternion_to_euler", "flip_pose",
+    "apply_pose_as_rest", "INHERIT_SCALE_MODES", "ROTATION_ORDERS",
 ]
 
 Vec = tuple          # (x, y, z) floats, Z up, metres
@@ -318,14 +325,39 @@ def _transform(matrix, p):
 
 
 # --------------------------------------------------------------------- bones
+INHERIT_SCALE_MODES = ("full", "none", "fix_shear")
+
+
 @dataclass
 class Bone:
-    """One bone in rest pose.  Build via ``Armature.add_bone``/``add_chain``."""
+    """One bone in rest pose.  Build via ``Armature.add_bone``/``add_chain``.
+
+    Blender edit-bone properties: ``use_connect`` (head locked to parent
+    tail), ``inherit_rotation``, ``inherit_scale`` ('full'/'none'/
+    'fix_shear'), ``deform`` (False = control bone, never skins),
+    envelope ``envelope_distance`` + ``head_radius``/``tail_radius``,
+    ``bbone_segments`` with ease in/out, ``collections`` (bone
+    collections), ``hide``, ``custom_shape`` (widget name, data only),
+    ``color``."""
     name: str
     head: Vec
     tail: Vec
     parent: str | None = None
     roll: float = 0.0                # degrees, twists local X/Z around +Y
+    use_connect: bool = False
+    inherit_rotation: bool = True
+    inherit_scale: str = "full"
+    deform: bool = True
+    envelope_distance: float = 0.25
+    head_radius: float = 0.1
+    tail_radius: float = 0.1
+    bbone_segments: int = 1
+    bbone_ease_in: float = 0.0
+    bbone_ease_out: float = 0.0
+    collections: tuple = ()
+    hide: bool = False
+    custom_shape: str | None = None
+    color: str | None = None
 
     def __post_init__(self):
         self.name = _name(self.name, "bone name")
@@ -334,6 +366,25 @@ class Bone:
         if self.parent is not None:
             self.parent = _name(self.parent, "parent name")
         self.roll = _num(self.roll, "roll")
+        if self.use_connect and self.parent is None:
+            raise ValueError("use_connect needs a parent bone")
+        if self.inherit_scale not in INHERIT_SCALE_MODES:
+            raise ValueError(f"inherit_scale must be one of "
+                             f"{INHERIT_SCALE_MODES}")
+        for field_name in ("envelope_distance", "head_radius",
+                           "tail_radius"):
+            setattr(self, field_name,
+                    _num(getattr(self, field_name), field_name, lo=0.0))
+        if int(self.bbone_segments) != self.bbone_segments \
+                or not 1 <= self.bbone_segments <= 64:
+            raise ValueError("bbone_segments must be an int in 1..64")
+        self.bbone_segments = int(self.bbone_segments)
+        self.bbone_ease_in = _num(self.bbone_ease_in, "bbone_ease_in",
+                                  lo=0.0, hi=1.0)
+        self.bbone_ease_out = _num(self.bbone_ease_out, "bbone_ease_out",
+                                   lo=0.0, hi=1.0)
+        self.collections = tuple(_name(c, "collection")
+                                 for c in self.collections)
         if self.length < 1e-9:
             raise ValueError(
                 f"bone {self.name!r} has zero length: head and tail must "
@@ -417,11 +468,18 @@ class Armature:
         self._bones = {}             # name -> Bone, insertion ordered
         self._pose = {}              # name -> [quaternion, location]
         self._scale = {}             # name -> (sx, sy, sz) pose scale
+        self._locks = {}             # name -> {channel: (bool,bool,bool)}
+        self._collection_visible = {}  # collection -> bool
+        self.pose_position = "pose"  # or "rest" (Blender Rest Position)
 
     # -- construction ------------------------------------------------------
-    def add_bone(self, name, head, tail, parent=None, roll=0.0):
-        """Add one bone.  ``parent`` must already exist (or be None)."""
-        bone = Bone(name, head, tail, parent, roll)
+    def add_bone(self, name, head, tail, parent=None, roll=0.0, **kw):
+        """Add one bone.  ``parent`` must already exist (or be None).
+        Extra keywords are Bone properties (use_connect, deform,
+        inherit_rotation, collections, bbone_segments, ...)."""
+        if kw.get("use_connect") and parent in self._bones:
+            head = self._bones[parent].tail   # connected: head locked
+        bone = Bone(name, head, tail, parent, roll, **kw)
         if bone.name in self._bones:
             raise ValueError(f"bone {bone.name!r} already exists; "
                              f"bones: {self.names}")
@@ -607,7 +665,11 @@ class Armature:
         """Set the bone's local translation offset from its rest head
         (local axes; (0, 0, 0) is rest).  Prefer ``move`` for world offsets."""
         self.bone(name)
-        self._pose[name] = [self._pose[name][0], _vec(offset, "offset")]
+        offset = _vec(offset, "offset")
+        locked = self._locks.get(name, {}).get("location", (False,) * 3)
+        cur = self._pose[name][1]
+        offset = tuple(cur[i] if locked[i] else offset[i] for i in range(3))
+        self._pose[name] = [self._pose[name][0], offset]
         return self
 
     def location(self, name):
@@ -624,7 +686,10 @@ class Armature:
         scale = _vec(scale, "scale")
         if any(v == 0.0 for v in scale):
             raise ValueError(f"scale components must be nonzero, got {scale}")
-        self._scale[name] = scale
+        locked = self._locks.get(name, {}).get("scale", (False,) * 3)
+        cur = self._scale[name]
+        self._scale[name] = tuple(cur[i] if locked[i] else scale[i]
+                                  for i in range(3))
         return self
 
     def scale(self, name):
@@ -683,6 +748,8 @@ class Armature:
 
     def _evaluate_matrices(self):
         """{name: posed world matrix} for the current pose."""
+        if self.pose_position == "rest":
+            return {n: b.rest_matrix() for n, b in self._bones.items()}
         posed = {}
         for name in self._order():
             bone = self._bones[name]
@@ -693,7 +760,23 @@ class Armature:
                 rel = _mat4_mul(
                     _mat4_rigid_inverse(self._bones[bone.parent].rest_matrix()),
                     rest)
-                base = _mat4_mul(posed[bone.parent], rel)
+                parent_m = posed[bone.parent]
+                if not bone.inherit_rotation:
+                    # Head follows the parent, orientation stays at rest.
+                    head = _transform(parent_m, (rel[0][3], rel[1][3],
+                                                 rel[2][3]))
+                    base = _mat4(_mat4_rot(rest), head)
+                elif bone.inherit_scale in ("none", "fix_shear"):
+                    # Strip parent scale/shear from orientation; head
+                    # position still rides the full parent transform.
+                    head = _transform(parent_m, (rel[0][3], rel[1][3],
+                                                 rel[2][3]))
+                    rot = _mat3_mul(
+                        _orthonormalize3(_mat4_rot(parent_m)),
+                        _mat4_rot(rel))
+                    base = _mat4(rot, head)
+                else:
+                    base = _mat4_mul(parent_m, rel)
             q, loc = self._pose[name]
             local = _mat4_mul(_mat4(_q_to_mat3(q), loc),
                               _scale_matrix(self._scale[name]))
@@ -1194,13 +1277,95 @@ class Armature:
             self._scale[name] = (sx, sy * desired / current, sz)
         return ratio
 
+
+    # -- breadth: locks, collections, deform set, rotation modes ---------
+    def set_lock(self, name, location=None, rotation=None, scale=None):
+        """Pose-bone transform locks (Blender Lock Location/Rotation/
+        Scale): each is a 3-bool tuple; locked location/scale components
+        refuse set_location/set_scale changes."""
+        self.bone(name)
+        entry = self._locks.setdefault(name, {})
+        for channel, value in (("location", location),
+                               ("rotation", rotation), ("scale", scale)):
+            if value is not None:
+                value = tuple(bool(v) for v in value)
+                if len(value) != 3:
+                    raise ValueError(f"lock {channel} must be 3 bools")
+                entry[channel] = value
+        return self
+
+    def locks(self, name):
+        self.bone(name)
+        return dict(self._locks.get(name, {}))
+
+    @property
+    def deform_bones(self):
+        """Bones that deform skin (deform=True); control bones excluded."""
+        return [n for n, b in self._bones.items() if b.deform]
+
+    def bones_in_collection(self, collection):
+        return [n for n, b in self._bones.items()
+                if collection in b.collections]
+
+    @property
+    def collections(self):
+        out = []
+        for b in self._bones.values():
+            for c in b.collections:
+                if c not in out:
+                    out.append(c)
+        return out
+
+    def set_collection_visible(self, collection, visible=True):
+        self._collection_visible[str(collection)] = bool(visible)
+        return self
+
+    def visible_bones(self):
+        """Bones not hidden and in no hidden collection."""
+        return [n for n, b in self._bones.items() if not b.hide and all(
+            self._collection_visible.get(c, True) for c in b.collections)]
+
+    def set_pose_position(self, mode):
+        """'pose' (default) or 'rest': evaluate() shows rest pose."""
+        if mode not in ("pose", "rest"):
+            raise ValueError("pose_position must be 'pose' or 'rest'")
+        self.pose_position = mode
+        return self
+
+    def set_euler_order(self, name, euler_degrees, order="XYZ"):
+        """Set rotation from Euler angles in any Blender rotation mode
+        (XYZ/XZY/YXZ/YZX/ZXY/ZYX), degrees, local frame."""
+        self.set_quaternion(name, euler_to_quaternion(euler_degrees, order))
+        return self
+
+    def euler_order(self, name, order="XYZ"):
+        return quaternion_to_euler(self.quaternion(name), order)
+
+    def set_axis_angle(self, name, axis, degrees):
+        """Axis-angle rotation mode: set from axis + angle (degrees)."""
+        self.set_quaternion(name, _q_axis_angle(axis, degrees))
+        return self
+
     # -- serialisation -----------------------------------------------------
     def to_dict(self):
         return {
             "name": self.name,
             "bones": [{"name": b.name, "head": list(b.head),
                        "tail": list(b.tail), "parent": b.parent,
-                       "roll": b.roll} for b in self._bones.values()],
+                       "roll": b.roll, "use_connect": b.use_connect,
+                       "inherit_rotation": b.inherit_rotation,
+                       "inherit_scale": b.inherit_scale,
+                       "deform": b.deform,
+                       "envelope_distance": b.envelope_distance,
+                       "head_radius": b.head_radius,
+                       "tail_radius": b.tail_radius,
+                       "bbone_segments": b.bbone_segments,
+                       "bbone_ease_in": b.bbone_ease_in,
+                       "bbone_ease_out": b.bbone_ease_out,
+                       "collections": list(b.collections),
+                       "hide": b.hide, "custom_shape": b.custom_shape,
+                       "color": b.color}
+                      for b in self._bones.values()],
             "pose": {n: {"quaternion": list(q), "location": list(loc),
                          "scale": list(self._scale[n])}
                      for n, (q, loc) in self._pose.items()},
@@ -1215,9 +1380,15 @@ class Armature:
             for entry in list(pending):
                 if entry.get("parent") is None \
                         or entry["parent"] in arm._bones:
+                    extra = {k: entry[k] for k in (
+                        "use_connect", "inherit_rotation", "inherit_scale",
+                        "deform", "envelope_distance", "head_radius",
+                        "tail_radius", "bbone_segments", "bbone_ease_in",
+                        "bbone_ease_out", "collections", "hide",
+                        "custom_shape", "color") if k in entry}
                     arm.add_bone(entry["name"], entry["head"], entry["tail"],
                                  parent=entry.get("parent"),
-                                 roll=entry.get("roll", 0.0))
+                                 roll=entry.get("roll", 0.0), **extra)
                     pending.remove(entry)
                     progressed = True
             if not progressed:
@@ -1611,7 +1782,9 @@ def auto_weights(vertices, armature, max_bones=4, power=2.0):
     power = _num(power, "power", lo=0.01)
     verts = _vertices(vertices)
     segments = [(b.name, b.head, b.tail) for b in
-                (armature.bone(n) for n in armature.names)]
+                (armature.bone(n) for n in armature.deform_bones)]
+    if not segments:
+        raise ValueError("armature has no deform bones")
     out = []
     for v in verts:
         scored = []
@@ -1652,9 +1825,12 @@ def skin(vertices, weights, armature, on_zero="keep", method="lbs"):
                          f"entries; they must match one-to-one")
     matrices = armature.skin_matrices() if isinstance(armature, Armature) \
         else dict(armature)
+    non_deform = {n for n, b in armature._bones.items() if not b.deform} \
+        if isinstance(armature, Armature) else set()
     out = []
     for i, (v, entry) in enumerate(zip(verts, weights)):
-        entries = _weight_entries(entry, i)
+        entries = [(b, w) for b, w in _weight_entries(entry, i)
+                   if b not in non_deform]
         total = sum(w for _, w in entries)
         if not entries or abs(total) < _EPS:
             if on_zero == "error":
@@ -1794,7 +1970,7 @@ def _skin_matrices_of(armature):
         else dict(armature)
 
 
-def _checked_entries(weights, count, matrices, on_zero):
+def _checked_entries(weights, count, matrices, on_zero, exclude=()):
     """Yield (index, [(bone, normalised_weight), ...]) with validation;
     empty list means zero-weight (caller decides keep/error)."""
     weights = list(weights)
@@ -1802,7 +1978,8 @@ def _checked_entries(weights, count, matrices, on_zero):
         raise ValueError(f"{count} vertices but {len(weights)} weight "
                          f"entries; they must match one-to-one")
     for i, entry in enumerate(weights):
-        entries = [(b, w) for b, w in _weight_entries(entry, i) if w != 0.0]
+        entries = [(b, w) for b, w in _weight_entries(entry, i)
+                   if w != 0.0 and b not in exclude]
         total = sum(w for _, w in entries)
         if not entries or abs(total) < _EPS:
             if on_zero == "error":
@@ -1827,8 +2004,10 @@ def skin_dqs(vertices, weights, armature, on_zero="keep"):
     matrices = _skin_matrices_of(armature)
     dqs = {name: _dq_from_matrix(m) for name, m in matrices.items()}
     out = [None] * len(verts)
+    exclude = {n for n, b in armature._bones.items() if not b.deform} \
+        if isinstance(armature, Armature) else ()
     for i, entries in _checked_entries(weights, len(verts), matrices,
-                                       on_zero):
+                                       on_zero, exclude):
         if not entries:
             out[i] = verts[i]
         else:
@@ -1850,8 +2029,10 @@ def skin_normals(normals, weights, armature, method="lbs"):
     dqs = {name: _dq_from_matrix(m) for name, m in matrices.items()} \
         if method == "dqs" else {}
     out = [None] * len(norms)
+    exclude = {n for n, b in armature._bones.items() if not b.deform} \
+        if isinstance(armature, Armature) else ()
     for i, entries in _checked_entries(weights, len(norms), matrices,
-                                       "keep"):
+                                       "keep", exclude):
         if not entries:
             out[i] = norms[i]
         elif method == "dqs":
@@ -2107,3 +2288,321 @@ rigging -- bones / FK / IK / shape keys / skinning (Z-up, degrees)
   normals = skin_normals(normals, weights, arm, method="dqs")
   rig = Rig(arm, base, shape_keys=keys); posed = rig.deform({"smile": .5})
 """
+
+
+# ------------------------------------------------- breadth: rigging depth
+ROTATION_ORDERS = ("XYZ", "XZY", "YXZ", "YZX", "ZXY", "ZYX")
+
+
+def euler_to_quaternion(euler_degrees, order="XYZ"):
+    """Euler angles (degrees, x/y/z components) in a Blender rotation
+    mode order -> quaternion (w,x,y,z).  Order 'XYZ' means
+    R = Rx * Ry * Rz (Z applied first to vectors)."""
+    order = str(order).upper()
+    if order not in ROTATION_ORDERS:
+        raise ValueError(f"order must be one of {ROTATION_ORDERS}")
+    angles = _vec(euler_degrees, "euler_degrees")
+    axes = {"X": (1, 0, 0), "Y": (0, 1, 0), "Z": (0, 0, 1)}
+    q = (1.0, 0.0, 0.0, 0.0)
+    for letter in order:
+        q = _q_mul(q, _q_axis_angle(axes[letter],
+                                    angles["XYZ".index(letter)]))
+    return _q_norm(q)
+
+
+def quaternion_to_euler(quaternion, order="XYZ"):
+    """Inverse of :func:`euler_to_quaternion` -> (x, y, z) degrees."""
+    order = str(order).upper()
+    if order not in ROTATION_ORDERS:
+        raise ValueError(f"order must be one of {ROTATION_ORDERS}")
+    q = tuple(float(c) for c in quaternion)
+    if len(q) != 4:
+        raise ValueError("quaternion must be (w, x, y, z)")
+    m = _q_to_mat3(_q_norm(q))
+    i, j, k = ("XYZ".index(c) for c in order)
+    parity = 1.0 if order in ("XYZ", "YZX", "ZXY") else -1.0
+    sin_b = _clamp(parity * m[i][k], -1.0, 1.0)
+    b = math.asin(sin_b)
+    if abs(math.cos(b)) > 1e-6:
+        a = math.atan2(-parity * m[j][k], m[k][k])
+        c = math.atan2(-parity * m[i][j], m[i][i])
+    else:                                    # gimbal lock: fold c into a
+        a = math.atan2(parity * m[k][j], m[j][j])
+        c = 0.0
+    angles = [0.0, 0.0, 0.0]
+    angles[i], angles[j], angles[k] = (math.degrees(a), math.degrees(b),
+                                       math.degrees(c))
+    return tuple(angles)
+
+
+def envelope_weights(vertices, armature, max_bones=4):
+    """Armature-envelope weights (Blender Envelope deform): a vertex is
+    influenced by deform bones whose envelope (segment fattened by the
+    interpolated head/tail radius + envelope_distance) reaches it;
+    weight falls off smoothly to 0 at the envelope surface.  Vertices
+    outside every envelope get {} (unweighted)."""
+    if not isinstance(armature, Armature):
+        raise ValueError("envelope_weights needs an Armature")
+    verts = _vertices(vertices)
+    out = []
+    for v in verts:
+        scored = []
+        for name in armature.deform_bones:
+            bone = armature.bone(name)
+            # closest point parameter along the segment
+            ab = _sub(bone.tail, bone.head)
+            t = _clamp(_dot(_sub(v, bone.head), ab) / _dot(ab, ab), 0.0, 1.0)
+            closest = _add(bone.head, _mul(ab, t))
+            radius = bone.head_radius + t * (bone.tail_radius
+                                             - bone.head_radius)
+            reach = radius + bone.envelope_distance
+            dist = _len(_sub(v, closest))
+            if dist < reach:
+                falloff = 1.0 if dist <= radius else \
+                    1.0 - (dist - radius) / max(bone.envelope_distance, 1e-9)
+                scored.append((falloff * falloff, name))
+        scored.sort(reverse=True)
+        entry = {name: w for w, name in scored[:max_bones] if w > 0}
+        out.append(entry)
+    # normalise only non-empty entries (empty stays unweighted)
+    return [normalize_weights([e])[0] if e else {} for e in out]
+
+
+def bbone_points(armature, name, segments=None):
+    """B-bone subdivision points along the posed bone (segments+1
+    points, head..tail).  Ease in/out redistributes spacing toward the
+    ends, as Blender's B-bone easing does for deformation falloff."""
+    bone = armature.bone(name)
+    segments = bone.bbone_segments if segments is None else int(segments)
+    if not 1 <= segments <= 64:
+        raise ValueError("segments must be in 1..64")
+    ev = armature.evaluate()[name]
+    points = []
+    for s in range(segments + 1):
+        u = s / segments
+        eased = u
+        if bone.bbone_ease_in:
+            eased = eased * (1 - bone.bbone_ease_in) \
+                + bone.bbone_ease_in * u * u
+        if bone.bbone_ease_out:
+            eased = eased * (1 - bone.bbone_ease_out) \
+                + bone.bbone_ease_out * (1 - (1 - u) ** 2)
+        points.append(tuple(ev.head[i] + (ev.tail[i] - ev.head[i]) * eased
+                            for i in range(3)))
+    points[0], points[-1] = ev.head, ev.tail
+    return points
+
+
+class VertexGroups:
+    """Named vertex groups with weights (Blender vertex groups):
+    assign with replace/add/subtract, select by threshold, copy/mirror,
+    and convert to per-vertex skin weights."""
+
+    def __init__(self, vertex_count):
+        if int(vertex_count) != vertex_count or vertex_count < 0:
+            raise ValueError("vertex_count must be an int >= 0")
+        self.vertex_count = int(vertex_count)
+        self._groups = {}
+
+    @property
+    def names(self):
+        return list(self._groups)
+
+    def __contains__(self, name):
+        return name in self._groups
+
+    def _check(self, indices):
+        out = []
+        for i in indices:
+            if int(i) != i or not 0 <= i < self.vertex_count:
+                raise ValueError(f"vertex index {i!r} out of range "
+                                 f"0..{self.vertex_count - 1}")
+            out.append(int(i))
+        return out
+
+    def assign(self, name, indices, weight=1.0, mode="replace"):
+        """mode: 'replace' set, 'add' accumulate (clamped 0..1),
+        'subtract' remove weight (drops at 0)."""
+        if mode not in ("replace", "add", "subtract"):
+            raise ValueError("mode must be replace/add/subtract")
+        weight = _num(weight, "weight", lo=0.0, hi=1.0)
+        group = self._groups.setdefault(_name(name, "group name"), {})
+        for i in self._check(indices):
+            if mode == "replace":
+                value = weight
+            elif mode == "add":
+                value = min(1.0, group.get(i, 0.0) + weight)
+            else:
+                value = group.get(i, 0.0) - weight
+            if value <= 0.0:
+                group.pop(i, None)
+            else:
+                group[i] = value
+        return self
+
+    def remove(self, name, indices=None):
+        group = self._groups.get(name)
+        if group is None:
+            raise ValueError(f"no vertex group {name!r}; have {self.names}")
+        if indices is None:
+            del self._groups[name]
+        else:
+            for i in self._check(indices):
+                group.pop(i, None)
+        return self
+
+    def weights(self, name):
+        if name not in self._groups:
+            raise ValueError(f"no vertex group {name!r}; have {self.names}")
+        return dict(self._groups[name])
+
+    def select(self, name, threshold=0.0):
+        """Indices in the group with weight > threshold (Select)."""
+        return sorted(i for i, w in self.weights(name).items()
+                      if w > threshold)
+
+    def copy(self, name, new_name=None):
+        data = self.weights(name)
+        target = new_name or f"{name}.copy"
+        self._groups[_name(target, "group name")] = dict(data)
+        return target
+
+    def mirror_names(self):
+        """Create .L<->.R mirrored copies of every sided group."""
+        made = []
+        for name in list(self._groups):
+            mirrored = mirror_bone_name(name)
+            if mirrored != name and mirrored not in self._groups:
+                self._groups[mirrored] = dict(self._groups[name])
+                made.append(mirrored)
+        return made
+
+    def to_weights(self):
+        """Per-vertex {group: weight} list for skin() (unnormalised)."""
+        out = [dict() for _ in range(self.vertex_count)]
+        for name, group in self._groups.items():
+            for i, w in group.items():
+                out[i][name] = w
+        return out
+
+
+def clean_weights(weights, threshold=0.01):
+    """Weight-paint Clean: drop weights <= threshold, renormalise.
+    Vertices left empty stay {} (unweighted)."""
+    threshold = _num(threshold, "threshold", lo=0.0, hi=1.0)
+    out = []
+    for i, entry in enumerate(weights):
+        kept = {b: w for b, w in _weight_entries(entry, i) if w > threshold}
+        out.append(normalize_weights([kept])[0] if kept else {})
+    return out
+
+
+def quantize_weights(weights, steps=4):
+    """Weight-paint Quantize: snap weights to ``steps`` levels
+    (0, 1/steps, ..., 1), renormalise."""
+    if int(steps) != steps or steps < 1:
+        raise ValueError("steps must be an int >= 1")
+    out = []
+    for i, entry in enumerate(weights):
+        snapped = {b: round(w * steps) / steps
+                   for b, w in _weight_entries(entry, i)}
+        snapped = {b: w for b, w in snapped.items() if w > 0}
+        out.append(normalize_weights([snapped])[0] if snapped else {})
+    return out
+
+
+def weight_levels(weights, gain=1.0, offset=0.0):
+    """Weight-paint Levels: w' = clamp(w * gain + offset), renormalise."""
+    gain, offset = _num(gain, "gain"), _num(offset, "offset")
+    out = []
+    for i, entry in enumerate(weights):
+        adjusted = {b: _clamp(w * gain + offset, 0.0, 1.0)
+                    for b, w in _weight_entries(entry, i)}
+        adjusted = {b: w for b, w in adjusted.items() if w > 0}
+        out.append(normalize_weights([adjusted])[0] if adjusted else {})
+    return out
+
+
+def gradient_weights(vertices, weights, bone, start, end, mode="linear"):
+    """Weight-paint Gradient: set ``bone`` weight by position along
+    start->end (0 at start, 1 at end; 'linear' or 'radial' from start),
+    other bones scaled down to keep the total at 1."""
+    verts = _vertices(vertices)
+    start, end = _vec(start, "start"), _vec(end, "end")
+    if mode not in ("linear", "radial"):
+        raise ValueError("gradient mode must be 'linear' or 'radial'")
+    axis = _sub(end, start)
+    span = _dot(axis, axis)
+    if span < _EPS:
+        raise ValueError("gradient start and end must differ")
+    out = []
+    for i, v in enumerate(verts):
+        if mode == "linear":
+            u = _clamp(_dot(_sub(v, start), axis) / span, 0.0, 1.0)
+        else:
+            u = _clamp(_len(_sub(v, start)) / math.sqrt(span), 0.0, 1.0)
+        entry = dict(_weight_entries(weights[i], i)) \
+            if i < len(weights) else {}
+        others = {b: w for b, w in entry.items() if b != bone}
+        total = sum(others.values())
+        if total > 0:
+            others = {b: w / total * (1.0 - u) for b, w in others.items()}
+        if u > 0:
+            others[bone] = u
+        out.append({b: w for b, w in others.items() if w > 1e-12})
+    return out
+
+
+def transfer_weights(source_vertices, source_weights, target_vertices):
+    """Data Transfer (nearest-vertex): each target vertex copies the
+    weights of the nearest source vertex."""
+    src = _vertices(source_vertices, "source_vertices")
+    tgt = _vertices(target_vertices, "target_vertices")
+    if len(source_weights) != len(src) or not src:
+        raise ValueError("source_weights must match source_vertices")
+    out = []
+    for v in tgt:
+        nearest = min(range(len(src)),
+                      key=lambda i: _len(_sub(src[i], v)))
+        out.append(dict(_weight_entries(source_weights[nearest], nearest)))
+    return out
+
+
+def flip_pose(armature):
+    """Flip Pose (mirror across x=0): .L/.R bone poses swap with mirrored
+    rotation/location; centre bones mirror in place.  Mutates, returns
+    the armature."""
+    if not isinstance(armature, Armature):
+        raise ValueError("flip_pose needs an Armature")
+    pose = armature.get_pose()
+    for name in armature.names:
+        source = mirror_bone_name(name)
+        entry = pose.get(source, pose[name])
+        w, x, y, z = entry["quaternion"]
+        loc = entry["location"]
+        armature.set_quaternion(name, (w, x, -y, -z))
+        armature.set_location(name, (-loc[0], loc[1], loc[2]))
+        armature.set_scale(name, entry["scale"])
+    return armature
+
+
+def apply_pose_as_rest(armature):
+    """Apply Pose as Rest Pose: new Armature whose rest bones are the
+    current posed head/tail, pose reset to identity.  Hierarchy, roll
+    and bone properties carry over."""
+    if not isinstance(armature, Armature):
+        raise ValueError("apply_pose_as_rest needs an Armature")
+    posed = armature.evaluate()
+    out = Armature(armature.name)
+    for name in armature._order():
+        bone = armature.bone(name)
+        head, tail = posed[name].head, posed[name].tail
+        if _len(_sub(tail, head)) < 1e-9:
+            tail = _add(head, (0.0, bone.length, 0.0))
+        out.add_bone(name, head, tail, parent=bone.parent, roll=bone.roll,
+                     use_connect=False,
+                     inherit_rotation=bone.inherit_rotation,
+                     inherit_scale=bone.inherit_scale, deform=bone.deform,
+                     collections=bone.collections, hide=bone.hide,
+                     custom_shape=bone.custom_shape, color=bone.color)
+    return out

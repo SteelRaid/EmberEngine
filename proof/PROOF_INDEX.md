@@ -363,3 +363,36 @@ Best proof images/videos compressed to keep total repo under 100MB. No engine fe
 - proof/wave23_volumes_raster_11_preview_counts_plan.jpg
 - proof/wave23_volumes_raster_12_preview_writes_nothing.jpg
 - proof/wave23_volumes_raster_contact.jpg
+
+## Wave24 (breadth 740/1038 confirmed, candidates 755/1038 and advanced 107/120, A14 beauty NO, A18 4K60 NO)
+
+- proof/wave24_a14_beauty_1080p.jpg
+- proof/wave24_a14_beauty_raw_1080p.jpg
+- proof/wave24_a14_vs_original.jpg
+- proof/wave24_a17a14_idle_t04_640x360.jpg
+- proof/wave24_a17a14_knight_720p.jpg
+- proof/wave24_a17a14_ssr_ssao_off_640x360.jpg
+- proof/wave24_a17a14_texture_off_640x360.jpg
+- proof/wave24_a19_assets_off_640x360.jpg
+- proof/wave24_a19_catalog_hero_720p.jpg
+- proof/wave24_a20_budget_hero_720p.jpg
+- proof/wave24_advanced_remaining.json
+- proof/wave24_physics_breadth.json
+- proof/wave24_physics_breadth_contact.jpg
+- proof/wave24_vol_track_out_audio.json
+- proof/wave24_vtoa_01_content_bounds_and_crop_to_content.jpg
+- proof/wave24_vtoa_02_merge_volumes_max_add_average_subtract.jpg
+- proof/wave24_vtoa_03_density_projection_and_axis_slice.jpg
+- proof/wave24_vtoa_04_join_tracks_after_occlusion.jpg
+- proof/wave24_vtoa_05_cleanup_tracks_with_reasons.jpg
+- proof/wave24_vtoa_06_track_quality_stats.jpg
+- proof/wave24_vtoa_07_frame_placeholder_paths_and_range_step.jpg
+- proof/wave24_vtoa_08_metadata_stamp_text_and_burn-in_filter.jpg
+- proof/wave24_vtoa_09_aspect_fit_fill_letterbox_crop.jpg
+- proof/wave24_vtoa_10_fade_in_out_filters_measured.jpg
+- proof/wave24_vtoa_11_constant_power_pan_measured.jpg
+- proof/wave24_vtoa_12_trim_and_reverse_strip_measured.jpg
+- proof/wave24_vtoa_13_target_size_bitrate_planning.jpg
+- proof/wave24_vtoa_14_gif_palettegen_paletteuse_executed.jpg
+- proof/wave24_vtoa_15_thumbnail_poster_frame_extraction.jpg
+- proof/wave24_vtoa_contact.jpg

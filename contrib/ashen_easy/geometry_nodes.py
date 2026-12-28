@@ -3490,3 +3490,470 @@ def cheat_sheet():
               "  geo = g.evaluate(g.instance_on_points(pts, tree))",
               "  geo.describe(); geo.realized(); geo.to_scene_graph()"]
     return "\n".join(lines)
+
+
+# ================================================================ breadth
+# Node breadth: mirror/array/torus/grid/decimate/solidify/scatter-on-
+# surface/curve-tube/text/bounding-sphere nodes + plain geometry ops.
+# Registered into NODE_TYPES so the fluent builder (g.<node>) and JSON
+# round-trip pick them up like every built-in node.
+
+def _check_geo(geo, what="geometry"):
+    if not isinstance(geo, Geometry):
+        raise GeometryNodeError(f"{what} must be a Geometry, got {geo!r}. "
+                                "Example: g.evaluate(g.cube()).")
+    return geo
+
+
+def geometry_center(geo):
+    lo, hi = _check_geo(geo).bounds()
+    return tuple((lo[i] + hi[i]) / 2 for i in range(3))
+
+
+def geometry_size(geo):
+    lo, hi = _check_geo(geo).bounds()
+    return tuple(hi[i] - lo[i] for i in range(3))
+
+
+def center_geometry(geo, ground=False):
+    """Move geometry so its bounds centre is the origin (ground=True:
+    centre in XY, base on z=0 -- the drop-it-in-the-scene placement)."""
+    lo, hi = _check_geo(geo).bounds()
+    dx, dy = -(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2
+    dz = -lo[2] if ground else -(lo[2] + hi[2]) / 2
+    return transform_geometry(geo, translate=(dx, dy, dz))
+
+
+def scale_to_fit(geo, size=1.0, ground=False):
+    """Uniformly scale so the largest bounds dimension equals ``size``."""
+    if not _is_num(size) or size <= 0:
+        raise GeometryNodeError(f"scale_to_fit size must be > 0, got {size!r}")
+    biggest = max(geometry_size(geo))
+    if biggest <= 0:
+        raise GeometryNodeError("scale_to_fit: geometry has zero size")
+    centre = geometry_center(geo)
+    out = transform_geometry(geo, scale=size / biggest, pivot=centre)
+    return center_geometry(out, ground=ground)
+
+
+def mirror_geometry(geo, axis="x", plane=0.0, merge=True):
+    """Mirror Geometry (points+mesh+instances); merge joins both halves."""
+    _check_geo(geo)
+    if axis not in "xyz":
+        raise GeometryNodeError(f"mirror axis must be x/y/z, got {axis!r}")
+    scale = [1.0, 1.0, 1.0]
+    scale["xyz".index(axis)] = -1.0
+    pivot = [0.0, 0.0, 0.0]
+    pivot["xyz".index(axis)] = float(plane)
+    mirrored = transform_geometry(geo, scale=tuple(scale), pivot=tuple(pivot))
+    return join_geometry(geo, mirrored) if merge else mirrored
+
+
+def array_geometry(geo, count=3, offset=(1.0, 0, 0)):
+    """Linear array of whole Geometry (instances stay unrealized)."""
+    _check_geo(geo)
+    if not isinstance(count, int) or isinstance(count, bool) or count < 1:
+        raise GeometryNodeError(f"array count must be >= 1, got {count!r}")
+    off = _vec3(offset, "offset")
+    return join_geometry(*[transform_geometry(
+        geo, translate=tuple(off[k] * i for k in range(3)))
+        for i in range(count)])
+
+
+def radial_array_geometry(geo, count=8, center=(0, 0, 0), angle=360.0):
+    """Copies rotated about Z through ``center`` (full circle default)."""
+    _check_geo(geo)
+    if not isinstance(count, int) or count < 1:
+        raise GeometryNodeError(f"radial count must be >= 1, got {count!r}")
+    full = abs(abs(angle) - 360.0) < 1e-9
+    step = angle / count if full else (angle / (count - 1) if count > 1 else 0)
+    return join_geometry(*[transform_geometry(
+        geo, rotation=(0, 0, step * i), pivot=_vec3(center, "center"))
+        for i in range(count)])
+
+
+def torus_mesh(name="Torus", major_radius=1.0, minor_radius=0.3,
+               major_segments=32, minor_segments=16, color=None,
+               material=None):
+    """Indexed torus in the XY plane (axis Z), UVs around both rings."""
+    for v, what in ((major_radius, "major_radius"),
+                    (minor_radius, "minor_radius")):
+        if not _is_num(v) or v <= 0:
+            raise GeometryNodeError(f"torus {what} must be > 0, got {v!r}")
+    if major_segments < 3 or minor_segments < 3:
+        raise GeometryNodeError("torus segments must be >= 3")
+    verts, faces, uvs = [], [], []
+    for i in range(major_segments):
+        a = math.tau * i / major_segments
+        for j in range(minor_segments):
+            b = math.tau * j / minor_segments
+            r = major_radius + minor_radius * math.cos(b)
+            verts.append((r * math.cos(a), r * math.sin(a),
+                          minor_radius * math.sin(b)))
+    for i in range(major_segments):
+        for j in range(minor_segments):
+            i2, j2 = (i + 1) % major_segments, (j + 1) % minor_segments
+            a = i * minor_segments + j
+            b = i2 * minor_segments + j
+            c = i2 * minor_segments + j2
+            d = i * minor_segments + j2
+            faces.append((a, b, c, d))
+            uvs += [(i / major_segments, j / minor_segments),
+                    ((i + 1) / major_segments, j / minor_segments),
+                    ((i + 1) / major_segments, (j + 1) / minor_segments),
+                    (i / major_segments, (j + 1) / minor_segments)]
+    return IndexedMesh(name, verts, faces, uv_layers={"UVMap": uvs},
+                       material_slots=[MaterialSlot(material, color=color)])
+
+
+def grid_mesh(name="Grid", size=(10.0, 10.0), resolution=(16, 16),
+              height=None, color=None, material=None):
+    """Subdivided ground grid; ``height`` fn(x,y)->z or noise amplitude
+    via height=('noise', amplitude, seed, scale)."""
+    w, d = float(size[0]), float(size[1])
+    nx, ny = int(resolution[0]), int(resolution[1])
+    if w <= 0 or d <= 0 or nx < 1 or ny < 1:
+        raise GeometryNodeError("grid needs size > 0 and resolution >= 1")
+    noise = None
+    if isinstance(height, (tuple, list)) and height and height[0] == "noise":
+        from .scatter import value_noise
+        amp = float(height[1]) if len(height) > 1 else 1.0
+        seed = height[2] if len(height) > 2 else 0
+        scale = float(height[3]) if len(height) > 3 else 0.15
+        noise = lambda x, y: amp * (value_noise(x, y, seed, scale) - 0.5) * 2
+    verts, faces, uvs = [], [], []
+    for iy in range(ny + 1):
+        for ix in range(nx + 1):
+            x, y = -w / 2 + w * ix / nx, -d / 2 + d * iy / ny
+            z = noise(x, y) if noise else (height(x, y) if callable(height)
+                                           else 0.0)
+            verts.append((x, y, float(z)))
+    for iy in range(ny):
+        for ix in range(nx):
+            a = iy * (nx + 1) + ix
+            faces.append((a, a + 1, a + nx + 2, a + nx + 1))
+            uvs += [(ix / nx, iy / ny), ((ix + 1) / nx, iy / ny),
+                    ((ix + 1) / nx, (iy + 1) / ny), (ix / nx, (iy + 1) / ny)]
+    return IndexedMesh(name, verts, faces, uv_layers={"UVMap": uvs},
+                       material_slots=[MaterialSlot(material, color=color)])
+
+
+def scatter_on_geometry(geo, count=100, seed=0):
+    """Distribute points on the realized mesh surface (area-weighted),
+    with a ``normal`` point attribute -- scatter on faces, the thing
+    ground-shape scatter cannot do."""
+    from .scatter import points_on_surface
+    baked = _check_geo(geo).realized(keep_points=False)
+    if baked.mesh is None:
+        raise GeometryNodeError("scatter_on_geometry: no mesh surface; "
+                                "feed it a cube/sphere/join of meshes")
+    cloud = points_on_surface(count, baked.mesh.vertices, baked.mesh.faces,
+                              seed=seed)
+    return Geometry(points=cloud)
+
+
+def curve_tube_geometry(points, radius=0.1, sides=10, color=None,
+                        name="CurveTube"):
+    """Tube mesh along a polyline path (rails, pipes, vines)."""
+    from .curves import tube_along_points
+    tube = tube_along_points([_vec3(p, "path point") for p in points],
+                             radius=radius, sides=sides, name=name)
+    return Geometry(mesh=IndexedMesh(
+        name, list(tube.vertices), list(tube.faces),
+        material_slots=[MaterialSlot(None, color=color)]))
+
+
+def text_geometry(text, size=1.0, depth=0.2, color=None, **kwargs):
+    """Real extruded text as Geometry (text3d glyphs -> IndexedMesh)."""
+    from .text3d import text_object
+    obj = text_object(text, size=size, depth=depth, **kwargs)
+    mesh = obj.mesh
+    uvs = []
+    if mesh.uvs:
+        for face in mesh.faces:
+            uvs += [mesh.uvs[i] for i in face]
+    return Geometry(mesh=IndexedMesh(
+        mesh.name, list(mesh.vertices), list(mesh.faces),
+        uv_layers={"UVMap": uvs} if uvs else None,
+        material_slots=[MaterialSlot(None, color=color)]))
+
+
+def _mesh_op_geometry(geo, fn, what):
+    baked = _check_geo(geo).realized(keep_points=True)
+    if baked.mesh is None:
+        raise GeometryNodeError(f"{what}: geometry has no mesh")
+    try:
+        return Geometry(points=baked.points, mesh=fn(baked.mesh))
+    except Exception as exc:
+        raise GeometryNodeError(f"{what}: {exc}") from None
+
+
+def decimate_geometry(geo, cell_size=0.1):
+    from .mesh_ops import decimate_mesh
+    return _mesh_op_geometry(geo, lambda m: decimate_mesh(m, cell_size),
+                             "decimate")
+
+
+def solidify_geometry(geo, thickness=0.05):
+    from .mesh_ops import solidify_mesh
+    return _mesh_op_geometry(geo, lambda m: solidify_mesh(m, thickness),
+                             "solidify")
+
+
+def triangulate_geometry(geo):
+    from .mesh_ops import triangulate_mesh
+    return _mesh_op_geometry(geo, triangulate_mesh, "triangulate")
+
+
+def merge_by_distance_geometry(geo, tolerance=1e-6):
+    """Weld close vertices (Blender Merge by Distance)."""
+    from .mesh_ops import weld
+    return _mesh_op_geometry(geo, lambda m: weld(m, tolerance),
+                             "merge_by_distance")
+
+
+def separate_geometry(geo):
+    """Loose parts as a list of Geometry (largest first)."""
+    from .mesh_ops import separate_loose_parts
+    baked = _check_geo(geo).realized(keep_points=False)
+    if baked.mesh is None:
+        raise GeometryNodeError("separate_geometry: no mesh to separate")
+    return [Geometry(mesh=m) for m in separate_loose_parts(baked.mesh)]
+
+
+def bounding_sphere_geometry(geo, color=None):
+    """Sphere mesh bounding the geometry (proxy/collision hull)."""
+    lo, hi = _check_geo(geo).bounds()
+    centre = tuple((lo[i] + hi[i]) / 2 for i in range(3))
+    radius = max(math.dist(centre, corner) for corner in
+                 [(x, y, z) for x in (lo[0], hi[0]) for y in (lo[1], hi[1])
+                  for z in (lo[2], hi[2])])
+    mesh = sphere_mesh("BoundingSphere", radius=max(radius, 1e-6),
+                       segments=20, rings=14, color=color)
+    # sphere_mesh is centred at origin? place by bounds centre either way
+    mlo, mhi = mesh.bounds()
+    mc = tuple((mlo[i] + mhi[i]) / 2 for i in range(3))
+    return Geometry(mesh=_transform_mesh(mesh, Transform(
+        location=tuple(centre[i] - mc[i] for i in range(3))).matrix()))
+
+
+def geometry_stats(geo):
+    """Counts + bounds + realized volume/area (0 when no mesh)."""
+    from .mesh_ops import is_closed, mesh_area, mesh_volume
+    _check_geo(geo)
+    info = geo.describe()
+    baked = geo.realized(keep_points=False)
+    if baked.mesh is not None:
+        info["volume"] = mesh_volume(baked.mesh)
+        info["area"] = mesh_area(baked.mesh)
+        info["closed"] = is_closed(baked.mesh)
+    else:
+        info.update(volume=0.0, area=0.0, closed=False)
+    if not geo.is_empty():
+        info["center"] = geometry_center(geo)
+        info["size"] = geometry_size(geo)
+    return info
+
+
+# -- node handlers -------------------------------------------------------
+def _geo_in(inputs, node):
+    return _geo(inputs["geometry"], node, "geometry")
+
+
+def _n_mirror(ctx, inputs, p):
+    return mirror_geometry(_geo_in(inputs, "mirror"), p.get("axis", "x"),
+                           p.get("plane", 0.0), p.get("merge", True))
+
+
+def _n_radial_array(ctx, inputs, p):
+    return radial_array_geometry(_geo_in(inputs, "radial_array"),
+                                 p.get("count", 8), p.get("center", (0, 0, 0)),
+                                 p.get("angle", 360.0))
+
+
+def _n_center(ctx, inputs, p):
+    return center_geometry(_geo_in(inputs, "center"), p.get("ground", False))
+
+
+def _n_scale_to_fit(ctx, inputs, p):
+    return scale_to_fit(_geo_in(inputs, "scale_to_fit"), p.get("size", 1.0),
+                        p.get("ground", False))
+
+
+def _n_torus(ctx, inputs, p):
+    return Geometry(mesh=torus_mesh(
+        p.get("name", "Torus"), p.get("major_radius", 1.0),
+        p.get("minor_radius", 0.3), p.get("major_segments", 32),
+        p.get("minor_segments", 16), color=p.get("color"),
+        material=p.get("material")))
+
+
+def _n_grid(ctx, inputs, p):
+    height = None
+    if p.get("amplitude"):
+        height = ("noise", p["amplitude"], p.get("seed", 0),
+                  p.get("noise_scale", 0.15))
+    return Geometry(mesh=grid_mesh(
+        p.get("name", "Grid"), p.get("size", (10.0, 10.0)),
+        p.get("resolution", (16, 16)), height=height,
+        color=p.get("color"), material=p.get("material")))
+
+
+def _n_scatter_surface(ctx, inputs, p):
+    return scatter_on_geometry(_geo_in(inputs, "scatter_on_surface"),
+                               p.get("count", 100), p.get("seed", 0))
+
+
+def _n_curve_tube(ctx, inputs, p):
+    if not p.get("points"):
+        raise GeometryNodeError("curve_tube needs points=[(x,y,z), ...]")
+    return curve_tube_geometry(p["points"], p.get("radius", 0.1),
+                               p.get("sides", 10), color=p.get("color"))
+
+
+def _n_text(ctx, inputs, p):
+    if not p.get("text"):
+        raise GeometryNodeError("text node needs text='ASHEN'")
+    return text_geometry(p["text"], p.get("size", 1.0), p.get("depth", 0.2),
+                         color=p.get("color"),
+                         **({"font": p["font"]} if p.get("font") else {}),
+                         **({"bevel": p["bevel"]} if p.get("bevel") else {}))
+
+
+def _n_decimate(ctx, inputs, p):
+    return decimate_geometry(_geo_in(inputs, "decimate"),
+                             p.get("cell_size", 0.1))
+
+
+def _n_solidify(ctx, inputs, p):
+    return solidify_geometry(_geo_in(inputs, "solidify"),
+                             p.get("thickness", 0.05))
+
+
+def _n_triangulate(ctx, inputs, p):
+    return triangulate_geometry(_geo_in(inputs, "triangulate"))
+
+
+def _n_merge_distance(ctx, inputs, p):
+    return merge_by_distance_geometry(_geo_in(inputs, "merge_by_distance"),
+                                      p.get("tolerance", 1e-6))
+
+
+def _n_bounding_sphere(ctx, inputs, p):
+    return bounding_sphere_geometry(_geo_in(inputs, "bounding_sphere"),
+                                    color=p.get("color"))
+
+
+_GEO_IN = {"geometry": ("geometry", True, False)}
+NODE_TYPES.update({
+    "mirror": ("geometry", dict(_GEO_IN), {"axis", "plane", "merge"},
+               _n_mirror, "Mirror Geometry across an axis plane"),
+    "radial_array": ("geometry", dict(_GEO_IN), {"count", "center", "angle"},
+                     _n_radial_array, "Radial array about Z"),
+    "center_geometry": ("geometry", dict(_GEO_IN), {"ground"}, _n_center,
+                        "Centre bounds on origin (ground: base z=0)"),
+    "scale_to_fit": ("geometry", dict(_GEO_IN), {"size", "ground"},
+                     _n_scale_to_fit, "Scale largest dimension to size"),
+    "torus": ("geometry", {}, {"name", "major_radius", "minor_radius",
+                               "major_segments", "minor_segments",
+                               "color", "material"}, _n_torus,
+              "Torus primitive"),
+    "grid": ("geometry", {}, {"name", "size", "resolution", "amplitude",
+                              "seed", "noise_scale", "color", "material"},
+             _n_grid, "Subdivided grid / noise heightfield"),
+    "scatter_on_surface": ("geometry", dict(_GEO_IN), {"count", "seed"},
+                           _n_scatter_surface,
+                           "Distribute Points on Faces (area-weighted)"),
+    "curve_tube": ("geometry", {}, {"points", "radius", "sides", "color"},
+                   _n_curve_tube, "Tube along a polyline curve"),
+    "text": ("geometry", {}, {"text", "size", "depth", "color", "font",
+                              "bevel"}, _n_text, "Extruded 3D text"),
+    "decimate": ("geometry", dict(_GEO_IN), {"cell_size"}, _n_decimate,
+                 "Decimate (vertex clustering)"),
+    "solidify": ("geometry", dict(_GEO_IN), {"thickness"}, _n_solidify,
+                 "Solidify open surface"),
+    "triangulate": ("geometry", dict(_GEO_IN), set(), _n_triangulate,
+                    "Triangulate faces"),
+    "merge_by_distance": ("geometry", dict(_GEO_IN), {"tolerance"},
+                          _n_merge_distance, "Merge vertices by distance"),
+    "bounding_sphere": ("geometry", dict(_GEO_IN), {"color"},
+                        _n_bounding_sphere, "Bounding sphere proxy"),
+})
+_ALIASES.update({"distribute_on_faces": "scatter_on_surface",
+                 "merge_distance": "merge_by_distance",
+                 "centre_geometry": "center_geometry"})
+
+
+def breadth_selftest():
+    """Embedded proof: ops + new nodes through the graph + JSON."""
+    checks = []
+    def ok(name, cond):
+        checks.append(name)
+        if not cond:
+            raise GeometryNodeError(f"breadth_selftest failed: {name}")
+    g = GeometryNodes("breadth")
+    cube = g.cube(size=(1, 1, 1))
+    geo = g.evaluate(cube)
+    ok("center_size", geometry_size(geo) == (1.0, 1.0, 1.0))
+    centred = center_geometry(transform_geometry(geo, translate=(5, 0, 2)))
+    ok("center", math.dist(geometry_center(centred), (0, 0, 0)) < 1e-9)
+    ok("fit", abs(max(geometry_size(scale_to_fit(geo, 4.0))) - 4.0) < 1e-9)
+    ok("mirror", geometry_stats(mirror_geometry(
+        transform_geometry(geo, translate=(1, 0, 0))))["volume"] > 1.9)
+    ok("array", len(array_geometry(geo, 3, (2, 0, 0)).realized().mesh.faces)
+       == 18)
+    ok("radial", geometry_stats(radial_array_geometry(
+        transform_geometry(geo, translate=(3, 0, 0)), 4))["mesh_faces"] == 24)
+    torus = Geometry(mesh=torus_mesh(major_radius=1, minor_radius=0.3))
+    ok("torus", geometry_stats(torus)["closed"]
+       and abs(geometry_stats(torus)["volume"]
+               - 2 * math.pi ** 2 * 0.09) < 0.08)
+    grid = Geometry(mesh=grid_mesh(size=(4, 4), resolution=(8, 8),
+                                   height=("noise", 0.5, 3, 0.3)))
+    ok("grid", len(grid.mesh.faces) == 64 and geometry_size(grid)[2] > 0.1)
+    surf = scatter_on_geometry(geo, count=50, seed=1)
+    ok("scatter_surface", len(surf.points) == 50
+       and "normal" in surf.points.attributes)
+    tube = curve_tube_geometry([(0, 0, 0), (2, 0, 1), (4, 0, 0)], radius=0.1)
+    ok("curve_tube", len(tube.mesh.faces) > 20)
+    txt = text_geometry("Hi", size=1.0, depth=0.2)
+    ok("text", len(txt.mesh.faces) > 50 and geometry_stats(txt)["volume"] > 0)
+    ball = Geometry(mesh=sphere_mesh("B", radius=1, segments=24, rings=16))
+    ok("decimate", len(decimate_geometry(ball, 0.35).mesh.faces)
+       < len(ball.mesh.faces) // 2)
+    ok("solidify", geometry_stats(solidify_geometry(
+        Geometry(mesh=plane_mesh("P", size=(2, 2))), 0.1))["closed"])
+    ok("triangulate", all(len(f) == 3
+                           for f in triangulate_geometry(geo).mesh.faces))
+    ok("merge_distance", len(merge_by_distance_geometry(geo).mesh.vertices)
+       == 8)
+    ok("separate", len(separate_geometry(array_geometry(geo, 2, (3, 0, 0))))
+       == 2)
+    ok("bounding_sphere", geometry_size(bounding_sphere_geometry(geo))[0]
+       > 1.7)
+    # through the graph, incl. JSON round-trip of a new node type
+    g2 = GeometryNodes("nodes")
+    out = g2.mirror(g2.transform(g2.cube(size=(1, 1, 1)),
+                                 translate=(1, 0, 0)), axis="x")
+    out = g2.join(out, g2.torus(major_radius=2, minor_radius=0.2),
+                  g2.text(text="A", size=0.8, depth=0.1),
+                  g2.curve_tube(points=[(0, 0, 0), (3, 0, 2)], radius=0.08))
+    g2.set_output(out)
+    ok("graph_nodes", g2.evaluate(out).describe()["mesh_faces"] > 100)
+    g3 = GeometryNodes.from_dict(json.loads(json.dumps(g2.to_dict())))
+    ok("graph_json", g3.evaluate().describe()["mesh_faces"]
+       == g2.evaluate(out).describe()["mesh_faces"])
+    ok("node_types", {"mirror", "torus", "text", "scatter_on_surface"}
+       <= set(NODE_TYPES))
+    return {"module": "geometry_nodes", "checks": len(checks),
+            "passed": checks, "node_types": len(NODE_TYPES)}
+
+
+__all__ += ["geometry_center", "geometry_size", "center_geometry",
+            "scale_to_fit", "mirror_geometry", "array_geometry",
+            "radial_array_geometry", "torus_mesh", "grid_mesh",
+            "scatter_on_geometry", "curve_tube_geometry", "text_geometry",
+            "decimate_geometry", "solidify_geometry",
+            "triangulate_geometry", "merge_by_distance_geometry",
+            "separate_geometry", "bounding_sphere_geometry",
+            "geometry_stats", "breadth_selftest"]

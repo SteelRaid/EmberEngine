@@ -723,3 +723,218 @@ def cheat_sheet():
         "  substep-independent -- that is XPBD). Wind needs a component\n"
         "  across the cloth face to billow it."
     )
+
+
+# ================================================================ breadth
+# Blender cloth sub-features on public state (sewing, pin weights, UVs,
+# strain colours, cache). Hot XPBD step already runs in Rust core.
+
+def cloth_area(cloth):
+    """Current surface area m^2 summed over triangles."""
+    total = 0.0
+    for a, b, c in cloth.faces:
+        total += 0.5 * _len(_cross(_sub(cloth.positions[b],
+                                         cloth.positions[a]),
+                                    _sub(cloth.positions[c],
+                                         cloth.positions[a])))
+    return total
+
+
+def cloth_centroid(cloth):
+    n = len(cloth.positions)
+    return tuple(sum(p[i] for p in cloth.positions) / n for i in range(3))
+
+
+def cloth_uvs(cloth):
+    """Per-particle UVs over the grid (0..1 across width/height)."""
+    return [(c / (cloth.cols - 1), r / (cloth.rows - 1))
+            for r in range(cloth.rows) for c in range(cloth.cols)]
+
+
+def strain_colours(cloth, hot=0.25):
+    """Per-particle RGB strain heat-map (blue relaxed -> red at
+    ``hot`` fractional stretch), for tension visualisation."""
+    hot = _num(hot, "hot", lo=1e-9)
+    worst = [0.0] * len(cloth.positions)
+    for con in cloth.constraints:
+        if not con.alive:
+            continue
+        stretch = abs(_len(_sub(cloth.positions[con.b],
+                                cloth.positions[con.a])) - con.rest) / con.rest
+        worst[con.a] = max(worst[con.a], stretch)
+        worst[con.b] = max(worst[con.b], stretch)
+    colours = []
+    for value in worst:
+        t = min(1.0, value / hot)
+        colours.append((t, 0.25 * (1 - abs(t - 0.5) * 2), 1.0 - t))
+    return colours
+
+
+def sew_edges(cloth, edge_a="left", edge_b="right", compliance=0.0,
+              shrink=0.0):
+    """Sewing springs between two grid edges (Blender sewing): pairs
+    matching particles along each edge with a rest length shortened by
+    ``shrink`` fraction so the seam pulls closed. Returns new count."""
+    edges = {
+        "top": [cloth.index(c, 0) for c in range(cloth.cols)],
+        "bottom": [cloth.index(c, cloth.rows - 1)
+                   for c in range(cloth.cols)],
+        "left": [cloth.index(0, r) for r in range(cloth.rows)],
+        "right": [cloth.index(cloth.cols - 1, r)
+                  for r in range(cloth.rows)],
+    }
+    for edge in (edge_a, edge_b):
+        if edge not in edges:
+            raise ClothError(f"edge must be top|bottom|left|right, got {edge!r}")
+    shrink = _num(shrink, "shrink", lo=0, hi=0.99)
+    compliance = _num(compliance, "compliance", lo=0)
+    added = 0
+    for a, b in zip(edges[edge_a], edges[edge_b]):
+        if a == b:
+            continue
+        rest = _len(_sub(cloth.positions[a], cloth.positions[b]))
+        cloth.constraints.append(Constraint(
+            a, b, rest * (1.0 - shrink), compliance, "structural"))
+        added += 1
+    cloth._rust_cache = None
+    return added
+
+
+def apply_pin_weights(cloth, targets, weights, strength=1.0):
+    """Soft pinning (Blender pin group weights): pull particles toward
+    ``targets`` by weight*strength. Weight 1 + strength 1 = hard pin
+    position. ``targets``/``weights`` are per-particle sequences.
+    Returns mean pull distance applied."""
+    if len(targets) != len(cloth.positions) or \
+            len(weights) != len(cloth.positions):
+        raise ClothError("targets/weights must match particle count "
+                         f"{len(cloth.positions)}")
+    strength = _num(strength, "strength", lo=0, hi=1)
+    total = 0.0
+    for i, (target, weight) in enumerate(zip(targets, weights)):
+        w = _num(weight, "weight", lo=0, hi=1) * strength
+        if not w:
+            continue
+        delta = _sub(_vec(target, "target"), cloth.positions[i])
+        cloth.positions[i] = _add(cloth.positions[i], _mul(delta, w))
+        total += _len(delta) * w
+    return total / max(1, len(cloth.positions))
+
+
+def set_rest_scale(cloth, scale):
+    """Shrink/grow rest lengths (Blender shrink factor): scale<1 makes
+    the cloth contract, >1 sag. Returns the scale applied."""
+    scale = _num(scale, "scale", lo=1e-9)
+    for con in cloth.constraints:
+        con.rest *= scale
+    cloth._rust_cache = None
+    return scale
+
+
+def add_wrinkles(cloth, amplitude=0.02, frequency=6.0, seed=0):
+    """Deterministic wrinkle displacement along face normal direction
+    (u x v), fading at pinned particles. Returns max displacement."""
+    amplitude = _num(amplitude, "amplitude", lo=0)
+    frequency = _num(frequency, "frequency", lo=0)
+    normal = _cross(cloth.u, cloth.v)
+    worst = 0.0
+    for r in range(cloth.rows):
+        for c in range(cloth.cols):
+            i = cloth.index(c, r)
+            if i in cloth._pinned:
+                continue
+            fu, fv = c / (cloth.cols - 1), r / (cloth.rows - 1)
+            wave = math.sin((fu * frequency + seed * 0.37) * math.pi) * \
+                math.sin((fv * frequency * 0.8 + seed * 0.11) * math.pi)
+            offset = amplitude * wave
+            cloth.positions[i] = _add(cloth.positions[i],
+                                      _mul(normal, offset))
+            worst = max(worst, abs(offset))
+    return worst
+
+
+def tear_at(cloth, center, radius):
+    """Cut every constraint whose midpoint lies within ``radius`` of
+    ``center`` (manual tear). Returns constraints cut."""
+    center = _vec(center, "center")
+    radius = _num(radius, "radius", lo=0)
+    cut = 0
+    for con in cloth.constraints:
+        if not con.alive:
+            continue
+        mid = _mul(_add(cloth.positions[con.a], cloth.positions[con.b]), 0.5)
+        if _len(_sub(mid, center)) <= radius:
+            con.alive = False
+            cut += 1
+    cloth.torn += cut
+    cloth._rust_cache = None
+    return cut
+
+
+def gust_wind(base, time, gust_strength=1.0, gust_period=2.0):
+    """Time-varying wind vector: base + sinusoidal gust along base
+    direction (Blender wind noise/gust). Pure function of time."""
+    base = _vec(base, "base")
+    gust_period = _num(gust_period, "gust_period", lo=1e-9)
+    phase = 2 * math.pi * float(time) / gust_period
+    factor = 1.0 + float(gust_strength) * (0.5 * math.sin(phase)
+                                           + 0.25 * math.sin(phase * 2.7))
+    return _mul(base, max(0.0, factor))
+
+
+def wet_cloth(cloth, wetness=0.5):
+    """Wet fabric: heavier (mass +60% at full wet) and more damped.
+    Returns (mass, damping) now in force. Call once per change."""
+    wetness = _num(wetness, "wetness", lo=0, hi=1)
+    cloth.mass *= 1.0 + 0.6 * wetness
+    cloth.damping += 0.35 * wetness
+    particle_mass = cloth.mass / len(cloth.positions)
+    cloth._inv_mass = [1.0 / particle_mass] * len(cloth.positions)
+    cloth._w = [0.0 if i in cloth._pinned else cloth._inv_mass[i]
+                for i in range(len(cloth.positions))]
+    cloth._rust_cache = None
+    return cloth.mass, cloth.damping
+
+
+def cloth_cache(cloth):
+    """JSON-able snapshot (positions/velocities/pins/time) for a
+    point-cache style save; restore with restore_cloth_cache()."""
+    return {"name": cloth.name, "time": cloth.time,
+            "positions": [list(p) for p in cloth.positions],
+            "velocities": [list(v) for v in cloth.velocities],
+            "pinned": sorted(cloth._pinned), "torn": cloth.torn}
+
+
+def restore_cloth_cache(cloth, cache):
+    """Restore a cloth_cache() snapshot into a same-size cloth."""
+    if len(cache["positions"]) != len(cloth.positions):
+        raise ClothError(
+            f"cache has {len(cache['positions'])} particles, cloth has "
+            f"{len(cloth.positions)}; rebuild the same cols/rows")
+    cloth.positions = [_vec(p, "position") for p in cache["positions"]]
+    cloth.velocities = [_vec(v, "velocity") for v in cache["velocities"]]
+    cloth.time = float(cache.get("time", 0.0))
+    cloth.torn = int(cache.get("torn", 0))
+    cloth._pinned = set()
+    cloth._w = list(cloth._inv_mass)
+    if cache.get("pinned"):
+        cloth.pin(*cache["pinned"])
+    cloth._rust_cache = None
+    return cloth
+
+
+def solidify_positions(cloth, thickness=0.01):
+    """Offset shell positions along vertex normals (solidify modifier
+    data): returns (front, back) position lists."""
+    thickness = _num(thickness, "thickness", lo=0)
+    normals = cloth.normals()
+    half = thickness / 2.0
+    front = [_add(p, _mul(n, half)) for p, n in zip(cloth.positions, normals)]
+    back = [_sub(p, _mul(n, half)) for p, n in zip(cloth.positions, normals)]
+    return front, back
+
+
+__all__ += ["cloth_area", "cloth_centroid", "cloth_uvs", "strain_colours",
+            "sew_edges", "apply_pin_weights", "set_rest_scale",
+            "add_wrinkles", "tear_at", "gust_wind", "wet_cloth",
+            "cloth_cache", "restore_cloth_cache", "solidify_positions"]

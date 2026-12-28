@@ -52,6 +52,7 @@ __all__ = [
     "apply_loudnorm", "measure_loudness", "measure_level", "probe_duration",
     "build_filter_complex", "effective_ducking_ratio", "ffmpeg_path",
     "describe", "cheat_sheet",
+    "fade_filters", "pan_gains", "pan_filter", "trim_filter",
 ]
 
 PathLike = Union[str, os.PathLike]
@@ -506,7 +507,9 @@ def describe() -> dict[str, Any]:
                         "volume keyframe automation",
                         "role mixing (amix normalize=0)",
                         "sidechain ducking (calibrated ratio)",
-                        "two-pass loudnorm (measured, linear when possible)"],
+                        "two-pass loudnorm (measured, linear when possible)",
+                        "fade_filters / pan_filter (constant-power) / "
+                        "trim_filter strip helpers"],
             "outputs": sorted(_ENCODERS),
             "ffmpeg": shutil.which("ffmpeg")}
 
@@ -521,3 +524,77 @@ def cheat_sheet() -> str:
             "measure_loudness('mix.wav')  # LUFS/true-peak from the file\n"
             "measure_level('mix.wav', start=2, duration=1, "
             "extra_filter='bandpass=f=220:width_type=o:w=1')")
+
+
+# ------------------------------------------------- strip helpers (fade/pan/trim)
+_FADE_CURVES = ("tri", "qsin", "hsin", "esin", "log", "ipar", "qua",
+                "cub", "squ", "cbr", "par", "exp", "iqsin", "ihsin",
+                "dese", "desi", "losi", "sinc", "isinc", "quat", "quatr",
+                "qsin2", "hsin2")
+
+
+def fade_filters(duration_s: float, *, fade_in_s: float = 0.0,
+                 fade_out_s: float = 0.0, curve: str = "qsin") -> list[str]:
+    """ffmpeg afade chain for a strip of known duration (Blender fades).
+
+    Fade-out starts at ``duration_s - fade_out_s``; fades longer than
+    the strip raise instead of silently swallowing the whole sound.
+    Default curve ``qsin`` (quarter-sine) is the smooth music fade.
+    """
+    if duration_s <= 0:
+        raise ValueError(f"duration_s must be > 0, got {duration_s}")
+    if curve not in _FADE_CURVES:
+        raise ValueError(f"curve must be one of {_FADE_CURVES}, got {curve!r}")
+    out = []
+    for label, secs in (("in", fade_in_s), ("out", fade_out_s)):
+        if secs < 0 or secs > duration_s:
+            raise ValueError(f"fade_{label}_s {secs} outside 0..{duration_s}")
+        if secs:
+            start = 0.0 if label == "in" else duration_s - secs
+            out.append(f"afade=t={label}:st={start:.3f}:d={secs:.3f}:curve={curve}")
+    return out
+
+
+def pan_gains(pan: float) -> tuple[float, float]:
+    """Constant-power stereo gains for pan -1 (hard left) .. +1 (right).
+
+    Centre gives (0.707, 0.707) so a panned sound keeps its loudness;
+    hard pan gives (1, 0). This is the law Blender/DAWs use, not the
+    linear law that dips 3 dB in the middle.
+    """
+    if not -1.0 <= pan <= 1.0:
+        raise ValueError(f"pan must be -1..1, got {pan}")
+    angle = (pan + 1.0) * math.pi / 4.0
+    return (round(math.cos(angle), 6), round(math.sin(angle), 6))
+
+
+def pan_filter(pan: float) -> str:
+    """ffmpeg filter panning a mono strip to stereo, constant-power law.
+
+    Gains come from :func:`pan_gains` so measured L/R levels match the
+    math exactly. (Stereo balance is a different operation; downmix to
+    mono first if a true pan of a stereo strip is wanted.)
+    """
+    left, right = pan_gains(pan)
+    return (f"pan=stereo|c0={left}*c0|c1={right}*c0")
+
+
+def trim_filter(start_s: float = 0.0, end_s: Optional[float] = None,
+                *, reverse: bool = False) -> str:
+    """ffmpeg atrim chain cutting [start, end) and resetting timestamps.
+
+    ``reverse=True`` appends ``areverse`` (Blender strip Reverse); note
+    areverse buffers the trimmed clip, so keep trims short. A zero or
+    negative-length trim raises.
+    """
+    if start_s < 0:
+        raise ValueError(f"start_s must be >= 0, got {start_s}")
+    if end_s is not None and end_s <= start_s:
+        raise ValueError(f"end_s {end_s} must be > start_s {start_s}")
+    chain = f"atrim=start={start_s:.3f}"
+    if end_s is not None:
+        chain += f":end={end_s:.3f}"
+    chain += ",asetpts=PTS-STARTPTS"
+    if reverse:
+        chain += ",areverse"
+    return chain

@@ -918,3 +918,60 @@ when unbuilt or `ASHEN_WAVE21_RUST=0`.
   `render_png`/`make_video` raise a structured `E_RENDERER` error with
   the fix when moderngl/Pillow/ffmpeg are missing.
 - This layer wraps Ashen Core; it copies none of it.
+
+## 10. Film in film words (shot / move / lens / aspect)
+
+Say the shot, not the maths. `film` in a spec frames `make_scene` and
+moves `make_video`; `shots` is a timed shot list. No renderer needed
+for any block below.
+
+```python
+from ashen_easy.golden import check, help, make_scene, plan_video, storyboard
+
+spec = {"lighting": "sunset", "ground": "sand",
+        "film": {"shot": "close_up", "move": "push", "aspect": "9:16",
+                 "seconds": 3, "fps": 24, "subject_height": 1.9},
+        "items": [{"shape": "sphere", "radius": 0.7, "at": [0, 0, 0.5],
+                   "material": "gold"}]}
+result = check(spec)
+assert result["ok"] and result["film"]["lens_mm"] == 85
+scene, camera = make_scene(spec)          # framed as a close-up
+plan = plan_video(spec)                   # dry-run, renders nothing
+assert plan["frames"] == 72 and plan["move"] == "push"
+board = storyboard(spec, [{"shot": "wide", "move": "crane_up", "seconds": 4},
+                          {"shot": "cu", "move": "still", "seconds": 2}])
+assert board["total_frames"] == 144
+print(help("film").splitlines()[0])
+```
+
+Shots: `extreme_wide wide full medium_wide medium medium_close close_up
+extreme_close over_shoulder top_down low_angle aerial` (aliases
+`ews/ws/ms/mcu/cu/ecu/ots`). Moves: `still push pull orbit arc crane_up
+crane_down pan_left/right tilt_up/down track_left/right zoom_in/out
+reveal flyover spiral handheld` (+ `dolly_in/out`, `orbit_left/right`).
+Aspects: `16:9 9:16 1:1 4:5 4:3 2.39:1` (+ `vertical/shorts/cinema`).
+
+```python
+from ashen_easy import EasyScene
+from ashen_easy.scene_easy import camera_path, lens_to_fov, resolution_for, shot_plan
+
+assert resolution_for("9:16", height=1920) == (1080, 1920)
+assert round(lens_to_fov(35)) == 38
+plan = shot_plan("medium", subject_height=1.8, aspect="16:9")
+shot = (EasyScene(lighting="morning")
+        .box(size=(2, 2, 1), color="sage")
+        .arc({"shape": "column", "height": 3}, count=5, radius=5)
+        .scatter({"shape": "cone", "height": 1.2}, count=8, seed=2)
+        .shot("medium", subject_height=2.0)
+        .film("orbit", seconds=4, fps=24))
+info = shot.describe()
+assert info["film"]["frames"] == 96 and info["bounds"]["size"][2] >= 3
+assert len(camera_path("handheld", seconds=2, fps=24)) == 48
+assert shot.spec()["film"]["shot"] == "medium"
+scene, camera = shot.build()
+```
+
+CLI, pure validation: `cli_easy.py film scene.json [--json]`,
+`cli_easy.py presets shots|moves|aspects`. SceneGraph:
+`g.frame_camera()`, `g.add_shot_camera("CU", "close_up", move="push")`,
+`g.camera_rig()`, `g.bounds()`, `g.stats()`, `g.group(...)`, `g.isolate(...)`.

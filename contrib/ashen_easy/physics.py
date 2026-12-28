@@ -1052,3 +1052,238 @@ def add_to_scene(scene, mesh, material, placements, casts_shadow=True):
     return [add(mesh, material, position=p.position, rotation=p.rotation,
                 scale=p.scale, casts_shadow=casts_shadow)
             for p in placements]
+
+
+# ================================================================ breadth
+# Blender rigid-body / particle sub-features as small composable helpers.
+# All O(n) queries/presets on public state; the hot solver step itself
+# already runs in the Rust core (rust_accel) when present.
+
+def body_volume(body):
+    """Volume m^3 of a body's collision shape (sphere or box)."""
+    if body.shape == "sphere":
+        return 4.0 / 3.0 * math.pi * body.radius ** 3
+    h = body.half_extents
+    return 8.0 * h[0] * h[1] * h[2]
+
+
+def body_inertia(body):
+    """Diagonal inertia tensor (kg m^2) about the centre: solid sphere
+    2/5 m r^2, solid box m/3 (hy^2+hz^2) etc. (Blender mass properties)."""
+    m = body.mass
+    if body.shape == "sphere":
+        i = 0.4 * m * body.radius ** 2
+        return (i, i, i)
+    hx, hy, hz = body.half_extents
+    return (m / 3.0 * (hy * hy + hz * hz),
+            m / 3.0 * (hx * hx + hz * hz),
+            m / 3.0 * (hx * hx + hy * hy))
+
+
+def apply_density(body, density):
+    """Set mass from material density kg/m^3 (water 1000, steel 7850)."""
+    body.mass = _num(density, "density", lo=1e-9) * body_volume(body)
+    return body
+
+
+def world_momentum(world):
+    """Total linear momentum (kg m/s) of all bodies."""
+    return tuple(sum(b.mass * b.velocity[i] for b in world.bodies)
+                 for i in range(3))
+
+
+def center_of_mass(world):
+    """Mass-weighted centre of all bodies (None when empty)."""
+    total = sum(b.mass for b in world.bodies)
+    if not total:
+        return None
+    return tuple(sum(b.mass * b.position[i] for b in world.bodies) / total
+                 for i in range(3))
+
+
+def world_energy(world):
+    """{kinetic, potential, total} joules; potential vs ground z=0
+    along -gravity (m * |g| * height above the gravity-zero plane)."""
+    kinetic = sum(0.5 * b.mass * _dot(b.velocity, b.velocity)
+                  for b in world.bodies)
+    potential = -sum(b.mass * _dot(world.gravity, b.position)
+                     for b in world.bodies)
+    return {"kinetic": kinetic, "potential": potential,
+            "total": kinetic + potential}
+
+
+def explosion(world, center, power=10.0, radius=5.0, upward=0.3):
+    """Radial impulse with linear falloff (Blender force-field blast).
+    ``power`` is impulse kg m/s at the centre for a 1 kg body scaled by
+    1/mass via apply_impulse; ``upward`` adds lift. Returns bodies hit."""
+    center = _vec(center, "center")
+    power = _num(power, "power", lo=0)
+    radius = _num(radius, "radius", lo=1e-9)
+    hit = []
+    for body in world.bodies:
+        delta = _sub(body.position, center)
+        dist = _len(delta)
+        if dist > radius:
+            continue
+        direction = _mul(delta, 1.0 / dist) if dist > 1e-9 else (0, 0, 1)
+        direction = _add(direction, (0.0, 0.0, float(upward)))
+        falloff = 1.0 - dist / radius
+        body.apply_impulse(_mul(direction, power * falloff))
+        hit.append(body)
+    return hit
+
+
+def bodies_in_sphere(world, center, radius):
+    """Bodies whose centre is within ``radius`` of ``center``."""
+    center = _vec(center, "center")
+    radius = _num(radius, "radius", lo=0)
+    return [b for b in world.bodies
+            if _len(_sub(b.position, center)) <= radius]
+
+
+def bodies_in_box(world, minimum, maximum):
+    """Bodies whose centre lies inside the AABB minimum..maximum."""
+    lo, hi = _vec(minimum, "minimum"), _vec(maximum, "maximum")
+    return [b for b in world.bodies
+            if all(lo[i] <= b.position[i] <= hi[i] for i in range(3))]
+
+
+def sleep_bodies(world, speed=None):
+    """Force-sleep bodies slower than ``speed`` (default world sleep
+    speed); returns how many slept. Blender rigid-body sleeping."""
+    limit = world.sleep_speed if speed is None else _num(speed, "speed", lo=0)
+    count = 0
+    for body in world.bodies:
+        if not body.sleeping and body.speed <= limit:
+            body.sleeping = True
+            body.velocity = (0.0, 0.0, 0.0)
+            count += 1
+    return count
+
+
+def wake_bodies(world):
+    """Wake every sleeping body; returns how many woke."""
+    count = 0
+    for body in world.bodies:
+        if body.sleeping:
+            body.wake()
+            count += 1
+    return count
+
+
+def raycast_world(world, origin, direction, max_distance=100.0):
+    """Nearest body hit by a ray: {body, distance, point} or None.
+    Analytic sphere/AABB intersection (Blender ray-cast query)."""
+    origin = _vec(origin, "origin")
+    direction = _unit(_vec(direction, "direction"), "direction")
+    max_distance = _num(max_distance, "max_distance", lo=1e-9)
+    best = None
+    for body in world.bodies:
+        if body.shape == "sphere":
+            oc = _sub(origin, body.position)
+            b = _dot(oc, direction)
+            c = _dot(oc, oc) - body.radius ** 2
+            disc = b * b - c
+            if disc < 0:
+                continue
+            t = -b - math.sqrt(disc)
+            if t < 0:
+                t = -b + math.sqrt(disc)
+        else:
+            t_lo, t_hi = 0.0, max_distance
+            ok = True
+            for i in range(3):
+                lo = body.position[i] - body.half_extents[i]
+                hi = body.position[i] + body.half_extents[i]
+                if abs(direction[i]) < 1e-12:
+                    if origin[i] < lo or origin[i] > hi:
+                        ok = False
+                        break
+                    continue
+                t1 = (lo - origin[i]) / direction[i]
+                t2 = (hi - origin[i]) / direction[i]
+                t_lo = max(t_lo, min(t1, t2))
+                t_hi = min(t_hi, max(t1, t2))
+                if t_lo > t_hi:
+                    ok = False
+                    break
+            if not ok:
+                continue
+            t = t_lo
+        if 0 <= t <= max_distance and (best is None or t < best[0]):
+            best = (t, body)
+    if best is None:
+        return None
+    t, body = best
+    return {"body": body, "distance": t,
+            "point": _add(origin, _mul(direction, t))}
+
+
+def ballistic_trajectory(position, velocity, gravity=(0, 0, -9.81),
+                         duration=2.0, steps=24):
+    """Analytic projectile arc points (aim preview, no collisions)."""
+    position, velocity = _vec(position), _vec(velocity, "velocity")
+    gravity = _vec(gravity, "gravity")
+    duration = _num(duration, "duration", lo=0)
+    steps = max(1, int(steps))
+    return [_add(position, _add(_mul(velocity, t),
+                                 _mul(gravity, 0.5 * t * t)))
+            for t in (duration * i / steps for i in range(steps + 1))]
+
+
+def smoke(origin=(0, 0, 0.2), rate=60, seed=0, **kw):
+    """Slow rising grey puffs (particle smoke preset)."""
+    return Emitter(origin=origin, rate=rate, lifetime=(2.0, 4.0),
+                   speed=(0.6, 1.2), direction=(0, 0, 1),
+                   spread_degrees=18, gravity=(0, 0, 0.6), drag=0.5,
+                   size=(0.15, 0.35), color="#9aa0a6",
+                   ground_action="none", seed=seed, **kw)
+
+
+def fire(origin=(0, 0, 0.1), rate=140, seed=0, **kw):
+    """Fast short-lived orange flames rising and shrinking by alpha."""
+    return Emitter(origin=origin, rate=rate, lifetime=(0.35, 0.8),
+                   speed=(1.6, 3.0), direction=(0, 0, 1),
+                   spread_degrees=16, gravity=(0, 0, 2.2), drag=0.4,
+                   size=(0.06, 0.16), color="#ff7a1a",
+                   ground_action="none", stretch=1.6, seed=seed, **kw)
+
+
+def confetti(origin=(0, 0, 3), rate=0, seed=0, **kw):
+    """Fluttering coloured bits; burst(n) to pop. Colour per-particle
+    cycles a party palette via recolour_confetti()."""
+    return Emitter(origin=origin, rate=rate, lifetime=(2.5, 4.5),
+                   speed=(1.5, 4.0), direction=(0, 0, 1),
+                   spread_degrees=70, gravity=(0, 0, -3.2), drag=1.1,
+                   size=(0.03, 0.06), color="#ff4d6d",
+                   ground_action="rest", sway=0.8, seed=seed, **kw)
+
+
+CONFETTI_PALETTE = ("#ff4d6d", "#ffd166", "#06d6a0", "#4cc9f0", "#b388ff")
+
+
+def recolour_confetti(emitter, palette=CONFETTI_PALETTE):
+    """Cycle palette colours over live particles; returns count."""
+    for i, particle in enumerate(emitter.particles):
+        particle.color = palette[i % len(palette)]
+    return len(emitter.particles)
+
+
+def kill_particles_in_box(emitter, minimum, maximum):
+    """Remove particles inside an AABB (particle kill volume);
+    returns how many were removed."""
+    lo, hi = _vec(minimum, "minimum"), _vec(maximum, "maximum")
+    before = len(emitter.particles)
+    emitter.particles = [
+        p for p in emitter.particles
+        if not all(lo[i] <= p.position[i] <= hi[i] for i in range(3))]
+    return before - len(emitter.particles)
+
+
+__all__ += ["body_volume", "body_inertia", "apply_density",
+            "world_momentum", "center_of_mass", "world_energy",
+            "explosion", "bodies_in_sphere", "bodies_in_box",
+            "sleep_bodies", "wake_bodies", "raycast_world",
+            "ballistic_trajectory", "smoke", "fire", "confetti",
+            "CONFETTI_PALETTE", "recolour_confetti",
+            "kill_particles_in_box"]

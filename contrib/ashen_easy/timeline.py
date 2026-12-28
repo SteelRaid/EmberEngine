@@ -62,11 +62,12 @@ class TimelineError(ValueError):
 # --------------------------------------------------------------------------
 # Catalogues
 # --------------------------------------------------------------------------
-STRIP_KINDS = ("movie", "image", "scene", "color", "text", "sound",
-               "adjustment", "meta")
+STRIP_KINDS = ("movie", "image", "scene", "mask", "color", "text",
+               "sound", "adjustment", "meta", "multicam")
 # Blender VSE effect-strip names, normalised to snake_case.
 TRANSITION_KINDS = ("crossfade", "gamma_cross", "wipe", "glow", "transform",
-                    "speed", "color", "blur", "text")
+                    "speed", "color", "blur", "gaussian_blur", "text",
+                    "multicam", "adjustment")
 BLEND_MODES = ("replace", "alpha_over", "alpha_under", "add", "subtract",
                "multiply", "screen", "darken", "lighten", "overlay")
 AUDIO_ROLES = ("voice", "music", "sfx", "ambience", "mix")
@@ -728,6 +729,7 @@ class Marker:
     frame: int
     color: str = "white"
     note: str = ""
+    camera: Optional[str] = None   # Bind Camera to Marker
 
     def __post_init__(self) -> None:
         if not str(self.name).strip():
@@ -748,7 +750,8 @@ class Marker:
 
     def to_dict(self, fps: Optional[float] = None) -> dict[str, Any]:
         out: dict[str, Any] = {"name": self.name, "frame": self.frame,
-                               "color": self.color, "note": self.note}
+                               "color": self.color, "note": self.note,
+                               "camera": self.camera}
         if fps is not None:
             out["seconds"] = frames_to_seconds(self.frame, fps)
             out["timecode"] = format_timecode(self.frame, fps)
@@ -782,6 +785,9 @@ class Timeline:
         self.ducking_specs: list[DuckingSpec] = []
         self.loudnorm_spec: Optional[LoudnormSpec] = None
         self._pending_transition: Optional[dict[str, Any]] = None
+        self.preview_range: Optional[tuple[int, int]] = None
+        self.channel_locked: set[int] = set()
+        self.channel_muted: set[int] = set()
 
     # -- frame/second conversion bound to this timeline --------------------
     def frames(self, seconds: float) -> int:
@@ -1118,16 +1124,175 @@ class Timeline:
             s, replace(s, frame_start=start,
                        channel=s.channel if channel is None else channel))
 
+
+    # -- breadth: VSE edit ops ---------------------------------------------
+    def mask(self, source: str, *, seconds=None, frames=None,
+             channel: int = 3, name=None, at_frame=None,
+             at_seconds=None, **kw) -> "Timeline":
+        """Append a mask strip (Blender Mask strip)."""
+        return self._add_easy("mask", source,
+                              name=name or Path(str(source)).stem, channel=channel,
+                              frames=frames, seconds=seconds,
+                              at_frame=at_frame, at_seconds=at_seconds, **kw)
+
+    def multicam(self, source: str, *, seconds=None, frames=None,
+                 channel: int = 3, name=None, at_frame=None,
+                 at_seconds=None, **kw) -> "Timeline":
+        """Append a multicam selector strip; ``source`` names the angle
+        channel it selects (stored in meta['angle'] too)."""
+        kw.setdefault("meta", {})["angle"] = source
+        return self._add_easy("multicam", source, name=name or source,
+                              channel=channel, frames=frames,
+                              seconds=seconds, at_frame=at_frame,
+                              at_seconds=at_seconds, **kw)
+
+    def set_preview_range(self, start_frame: int, end_frame: int):
+        """Preview range (Blender Use Preview Range): playback/render
+        window inside the full timeline."""
+        if not (0 <= start_frame < end_frame):
+            raise TimelineError("preview range needs 0 <= start < end")
+        self.preview_range = (int(start_frame), int(end_frame))
+        return self
+
+    def lock_channel(self, channel: int, locked: bool = True):
+        (self.channel_locked.add if locked
+         else self.channel_locked.discard)(int(channel))
+        return self
+
+    def mute_channel(self, channel: int, muted: bool = True):
+        (self.channel_muted.add if muted
+         else self.channel_muted.discard)(int(channel))
+        return self
+
+    def top_strip_at(self, frame: int):
+        """Highest visible (unmuted strip + channel) strip at ``frame``,
+        or None -- what the preview shows."""
+        visible = [s for s in self.strips_at(frame) if not s.mute
+                   and s.channel not in self.channel_muted]
+        return visible[-1] if visible else None
+
+    def bind_camera(self, marker_name: str, camera: str):
+        """Bind Camera to Marker: from that marker on, ``camera`` is
+        active until the next bound marker."""
+        for i, m in enumerate(self.markers):
+            if m.name == marker_name:
+                self.markers[i] = replace(m, camera=str(camera))
+                return self
+        raise TimelineError(f"No marker named {marker_name!r}; markers: "
+                            f"{[m.name for m in self.markers]}")
+
+    def camera_at(self, frame: int):
+        """Active bound camera at ``frame`` (last bound marker <= frame)."""
+        active = None
+        for m in sorted(self.markers, key=lambda m: m.frame):
+            if m.frame <= frame and m.camera:
+                active = m.camera
+        return active
+
+    def roll_edit(self, name_a: str, name_b: str, frames: int):
+        """Roll edit: move the cut between adjacent strips A|B by
+        ``frames`` (A grows/shrinks, B's start+trim follow, total and
+        B's end unchanged)."""
+        a, b = self.strip(name_a), self.strip(name_b)
+        if a.channel != b.channel or b.frame_start < a.frame_start:
+            raise TimelineError("roll_edit needs A before B on one channel")
+        new_a_len = a.duration_frames + frames
+        new_b_start = b.frame_start + frames
+        if new_a_len < 1 or b.end_frame - new_b_start < 1:
+            raise TimelineError("roll would shrink a strip below 1 frame")
+        if b.trim_start_frames + frames < 0:
+            raise TimelineError("roll would need source before frame 0")
+        self._replace_strip(a, replace(a, duration_frames=new_a_len))
+        self._replace_strip(b, replace(
+            b, frame_start=new_b_start,
+            duration_frames=b.end_frame - new_b_start,
+            trim_start_frames=b.trim_start_frames + int(round(
+                frames * b.speed))))
+        return self
+
+    def ripple_trim(self, name: str, frames: int):
+        """Ripple trim: change a strip's length by ``frames`` and shift
+        every later strip on the channel (and later markers) with it."""
+        s = self.strip(name)
+        if s.duration_frames + frames < 1:
+            raise TimelineError("ripple trim would shrink below 1 frame")
+        self._replace_strip(s, replace(
+            s, duration_frames=s.duration_frames + frames))
+        self.strips = [
+            replace(x, frame_start=x.frame_start + frames)
+            if x.channel == s.channel and x.frame_start >= s.end_frame
+            else x for x in self.strips]
+        self.markers = sorted(
+            (replace(m, frame=m.frame + frames)
+             if m.frame >= s.end_frame else m for m in self.markers),
+            key=lambda m: m.frame)
+        return self
+
+    def slide(self, name: str, frames: int):
+        """Slide edit: move a strip by ``frames``; neighbours on the
+        channel trim/extend to fill (their far ends stay put)."""
+        s = self.strip(name)
+        if s.frame_start + frames < 0:
+            raise TimelineError("slide would move the strip before frame 0")
+        same = sorted((x for x in self.strips
+                       if x.channel == s.channel and x.name != name),
+                      key=lambda x: x.frame_start)
+        prev = [x for x in same if x.end_frame <= s.frame_start]
+        nxt = [x for x in same if x.frame_start >= s.end_frame]
+        if prev:
+            p = prev[-1]
+            if p.duration_frames + frames < 1:
+                raise TimelineError("slide would crush the previous strip")
+            self._replace_strip(p, replace(
+                p, duration_frames=p.duration_frames + frames))
+        if nxt:
+            n = nxt[0]
+            if n.duration_frames - frames < 1 or \
+                    n.trim_start_frames + frames < 0:
+                raise TimelineError("slide would crush the next strip")
+            self._replace_strip(n, replace(
+                n, frame_start=n.frame_start + frames,
+                duration_frames=n.duration_frames - frames,
+                trim_start_frames=n.trim_start_frames + int(round(
+                    frames * n.speed))))
+        self._replace_strip(s, replace(s, frame_start=s.frame_start + frames))
+        return self
+
+    def swap(self, name_a: str, name_b: str):
+        """Swap two strips' timeline positions (channels kept)."""
+        a, b = self.strip(name_a), self.strip(name_b)
+        self._replace_strip(a, replace(a, frame_start=b.frame_start))
+        self._replace_strip(b, replace(b, frame_start=a.frame_start))
+        return self
+
+    def to_edl(self, title: str = "ASHEN") -> str:
+        """CMX3600 EDL export: one event per picture strip, source and
+        record timecodes at the timeline fps."""
+        lines = [f"TITLE: {title}", "FCM: NON-DROP FRAME", ""]
+        events = sorted((s for s in self.strips if not s.is_audio),
+                        key=lambda s: (s.frame_start, s.channel))
+        for i, s in enumerate(events, 1):
+            src_in = s.trim_start_frames
+            src_out = src_in + int(round(s.duration_frames * s.speed))
+            lines.append(
+                f"{i:03d}  AX       V     C        "
+                f"{format_timecode(src_in, self.fps)} "
+                f"{format_timecode(src_out, self.fps)} "
+                f"{format_timecode(s.frame_start, self.fps)} "
+                f"{format_timecode(s.end_frame, self.fps)}")
+            lines.append(f"* FROM CLIP NAME: {s.source or s.name}")
+        return "\n".join(lines) + "\n"
+
     # -- markers, ducking, loudnorm -------------------------------------------
     def marker(self, name: str, *, at_frame: Optional[int] = None,
                at_seconds: Optional[float] = None, color: str = "white",
-               note: str = "") -> "Timeline":
+               note: str = "", camera: Optional[str] = None) -> "Timeline":
         if (at_frame is None) == (at_seconds is None):
             raise TimelineError("Give exactly one of at_frame= or at_seconds= "
                                 "for the marker, e.g. at_seconds=4.")
         frame = at_frame if at_frame is not None else self.frames(at_seconds)
         self.markers.append(Marker(name=name, frame=frame, color=color,
-                                   note=note))
+                                   note=note, camera=camera))
         self.markers.sort(key=lambda m: m.frame)
         return self
 

@@ -777,3 +777,224 @@ def sample_field(fields, points, velocity=(0, 0, 0), time=0.0, charge=1.0):
     """Accelerations at many points (proof plots, debugging, AI checks)."""
     stack = _as_stack(fields)
     return [stack.acceleration(p, velocity, time, charge) for p in points]
+
+
+# ================================================================ breadth
+# Remaining Blender effector shapes/wrappers. Every field keeps the
+# acceleration(position, velocity, time, charge) protocol, so they
+# compose with FieldStack / step_with_fields unchanged.
+
+@dataclass
+class UniformField:
+    """Constant acceleration everywhere (extra gravity, conveyor push)."""
+    acceleration_vec: tuple = (0.0, 0.0, -9.81)
+
+    def __post_init__(self):
+        self.acceleration_vec = _vec(self.acceleration_vec, "acceleration")
+
+    def acceleration(self, position, velocity=(0, 0, 0), time=0.0,
+                     charge=1.0):
+        return self.acceleration_vec
+
+
+@dataclass
+class BuoyancyField(_Falloff):
+    """Upward lift inside a region (underwater / hot-air rise):
+    strength m/s^2 up, stronger below ``surface_z``."""
+    center: tuple = (0.0, 0.0, 0.0)
+    strength: float = 12.0
+    surface_z: float = 0.0
+    radius: object = None
+    falloff_power: float = 1.0
+
+    def __post_init__(self):
+        self.center = _vec(self.center, "center")
+        self.strength = _num(self.strength, "strength")
+        self.surface_z = _num(self.surface_z, "surface_z")
+        self._init_falloff()
+
+    def acceleration(self, position, velocity=(0, 0, 0), time=0.0,
+                     charge=1.0):
+        depth = self.surface_z - position[2]
+        if depth <= 0:
+            return (0.0, 0.0, 0.0)
+        dist = _len(_sub(position, self.center))
+        scale = _falloff(dist, self.radius, self.falloff_power)
+        return (0.0, 0.0, self.strength * min(1.0, depth) * scale)
+
+
+@dataclass
+class RepelSphereField(_Falloff):
+    """Push out of a sphere (force-field collider / shockwave core):
+    acceleration grows toward the centre."""
+    center: tuple = (0.0, 0.0, 0.0)
+    radius: float = 1.0
+    strength: float = 20.0
+    falloff_power: float = 1.0
+
+    def __post_init__(self):
+        self.center = _vec(self.center, "center")
+        self.radius = _num(self.radius, "radius", lo=1e-9)
+        self.strength = _num(self.strength, "strength")
+        self._init_falloff()
+
+    def acceleration(self, position, velocity=(0, 0, 0), time=0.0,
+                     charge=1.0):
+        delta = _sub(position, self.center)
+        dist = _len(delta)
+        if dist >= self.radius:
+            return (0.0, 0.0, 0.0)
+        direction = _mul(delta, 1.0 / dist) if dist > 1e-9 else (0, 0, 1)
+        depth = 1.0 - dist / self.radius
+        return _mul(direction, self.strength * depth ** self.falloff_power)
+
+
+@dataclass
+class PlaneAttractorField:
+    """Pull toward a plane (gravity floor / magnet wall): acceleration
+    along -normal proportional to signed distance, capped."""
+    normal: tuple = (0.0, 0.0, 1.0)
+    offset: float = 0.0
+    strength: float = 4.0
+    max_accel: float = 30.0
+
+    def __post_init__(self):
+        self.normal = _unit(_vec(self.normal, "normal"), "normal")
+        self.offset = _num(self.offset, "offset")
+        self.strength = _num(self.strength, "strength", lo=0)
+        self.max_accel = _num(self.max_accel, "max_accel", lo=0)
+
+    def acceleration(self, position, velocity=(0, 0, 0), time=0.0,
+                     charge=1.0):
+        signed = _dot(position, self.normal) - self.offset
+        pull = max(-self.max_accel,
+                   min(self.max_accel, -self.strength * signed))
+        return _mul(self.normal, pull)
+
+
+@dataclass
+class MaskedField:
+    """Wrapper: inner field only inside a sphere (effector mask)."""
+    inner: object = None
+    center: tuple = (0.0, 0.0, 0.0)
+    radius: float = 2.0
+    invert: bool = False
+
+    def __post_init__(self):
+        if self.inner is None or not hasattr(self.inner, "acceleration"):
+            raise ValueError("MaskedField needs an inner field")
+        self.center = _vec(self.center, "center")
+        self.radius = _num(self.radius, "radius", lo=1e-9)
+
+    def acceleration(self, position, velocity=(0, 0, 0), time=0.0,
+                     charge=1.0):
+        inside = _len(_sub(position, self.center)) <= self.radius
+        if inside == bool(self.invert):
+            return (0.0, 0.0, 0.0)
+        return self.inner.acceleration(position, velocity, time, charge)
+
+
+@dataclass
+class PulsedField:
+    """Wrapper: inner field gated by a square/sine pulse in time
+    (heartbeat blast, strobe wind). duty = on-fraction of period."""
+    inner: object = None
+    period: float = 1.0
+    duty: float = 0.5
+    smooth: bool = False
+
+    def __post_init__(self):
+        if self.inner is None or not hasattr(self.inner, "acceleration"):
+            raise ValueError("PulsedField needs an inner field")
+        self.period = _num(self.period, "period", lo=1e-9)
+        self.duty = _num(self.duty, "duty", lo=0, hi=1)
+
+    def envelope(self, time):
+        phase = (float(time) % self.period) / self.period
+        if self.smooth:
+            return max(0.0, math.sin(math.pi * phase / max(self.duty, 1e-9))) \
+                if phase < self.duty else 0.0
+        return 1.0 if phase < self.duty else 0.0
+
+    def acceleration(self, position, velocity=(0, 0, 0), time=0.0,
+                     charge=1.0):
+        scale = self.envelope(time)
+        if not scale:
+            return (0.0, 0.0, 0.0)
+        return _mul(self.inner.acceleration(position, velocity, time,
+                                            charge), scale)
+
+
+@dataclass
+class ClampedField:
+    """Wrapper: cap acceleration magnitude (stability limiter)."""
+    inner: object = None
+    max_accel: float = 25.0
+
+    def __post_init__(self):
+        if self.inner is None or not hasattr(self.inner, "acceleration"):
+            raise ValueError("ClampedField needs an inner field")
+        self.max_accel = _num(self.max_accel, "max_accel", lo=0)
+
+    def acceleration(self, position, velocity=(0, 0, 0), time=0.0,
+                     charge=1.0):
+        accel = self.inner.acceleration(position, velocity, time, charge)
+        mag = _len(accel)
+        if mag > self.max_accel and mag > 0:
+            return _mul(accel, self.max_accel / mag)
+        return accel
+
+
+def uniform(acceleration=(0, 0, -9.81)):
+    return UniformField(acceleration)
+
+
+def buoyancy(center=(0, 0, 0), strength=12.0, **kw):
+    return BuoyancyField(center, strength, **kw)
+
+
+def repel_sphere(center=(0, 0, 0), radius=1.0, strength=20.0, **kw):
+    return RepelSphereField(center, radius, strength, **kw)
+
+
+def plane_attractor(normal=(0, 0, 1), offset=0.0, strength=4.0, **kw):
+    return PlaneAttractorField(normal, offset, strength, **kw)
+
+
+def masked(field, center=(0, 0, 0), radius=2.0, invert=False):
+    return MaskedField(field, center, radius, invert)
+
+
+def pulsed(field, period=1.0, duty=0.5, smooth=False):
+    return PulsedField(field, period, duty, smooth)
+
+
+def clamped(field, max_accel=25.0):
+    return ClampedField(field, max_accel)
+
+
+def scaled(field, factor):
+    """Scale any field's strength (negative = invert)."""
+    return WeightedField(field, weight=_num(factor, "factor"))
+
+
+def field_stats(fields, points, velocity=(0, 0, 0), time=0.0):
+    """{mean, max} acceleration magnitude over sample points."""
+    samples = sample_field(fields, points, velocity, time)
+    mags = [_len(s) for s in samples]
+    if not mags:
+        return {"mean": 0.0, "max": 0.0, "count": 0}
+    return {"mean": sum(mags) / len(mags), "max": max(mags),
+            "count": len(mags)}
+
+
+def gravity_well(center=(0, 0, 2), strength=30.0, radius=6.0):
+    """Preset: softened point gravity that captures orbiting debris."""
+    return attractor(center=center, strength=strength, radius=radius)
+
+
+__all__ += ["UniformField", "BuoyancyField", "RepelSphereField",
+            "PlaneAttractorField", "MaskedField", "PulsedField",
+            "ClampedField", "uniform", "buoyancy", "repel_sphere",
+            "plane_attractor", "masked", "pulsed", "clamped", "scaled",
+            "field_stats", "gravity_well"]

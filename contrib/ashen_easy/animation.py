@@ -68,6 +68,13 @@ __all__ = [
     # constraints / shot
     "LookAtConstraint", "FollowConstraint", "apply_constraints",
     "Shot", "ShotFrame",
+    # breadth: keying sets / autokey / bake / dope sheet / motion paths /
+    # pose tools / slotted actions (Blender 4.4 layered actions)
+    "KEYING_SETS", "keying_set_channels", "AutoKeyer", "bake_action",
+    "clean_keyframes", "dope_sheet_summary", "next_keyframe",
+    "previous_keyframe", "mirror_fcurve", "scale_fcurve_time",
+    "motion_path", "onion_skin", "pose_breakdown", "push_pose",
+    "relax_pose", "SlottedAction",
 ]
 
 Number = Union[int, float]
@@ -2241,3 +2248,402 @@ class Shot:
             raise ValueError("fps must be positive")
         count = int(math.floor(self.duration * fps + 1e-9)) + 1
         return [self.sample(i / fps) for i in range(count)]
+
+
+# --------------------------------------------------------------------------
+# Breadth: keying sets, autokeying, baking, dope sheet, motion paths,
+# pose tools, slotted (layered) actions.  Blender semantics, plain data.
+# --------------------------------------------------------------------------
+
+# Blender built-in keying sets: channel = (data_path, array_index).
+KEYING_SETS = {
+    "location": tuple(("location", i) for i in range(3)),
+    "rotation": tuple(("rotation", i) for i in range(3)),
+    "scale": tuple(("scale", i) for i in range(3)),
+    "loc_rot": tuple(("location", i) for i in range(3))
+               + tuple(("rotation", i) for i in range(3)),
+    "loc_rot_scale": tuple((p, i) for p in ("location", "rotation", "scale")
+                           for i in range(3)),
+    "delta_location": tuple(("delta_location", i) for i in range(3)),
+    "delta_rotation": tuple(("delta_rotation", i) for i in range(3)),
+    "delta_scale": tuple(("delta_scale", i) for i in range(3)),
+}
+
+
+def keying_set_channels(name):
+    """Channels of a built-in keying set, e.g. 'loc_rot_scale' -> 9 pairs."""
+    key = _norm_name(name)
+    if key not in KEYING_SETS:
+        raise ValueError(f"unknown keying set {name!r}; have "
+                         f"{', '.join(sorted(KEYING_SETS))}")
+    return KEYING_SETS[key]
+
+
+def _channel_value(values, data_path, index):
+    """Read one channel from {path: scalar|vec} or {(path, index): scalar}."""
+    if (data_path, index) in values:
+        return _finite(values[(data_path, index)], f"{data_path}[{index}]")
+    if data_path in values:
+        v = values[data_path]
+        if isinstance(v, Sequence) and not isinstance(v, (str, bytes)):
+            if index >= len(v):
+                raise ValueError(f"{data_path} has {len(v)} components, "
+                                 f"no index {index}")
+            return _finite(v[index], f"{data_path}[{index}]")
+        if index == 0:
+            return _finite(v, data_path)
+    raise ValueError(f"no value for channel {data_path}[{index}]")
+
+
+class AutoKeyer:
+    """Blender autokeying over an Action.
+
+    ``record(frame, values)`` inserts keys for the keying-set channels
+    present in ``values`` ({path: vec} or {(path, index): scalar}).
+    Modes: 'replace' keys every set channel every call;
+    'insert_available' only keys channels that already have an F-curve;
+    ``only_insert_needed=True`` skips channels whose value equals the
+    curve's current value at that frame (Blender's Only Insert Needed).
+    Returns the list of (data_path, index) actually keyed.
+    """
+
+    def __init__(self, action=None, keying_set="loc_rot_scale", *,
+                 mode="replace", only_insert_needed=False,
+                 interpolation="bezier"):
+        if mode not in ("replace", "insert_available"):
+            raise ValueError("autokey mode must be 'replace' or "
+                             "'insert_available'")
+        if interpolation not in INTERPOLATIONS:
+            raise ValueError(f"interpolation must be one of {INTERPOLATIONS}")
+        self.action = action if action is not None else Action("autokey")
+        self.channels = keying_set_channels(keying_set)
+        self.keying_set = _norm_name(keying_set)
+        self.mode = mode
+        self.only_insert_needed = bool(only_insert_needed)
+        self.interpolation = interpolation
+
+    def record(self, frame, values):
+        frame = _finite(frame, "frame")
+        keyed = []
+        for data_path, index in self.channels:
+            try:
+                value = _channel_value(values, data_path, index)
+            except ValueError:
+                continue                      # channel not posed: skip
+            existing = [c for c in self.action.fcurves
+                        if c.data_path == data_path
+                        and c.array_index == index]
+            if self.mode == "insert_available" and not existing:
+                continue
+            if self.only_insert_needed and existing and len(existing[0]) \
+                    and abs(existing[0].evaluate(frame) - value) <= 1e-9:
+                continue
+            curve = existing[0] if existing else \
+                self.action.add_fcurve(data_path, index)
+            curve.insert(frame, value, self.interpolation)
+            keyed.append((data_path, index))
+        return keyed
+
+
+def bake_action(source, start, end, step=1.0, name="baked"):
+    """Bake Action / Clip / Mixer / callable(frame)->dict to a new Action
+    with a linear key every ``step`` frames (Blender Bake Action).
+    Dict keys may be (data_path, index) pairs or plain channel names
+    (scalar, or vec -> one curve per component)."""
+    start, end = _finite(start, "start"), _finite(end, "end")
+    step = _finite(step, "step")
+    if step <= 0 or end < start:
+        raise ValueError("bake_action needs step > 0 and end >= start")
+    if isinstance(source, Action):
+        sample = source.evaluate
+    elif isinstance(source, (Clip, Mixer)):
+        sample = source.sample
+    elif callable(source):
+        sample = source
+    else:
+        raise TypeError("bake_action source must be Action/Clip/Mixer/callable")
+    out = Action(name)
+    frames, f = [], start
+    while f <= end + 1e-9:
+        frames.append(min(f, end))
+        f += step
+    if frames[-1] < end:
+        frames.append(end)
+    for frame in frames:
+        values = sample(frame)
+        if not isinstance(values, Mapping):
+            raise TypeError("bake source must return a dict of channels")
+        for key, value in values.items():
+            if isinstance(key, tuple):
+                path, index = str(key[0]), int(key[1])
+                _bake_key(out, path, index, frame, _finite(value, str(key)))
+            elif isinstance(value, Sequence) \
+                    and not isinstance(value, (str, bytes)):
+                for i, component in enumerate(value):
+                    _bake_key(out, str(key), i, frame,
+                              _finite(component, f"{key}[{i}]"))
+            else:
+                _bake_key(out, str(key), 0, frame, _finite(value, str(key)))
+    return out
+
+
+def _bake_key(action, path, index, frame, value):
+    for curve in action.fcurves:
+        if curve.data_path == path and curve.array_index == index:
+            curve.insert(frame, value, "linear")
+            return
+    action.add_fcurve(path, index).insert(frame, value, "linear")
+
+
+def clean_keyframes(curve, threshold=1e-4):
+    """Blender Clean Keyframes: drop interior keys whose value lies within
+    ``threshold`` of the straight line between their neighbours (flat /
+    redundant keys).  Mutates ``curve``; returns keys removed."""
+    if not isinstance(curve, FCurve):
+        raise TypeError("clean_keyframes needs an FCurve")
+    threshold = _finite(threshold, "threshold")
+    if threshold < 0:
+        raise ValueError("threshold must be >= 0")
+    removed, i = 0, 1
+    while i < len(curve._points) - 1:
+        a, p, b = curve._points[i - 1], curve._points[i], curve._points[i + 1]
+        span = b.frame - a.frame
+        expected = a.value if span == 0 else \
+            a.value + (b.value - a.value) * (p.frame - a.frame) / span
+        if abs(p.value - expected) <= threshold:
+            curve._points.pop(i)
+            removed += 1
+        else:
+            i += 1
+    return removed
+
+
+def dope_sheet_summary(action):
+    """Dope-sheet Summary channel: {frame: {channels, keyframe_types}}
+    plus per-channel key frames -- the data behind the summary row."""
+    if not isinstance(action, Action):
+        raise TypeError("dope_sheet_summary needs an Action")
+    frames, channels = {}, {}
+    for curve in action.fcurves:
+        label = f"{curve.data_path}[{curve.array_index}]"
+        channels[label] = [p.frame for p in curve.points]
+        for point in curve.points:
+            entry = frames.setdefault(point.frame,
+                                      {"channels": [], "types": []})
+            entry["channels"].append(label)
+            if point.keyframe_type not in entry["types"]:
+                entry["types"].append(point.keyframe_type)
+    return {"frames": {f: frames[f] for f in sorted(frames)},
+            "channels": channels,
+            "frame_range": action.frame_range}
+
+
+def _key_frames(source):
+    if isinstance(source, FCurve):
+        return sorted(p.frame for p in source.points)
+    if isinstance(source, Action):
+        return sorted(dope_sheet_summary(source)["frames"])
+    raise TypeError("expected an FCurve or Action")
+
+
+def next_keyframe(source, frame):
+    """First key frame strictly after ``frame`` (Jump to Next Keyframe),
+    or None."""
+    frame = _finite(frame, "frame")
+    return next((f for f in _key_frames(source) if f > frame), None)
+
+
+def previous_keyframe(source, frame):
+    """Last key frame strictly before ``frame``, or None."""
+    frame = _finite(frame, "frame")
+    before = [f for f in _key_frames(source) if f < frame]
+    return before[-1] if before else None
+
+
+def mirror_fcurve(curve, pivot=None):
+    """Mirror keys in time about ``pivot`` (default: curve midpoint) --
+    graph-editor Mirror.  Returns a new FCurve; handles mirror too."""
+    if not isinstance(curve, FCurve):
+        raise TypeError("mirror_fcurve needs an FCurve")
+    lo, hi = curve.frame_range
+    pivot = (lo + hi) / 2 if pivot is None else _finite(pivot, "pivot")
+    out = FCurve(curve.data_path, curve.array_index, group=curve.group,
+                 extrapolation=curve.extrapolation)
+    for p in curve.points:
+        out.insert(FCurvePoint(
+            2 * pivot - p.frame, p.value, p.interpolation, easing=p.easing,
+            handle_left_type=p.handle_right_type,
+            handle_right_type=p.handle_left_type,
+            handle_left=(2 * pivot - p.handle_right[0], p.handle_right[1])
+                        if p.handle_right else None,
+            handle_right=(2 * pivot - p.handle_left[0], p.handle_left[1])
+                         if p.handle_left else None,
+            back=p.back, amplitude=p.amplitude, period=p.period,
+            keyframe_type=p.keyframe_type))
+    return out
+
+
+def scale_fcurve_time(curve, factor, pivot=0.0):
+    """Scale key times about ``pivot`` (graph-editor Scale X): factor 2
+    makes the animation twice as slow.  Returns a new FCurve."""
+    if not isinstance(curve, FCurve):
+        raise TypeError("scale_fcurve_time needs an FCurve")
+    factor = _finite(factor, "factor")
+    if factor == 0:
+        raise ValueError("factor must be nonzero")
+    pivot = _finite(pivot, "pivot")
+    out = FCurve(curve.data_path, curve.array_index, group=curve.group,
+                 extrapolation=curve.extrapolation)
+    for p in curve.points:
+        def move(handle):
+            return (pivot + (handle[0] - pivot) * factor, handle[1]) \
+                if handle else None
+        out.insert(FCurvePoint(
+            pivot + (p.frame - pivot) * factor, p.value, p.interpolation,
+            easing=p.easing, handle_left_type=p.handle_left_type,
+            handle_right_type=p.handle_right_type,
+            handle_left=move(p.handle_left),
+            handle_right=move(p.handle_right),
+            back=p.back, amplitude=p.amplitude, period=p.period,
+            keyframe_type=p.keyframe_type))
+    return out
+
+
+def motion_path(sample, frames):
+    """Blender Motion Paths as data: sample ``sample(frame) -> (x,y,z)``
+    at ``frames``; returns points, per-segment lengths/speeds (per frame),
+    total length.  Speeds expose spacing/easing at a glance."""
+    if not callable(sample):
+        raise TypeError("motion_path sample must be callable(frame)->point")
+    frames = [_finite(f, "frame") for f in frames]
+    if len(frames) < 2:
+        raise ValueError("motion_path needs at least two frames")
+    points = [_point3(sample(f), "motion path point") for f in frames]
+    segments, speeds = [], []
+    for i in range(1, len(points)):
+        length = _dist(points[i - 1], points[i])
+        dt = frames[i] - frames[i - 1]
+        segments.append(length)
+        speeds.append(length / dt if dt else 0.0)
+    return {"frames": frames, "points": points, "segment_lengths": segments,
+            "speeds": speeds, "total_length": sum(segments)}
+
+
+def onion_skin(sample, frame, before=2, after=2, step=1.0):
+    """Ghosting / onion skin: ``{offset_frames: sample(frame+offset)}``
+    for offsets -before*step .. +after*step (0 = current frame)."""
+    if not callable(sample):
+        raise TypeError("onion_skin sample must be callable")
+    frame, step = _finite(frame, "frame"), _finite(step, "step")
+    if step <= 0 or int(before) != before or int(after) != after \
+            or before < 0 or after < 0:
+        raise ValueError("before/after must be ints >= 0 and step > 0")
+    return {i * step: sample(frame + i * step)
+            for i in range(-int(before), int(after) + 1)}
+
+
+def _pose_blend(a, b, factor, what):
+    if not isinstance(a, Mapping) or not isinstance(b, Mapping):
+        raise TypeError(f"{what} poses must be dicts of channel -> value")
+    out = {}
+    for key in set(a) | set(b):
+        va, vb = a.get(key, b.get(key)), b.get(key, a.get(key))
+        if isinstance(va, Sequence) and not isinstance(va, (str, bytes)):
+            out[key] = lerp(_vec(va, str(key)), _vec(vb, str(key)), factor)
+        else:
+            out[key] = lerp(_finite(va, str(key)), _finite(vb, str(key)),
+                            factor)
+    return out
+
+
+def pose_breakdown(previous, following, factor=0.5):
+    """Pose Breakdowner: pose at ``factor`` between two key poses
+    (0 = previous, 1 = following; >1 / <0 extrapolate)."""
+    return _pose_blend(previous, following, _finite(factor, "factor"),
+                       "breakdown")
+
+
+def push_pose(current, reference, factor=1.0):
+    """Push Pose: exaggerate ``current`` away from ``reference`` by
+    ``factor`` (1 = unchanged, 2 = twice as far from reference)."""
+    factor = _finite(factor, "factor")
+    return _pose_blend(reference, current, factor, "push")
+
+
+def relax_pose(current, rest, factor=0.5):
+    """Relax Pose: move ``current`` toward ``rest`` by ``factor``."""
+    factor = _finite(factor, "factor")
+    if not 0.0 <= factor <= 1.0:
+        raise ValueError("relax factor must be in [0, 1]")
+    return _pose_blend(current, rest, factor, "relax")
+
+
+class SlottedAction:
+    """Blender 4.4+ slotted/layered action: named slots, each a channel
+    bag (an Action); objects are assigned a slot and evaluate through it,
+    so one action animates many objects with per-object channels.
+
+        act = SlottedAction("walk")
+        act.add_slot("Hero").add_fcurve("location", 2, [(0, 0), (24, 1)])
+        act.assign("HeroObject", "Hero")
+        act.evaluate("HeroObject", 12)   # {("location", 2): 0.5}
+    """
+
+    def __init__(self, name="action", slots=None):
+        self.name = str(name)
+        self._slots = {}
+        self._assignments = {}
+        for slot_name, action in (slots or {}).items():
+            self.add_slot(slot_name, action)
+
+    def add_slot(self, slot, action=None):
+        slot = str(slot)
+        if not slot:
+            raise ValueError("slot name must be non-empty")
+        if action is None:
+            action = Action(slot)
+        elif not isinstance(action, Action):
+            raise TypeError("slot content must be an Action (channel bag)")
+        self._slots[slot] = action
+        return action
+
+    @property
+    def slots(self):
+        return list(self._slots)
+
+    def channelbag(self, slot):
+        """The Action holding ``slot``'s F-curves."""
+        try:
+            return self._slots[slot]
+        except KeyError:
+            raise ValueError(f"no slot {slot!r}; slots: {self.slots}") \
+                from None
+
+    def assign(self, object_name, slot):
+        self.channelbag(slot)                     # validate
+        self._assignments[str(object_name)] = slot
+        return self
+
+    def slot_for(self, object_name):
+        return self._assignments.get(str(object_name))
+
+    def evaluate(self, object_name, frame):
+        slot = self.slot_for(object_name)
+        if slot is None:
+            raise ValueError(f"{object_name!r} has no slot assigned in "
+                             f"{self.name!r}")
+        return self._slots[slot].evaluate(frame)
+
+    def to_dict(self):
+        return {"name": self.name,
+                "slots": {s: a.to_dict() for s, a in self._slots.items()},
+                "assignments": dict(self._assignments)}
+
+    @classmethod
+    def from_dict(cls, data):
+        out = cls(data["name"],
+                  {s: Action.from_dict(a)
+                   for s, a in data.get("slots", {}).items()})
+        for obj, slot in data.get("assignments", {}).items():
+            out.assign(obj, slot)
+        return out

@@ -48,6 +48,8 @@ __all__ = [
     "list_looks", "get_look", "filter_complex",
     "mux_command", "mux_command_str", "run_mux",
     "plan", "describe",
+    "frame_path", "frame_sequence", "stamp_text", "stamp_filter",
+    "aspect_fit",
 ]
 
 PathLike = Union[str, os.PathLike]
@@ -622,7 +624,9 @@ def describe() -> dict[str, Any]:
         "looks": list_looks(),
         "safe_area_kinds": SAFE_AREA_KINDS,
         "functions": ["plan", "mux_command", "run_mux", "safe_area",
-                      "caption_area", "filter_complex", "BatchQueue"],
+                      "caption_area", "filter_complex", "BatchQueue",
+                      "frame_path", "frame_sequence", "stamp_text",
+                      "stamp_filter", "aspect_fit"],
     }
 
 
@@ -840,3 +844,118 @@ class BatchQueue:
                 self.mark_done(job.id)
                 rendered.append(job.id)
         return {**self.summary(), "rendered": rendered, "failed_now": failed}
+
+
+# ------------------------------------------------- frame naming / stamp / fit
+def frame_path(template: str, frame: int) -> str:
+    """Blender-style frame placeholder: ``render_####.png`` + 42 ->
+    ``render_0042.png``. Also accepts printf ``%04d``. A template with
+    neither placeholder raises (it would overwrite one file per frame).
+    Negative frames keep their sign inside the padding width.
+    """
+    if not isinstance(frame, int) or isinstance(frame, bool):
+        raise ValueError(f"frame must be an int, got {frame!r}")
+    m = re.search(r"#+", template)
+    if m:
+        width = len(m.group(0))
+        return template[:m.start()] + f"{frame:0{width}d}" + template[m.end():]
+    if re.search(r"%\d*d", template):
+        return template % frame
+    raise ValueError(f"template {template!r} has no #### or %04d placeholder; "
+                     "every frame would write the same file")
+
+
+def frame_sequence(template: str, start: int, end: int,
+                   step: int = 1) -> list[str]:
+    """All output paths for a frame range (Blender Frame Range + Step).
+
+    Inclusive of ``end`` when it lands on the step grid; ``step`` may be
+    negative for reverse renders. Empty range raises instead of
+    silently planning a render of nothing.
+    """
+    if step == 0:
+        raise ValueError("step must not be 0")
+    frames = list(range(start, end + (1 if step > 0 else -1), step))
+    if not frames:
+        raise ValueError(f"empty frame range start={start} end={end} step={step}")
+    return [frame_path(template, f) for f in frames]
+
+
+def stamp_text(*, frame: int, fps: float = 24, scene: str = "",
+               camera: str = "", note: str = "") -> str:
+    """Metadata stamp line (Blender Output > Metadata / burn-in text).
+
+    ``stamp_text(frame=42, fps=24, scene='hero')`` ->
+    ``'hero  frame 42  00:00:01:18'`` (timecode HH:MM:SS:FF).
+    """
+    if fps <= 0:
+        raise ValueError(f"fps must be > 0, got {fps}")
+    total = int(frame)
+    sign = "-" if total < 0 else ""
+    total = abs(total)
+    ff = total % int(round(fps)) if fps == int(fps) else int((total / fps % 1) * fps)
+    secs = int(total / fps)
+    tc = f"{sign}{secs // 3600:02d}:{secs % 3600 // 60:02d}:{secs % 60:02d}:{ff:02d}"
+    parts = [p for p in (scene, camera) if p]
+    parts += [f"frame {frame}", tc]
+    if note:
+        parts.append(note)
+    return "  ".join(parts)
+
+
+def stamp_filter(text: str, *, fontsize: int = 28, margin: int = 24,
+                 position: str = "bottom_left") -> str:
+    """ffmpeg ``drawtext`` filter burning a stamp into the frame.
+
+    Text is escaped for drawtext (``:``, ``'``, ``\\``, ``%``); position
+    is one of bottom_left/bottom_right/top_left/top_right. Chain it
+    after scale in a filter_complex. Needs a fontconfig font on the
+    render box (ffmpeg default); no font file is bundled.
+    """
+    if position not in ("bottom_left", "bottom_right", "top_left", "top_right"):
+        raise ValueError(f"unknown stamp position {position!r}")
+    if fontsize < 8 or margin < 0:
+        raise ValueError("fontsize >= 8 and margin >= 0 required")
+    esc = (text.replace("\\", "\\\\").replace(":", "\\:")
+           .replace("'", "\\'").replace("%", "\\%"))
+    x = str(margin) if position.endswith("left") else f"w-tw-{margin}"
+    y = str(margin) if position.startswith("top") else f"h-th-{margin}"
+    return (f"drawtext=text='{esc}':fontsize={fontsize}:fontcolor=white:"
+            f"box=1:boxcolor=black@0.45:boxborderw=8:x={x}:y={y}")
+
+
+def aspect_fit(src_w: int, src_h: int, preset: Any = "shorts",
+               mode: str = "fit") -> dict[str, Any]:
+    """Fit a source frame into an output preset (letterbox / crop math).
+
+    ``mode='fit'`` scales inside with bars, ``'fill'`` scales to cover
+    and centre-crops, ``'stretch'`` distorts. Returns scaled size, bar
+    sizes or crop rect, scale factor and the ffmpeg filter fragment.
+    """
+    if src_w < 1 or src_h < 1:
+        raise ValueError(f"source size must be positive, got {src_w}x{src_h}")
+    if mode not in ("fit", "fill", "stretch"):
+        raise ValueError(f"mode must be fit/fill/stretch, got {mode!r}")
+    p = get_preset(preset)
+    if mode == "stretch":
+        return {"mode": mode, "preset": p.name, "scale": None,
+                "scaled": (p.width, p.height), "bars": (0, 0, 0, 0),
+                "crop": None,
+                "filter": f"scale={p.width}:{p.height},setsar=1"}
+    scale = (min if mode == "fit" else max)(p.width / src_w, p.height / src_h)
+    sw = max(2, int(round(src_w * scale / 2)) * 2)
+    sh = max(2, int(round(src_h * scale / 2)) * 2)
+    if mode == "fit":
+        left, top = (p.width - sw) // 2, (p.height - sh) // 2
+        return {"mode": mode, "preset": p.name, "scale": round(scale, 6),
+                "scaled": (sw, sh),
+                "bars": (left, top, p.width - sw - left, p.height - sh - top),
+                "crop": None,
+                "filter": (f"scale={sw}:{sh},pad={p.width}:{p.height}:"
+                           f"{left}:{top},setsar=1")}
+    cx, cy = (sw - p.width) // 2, (sh - p.height) // 2
+    return {"mode": mode, "preset": p.name, "scale": round(scale, 6),
+            "scaled": (sw, sh), "bars": (0, 0, 0, 0),
+            "crop": (cx, cy, p.width, p.height),
+            "filter": (f"scale={sw}:{sh},crop={p.width}:{p.height}:"
+                       f"{cx}:{cy},setsar=1")}

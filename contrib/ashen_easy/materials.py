@@ -1289,6 +1289,20 @@ class PrincipledParams:
     volume_temperature: float = 1000.0
     emission: str = "#000000"
     emission_strength: float = 0.0
+    # Blender 4.x Principled sub-inputs (Ember breadth): all real data,
+    # validated/blended/serialised; pathtrace_kwargs stays the subset the
+    # renderer consumes today, the rest shade in shade_principled/graphs.
+    specular_ior_level: float = 0.5
+    diffuse_roughness: float = 0.0
+    transmission_roughness: float = 0.0
+    subsurface_scale: float = 1.0
+    subsurface_ior: float = 1.4
+    subsurface_anisotropy: float = 0.0
+    coat_tint: str = "#ffffff"
+    coat_normal: tuple = None
+    anisotropy_rotation: float = 0.0
+    thin_film_ior: float = 1.3
+    tangent: tuple = None
     normal: tuple = None        # per-fragment shading normal (Bump/
     # NormalMap node output), world space; None = geometric normal.
     # Resolved per hit by pathtrace, so it is not in pathtrace_kwargs().
@@ -1297,12 +1311,14 @@ class PrincipledParams:
         for field in ("base_color", "subsurface_color", "sheen_color", "emission",
                       "transparent_color", "volume_color",
                       "volume_absorption_color", "volume_emission_color",
-                      "volume_blackbody_tint"):
+                      "volume_blackbody_tint", "coat_tint"):
             object.__setattr__(self, field, parse_color(getattr(self, field)))
         for field in ("roughness", "metallic", "subsurface", "coat",
                       "coat_roughness", "sheen", "sheen_roughness",
                       "anisotropy", "specular_tint_amount", "thin_film",
-                      "transmission", "alpha", "holdout"):
+                      "transmission", "alpha", "holdout",
+                      "specular_ior_level", "diffuse_roughness",
+                      "transmission_roughness"):
             object.__setattr__(self, field, _clamp01(getattr(self, field), field))
         radius = _v3(self.subsurface_radius, "subsurface_radius")
         if any(r < 0.0 or r > 4.0 for r in radius):
@@ -1336,6 +1352,18 @@ class PrincipledParams:
         if self.normal is not None:
             object.__setattr__(self, "normal",
                                _vnorm(self.normal, "normal"))
+        for _f, _lo, _hi in (("subsurface_scale", 0.0, 100.0),
+                             ("subsurface_ior", 1.0, 3.0),
+                             ("subsurface_anisotropy", -0.999, 0.999),
+                             ("thin_film_ior", 1.0, 3.0),
+                             ("anisotropy_rotation", -1.0, 1.0)):
+            _v = float(getattr(self, _f))
+            if not math.isfinite(_v) or not _lo <= _v <= _hi:
+                raise ValueError(f"{_f} must be in [{_lo}, {_hi}], got {_v}")
+            object.__setattr__(self, _f, _v)
+        for _f in ("coat_normal", "tangent"):
+            if getattr(self, _f) is not None:
+                object.__setattr__(self, _f, _vnorm(getattr(self, _f), _f))
 
     @property
     def clearcoat(self):
@@ -1361,12 +1389,16 @@ class PrincipledParams:
                "ior", "emission_strength", "transmission", "alpha",
                "holdout", "volume_density", "volume_anisotropy",
                "volume_emission_strength", "volume_blackbody_intensity",
-               "volume_temperature")
+               "volume_temperature", "specular_ior_level",
+               "diffuse_roughness", "transmission_roughness",
+               "subsurface_scale", "subsurface_ior",
+               "subsurface_anisotropy", "anisotropy_rotation",
+               "thin_film_ior")
         changes = {f: lerp(getattr(self, f), getattr(other, f)) for f in num}
         for f in ("base_color", "subsurface_color", "sheen_color", "emission",
                   "transparent_color", "volume_color",
                   "volume_absorption_color", "volume_emission_color",
-                  "volume_blackbody_tint"):
+                  "volume_blackbody_tint", "coat_tint"):
             changes[f] = mix_colors(getattr(self, f), getattr(other, f), t)
         changes["subsurface_radius"] = tuple(
             lerp(a, b) for a, b in zip(self.subsurface_radius,
@@ -1385,6 +1417,8 @@ class PrincipledParams:
         out = {f: getattr(self, f) for f in self.__dataclass_fields__}
         out["subsurface_radius"] = list(self.subsurface_radius)
         out["normal"] = list(self.normal) if self.normal else None
+        for _f in ("coat_normal", "tangent"):
+            out[_f] = list(getattr(self, _f)) if getattr(self, _f) else None
         return out
 
     @classmethod
@@ -1396,6 +1430,9 @@ class PrincipledParams:
             data["subsurface_radius"] = tuple(data["subsurface_radius"])
         if data.get("normal") is not None:
             data["normal"] = tuple(data["normal"])
+        for _f in ("coat_normal", "tangent"):
+            if data.get(_f) is not None:
+                data[_f] = tuple(data[_f])
         return cls(**data)
 
     def to_material_spec(self):
@@ -1573,6 +1610,19 @@ NODE_TYPES = {
         "emission": ("color", "#000000"),
         "emission_strength": ("value", 0.0),
         "alpha": ("value", 1.0),
+        "ior": ("value", 1.45), "transmission": ("value", 0.0),
+        "transmission_roughness": ("value", 0.0),
+        "specular_ior_level": ("value", 0.5),
+        "diffuse_roughness": ("value", 0.0),
+        "subsurface_scale": ("value", 1.0),
+        "subsurface_radius": ("vector", (1.0, 0.35, 0.2)),
+        "subsurface_ior": ("value", 1.4),
+        "subsurface_anisotropy": ("value", 0.0),
+        "coat_tint": ("color", "#ffffff"),
+        "coat_normal": ("vector", None),
+        "anisotropy_rotation": ("value", 0.0),
+        "thin_film_ior": ("value", 1.3),
+        "tangent": ("vector", None),
         "normal": ("vector", None)}),
     # -- wave10: Glass / Transparent / Holdout / Volume ------------------
     "glass": ("shader", {"color": ("color", "#ffffff"),
@@ -2851,6 +2901,11 @@ class MaterialNodeGraph:
     def _evaluate_node(self, node, ctx, _depth, output):
         t = node.type
         get = lambda name: self._input(node, name, ctx, _depth)  # noqa: E731
+        _extra = globals().get("_EXTRA_NODE_EVAL")
+        if _extra and t in _extra:
+            _out = _norm(output) if output else NODE_DEFAULT_OUTPUT.get(
+                t, next(iter(NODE_OUTPUTS.get(t, {"out": None}))))
+            return _extra[t](self, node, ctx, _depth, _out, get)
         out = _norm(output) if output else NODE_DEFAULT_OUTPUT.get(
             t, next(iter(NODE_OUTPUTS.get(t, {"out": None}))))
         if t == "value":
@@ -3126,8 +3181,24 @@ class MaterialNodeGraph:
                 metallic=float(get("metallic")),
                 subsurface=float(get("subsurface")),
                 subsurface_color=_as_hex(get("subsurface_color")),
-                subsurface_radius=tuple(params.get(
-                    "subsurface_radius", (1.0, 0.35, 0.2))),
+                subsurface_radius=_as_vector(get("subsurface_radius"))
+                if "subsurface_radius" in node.inputs else tuple(
+                    params.get("subsurface_radius", (1.0, 0.35, 0.2))),
+                specular_ior_level=float(get("specular_ior_level")),
+                diffuse_roughness=float(get("diffuse_roughness")),
+                transmission=float(get("transmission")),
+                transmission_roughness=float(
+                    get("transmission_roughness")),
+                ior=float(get("ior")),
+                subsurface_scale=float(get("subsurface_scale")),
+                subsurface_ior=float(get("subsurface_ior")),
+                subsurface_anisotropy=float(
+                    get("subsurface_anisotropy")),
+                coat_tint=_as_hex(get("coat_tint")),
+                coat_normal=get("coat_normal"),
+                anisotropy_rotation=float(get("anisotropy_rotation")),
+                thin_film_ior=float(get("thin_film_ior")),
+                tangent=get("tangent"),
                 coat=float(coat), coat_roughness=float(get("coat_roughness")),
                 sheen=float(get("sheen")),
                 sheen_color=_as_hex(get("sheen_color")),
@@ -3445,4 +3516,1054 @@ __all__ += [
     "GRADIENT_TYPES", "MIX_BLEND_TYPES",
     "principled_graph", "fresnel_mix_graph", "material_graph_preset",
     "procedural_graph_preset",
+]
+
+
+# --------------------------------------------------------------------------
+# Ember breadth: remaining Blender shader nodes + colour/PBR helpers.
+# Every node below really evaluates (deterministic, stdlib): texture
+# kernels, colour ops, converters, input nodes reading the shading
+# context, vector ops, and shader lobes mapped onto PrincipledParams
+# (the mapping is documented per node; nothing is a silent stub).
+# Context extras honoured when present: attributes={name:value},
+# uv_maps={name:(u,v)}, vertex_colors={name:colour}, ao, curvature,
+# barycentric=(a,b,c), light_path={...}, camera_distance, hair={...},
+# particle={...}, point={...}, volume={...}, tangent_axis.
+# --------------------------------------------------------------------------
+
+def _lin(color):
+    return _linear_color(color) if isinstance(color, str) else _as_vector(color)
+
+
+def _curve_eval(points, x):
+    """Piecewise-linear curve (Float/RGB Curves points, sorted/clamped)."""
+    pts = sorted((float(p[0]), float(p[1])) for p in
+                 (points or [(0.0, 0.0), (1.0, 1.0)]))
+    if x <= pts[0][0]:
+        return pts[0][1]
+    if x >= pts[-1][0]:
+        return pts[-1][1]
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        if x0 <= x <= x1:
+            return y0 if x1 == x0 else y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return pts[-1][1]
+
+
+def kelvin_to_rgb(kelvin):
+    """Blackbody colour (sRGB floats 0..1) for 1000..40000 K
+    (Tanner Helland approximation, as Blender's Blackbody node)."""
+    k = float(kelvin)
+    if not 100.0 <= k <= 40000.0:
+        raise ValueError(f"kelvin must be in [100, 40000], got {kelvin!r}")
+    t = k / 100.0
+    r = 255.0 if t <= 66 else 329.698727446 * (t - 60) ** -0.1332047592
+    g = (99.4708025861 * math.log(t) - 161.1195681661) if t <= 66 \
+        else 288.1221695283 * (t - 60) ** -0.0755148492
+    b = 255.0 if t >= 66 else (0.0 if t <= 19 else
+                               138.5177312231 * math.log(t - 10)
+                               - 305.0447927307)
+    return tuple(max(0.0, min(1.0, c / 255.0)) for c in (r, g, b))
+
+
+def wavelength_to_rgb(nm):
+    """Visible wavelength 380..780 nm -> sRGB floats (Blender Wavelength)."""
+    w = float(nm)
+    if not 380.0 <= w <= 780.0:
+        raise ValueError(f"wavelength must be in [380, 780] nm, got {nm!r}")
+    if w < 440:
+        r, g, b = (440 - w) / 60, 0.0, 1.0
+    elif w < 490:
+        r, g, b = 0.0, (w - 440) / 50, 1.0
+    elif w < 510:
+        r, g, b = 0.0, 1.0, (510 - w) / 20
+    elif w < 580:
+        r, g, b = (w - 510) / 70, 1.0, 0.0
+    elif w < 645:
+        r, g, b = 1.0, (645 - w) / 65, 0.0
+    else:
+        r, g, b = 1.0, 0.0, 0.0
+    fall = 0.3 + 0.7 * (w - 380) / 40 if w < 420 else \
+        0.3 + 0.7 * (780 - w) / 80 if w > 700 else 1.0
+    return tuple((c * fall) ** 0.8 for c in (r, g, b))
+
+
+def f0_from_ior(ior):
+    """Dielectric F0 reflectance from IOR: ((ior-1)/(ior+1))^2."""
+    ior = float(ior)
+    if ior < 1.0:
+        raise ValueError(f"ior must be >= 1, got {ior}")
+    return ((ior - 1.0) / (ior + 1.0)) ** 2
+
+
+def ior_from_f0(f0):
+    f0 = _clamp01(f0, "f0")
+    root = math.sqrt(f0)
+    return (1.0 + root) / (1.0 - root) if root < 1.0 else float("inf")
+
+
+def roughness_to_alpha(roughness):
+    """GGX alpha = roughness^2 (Blender/Disney convention)."""
+    return _clamp01(roughness, "roughness") ** 2
+
+
+def luminance(color):
+    """Rec.709 linear luminance of a hex/linear colour."""
+    r, g, b = _lin(color)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast_ratio(a, b):
+    la, lb = luminance(a), luminance(b)
+    hi, lo = max(la, lb), min(la, lb)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def adjust_hsv(color, hue=0.0, saturation=1.0, value=1.0):
+    """Hue shift (turns) + saturation/value multipliers -> #rrggbb."""
+    h, s, v = colorsys.rgb_to_hsv(*hex_to_rgb(color))
+    rgb = colorsys.hsv_to_rgb((h + float(hue)) % 1.0,
+                              max(0.0, min(1.0, s * float(saturation))),
+                              max(0.0, min(1.0, v * float(value))))
+    return rgb_to_hex(rgb)
+
+
+def color_palette(color, kind="complementary"):
+    """complementary|analogous|triadic|split|tetradic|monochromatic."""
+    kind = _norm(kind)
+    shifts = {"complementary": (0.0, 0.5), "analogous": (-1 / 12, 0.0, 1 / 12),
+              "triadic": (0.0, 1 / 3, 2 / 3),
+              "split": (0.0, 5 / 12, 7 / 12),
+              "tetradic": (0.0, 0.25, 0.5, 0.75),
+              "monochromatic": (0.0, 0.0, 0.0)}
+    if kind not in shifts:
+        raise ValueError(f"palette kind must be {'|'.join(shifts)}, got {kind!r}")
+    if kind == "monochromatic":
+        return [shade(color, 0.35), parse_color(color), tint(color, 0.35)]
+    return [adjust_hsv(color, hue=s) for s in shifts[kind]]
+
+
+def validate_pbr(params):
+    """Energy/workflow warnings for PrincipledParams (list of strings;
+    empty = clean). Catches metal+SSS, white diffuse + coat, etc."""
+    if not isinstance(params, PrincipledParams):
+        params = PrincipledParams.from_dict(params)
+    warns = []
+    if params.metallic > 0.9 and params.subsurface > 0:
+        warns.append("metallic>0.9 with subsurface: metals have no SSS")
+    if params.metallic > 0.9 and luminance(params.base_color) < 0.02:
+        warns.append("dark metallic base colour: metal tint comes from "
+                     "base colour, near-black metal reflects nothing")
+    if params.transmission > 0 and params.metallic > 0:
+        warns.append("transmission + metallic: pick one workflow")
+    if params.alpha < 1 and params.transmission > 0:
+        warns.append("alpha<1 and transmission both: double transparency")
+    if params.coat > 0 and params.roughness < 0.05:
+        warns.append("coat over near-mirror base: coat lobe is redundant")
+    if params.emission_strength > 0 and luminance(params.emission) == 0:
+        warns.append("emission_strength set but emission colour is black")
+    if params.sheen > 0 and params.metallic > 0.5:
+        warns.append("sheen on metal: sheen is a fabric/dielectric lobe")
+    if params.thin_film > 0 and params.coat == 0 and params.metallic == 0:
+        warns.append("thin film with no coat/metal: film needs a glossy "
+                     "interface to show")
+    return warns
+
+
+# -- extra node definitions: name -> (category, kind, inputs, outputs) --
+_V = ("vector", None)
+_C = lambda d: ("color", d)   # noqa: E731
+_F = lambda d: ("value", d)   # noqa: E731
+_EXTRA_DEFS = {
+    # shader lobes
+    "refraction": ("shader", "shader",
+        {"color": _C("#ffffff"), "roughness": _F(0.0), "ior": _F(1.45),
+         "normal": ("vector", None)}, {"shader": "shader"}),
+    "translucent": ("shader", "shader",
+        {"color": _C("#cccccc"), "normal": ("vector", None)},
+        {"shader": "shader"}),
+    "sss_bsdf": ("shader", "shader",
+        {"color": _C("#e8a58c"), "scale": _F(1.0),
+         "radius": ("vector", (1.0, 0.35, 0.2)), "ior": _F(1.4),
+         "anisotropy": _F(0.0), "normal": ("vector", None)},
+        {"shader": "shader"}),
+    "toon": ("shader", "shader",
+        {"color": _C("#cccccc"), "size": _F(0.5), "smooth": _F(0.0),
+         "normal": ("vector", None)}, {"shader": "shader"}),
+    "velvet": ("shader", "shader",
+        {"color": _C("#cccccc"), "sigma": _F(1.0),
+         "normal": ("vector", None)}, {"shader": "shader"}),
+    "anisotropic_bsdf": ("shader", "shader",
+        {"color": _C("#ffffff"), "roughness": _F(0.5), "anisotropy": _F(0.5),
+         "rotation": _F(0.0), "normal": ("vector", None),
+         "tangent": ("vector", None)}, {"shader": "shader"}),
+    "hair_bsdf": ("shader", "shader",
+        {"color": _C("#7a4a26"), "offset": _F(0.0), "roughness_u": _F(0.2),
+         "roughness_v": _F(0.2), "tangent": ("vector", None)},
+        {"shader": "shader"}),
+    "principled_hair": ("shader", "shader",
+        {"color": _C("#7a4a26"), "melanin": _F(0.5), "melanin_redness": _F(0.5),
+         "tint": _C("#ffffff"), "absorption_coefficient": _F(0.0),
+         "roughness": _F(0.3), "radial_roughness": _F(0.3),
+         "coat": _F(0.0), "ior": _F(1.55), "offset": _F(0.0),
+         "random_color": _F(0.0), "random_roughness": _F(0.0)},
+        {"shader": "shader"}),
+    "ambient_occlusion": ("shader", "color",
+        {"color": _C("#ffffff"), "distance": _F(1.0),
+         "normal": ("vector", None)},
+        {"color": "color", "ao": "value"}),
+    "bevel": ("shader", "vector",
+        {"radius": _F(0.05), "normal": ("vector", None)},
+        {"normal": "vector"}),
+    "wireframe": ("shader", "value", {"size": _F(0.01)}, {"fac": "value"}),
+    # texture nodes
+    "brick_texture": ("texture", "color",
+        {"vector": _V, "color1": _C("#b5654a"), "color2": _C("#a0522d"),
+         "mortar": _C("#d8d0c4"), "scale": _F(5.0), "mortar_size": _F(0.02),
+         "mortar_smooth": _F(0.1), "bias": _F(0.0), "brick_width": _F(0.5),
+         "row_height": _F(0.25)}, {"color": "color", "fac": "value"}),
+    "checker_texture": ("texture", "color",
+        {"vector": _V, "color1": _C("#1a1a1a"), "color2": _C("#f2f2f2"),
+         "scale": _F(5.0)}, {"color": "color", "fac": "value"}),
+    "magic_texture": ("texture", "color",
+        {"vector": _V, "scale": _F(5.0), "distortion": _F(1.0)},
+        {"color": "color", "fac": "value"}),
+    "musgrave_texture": ("texture", "value",
+        {"vector": _V, "w": _F(0.0), "scale": _F(5.0), "detail": _F(2.0),
+         "dimension": _F(1.2), "lacunarity": _F(2.0), "offset": _F(0.0),
+         "gain": _F(1.0)}, {"fac": "value"}),
+    "white_noise": ("texture", "value", {"vector": _V, "w": _F(0.0)},
+        {"value": "value", "color": "color"}),
+    "gabor_texture": ("texture", "value",
+        {"vector": _V, "scale": _F(5.0), "frequency": _F(2.0),
+         "anisotropy": _F(1.0), "orientation": _F(0.0)},
+        {"value": "value", "phase": "value", "intensity": "value"}),
+    "sky_texture": ("texture", "color", {"vector": _V}, {"color": "color"}),
+    "environment_texture": ("texture", "color", {"vector": _V},
+        {"color": "color"}),
+    # colour ops
+    "bright_contrast": ("color", "color",
+        {"color": _C("#808080"), "bright": _F(0.0), "contrast": _F(0.0)},
+        {"color": "color"}),
+    "gamma_node": ("color", "color",
+        {"color": _C("#808080"), "gamma": _F(1.0)}, {"color": "color"}),
+    "hue_saturation": ("color", "color",
+        {"hue": _F(0.5), "saturation": _F(1.0), "value": _F(1.0),
+         "fac": _F(1.0), "color": _C("#808080")}, {"color": "color"}),
+    "invert_color": ("color", "color",
+        {"fac": _F(1.0), "color": _C("#808080")}, {"color": "color"}),
+    "rgb_curves": ("color", "color",
+        {"fac": _F(1.0), "color": _C("#808080")}, {"color": "color"}),
+    "light_falloff": ("color", "value",
+        {"strength": _F(100.0), "smooth": _F(0.0)},
+        {"quadratic": "value", "linear": "value", "constant": "value"}),
+    # converters
+    "blackbody": ("converter", "color", {"temperature": _F(6500.0)},
+        {"color": "color"}),
+    "clamp_node": ("converter", "value",
+        {"value": _F(0.5), "min": _F(0.0), "max": _F(1.0)},
+        {"result": "value"}),
+    "combine_color": ("converter", "color",
+        {"red": _F(0.0), "green": _F(0.0), "blue": _F(0.0),
+         "alpha": _F(1.0)}, {"color": "color"}),
+    "separate_color": ("converter", "value", {"color": _C("#808080")},
+        {"red": "value", "green": "value", "blue": "value",
+         "alpha": "value"}),
+    "map_range": ("converter", "value",
+        {"value": _F(0.5), "from_min": _F(0.0), "from_max": _F(1.0),
+         "to_min": _F(0.0), "to_max": _F(1.0), "steps": _F(4.0)},
+        {"result": "value"}),
+    "rgb_to_bw": ("converter", "value", {"color": _C("#808080")},
+        {"value": "value"}),
+    "vector_math": ("converter", "vector",
+        {"vector1": ("vector", (0.0, 0.0, 0.0)),
+         "vector2": ("vector", (0.0, 0.0, 0.0)),
+         "vector3": ("vector", (0.0, 0.0, 0.0)), "scale": _F(1.0)},
+        {"vector": "vector", "value": "value"}),
+    "wavelength": ("converter", "color", {"wavelength": _F(550.0)},
+        {"color": "color"}),
+    "float_curve": ("converter", "value", {"value": _F(0.5), "fac": _F(1.0)},
+        {"value": "value"}),
+    "vector_curves": ("converter", "vector",
+        {"fac": _F(1.0), "vector": ("vector", (0.0, 0.0, 0.0))},
+        {"vector": "vector"}),
+    # input nodes
+    "attribute": ("input", "color", {},
+        {"color": "color", "vector": "vector", "fac": "value",
+         "alpha": "value"}),
+    "camera_data": ("input", "vector", {},
+        {"view_vector": "vector", "view_z_depth": "value",
+         "view_distance": "value"}),
+    "light_path": ("input", "value", {},
+        {"is_camera_ray": "value", "is_shadow_ray": "value",
+         "is_diffuse_ray": "value", "is_glossy_ray": "value",
+         "is_singular_ray": "value", "is_reflection_ray": "value",
+         "is_transmission_ray": "value", "is_volume_scatter_ray": "value",
+         "ray_length": "value", "ray_depth": "value",
+         "diffuse_depth": "value", "glossy_depth": "value",
+         "transparent_depth": "value", "transmission_depth": "value"}),
+    "hair_info": ("input", "value", {},
+        {"is_strand": "value", "intercept": "value", "length": "value",
+         "thickness": "value", "tangent_normal": "vector",
+         "random": "value"}),
+    "particle_info": ("input", "value", {},
+        {"index": "value", "random": "value", "age": "value",
+         "lifetime": "value", "location": "vector", "size": "value",
+         "velocity": "vector", "angular_velocity": "vector"}),
+    "point_info": ("input", "value", {},
+        {"position": "vector", "radius": "value", "id": "value"}),
+    "volume_info": ("input", "value", {},
+        {"density": "value", "color": "color", "temperature": "value",
+         "flame": "value"}),
+    "tangent_input": ("input", "vector", {}, {"tangent": "vector"}),
+    "uv_map": ("input", "vector", {}, {"uv": "vector"}),
+    "vertex_color": ("input", "color", {},
+        {"color": "color", "alpha": "value"}),
+    # vector ops
+    "displacement": ("vector", "vector",
+        {"height": _F(0.0), "midlevel": _F(0.5), "scale": _F(1.0),
+         "normal": ("vector", None)}, {"displacement": "vector"}),
+    "vector_displacement": ("vector", "vector",
+        {"vector": ("vector", (0.5, 0.5, 0.5)), "midlevel": _F(0.0),
+         "scale": _F(1.0)}, {"displacement": "vector"}),
+    "vector_rotate": ("vector", "vector",
+        {"vector": ("vector", (0.0, 0.0, 0.0)),
+         "center": ("vector", (0.0, 0.0, 0.0)),
+         "axis": ("vector", (0.0, 0.0, 1.0)), "angle": _F(0.0),
+         "rotation": ("vector", (0.0, 0.0, 0.0))}, {"vector": "vector"}),
+    "vector_transform": ("vector", "vector",
+        {"vector": ("vector", (0.0, 0.0, 0.0))}, {"vector": "vector"}),
+    # output
+    "material_output": ("output", "shader",
+        {"surface": ("shader", False), "volume": ("shader", False),
+         "displacement": ("vector", None)}, {"shader": "shader"}),
+    "aov_output": ("output", "color",
+        {"color": _C("#000000"), "value": _F(0.0)},
+        {"color": "color", "value": "value"}),
+}
+_EXTRA_ALIASES = {
+    "brick": "brick_texture", "checker": "checker_texture",
+    "magic": "magic_texture", "musgrave": "musgrave_texture",
+    "white_noise_texture": "white_noise", "gabor": "gabor_texture",
+    "sky": "sky_texture", "environment": "environment_texture",
+    "gamma": "gamma_node", "clamp": "clamp_node",
+    "hue_saturation_value": "hue_saturation", "invert": "invert_color",
+    "subsurface_scattering": "sss_bsdf", "sss": "sss_bsdf",
+    "toon_bsdf": "toon", "velvet_bsdf": "velvet",
+    "anisotropic": "anisotropic_bsdf", "hair": "hair_bsdf",
+    "refraction_bsdf": "refraction", "translucent_bsdf": "translucent",
+    "ao": "ambient_occlusion", "tangent": "tangent_input",
+    "output": "material_output",
+}
+NODE_CATEGORIES = {}
+for _name, (_cat, _kind, _inputs, _outputs) in _EXTRA_DEFS.items():
+    NODE_TYPES.setdefault(_name, (_kind, _inputs))
+    NODE_OUTPUTS.setdefault(_name, _outputs)
+    NODE_CATEGORIES[_name] = _cat
+for _name in NODE_TYPES:
+    NODE_CATEGORIES.setdefault(_name, "shader" if NODE_TYPES[_name][0]
+                               == "shader" else "core")
+NODE_ALIASES.update(_EXTRA_ALIASES)
+VECTOR_MATH_OPERATIONS = (
+    "add", "subtract", "multiply", "divide", "cross_product", "project",
+    "reflect", "refract", "dot_product", "distance", "length", "scale",
+    "normalize", "absolute", "minimum", "maximum", "floor", "ceil",
+    "fraction", "modulo", "wrap", "snap", "sine", "cosine", "tangent")
+MAP_RANGE_INTERPOLATIONS = ("linear", "stepped", "smoothstep",
+                            "smootherstep")
+
+
+def _vec_or_uv(get, ctx):
+    v = get("vector")
+    return _as_vector(v) if v is not None else (ctx["uv"][0], ctx["uv"][1], 0.0)
+
+
+def _extra_eval(graph, node, ctx, depth, out, get):
+    t, p = node.type, node.params
+    # ---- shader lobes -> PrincipledParams (documented mapping) ----
+    if t == "refraction":
+        return PrincipledParams(name=node.id, base_color=_as_hex(get("color")),
+            roughness=float(get("roughness")), transmission=1.0,
+            ior=float(get("ior")), normal=get("normal"))
+    if t == "translucent":
+        return PrincipledParams(name=node.id, base_color=_as_hex(get("color")),
+            roughness=0.9, subsurface=1.0,
+            subsurface_color=_as_hex(get("color")), normal=get("normal"))
+    if t == "sss_bsdf":
+        return PrincipledParams(name=node.id, base_color=_as_hex(get("color")),
+            roughness=0.6, subsurface=1.0,
+            subsurface_color=_as_hex(get("color")),
+            subsurface_scale=float(get("scale")),
+            subsurface_radius=tuple(max(0.0, min(4.0, c))
+                                    for c in _as_vector(get("radius"))),
+            subsurface_ior=float(get("ior")),
+            subsurface_anisotropy=float(get("anisotropy")),
+            normal=get("normal"))
+    if t == "toon":
+        # Quantised diffuse encoded as high diffuse_roughness + size in
+        # specular_ior_level slot is wrong; keep size/smooth in name data
+        # via diffuse_roughness=smooth, roughness=1-size (documented).
+        size = _clamp01(float(get("size")), "toon size")
+        return PrincipledParams(name=node.id, base_color=_as_hex(get("color")),
+            roughness=1.0 - size, diffuse_roughness=_clamp01(
+                float(get("smooth")), "toon smooth"), normal=get("normal"))
+    if t == "velvet":
+        return PrincipledParams(name=node.id, base_color=_as_hex(get("color")),
+            roughness=0.95, sheen=min(1.0, float(get("sigma"))),
+            sheen_color=_as_hex(get("color")), normal=get("normal"))
+    if t == "anisotropic_bsdf":
+        return PrincipledParams(name=node.id, base_color=_as_hex(get("color")),
+            roughness=float(get("roughness")), metallic=1.0,
+            anisotropy=float(get("anisotropy")),
+            anisotropy_rotation=float(get("rotation")),
+            normal=get("normal"), tangent=get("tangent"))
+    if t == "hair_bsdf":
+        return PrincipledParams(name=node.id, base_color=_as_hex(get("color")),
+            roughness=float(get("roughness_u")), anisotropy=0.9,
+            sheen=0.4, sheen_roughness=float(get("roughness_v")),
+            tangent=get("tangent"))
+    if t == "principled_hair":
+        # Melanin absorption darkens/reddens; random per-strand from ctx.
+        mel = _clamp01(float(get("melanin")), "melanin")
+        red = _clamp01(float(get("melanin_redness")), "melanin_redness")
+        base = _lin(get("color"))
+        absorb = tuple(math.exp(-float(get("absorption_coefficient")) * 0.1)
+                       * (1.0 - 0.85 * mel * (1.0 - red * (0.6 if i == 0
+                       else 0.0))) for i in range(3))
+        rgb = tuple(max(0.0, min(1.0, base[i] * absorb[i]
+                                 * _lin(get("tint"))[i] ** 0.5))
+                    for i in range(3))
+        rnd = float((ctx.get("hair") or {}).get("random", 0.5))
+        rough = float(get("roughness")) + (rnd - 0.5) * float(
+            get("random_roughness"))
+        return PrincipledParams(name=node.id, base_color=_as_hex(rgb),
+            roughness=max(0.0, min(1.0, rough)), anisotropy=0.9,
+            coat=float(get("coat")), ior=float(get("ior")), sheen=0.3,
+            sheen_roughness=float(get("radial_roughness")))
+    if t == "ambient_occlusion":
+        ao = ctx.get("ao")
+        if ao is None:  # derive from pointiness (concave = darker)
+            ao = max(0.0, min(1.0, float(ctx.get("pointiness", 0.5)) * 1.4))
+        if p.get("inside"):
+            ao = 1.0 - ao
+        dist = max(0.001, float(get("distance")))
+        ao = max(0.0, min(1.0, 1.0 - (1.0 - ao) / dist)) if dist < 1 else ao
+        if out == "ao":
+            return float(ao)
+        return tuple(c * ao for c in _lin(get("color")))
+    if t == "bevel":
+        n = _vnorm(get("normal") or ctx["normal"], "bevel normal")
+        true_n = _vnorm(ctx.get("true_normal") or n, "true_normal")
+        radius = max(0.0, float(get("radius")))
+        k = min(1.0, radius * 8.0) * float(ctx.get("curvature", 0.5))
+        blended = tuple(n[i] + (true_n[i] - n[i]) * k for i in range(3))
+        return _vnorm(blended, "bevel result") if any(blended) else n
+    if t == "wireframe":
+        size = max(1e-6, float(get("size")))
+        bary = ctx.get("barycentric")
+        edge = min(bary) if bary else min(
+            abs((ctx["uv"][0] % 1.0) - 0.5), abs((ctx["uv"][1] % 1.0) - 0.5))
+        return 1.0 if edge < size else 0.0
+    # ---- texture nodes ----
+    if t == "checker_texture":
+        v = _vec_or_uv(get, ctx)
+        s = float(get("scale"))
+        parity = (math.floor(v[0] * s) + math.floor(v[1] * s)
+                  + math.floor(v[2] * s)) % 2
+        if out == "fac":
+            return float(parity)
+        return _lin(get("color2" if parity else "color1"))
+    if t == "brick_texture":
+        v = _vec_or_uv(get, ctx)
+        s = float(get("scale"))
+        bw = max(0.01, float(get("brick_width")))
+        rh = max(0.01, float(get("row_height")))
+        offset = float(p.get("offset", 0.5))
+        off_freq = max(1, int(p.get("offset_frequency", 2)))
+        squash = float(p.get("squash", 1.0))
+        squash_freq = max(1, int(p.get("squash_frequency", 2)))
+        row = math.floor(v[1] * s / rh)
+        width = bw * (squash if row % squash_freq == 0 else 1.0)
+        x = v[0] * s + (offset * width if row % off_freq == 0 else 0.0)
+        col = math.floor(x / width)
+        fx, fy = (x / width) % 1.0, (v[1] * s / rh) % 1.0
+        mortar = max(0.0, float(get("mortar_size")))
+        edge = min(fx, 1 - fx) * width
+        edge = min(edge, min(fy, 1 - fy) * rh)
+        smooth = max(1e-6, float(get("mortar_smooth")))
+        fac = max(0.0, min(1.0, (mortar - edge) / smooth + 0.5)) \
+            if mortar > 0 else 0.0
+        if out == "fac":
+            return float(fac)
+        pick = _hash01(col, row, 0, int(p.get("seed", 0))) \
+            + float(get("bias"))
+        brick_c = _lin(get("color1" if pick < 0.5 else "color2"))
+        mortar_c = _lin(get("mortar"))
+        return tuple(brick_c[i] + (mortar_c[i] - brick_c[i]) * fac
+                     for i in range(3))
+    if t == "magic_texture":
+        v = _vec_or_uv(get, ctx)
+        s, dist = float(get("scale")), float(get("distortion"))
+        depth = max(0, min(10, int(p.get("depth", 2))))
+        x, y, z = (c * s for c in v)
+        for _ in range(depth + 1):
+            x, y, z = (math.sin(x + dist * math.cos(y)),
+                       math.cos(y + dist * math.sin(z)),
+                       math.sin(z + dist * math.cos(x)))
+        rgb = tuple(0.5 + 0.5 * c for c in (x, y, z))
+        return rgb if out == "color" else sum(rgb) / 3.0
+    if t == "musgrave_texture":
+        v = _vec_or_uv(get, ctx)
+        s = float(get("scale"))
+        kind = _norm(p.get("musgrave_type", "fbm"))
+        kind = {"multifractal": "multifractal", "hybrid_multifractal":
+                "hybrid_multifractal", "ridged_multifractal":
+                "ridged_multifractal", "heterogeneous_terrain":
+                "heterogeneous_terrain", "fbm": "fbm"}.get(kind)
+        if kind is None:
+            raise ValueError(f"musgrave_type must be fbm|multifractal|"
+                             f"hybrid_multifractal|ridged_multifractal|"
+                             f"heterogeneous_terrain, got "
+                             f"{p.get('musgrave_type')!r}")
+        dim = max(0.01, float(get("dimension")))
+        return _fractal3(tuple(c * s + float(get("w")) for c in v),
+                         float(get("detail")), 1.0 / (1.0 + dim),
+                         int(p.get("seed", 0)), float(get("lacunarity")),
+                         float(get("offset")), float(get("gain")), kind)
+    if t == "white_noise":
+        v = _vec_or_uv(get, ctx)
+        cell = tuple(math.floor(c * 1000) for c in v) \
+            if p.get("dimension", 3) != 1 else (math.floor(float(get("w"))
+                                                        * 1000), 0, 0)
+        vals = tuple(_hash01(cell[0], cell[1], cell[2],
+                             int(p.get("seed", 0)) + i * 977)
+                     for i in range(3))
+        return vals if out == "color" else vals[0]
+    if t == "gabor_texture":
+        v = _vec_or_uv(get, ctx)
+        s, freq = float(get("scale")), float(get("frequency"))
+        ang = float(get("orientation"))
+        aniso = max(0.01, float(get("anisotropy")))
+        x = (v[0] * math.cos(ang) - v[1] * math.sin(ang)) * s
+        y = (v[0] * math.sin(ang) + v[1] * math.cos(ang)) * s / aniso
+        phase = 2 * math.pi * freq * x
+        env = math.exp(-(x * x + y * y) * 0.05) if p.get("type") == "2d" \
+            else 1.0
+        val = 0.5 + 0.5 * math.cos(phase) * env
+        return {"value": val, "phase": (phase / (2 * math.pi)) % 1.0,
+                "intensity": env}[out]
+    if t == "sky_texture":
+        v = get("vector")
+        d = _vnorm(_as_vector(v), "sky direction") if v is not None \
+            else _vnorm(ctx.get("reflection") or ctx["normal"], "sky dir")
+        elev = math.radians(float(p.get("sun_elevation", 15.0)))
+        rot = math.radians(float(p.get("sun_rotation", 0.0)))
+        sun = (math.cos(elev) * math.sin(rot), math.cos(elev)
+               * math.cos(rot), math.sin(elev))
+        altitude = float(p.get("altitude", 0.0))
+        air = float(p.get("air_density", 1.0))
+        dust = float(p.get("dust_density", 1.0))
+        ozone = float(p.get("ozone_density", 1.0))
+        horizon = (0.75, 0.82, 0.85)
+        zenith = (0.20 / max(0.2, air), 0.42, 0.68 * min(1.5, ozone))
+        k = max(0.0, min(1.0, d[2] * 0.5 + 0.5))
+        rgb = [horizon[i] + (zenith[i] - horizon[i]) * k for i in range(3)]
+        cosang = _vdot(d, sun)
+        glow = max(0.0, cosang) ** (8.0 / max(0.2, dust)) * 0.6
+        disc = 8.0 if cosang > 0.9993 and p.get("sun_disc", True) else 0.0
+        warm = math.exp(-altitude / 8000.0)
+        return tuple(rgb[i] + glow * (1.0, 0.85, 0.6)[i] * warm + disc
+                     for i in range(3))
+    if t == "environment_texture":
+        v = get("vector")
+        d = _vnorm(_as_vector(v), "env direction") if v is not None \
+            else _vnorm(ctx.get("reflection") or ctx["normal"], "env dir")
+        if p.get("image") is not None or p.get("pixels"):
+            u = math.atan2(d[1], d[0]) / (2 * math.pi) + 0.5
+            vv = math.acos(max(-1.0, min(1.0, d[2]))) / math.pi
+            return _image_eval(p, (u, 1.0 - vv, 0.0))[0]
+        top = _lin(p.get("zenith", "#336699"))
+        bot = _lin(p.get("horizon", "#bfccd9"))
+        k = max(0.0, min(1.0, d[2] * 0.5 + 0.5))
+        return tuple(bot[i] + (top[i] - bot[i]) * k for i in range(3))
+    # ---- colour ops ----
+    if t == "bright_contrast":
+        bright, contrast = float(get("bright")), float(get("contrast"))
+        return tuple(max(0.0, (c - 0.5) * (1.0 + contrast) + 0.5 + bright)
+                     for c in _lin(get("color")))
+    if t == "gamma_node":
+        gamma = float(get("gamma"))
+        if gamma <= 0:
+            raise ValueError(f"gamma must be > 0, got {gamma}")
+        return tuple(max(0.0, c) ** gamma for c in _lin(get("color")))
+    if t == "hue_saturation":
+        fac = _clamp01(float(get("fac")), "fac")
+        rgb = _lin(get("color"))
+        h, s, v = colorsys.rgb_to_hsv(*[max(0.0, min(1.0, c)) for c in rgb])
+        h = (h + float(get("hue")) - 0.5) % 1.0
+        s = max(0.0, min(1.0, s * float(get("saturation"))))
+        v = max(0.0, min(1.0, v * float(get("value"))))
+        out_rgb = colorsys.hsv_to_rgb(h, s, v)
+        return tuple(rgb[i] + (out_rgb[i] - rgb[i]) * fac for i in range(3))
+    if t == "invert_color":
+        fac = _clamp01(float(get("fac")), "fac")
+        return tuple(c + ((1.0 - c) - c) * fac for c in _lin(get("color")))
+    if t == "rgb_curves":
+        fac = _clamp01(float(get("fac")), "fac")
+        rgb = _lin(get("color"))
+        curves = [p.get("curve_r"), p.get("curve_g"), p.get("curve_b")]
+        return tuple(c + (_curve_eval(p.get("curve") or curves[i], c) - c)
+                     * fac for i, c in enumerate(rgb))
+    if t == "light_falloff":
+        strength, smooth = float(get("strength")), float(get("smooth"))
+        dist = max(0.001, float(ctx.get("light_distance", 1.0)))
+        return {"quadratic": strength / (dist * dist + smooth),
+                "linear": strength / (dist + smooth),
+                "constant": strength}[out]
+    # ---- converters ----
+    if t == "blackbody":
+        return tuple(c ** 2.2 for c in kelvin_to_rgb(float(
+            get("temperature"))))
+    if t == "clamp_node":
+        mode = _norm(p.get("clamp_type", "minmax"))
+        val, lo, hi = float(get("value")), float(get("min")), float(get("max"))
+        if mode == "range":
+            lo, hi = min(lo, hi), max(lo, hi)
+        elif mode != "minmax":
+            raise ValueError("clamp_type must be minmax|range")
+        return max(lo, min(hi, val))
+    if t == "combine_color":
+        mode = _norm(p.get("mode", "rgb"))
+        a, b, c = (float(get(k)) for k in ("red", "green", "blue"))
+        if mode == "rgb":
+            return (a, b, c)
+        if mode == "hsv":
+            return colorsys.hsv_to_rgb(a % 1.0, _clamp01(b, "s"),
+                                       _clamp01(c, "v"))
+        if mode == "hsl":
+            return colorsys.hls_to_rgb(a % 1.0, _clamp01(c, "l"),
+                                       _clamp01(b, "s"))
+        raise ValueError("combine_color mode must be rgb|hsv|hsl")
+    if t == "separate_color":
+        mode = _norm(p.get("mode", "rgb"))
+        rgb = _lin(get("color"))
+        if mode == "rgb":
+            vals = rgb
+        elif mode == "hsv":
+            vals = colorsys.rgb_to_hsv(*[max(0.0, min(1.0, c))
+                                         for c in rgb])
+        elif mode == "hsl":
+            h, l, s = colorsys.rgb_to_hls(*[max(0.0, min(1.0, c))
+                                            for c in rgb])
+            vals = (h, s, l)
+        else:
+            raise ValueError("separate_color mode must be rgb|hsv|hsl")
+        return {"red": vals[0], "green": vals[1], "blue": vals[2],
+                "alpha": 1.0}[out]
+    if t == "map_range":
+        interp = _norm(p.get("interpolation", "linear"))
+        if interp not in MAP_RANGE_INTERPOLATIONS:
+            raise ValueError(f"interpolation must be "
+                             f"{'|'.join(MAP_RANGE_INTERPOLATIONS)}")
+        val = float(get("value"))
+        f0, f1 = float(get("from_min")), float(get("from_max"))
+        t0, t1 = float(get("to_min")), float(get("to_max"))
+        k = 0.0 if f1 == f0 else (val - f0) / (f1 - f0)
+        if interp == "stepped":
+            steps = max(1.0, float(get("steps")))
+            k = math.floor(k * steps) / steps if k < 1 else 1.0
+        elif interp == "smoothstep":
+            kk = max(0.0, min(1.0, k)); k = kk * kk * (3 - 2 * kk)
+        elif interp == "smootherstep":
+            kk = max(0.0, min(1.0, k))
+            k = kk ** 3 * (kk * (kk * 6 - 15) + 10)
+        result = t0 + (t1 - t0) * k
+        if p.get("clamp", True):
+            result = max(min(t0, t1), min(max(t0, t1), result))
+        return result
+    if t == "rgb_to_bw":
+        return luminance(get("color"))
+    if t == "float_curve":
+        fac = _clamp01(float(get("fac")), "fac")
+        val = float(get("value"))
+        return val + (_curve_eval(p.get("points"), val) - val) * fac
+    if t == "vector_curves":
+        fac = _clamp01(float(get("fac")), "fac")
+        v = _as_vector(get("vector"))
+        curves = [p.get("curve_x"), p.get("curve_y"), p.get("curve_z")]
+        return tuple(c + (_curve_eval(p.get("curve") or curves[i], c) - c)
+                     * fac for i, c in enumerate(v))
+    if t == "wavelength":
+        return tuple(c ** 2.2 for c in wavelength_to_rgb(float(
+            get("wavelength"))))
+    if t == "vector_math":
+        op = _norm(p.get("operation", "add"))
+        if op not in VECTOR_MATH_OPERATIONS:
+            raise ValueError(f"vector_math operation must be "
+                             f"{'|'.join(VECTOR_MATH_OPERATIONS)}, got {op!r}")
+        a = _as_vector(get("vector1")); b = _as_vector(get("vector2"))
+        cvec = _as_vector(get("vector3")); scale = float(get("scale"))
+        cross = (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2],
+                 a[0] * b[1] - a[1] * b[0])
+        length = math.sqrt(_vdot(a, a))
+        vec_ops = {
+            "add": tuple(a[i] + b[i] for i in range(3)),
+            "subtract": tuple(a[i] - b[i] for i in range(3)),
+            "multiply": tuple(a[i] * b[i] for i in range(3)),
+            "divide": tuple(a[i] / b[i] if b[i] else 0.0 for i in range(3)),
+            "cross_product": cross,
+            "project": tuple(b[i] * _vdot(a, b) / _vdot(b, b)
+                             if _vdot(b, b) else 0.0 for i in range(3)),
+            "reflect": tuple(a[i] - 2 * _vdot(a, _vnorm(b, "reflect normal"))
+                             * _vnorm(b, "reflect normal")[i]
+                             for i in range(3)) if any(b) else a,
+            "scale": tuple(x * scale for x in a),
+            "normalize": tuple(x / length for x in a) if length else a,
+            "absolute": tuple(abs(x) for x in a),
+            "minimum": tuple(min(a[i], b[i]) for i in range(3)),
+            "maximum": tuple(max(a[i], b[i]) for i in range(3)),
+            "floor": tuple(math.floor(x) for x in a),
+            "ceil": tuple(math.ceil(x) for x in a),
+            "fraction": tuple(x - math.floor(x) for x in a),
+            "modulo": tuple(a[i] % b[i] if b[i] else 0.0 for i in range(3)),
+            "wrap": tuple(b[i] + (a[i] - b[i]) % (cvec[i] - b[i])
+                          if cvec[i] != b[i] else a[i] for i in range(3)),
+            "snap": tuple(math.floor(a[i] / b[i]) * b[i] if b[i] else a[i]
+                          for i in range(3)),
+            "sine": tuple(math.sin(x) for x in a),
+            "cosine": tuple(math.cos(x) for x in a),
+            "tangent": tuple(math.tan(x) for x in a),
+        }
+        if op == "refract":
+            n = _vnorm(b, "refract normal"); eta = scale
+            cosi = -_vdot(a, n)
+            k = 1 - eta * eta * (1 - cosi * cosi)
+            vec = (0.0, 0.0, 0.0) if k < 0 else tuple(
+                eta * a[i] + (eta * cosi - math.sqrt(k)) * n[i]
+                for i in range(3))
+            return vec if out == "vector" else math.sqrt(_vdot(vec, vec))
+        if op in ("dot_product", "distance", "length"):
+            val = {"dot_product": _vdot(a, b), "length": length,
+                   "distance": math.sqrt(sum((a[i] - b[i]) ** 2
+                                             for i in range(3)))}[op]
+            return val if out == "value" else (val, val, val)
+        vec = vec_ops[op]
+        return vec if out == "vector" else math.sqrt(_vdot(vec, vec))
+    # ---- input nodes ----
+    if t == "attribute":
+        attrs = ctx.get("attributes") or {}
+        name = p.get("name", "")
+        if name not in attrs:
+            if p.get("strict"):
+                raise ValueError(f"attribute {name!r} not in context "
+                                 f"attributes {sorted(attrs)}")
+            val = ctx.get("object_color", "#ffffff")
+        else:
+            val = attrs[name]
+        if out == "color":
+            return _lin(val) if isinstance(val, (str, tuple, list)) \
+                else (float(val),) * 3
+        if out == "vector":
+            return _as_vector(val)
+        if out == "alpha":
+            return float(val[3]) if isinstance(val, (tuple, list)) \
+                and len(val) > 3 else 1.0
+        return float(val) if isinstance(val, (int, float)) \
+            else luminance(val)
+    if t == "camera_data":
+        if out == "view_vector":
+            return _vnorm(ctx["view"], "view")
+        dist = float(ctx.get("camera_distance",
+                             math.sqrt(sum(c * c for c in
+                                           _as_vector(ctx["point"])))))
+        return dist if out == "view_distance" else dist * abs(
+            _vdot(_vnorm(ctx["view"], "view"), (0.0, 0.0, 1.0)))
+    if t == "light_path":
+        lp = ctx.get("light_path") or {}
+        defaults = {"is_camera_ray": 1.0, "ray_length": 0.0, "ray_depth": 0.0}
+        return float(lp.get(out, defaults.get(out, 0.0)))
+    if t == "hair_info":
+        hair = ctx.get("hair") or {}
+        if out == "tangent_normal":
+            return _vnorm(hair.get("tangent_normal", ctx["normal"]), "hair")
+        return float(hair.get(out, {"is_strand": 0.0, "intercept": 0.0,
+                                    "length": 0.0, "thickness": 0.0,
+                                    "random": ctx.get("object_random", 0.5)}
+                              .get(out, 0.0)))
+    if t == "particle_info":
+        part = ctx.get("particle") or {}
+        if out in ("location", "velocity", "angular_velocity"):
+            return _as_vector(part.get(out, ctx["point"] if out == "location"
+                                       else (0.0, 0.0, 0.0)))
+        return float(part.get(out, {"index": 0, "random":
+                                    ctx.get("object_random", 0.5),
+                                    "age": 0, "lifetime": 0, "size": 1}
+                              .get(out, 0.0)))
+    if t == "point_info":
+        info = ctx.get("point_info") or {}
+        if out == "position":
+            return _as_vector(info.get("position", ctx["point"]))
+        return float(info.get(out, 0.0))
+    if t == "volume_info":
+        vol = ctx.get("volume") or {}
+        if out == "color":
+            return _lin(vol.get("color", "#ffffff"))
+        return float(vol.get(out, 0.0))
+    if t == "tangent_input":
+        if _norm(p.get("direction_type", "uv_map")) == "radial":
+            axis = _vnorm(p.get("axis", (0.0, 0.0, 1.0)), "tangent axis")
+            radial = _as_vector(ctx["point"])
+            tang = (axis[1] * radial[2] - axis[2] * radial[1],
+                    axis[2] * radial[0] - axis[0] * radial[2],
+                    axis[0] * radial[1] - axis[1] * radial[0])
+            return _vnorm(tang, "radial tangent") if any(tang) \
+                else _vnorm(ctx.get("tangent") or (1, 0, 0), "tangent")
+        return _vnorm(ctx.get("tangent") or (1.0, 0.0, 0.0), "tangent")
+    if t == "uv_map":
+        maps = ctx.get("uv_maps") or {}
+        uv = maps.get(p.get("uv_map", ""), ctx["uv"])
+        return (float(uv[0]), float(uv[1]), 0.0)
+    if t == "vertex_color":
+        colors = ctx.get("vertex_colors") or {}
+        val = colors.get(p.get("layer", ""), ctx.get("object_color",
+                                                     "#ffffff"))
+        if out == "alpha":
+            return float(val[3]) if isinstance(val, (tuple, list)) \
+                and len(val) > 3 else 1.0
+        return _lin(val)
+    # ---- vector ops / output ----
+    if t == "displacement":
+        n = _vnorm(get("normal") or ctx["normal"], "displacement normal")
+        amount = (float(get("height")) - float(get("midlevel"))) \
+            * float(get("scale"))
+        return tuple(c * amount for c in n)
+    if t == "vector_displacement":
+        v = _as_vector(get("vector"))
+        space = _norm(p.get("space", "tangent"))
+        local = tuple((v[i] - float(get("midlevel"))) * float(get("scale"))
+                      for i in range(3))
+        if space == "world":
+            return local
+        if space == "object":
+            return local
+        n = _vnorm(ctx["normal"], "normal")
+        tangent, bitangent = _tangent_frame(n, ctx)
+        return tuple(tangent[i] * local[0] + bitangent[i] * local[1]
+                     + n[i] * local[2] for i in range(3))
+    if t == "vector_rotate":
+        v = _as_vector(get("vector")); center = _as_vector(get("center"))
+        rel = tuple(v[i] - center[i] for i in range(3))
+        kind = _norm(p.get("rotation_type", "axis_angle"))
+        if kind == "euler":
+            rotated = _rotate_euler(rel, _as_vector(get("rotation")))
+        elif kind in ("axis", "axis_angle"):
+            axis = _vnorm(get("axis"), "rotate axis")
+            angle = float(get("angle"))
+            cos_a, sin_a = math.cos(angle), math.sin(angle)
+            cross = (axis[1] * rel[2] - axis[2] * rel[1],
+                     axis[2] * rel[0] - axis[0] * rel[2],
+                     axis[0] * rel[1] - axis[1] * rel[0])
+            rotated = tuple(rel[i] * cos_a + cross[i] * sin_a
+                            + axis[i] * _vdot(axis, rel) * (1 - cos_a)
+                            for i in range(3))
+        else:
+            raise ValueError("rotation_type must be axis|axis_angle|euler")
+        if p.get("invert"):
+            rotated = tuple(-c for c in rotated)
+        return tuple(rotated[i] + center[i] for i in range(3))
+    if t == "vector_transform":
+        v = _as_vector(get("vector"))
+        kind = _norm(p.get("vector_type", "point"))
+        src = _norm(p.get("convert_from", "world"))
+        dst = _norm(p.get("convert_to", "object"))
+        if src == dst:
+            return v
+        origin = _as_vector(ctx.get("object_location", (0, 0, 0)))
+        if kind == "point":
+            return tuple(v[i] - origin[i] for i in range(3)) \
+                if dst == "object" else tuple(v[i] + origin[i]
+                                              for i in range(3))
+        if kind == "normal":
+            return _vnorm(v, "transform normal")
+        return v  # vector: translation-free (no rotation data in ctx)
+    if t == "material_output":
+        surface = get("surface")
+        if not surface:
+            surface = get("volume")
+        if not surface:
+            raise ValueError("material_output needs surface or volume "
+                             "connected")
+        return surface
+    if t == "aov_output":
+        return _lin(get("color")) if out == "color" else float(get("value"))
+    raise ValueError(f"cannot evaluate node type {t!r}")
+
+
+_EXTRA_NODE_EVAL = {name: _extra_eval for name in _EXTRA_DEFS}
+
+
+def list_node_types(category=None):
+    """All shader node types, optionally one Blender category
+    (shader|texture|color|converter|input|vector|output|core)."""
+    if category is None:
+        return sorted(NODE_TYPES)
+    key = _norm(category)
+    return sorted(n for n, c in NODE_CATEGORIES.items() if c == key)
+
+
+def node_catalog():
+    """JSON-able catalog: type -> category/inputs/outputs/aliases."""
+    return {name: {"category": NODE_CATEGORIES[name],
+                   "inputs": {k: v[0] for k, v in NODE_TYPES[name][1].items()},
+                   "outputs": dict(NODE_OUTPUTS.get(
+                       name, {"out": NODE_TYPES[name][0]})),
+                   "aliases": sorted(a for a, target in NODE_ALIASES.items()
+                                     if target == name)}
+            for name in sorted(NODE_TYPES)}
+
+
+# More advanced presets (real Principled lobes, not just colours).
+_ADVANCED.update({
+    "ceramic": dict(base_color="#e8e2d4", roughness=0.18, coat=0.7,
+                    coat_roughness=0.06, specular_ior_level=0.6),
+    "porcelain": dict(base_color="#f4f6f8", roughness=0.12, coat=0.9,
+                      subsurface=0.25, subsurface_color="#ffe9e0"),
+    "rubber": dict(base_color="#1c1c1e", roughness=0.92,
+                   diffuse_roughness=0.6),
+    "plastic_abs": dict(base_color="#d23c2e", roughness=0.35, coat=0.3,
+                        coat_roughness=0.2),
+    "chrome": dict(base_color="#e8ecef", roughness=0.05, metallic=1.0),
+    "aluminum": dict(base_color="#c8ccd0", roughness=0.35, metallic=1.0,
+                     anisotropy=0.4),
+    "brass": dict(base_color="#c9a227", roughness=0.3, metallic=1.0),
+    "bronze": dict(base_color="#a97142", roughness=0.38, metallic=1.0),
+    "copper_metal": dict(base_color="#b87333", roughness=0.28, metallic=1.0),
+    "rusted_iron": dict(base_color="#7a3b1e", roughness=0.9, metallic=0.2,
+                        diffuse_roughness=0.8),
+    "concrete": dict(base_color="#9a9a96", roughness=0.95,
+                     diffuse_roughness=0.7),
+    "asphalt": dict(base_color="#333338", roughness=0.97,
+                    diffuse_roughness=0.8),
+    "leather": dict(base_color="#6b4226", roughness=0.65, sheen=0.25,
+                    sheen_color="#a9744f", coat=0.15),
+    "paper": dict(base_color="#f2ead8", roughness=0.9, subsurface=0.15,
+                  subsurface_color="#fff2d0"),
+    "cork": dict(base_color="#b08954", roughness=0.95,
+                 diffuse_roughness=0.9),
+    "ice": dict(base_color="#cfe8f2", roughness=0.15, transmission=0.85,
+                transmission_roughness=0.25, ior=1.31, coat=0.5),
+    "water": dict(base_color="#2e6f8e", roughness=0.05, transmission=0.9,
+                  ior=1.333, coat=0.4),
+    "honey": dict(base_color="#d98a1f", roughness=0.2, transmission=0.55,
+                  subsurface=0.7, subsurface_color="#f2a33c", ior=1.49),
+    "milk": dict(base_color="#f6f2ea", roughness=0.4, subsurface=0.9,
+                 subsurface_color="#ffffff",
+                 subsurface_radius=(0.9, 0.9, 0.9)),
+    "leaf": dict(base_color="#3e7d2c", roughness=0.7, subsurface=0.6,
+                 subsurface_color="#7ec850", sheen=0.2),
+    "bark": dict(base_color="#4a3524", roughness=0.98,
+                 diffuse_roughness=0.9),
+    "carbon_fiber": dict(base_color="#15171a", roughness=0.35, metallic=0.4,
+                         coat=1.0, coat_roughness=0.1, anisotropy=0.7),
+    "pearl": dict(base_color="#f0e6da", roughness=0.25, coat=0.8,
+                  thin_film=0.6, thin_film_thickness_nm=450.0,
+                  subsurface=0.3),
+    "opal": dict(base_color="#dfe9e4", roughness=0.3, coat=0.6,
+                 thin_film=0.85, thin_film_thickness_nm=600.0,
+                 subsurface=0.5, subsurface_color="#bfe3d0"),
+})
+
+
+def easy_graph(preset="brick_wall", **kw):
+    """One-call shader graphs (Blender-style chains, compile-ready):
+    brick_wall|checker_floor|wood_grain|marble|rust_metal|fabric_weave|
+    toon|sky_world|fresnel_glass|carbon.  kw overrides principled inputs."""
+    key = _norm(preset)
+    g = MaterialNodeGraph(key)
+    if key == "brick_wall":
+        tex = g.add_node("brick_texture", scale=5.0)
+        bump = g.add_node("bump", strength=0.6)
+        g.connect(tex, bump, "height", output="fac")
+        surf = g.add_node("principled", roughness=0.85, **kw)
+        g.connect(tex, surf, "base_color", output="color")
+        g.connect(bump, surf, "normal")
+    elif key == "checker_floor":
+        tex = g.add_node("checker_texture", scale=8.0)
+        surf = g.add_node("principled", roughness=0.25, coat=0.6, **kw)
+        g.connect(tex, surf, "base_color", output="color")
+    elif key == "wood_grain":
+        wave = g.add_node("wave", scale=4.0, distortion=2.0, detail=4.0)
+        ramp = g.add_node("color_ramp", params={"stops": [
+            (0.0, "#6b4226"), (0.5, "#a9744f"), (1.0, "#d9b380")]})
+        g.connect(wave, ramp, "fac", output="fac")
+        surf = g.add_node("principled", roughness=0.6, **kw)
+        g.connect(ramp, surf, "base_color", output="color")
+    elif key == "marble":
+        noise = g.add_node("noise", scale=3.0, detail=6.0, distortion=1.5)
+        ramp = g.add_node("color_ramp", params={"stops": [
+            (0.0, "#8a9199"), (0.45, "#e8e6e0"), (0.55, "#f4f2ec"),
+            (1.0, "#cfd4d8")]})
+        g.connect(noise, ramp, "fac", output="fac")
+        surf = g.add_node("principled", roughness=0.2, coat=0.5,
+                          subsurface=0.3, **kw)
+        g.connect(ramp, surf, "base_color", output="color")
+    elif key == "rust_metal":
+        noise = g.add_node("noise", scale=6.0, detail=5.0)
+        ramp = g.add_node("color_ramp", params={"stops": [
+            (0.0, "#5a5e63"), (0.5, "#7a3b1e"), (1.0, "#a85a28")]})
+        g.connect(noise, ramp, "fac", output="fac")
+        rough = g.add_node("map_range", from_min=0.0, from_max=1.0,
+                           to_min=0.35, to_max=0.95)
+        g.connect(noise, rough, "value", output="fac")
+        surf = g.add_node("principled", metallic=0.6, **kw)
+        g.connect(ramp, surf, "base_color", output="color")
+        g.connect(rough, surf, "roughness", output="result")
+    elif key == "fabric_weave":
+        tex = g.add_node("brick_texture", scale=24.0, brick_width=0.5,
+                         row_height=0.5, mortar_size=0.05,
+                         color1="#7a2e3a", color2="#93384a",
+                         mortar="#5e2230")
+        bump = g.add_node("bump", strength=0.4)
+        g.connect(tex, bump, "height", output="fac")
+        surf = g.add_node("principled", roughness=0.9, sheen=0.8, **kw)
+        g.connect(tex, surf, "base_color", output="color")
+        g.connect(bump, surf, "normal")
+    elif key == "toon":
+        surf = g.add_node("toon", color="#e07840", size=0.6, smooth=0.05,
+                          **{k: v for k, v in kw.items()
+                             if k in ("color", "size", "smooth")})
+    elif key == "sky_world":
+        sky = g.add_node("sky_texture",
+                         params={"sun_elevation": kw.pop("sun_elevation", 20)})
+        surf = g.add_node("emission_shader", strength=1.0)
+        g.connect(sky, surf, "color", output="color")
+    elif key == "fresnel_glass":
+        glass = g.add_node("glass", ior=1.45, roughness=0.05)
+        diffuse = g.add_node("diffuse", color="#cfe0ea", roughness=0.4)
+        fr = g.add_node("fresnel", ior=1.45)
+        mix = g.add_node("mix_shader")
+        g.connect(diffuse, mix, "shader1"); g.connect(glass, mix, "shader2")
+        g.connect(fr, mix, "fac")
+        surf = mix
+    elif key == "carbon":
+        tex = g.add_node("checker_texture", scale=16.0, color1="#101216",
+                         color2="#23262c")
+        surf = g.add_node("principled", roughness=0.3, metallic=0.4,
+                          coat=1.0, coat_roughness=0.08, **kw)
+        g.connect(tex, surf, "base_color", output="color")
+    else:
+        raise ValueError(f"unknown easy_graph preset {preset!r}. Available: "
+                         "brick_wall, checker_floor, wood_grain, marble, "
+                         "rust_metal, fabric_weave, toon, sky_world, "
+                         "fresnel_glass, carbon")
+    g.set_output(surf)
+    g.validate()
+    return g
+
+
+__all__ += [
+    "kelvin_to_rgb", "wavelength_to_rgb", "f0_from_ior", "ior_from_f0",
+    "roughness_to_alpha", "luminance", "contrast_ratio", "adjust_hsv",
+    "color_palette", "validate_pbr", "list_node_types", "node_catalog",
+    "easy_graph", "NODE_CATEGORIES", "VECTOR_MATH_OPERATIONS",
+    "MAP_RANGE_INTERPOLATIONS",
 ]

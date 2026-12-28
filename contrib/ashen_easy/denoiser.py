@@ -272,3 +272,312 @@ def ssim(a, b):
     s = ((2 * mx * my + c1) * (2 * cxy + c2)) / \
         ((mx ** 2 + my ** 2 + c1) * (vx + vy + c2))
     return float(np.mean(s))
+
+
+# ---------------------------------------------------------------------------
+# Breadth wave: temporal / guided / classical filters + noise analytics.
+# All RAM-light: float64 HxWx3 working copies only, no frame history kept
+# beyond what the caller passes in.
+# ---------------------------------------------------------------------------
+
+def _arr3(image, width=None, height=None, what="image"):
+    arr, _ = _as_array(image, width, height, what)
+    return np.nan_to_num(arr, nan=0.0, posinf=0.0, neginf=0.0)
+
+
+def _shift_edge(arr, dy, dx):
+    """Shift HxWxC (or HxW) by integer px, edge-replicated (no wrap)."""
+    pad = ((abs(dy), abs(dy)), (abs(dx), abs(dx))) + \
+        (((0, 0),) if arr.ndim == 3 else ())
+    p = np.pad(arr, pad, mode="edge")
+    h, w = arr.shape[:2]
+    y0, x0 = abs(dy) + dy, abs(dx) + dx
+    return p[y0:y0 + h, x0:x0 + w]
+
+
+def luminance(image, width=None, height=None):
+    """Rec.709 linear luminance HxW of an HxWx3 image."""
+    return _arr3(image, width, height) @ np.array([0.2126, 0.7152, 0.0722])
+
+
+def estimate_noise(image, width=None, height=None):
+    """Robust per-channel noise sigma from Laplacian MAD (Immerkaer).
+
+    Returns dict(sigma_rgb, sigma_luma, snr_db). Flat/clean frames -> ~0;
+    white noise of sigma s recovers ~s. Edges inflate it slightly, which
+    is the safe direction for choosing denoise strength.
+    """
+    a = _arr3(image, width, height)
+    if min(a.shape[:2]) < 3:
+        raise ValueError("estimate_noise needs at least 3x3 pixels")
+    lap = (a[:-2, :-2] - 2 * a[:-2, 1:-1] + a[:-2, 2:]
+           - 2 * a[1:-1, :-2] + 4 * a[1:-1, 1:-1] - 2 * a[1:-1, 2:]
+           + a[2:, :-2] - 2 * a[2:, 1:-1] + a[2:, 2:])
+    # Var of this kernel on white noise = 36 sigma^2; MAD->sigma factor.
+    sigma = np.median(np.abs(lap), axis=(0, 1)) / (0.6745 * 6.0)
+    luma = float(sigma @ np.array([0.2126, 0.7152, 0.0722]))
+    signal = float(np.sqrt(np.mean(a ** 2)))
+    return {"sigma_rgb": tuple(float(s) for s in sigma),
+            "sigma_luma": luma,
+            "snr_db": float(20 * math.log10(signal / luma))
+            if luma > 0 else float("inf")}
+
+
+def variance_map(image, radius=1, width=None, height=None):
+    """Local luminance variance HxW (SVGF-style guide for adaptive work)."""
+    if radius < 0:
+        raise ValueError("radius must be >= 0")
+    lum = luminance(image, width, height)
+    if radius == 0:
+        return np.zeros_like(lum)
+    acc = np.zeros_like(lum); acc2 = np.zeros_like(lum); n = 0
+    for dy in range(-radius, radius + 1):
+        for dx in range(-radius, radius + 1):
+            s = _shift_edge(lum, dy, dx)
+            acc += s; acc2 += s * s; n += 1
+    mean = acc / n
+    return np.maximum(acc2 / n - mean * mean, 0.0)
+
+
+def firefly_clamp(image, k=8.0, radius=1, width=None, height=None):
+    """Clamp pixels > median + k*local-spread (despike, keeps real edges
+    that have neighbours of similar brightness). Returns same-shape array."""
+    a = _arr3(image, width, height)
+    if k <= 0:
+        raise ValueError("k must be > 0")
+    neigh = np.stack([_shift_edge(a, dy, dx)
+                      for dy in (-radius, 0, radius)
+                      for dx in (-radius, 0, radius)
+                      if (dy, dx) != (0, 0)])
+    med = np.median(neigh, axis=0)
+    spread = np.median(np.abs(neigh - med), axis=0) * 1.4826 + 1e-6
+    return np.minimum(a, med + k * spread)
+
+
+def median_filter(image, radius=1, width=None, height=None):
+    """Per-channel median filter (salt-and-pepper / firefly removal)."""
+    if radius < 1:
+        raise ValueError("radius must be >= 1")
+    a = _arr3(image, width, height)
+    stack = np.stack([_shift_edge(a, dy, dx)
+                      for dy in range(-radius, radius + 1)
+                      for dx in range(-radius, radius + 1)])
+    return np.median(stack, axis=0)
+
+
+def bilateral_filter(image, sigma_space=2.0, sigma_color=0.2, radius=None,
+                     width=None, height=None):
+    """Classic bilateral filter; radius defaults to ceil(2*sigma_space)."""
+    a = _arr3(image, width, height)
+    if sigma_space <= 0 or sigma_color <= 0:
+        raise ValueError("sigmas must be > 0")
+    r = int(radius) if radius else max(1, math.ceil(2 * sigma_space))
+    acc = np.zeros_like(a); wsum = np.zeros(a.shape[:2])
+    for dy in range(-r, r + 1):
+        for dx in range(-r, r + 1):
+            s = _shift_edge(a, dy, dx)
+            ws = math.exp(-(dx * dx + dy * dy) / (2 * sigma_space ** 2))
+            dc = np.sum((s - a) ** 2, axis=2)
+            w = ws * np.exp(-dc / (2 * sigma_color ** 2))
+            acc += s * w[..., None]; wsum += w
+    return acc / wsum[..., None]
+
+
+def guided_filter(image, guide=None, radius=4, eps=1e-3,
+                  width=None, height=None):
+    """Joint/guided filter (He et al.): structure from ``guide`` (default
+    the image luminance), values from image. O(HW) box means, edge-true."""
+    a = _arr3(image, width, height)
+    g = luminance(a) if guide is None else np.asarray(guide, float)
+    if g.ndim == 3:
+        g = g @ np.array([0.2126, 0.7152, 0.0722])
+    if g.shape != a.shape[:2]:
+        raise ValueError(f"guide shape {g.shape} != image {a.shape[:2]}")
+    if radius < 1 or eps <= 0:
+        raise ValueError("radius >= 1 and eps > 0 required")
+
+    def box(v):
+        # separable moving average via cumulative sums, edge padded
+        p = np.pad(v, ((radius, radius), (radius, radius)) +
+                   (((0, 0),) if v.ndim == 3 else ()), mode="edge")
+        for axis in (0, 1):
+            c = np.cumsum(p, axis=axis)
+            pad_shape = list(c.shape); pad_shape[axis] = 1
+            c = np.concatenate([np.zeros(pad_shape), c], axis=axis)
+            k = 2 * radius + 1
+            hi = [slice(None)] * c.ndim; lo = [slice(None)] * c.ndim
+            hi[axis] = slice(k, None); lo[axis] = slice(None, -k)
+            p = (c[tuple(hi)] - c[tuple(lo)]) / k
+        return p
+
+    mean_g, mean_a = box(g), box(a)
+    var_g = box(g * g) - mean_g ** 2
+    cov = box(g[..., None] * a) - mean_g[..., None] * mean_a
+    coeff = cov / (var_g[..., None] + eps)
+    intercept = mean_a - coeff * mean_g[..., None]
+    return box(coeff) * g[..., None] + box(intercept)
+
+
+def non_local_means(image, h=0.1, patch_radius=1, search_radius=3,
+                    width=None, height=None):
+    """NLM: weight by patch similarity. Small radii by design (RAM/time);
+    excellent on repeating texture, slow on big frames -- use tiles."""
+    a = _arr3(image, width, height)
+    if h <= 0 or patch_radius < 0 or search_radius < 1:
+        raise ValueError("h > 0, patch_radius >= 0, search_radius >= 1")
+    # patch distance via box-filtered squared diff per shift
+    acc = np.zeros_like(a); wsum = np.zeros(a.shape[:2])
+    pr = patch_radius
+    for dy in range(-search_radius, search_radius + 1):
+        for dx in range(-search_radius, search_radius + 1):
+            s = _shift_edge(a, dy, dx)
+            d2 = np.mean((s - a) ** 2, axis=2)
+            if pr:
+                tot = np.zeros_like(d2); n = 0
+                for py in range(-pr, pr + 1):
+                    for px in range(-pr, pr + 1):
+                        tot += _shift_edge(d2, py, px); n += 1
+                d2 = tot / n
+            w = np.exp(-np.maximum(d2 - 2 * h * h, 0.0) / (h * h))
+            if dy == 0 and dx == 0:
+                w = np.maximum(w, 1.0)  # self weight = max neighbour-ish
+            acc += s * w[..., None]; wsum += w
+    return acc / wsum[..., None]
+
+
+def reproject(history, motion, width=None, height=None):
+    """Warp previous frame into current: motion HxWx2 = (dx, dy) pixels
+    pointing from current pixel back into history (prev = cur + motion).
+    Bilinear, edge-clamped. Returns (warped HxWx3, valid HxW bool)."""
+    hist = _arr3(history, width, height, "history")
+    m = np.asarray(motion, dtype=np.float64)
+    h, w = hist.shape[:2]
+    if m.shape != (h, w, 2):
+        raise ValueError(f"motion must be {(h, w, 2)}, got {m.shape}")
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float64)
+    sx, sy = xx + m[..., 0], yy + m[..., 1]
+    valid = (sx >= 0) & (sx <= w - 1) & (sy >= 0) & (sy <= h - 1)
+    x0 = np.clip(np.floor(sx).astype(int), 0, w - 2 if w > 1 else 0)
+    y0 = np.clip(np.floor(sy).astype(int), 0, h - 2 if h > 1 else 0)
+    fx = np.clip(sx - x0, 0, 1)[..., None]; fy = np.clip(sy - y0, 0, 1)[..., None]
+    x1, y1 = np.minimum(x0 + 1, w - 1), np.minimum(y0 + 1, h - 1)
+    top = hist[y0, x0] * (1 - fx) + hist[y0, x1] * fx
+    bot = hist[y1, x0] * (1 - fx) + hist[y1, x1] * fx
+    return top * (1 - fy) + bot * fy, valid
+
+
+def temporal_denoise(current, history=None, motion=None, alpha=0.2,
+                     clamp_k=2.0, width=None, height=None):
+    """TAA-style accumulation: reproject history, clamp it to the current
+    frame's local colour box (anti-ghosting), blend ``alpha`` current.
+    history=None returns current (first frame). alpha in (0, 1]."""
+    cur = _arr3(current, width, height, "current")
+    if not 0 < alpha <= 1:
+        raise ValueError("alpha must be in (0, 1]")
+    if history is None:
+        return cur.copy()
+    hist = _arr3(history, width, height, "history")
+    if hist.shape != cur.shape:
+        raise ValueError("history shape must match current")
+    if motion is not None:
+        hist, valid = reproject(hist, motion)
+    else:
+        valid = np.ones(cur.shape[:2], bool)
+    neigh = np.stack([_shift_edge(cur, dy, dx)
+                      for dy in (-1, 0, 1) for dx in (-1, 0, 1)])
+    centre = np.median(neigh, axis=0)
+    spread = np.std(neigh, axis=0) * clamp_k + 1e-5
+    hist = np.clip(hist, centre - spread, centre + spread)
+    blend = np.where(valid[..., None], alpha, 1.0)
+    return cur * blend + hist * (1.0 - blend)
+
+
+def denoise_sequence(frames, motions=None, alpha=0.25, quality="balanced",
+                     **aovs):
+    """Spatial denoise + temporal accumulation over a frame list.
+    motions[i] warps frame i-1 into frame i (None = static camera)."""
+    out, history = [], None
+    for i, frame in enumerate(frames):
+        clean = denoise(frame, quality=quality, **aovs)
+        clean = _arr3(clean)
+        motion = motions[i] if motions and i < len(motions) else None
+        history = temporal_denoise(clean, history, motion, alpha=alpha)
+        out.append(history.copy())
+    return out
+
+
+def auto_quality(image, width=None, height=None):
+    """Pick a QUALITY_PRESETS name from measured noise sigma."""
+    s = estimate_noise(image, width, height)["sigma_luma"]
+    return "fast" if s < 0.01 else "balanced" if s < 0.05 else "high"
+
+
+def blend_images(a, b, factor=0.5):
+    """Linear blend a*(1-factor) + b*factor (denoise strength control)."""
+    if not 0.0 <= factor <= 1.0:
+        raise ValueError("factor must be 0..1")
+    x, y = _arr3(a), _arr3(b)
+    if x.shape != y.shape:
+        raise ValueError("blend shapes must match")
+    return x * (1.0 - factor) + y * factor
+
+
+def denoise_report(noisy, clean, reference=None):
+    """JSON-able report: noise before/after + PSNR/SSIM vs reference."""
+    rep = {"noise_before": estimate_noise(noisy)["sigma_luma"],
+           "noise_after": estimate_noise(clean)["sigma_luma"]}
+    if reference is not None:
+        rep.update(psnr_noisy=psnr(noisy, reference),
+                   psnr_clean=psnr(clean, reference),
+                   ssim_clean=ssim(clean, reference))
+    return rep
+
+
+def breadth_selftest():
+    """Deterministic proof: every breadth API on synthetic frames."""
+    rng = np.random.default_rng(7)
+    yy, xx = np.mgrid[0:48, 0:64]
+    truth = np.stack([xx / 64, yy / 48, (xx > 32) * 0.8], axis=2)
+    noisy = truth + rng.normal(0, 0.08, truth.shape)
+    checks = {}
+    est = estimate_noise(noisy)
+    checks["noise_sigma"] = 0.04 < est["sigma_luma"] < 0.16
+    checks["auto_quality"] = auto_quality(noisy) in QUALITY_PRESETS
+    for name, fn in [("median", lambda: median_filter(noisy)),
+                     ("bilateral", lambda: bilateral_filter(noisy)),
+                     ("guided", lambda: guided_filter(noisy)),
+                     ("nlm", lambda: non_local_means(noisy, h=0.12))]:
+        out = fn()
+        checks[name] = bool(np.isfinite(out).all()
+                            and psnr(out, truth, peak=1.0)
+                            > psnr(noisy, truth, peak=1.0))
+    spiked = noisy.copy(); spiked[::7, ::7] += 5.0
+    checks["firefly"] = bool(psnr(firefly_clamp(spiked), truth, peak=1.0)
+                             > psnr(spiked, truth, peak=1.0) + 6)
+    checks["variance"] = bool((variance_map(noisy) >= 0).all()
+                              and variance_map(truth, 0).max() == 0)
+    motion = np.zeros((48, 64, 2)); motion[..., 0] = 2.0
+    warped, valid = reproject(truth, motion)
+    checks["reproject"] = bool(valid[:, :-2].all()
+                               and not valid[:, -1].any()
+                               and np.allclose(warped[:, :-2],
+                                               truth[:, 2:], atol=1e-9))
+    seq = denoise_sequence([noisy, truth + rng.normal(0, .08, truth.shape)],
+                           motions=[None, np.zeros((48, 64, 2))])
+    checks["temporal"] = bool(len(seq) == 2 and psnr(
+        seq[1], truth, peak=1.0) > psnr(noisy, truth, peak=1.0))
+    checks["blend_report"] = bool(
+        np.allclose(blend_images(truth, truth), truth)
+        and denoise_report(noisy, seq[1], truth)["psnr_clean"] > 0)
+    assert all(checks.values()), checks
+    return {"module": "denoiser", "checks": checks,
+            "noise_sigma": est["sigma_luma"],
+            "psnr_noisy": psnr(noisy, truth, peak=1.0),
+            "psnr_temporal": psnr(seq[1], truth, peak=1.0)}
+
+
+__all__ += ["luminance", "estimate_noise", "variance_map", "firefly_clamp",
+            "median_filter", "bilateral_filter", "guided_filter",
+            "non_local_means", "reproject", "temporal_denoise",
+            "denoise_sequence", "auto_quality", "blend_images",
+            "denoise_report", "breadth_selftest"]

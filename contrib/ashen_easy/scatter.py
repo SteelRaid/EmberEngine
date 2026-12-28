@@ -1424,5 +1424,530 @@ def cheat_sheet():
         f"  presets: {', '.join(sorted(SCATTER_PRESETS))} -> forest()/rocks(),\n"
         "           add_forest(easy)/add_rocks(easy), forest_scene()/rocks_scene()\n"
         "           scatter_preset(name) preset_scatter_scene(name)\n"
+        "  breadth: halton/hex/spiral/cluster/polygon/along-path/on-surface\n"
+        "    thin/sort/snap/jitter, gradient/density/smooth/path-distance\n"
         "  Errors explain their own fix; same seed = identical result."
     )
+
+
+# ================================================================ breadth
+# Distribution breadth: low-discrepancy, hex, cluster, polygon, surface,
+# plus attribute surgery.  Seeded/deterministic like the rest.
+
+def _cloud(cloud, what="cloud"):
+    if not isinstance(cloud, PointCloud):
+        raise ScatterError(f"{what} must be a PointCloud, got {cloud!r}. "
+                           "Example: scatter_points(80, seed=7).")
+    return cloud
+
+
+def _radical_inverse(i, base):
+    f, r = 1.0, 0.0
+    while i:
+        f /= base
+        r += f * (i % base)
+        i //= base
+    return r
+
+
+def halton_points(count, size=(10.0, 10.0), center=(0, 0), seed=0, height=0.0):
+    """Halton low-discrepancy points: even coverage, no clumps/gaps.
+
+    ``seed`` shifts the sequence start (different set, same evenness).
+    Better than random for ground cover that must not look clustered.
+    """
+    count = _count(count)
+    w, d = _vec(size, "size", "size=(20, 12)", dims=(2,))
+    cx, cy = _vec(center, "center", "center=(0, 0)", dims=(2, 3))[:2]
+    start = 1 + (abs(hash(str(_seed(seed)))) % 997)
+    pts = []
+    for i in range(count):
+        u = _radical_inverse(start + i, 2)
+        v = _radical_inverse(start + i, 3)
+        x, y = cx + (u - 0.5) * w, cy + (v - 0.5) * d
+        z = height(x, y) if callable(height) else float(height)
+        pts.append((x, y, z))
+    return PointCloud(pts, {}, seed=seed)
+
+
+def hex_points(spacing=1.0, size=(10.0, 10.0), center=(0, 0), jitter=0.0,
+               seed=0, height=0.0):
+    """Hexagonal lattice points inside a rectangle (orchards, tiles)."""
+    spacing = _num(spacing, "spacing", "spacing=1.5", lo=0, strict_lo=True)
+    w, d = _vec(size, "size", "size=(20, 12)", dims=(2,))
+    cx, cy = _vec(center, "center", "center=(0, 0)", dims=(2, 3))[:2]
+    jitter = _num(jitter, "jitter", "jitter=0.2", lo=0)
+    rng = _rng(seed)
+    dy = spacing * math.sqrt(3) / 2
+    pts, row, y = [], 0, cy - d / 2
+    while y <= cy + d / 2 + 1e-9:
+        x = cx - w / 2 + (spacing / 2 if row % 2 else 0.0)
+        while x <= cx + w / 2 + 1e-9:
+            jx = rng.uniform(-jitter, jitter) * spacing if jitter else 0.0
+            jy = rng.uniform(-jitter, jitter) * spacing if jitter else 0.0
+            z = height(x, y) if callable(height) else float(height)
+            pts.append((x + jx, y + jy, z))
+            x += spacing
+        y += dy; row += 1
+    return PointCloud(pts, {}, seed=seed)
+
+
+def spiral_points(count, radius=5.0, center=(0, 0), turns=None, height=0.0,
+                  seed=0):
+    """Phyllotaxis (golden-angle) disc: sunflowers, pinecones, crowds."""
+    count = _count(count)
+    radius = _num(radius, "radius", "radius=5", lo=0, strict_lo=True)
+    cx, cy = _vec(center, "center", "center=(0, 0)", dims=(2, 3))[:2]
+    golden = math.pi * (3 - math.sqrt(5))
+    pts = []
+    for i in range(count):
+        r = radius * math.sqrt((i + 0.5) / max(count, 1))
+        ang = golden * i if turns is None else math.tau * turns * i / max(count - 1, 1)
+        x, y = cx + r * math.cos(ang), cy + r * math.sin(ang)
+        z = height(x, y) if callable(height) else float(height)
+        pts.append((x, y, z))
+    return PointCloud(pts, {}, seed=seed)
+
+
+def fibonacci_sphere_points(count, radius=1.0, center=(0, 0, 0)):
+    """Even points on a sphere surface (disco balls, star shells)."""
+    count = _count(count, allow_zero=False)
+    radius = _num(radius, "radius", "radius=2", lo=0, strict_lo=True)
+    cx, cy, cz = _vec(center, "center", "center=(0,0,2)", dims=(2, 3)) \
+        if len(tuple(center)) == 3 else (*_vec(center, "center", "center=(0,0)", dims=(2,)), 0.0)
+    golden = math.pi * (3 - math.sqrt(5))
+    pts = []
+    for i in range(count):
+        z = 1 - 2 * (i + 0.5) / count
+        r = math.sqrt(max(0.0, 1 - z * z))
+        pts.append((cx + radius * r * math.cos(golden * i),
+                    cy + radius * r * math.sin(golden * i), cz + radius * z))
+    return PointCloud(pts, {})
+
+
+def cluster_points(parents=12, per_cluster=8, size=(20.0, 14.0),
+                   spread=1.2, seed=0, height=0.0):
+    """Clustered scatter (bushes around trees): gaussian children.
+
+    Adds ``cluster`` attribute = parent index, so variants can follow it.
+    """
+    parents = _count(parents, "parents", allow_zero=False)
+    per_cluster = _count(per_cluster, "per_cluster", allow_zero=False)
+    spread = _num(spread, "spread", "spread=1.2", lo=0, strict_lo=True)
+    rng = _rng(seed)
+    base = scatter_points(parents, size=size, seed=seed)
+    pts, cl = [], []
+    for ci, (px, py, _pz) in enumerate(base.positions):
+        for _ in range(per_cluster):
+            x, y = rng.gauss(px, spread), rng.gauss(py, spread)
+            z = height(x, y) if callable(height) else float(height)
+            pts.append((x, y, z)); cl.append(ci)
+    return PointCloud(pts, {"cluster": cl}, seed=seed)
+
+
+def points_in_polygon(count, polygon, seed=0, height=0.0, attempts=None):
+    """Uniform points inside a 2D polygon (rejection, seeded).
+
+    Raises if the polygon is so thin the attempts run out -- fix is a
+    bigger polygon or more attempts, stated in the message.
+    """
+    count = _count(count)
+    poly = [_vec(p, "polygon point", "(x, y)", dims=(2, 3))[:2] for p in polygon]
+    if len(poly) < 3:
+        raise ScatterError("points_in_polygon needs a polygon of >= 3 points")
+    xs = [p[0] for p in poly]; ys = [p[1] for p in poly]
+    def inside(x, y):
+        c = False
+        for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
+            if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+                c = not c
+        return c
+    rng = _rng(seed)
+    limit = attempts or max(1000, count * 200)
+    pts = []
+    for _ in range(limit):
+        if len(pts) >= count:
+            break
+        x = rng.uniform(min(xs), max(xs)); y = rng.uniform(min(ys), max(ys))
+        if inside(x, y):
+            z = height(x, y) if callable(height) else float(height)
+            pts.append((x, y, z))
+    if len(pts) < count:
+        raise ScatterError(f"points_in_polygon found {len(pts)}/{count} in "
+                           f"{limit} attempts; polygon may be degenerate -- "
+                           "widen it or pass attempts=100000")
+    return PointCloud(pts, {}, seed=seed)
+
+
+def points_along_polyline(points, spacing=None, count=None, jitter=0.0,
+                          seed=0, closed=False):
+    """Points along a path (fence posts, lamps): spacing m or count.
+
+    Adds ``tangent_degrees`` + ``distance`` attributes for orientation.
+    """
+    pts = [PointCloud._pos(p) for p in points]
+    if len(pts) < 2:
+        raise ScatterError("points_along_polyline needs >= 2 path points")
+    seq = pts + [pts[0]] if closed else pts
+    dists = [0.0]
+    for a, b in zip(seq, seq[1:]):
+        dists.append(dists[-1] + math.dist(a, b))
+    total = dists[-1]
+    if total <= 0:
+        raise ScatterError("points_along_polyline: path has zero length")
+    if (spacing is None) == (count is None):
+        raise ScatterError("give exactly one of spacing= / count=")
+    if spacing is not None:
+        spacing = _num(spacing, "spacing", "spacing=2", lo=0, strict_lo=True)
+        marks = [spacing * i for i in range(int(total // spacing) + 1)]
+        if not closed and total - marks[-1] > 1e-9:
+            marks.append(total)
+    else:
+        count = _count(count, allow_zero=False)
+        marks = [total * i / count if closed else
+                 total * i / max(count - 1, 1) for i in range(count)]
+    rng = _rng(seed)
+    jitter = _num(jitter, "jitter", "jitter=0.1", lo=0)
+    import bisect
+    out, tang, dist = [], [], []
+    for d in marks:
+        j = min(max(bisect.bisect_right(dists, d), 1), len(seq) - 1)
+        span = dists[j] - dists[j - 1] or 1.0
+        f = (d - dists[j - 1]) / span
+        p = tuple(seq[j - 1][k] + f * (seq[j][k] - seq[j - 1][k])
+                  for k in range(3))
+        if jitter:
+            p = (p[0] + rng.uniform(-jitter, jitter),
+                 p[1] + rng.uniform(-jitter, jitter), p[2])
+        out.append(p)
+        tang.append(math.degrees(math.atan2(seq[j][1] - seq[j - 1][1],
+                                            seq[j][0] - seq[j - 1][0])))
+        dist.append(d)
+    return PointCloud(out, {"tangent_degrees": tang, "distance": dist},
+                      seed=seed)
+
+
+def points_on_surface(count, vertices, faces, seed=0):
+    """Area-weighted points on a triangle mesh surface.
+
+    Duck-typed: any vertices [(x,y,z)] + faces [(i,j,k,...)].  Adds
+    ``normal`` attribute (face normal per point) for alignment.
+    """
+    count = _count(count)
+    verts = [PointCloud._pos(v) for v in vertices]
+    tris = []
+    for face in faces:
+        for k in range(1, len(face) - 1):
+            tris.append((face[0], face[k], face[k + 1]))
+    if not tris:
+        raise ScatterError("points_on_surface needs at least one face")
+    areas, normals = [], []
+    for a, b, c in tris:
+        pa, pb, pc = verts[a], verts[b], verts[c]
+        u = tuple(pb[i] - pa[i] for i in range(3))
+        v = tuple(pc[i] - pa[i] for i in range(3))
+        n = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2],
+             u[0] * v[1] - u[1] * v[0])
+        ln = math.sqrt(sum(x * x for x in n))
+        areas.append(ln / 2)
+        normals.append(tuple(x / ln for x in n) if ln else (0.0, 0.0, 1.0))
+    total = sum(areas)
+    if total <= 0:
+        raise ScatterError("points_on_surface: mesh faces have zero area")
+    rng = _rng(seed)
+    import bisect
+    cum, s = [], 0.0
+    for a in areas:
+        s += a; cum.append(s)
+    pts, nrms = [], []
+    for _ in range(count):
+        ti = min(bisect.bisect_left(cum, rng.random() * total), len(tris) - 1)
+        a, b, c = (verts[i] for i in tris[ti])
+        r1, r2 = math.sqrt(rng.random()), rng.random()
+        w = (1 - r1, r1 * (1 - r2), r1 * r2)
+        pts.append(tuple(w[0] * a[k] + w[1] * b[k] + w[2] * c[k]
+                         for k in range(3)))
+        nrms.append(normals[ti])
+    return PointCloud(pts, {"normal": nrms}, seed=seed)
+
+
+def jitter_points(cloud, amount=0.2, seed=0, axes="xy"):
+    """Random offset per point (break up grids); amount in metres."""
+    _cloud(cloud)
+    amount = _num(amount, "amount", "amount=0.2", lo=0)
+    rng = _rng(seed)
+    idx = [ "xyz".index(a) for a in axes if a in "xyz"]
+    if not idx:
+        raise ScatterError(f"axes must contain x/y/z, got {axes!r}")
+    pts = []
+    for p in cloud.positions:
+        q = list(p)
+        for i in idx:
+            q[i] += rng.uniform(-amount, amount)
+        pts.append(tuple(q))
+    return PointCloud(pts, {k: list(v) for k, v in cloud.attributes.items()},
+                      seed=cloud.seed)
+
+
+def snap_points(cloud, step=0.5):
+    """Snap positions to a grid step (voxel-ish placement)."""
+    _cloud(cloud)
+    step = _num(step, "step", "step=0.5", lo=0, strict_lo=True)
+    pts = [tuple(round(c / step) * step for c in p) for p in cloud.positions]
+    return PointCloud(pts, {k: list(v) for k, v in cloud.attributes.items()},
+                      seed=cloud.seed)
+
+
+def thin_points(cloud, min_distance, seed=0):
+    """Greedy Poisson thinning: drop points closer than min_distance.
+
+    Seeded shuffle first, so which points survive is repeatable but not
+    biased toward the head of the list.  Grid-accelerated.
+    """
+    _cloud(cloud)
+    md = _num(min_distance, "min_distance", "min_distance=1.5", lo=0,
+              strict_lo=True)
+    order = list(range(len(cloud)))
+    _rng(seed).shuffle(order)
+    grid, keep = {}, []
+    for i in order:
+        p = cloud.positions[i]
+        cell = (math.floor(p[0] / md), math.floor(p[1] / md),
+                math.floor(p[2] / md))
+        clash = False
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for dz in (-1, 0, 1):
+                    for q in grid.get((cell[0] + dx, cell[1] + dy,
+                                       cell[2] + dz), ()):
+                        if math.dist(p, q) < md:
+                            clash = True; break
+        if not clash:
+            grid.setdefault(cell, []).append(p)
+            keep.append(i)
+    keep.sort()
+    return PointCloud([cloud.positions[i] for i in keep],
+                      {k: [v[i] for i in keep]
+                       for k, v in cloud.attributes.items()},
+                      seed=cloud.seed)
+
+
+def sort_points(cloud, by="x", reverse=False):
+    """Sort points (and attributes together) by axis or attribute name."""
+    _cloud(cloud)
+    if by in "xyz" and len(by) == 1:
+        key = lambda i: cloud.positions[i]["xyz".index(by)]
+    elif by in cloud.attributes:
+        key = lambda i: cloud.attributes[by][i]
+    else:
+        raise ScatterError(f"sort by must be x/y/z or an attribute, got {by!r}; "
+                           f"attributes: {sorted(cloud.attributes)}")
+    order = sorted(range(len(cloud)), key=key, reverse=bool(reverse))
+    return PointCloud([cloud.positions[i] for i in order],
+                      {k: [v[i] for i in order]
+                       for k, v in cloud.attributes.items()},
+                      seed=cloud.seed)
+
+
+def attribute_stats(cloud, name):
+    """{count,min,max,mean,median,stdev} of a numeric attribute."""
+    vals = sorted(float(v) for v in _cloud(cloud).attribute(name))
+    if not vals:
+        raise ScatterError(f"attribute '{name}' is empty")
+    mean = sum(vals) / len(vals)
+    mid = len(vals) // 2
+    median = vals[mid] if len(vals) % 2 else (vals[mid - 1] + vals[mid]) / 2
+    var = sum((v - mean) ** 2 for v in vals) / len(vals)
+    return {"count": len(vals), "min": vals[0], "max": vals[-1],
+            "mean": mean, "median": median, "stdev": math.sqrt(var)}
+
+
+def clamp_attribute(cloud, name, lo=None, hi=None, out=None):
+    _cloud(cloud)
+    vals = cloud.attribute(name)
+    return cloud.with_attribute(out or name, [
+        min(max(float(v), lo) if lo is not None else float(v),
+            hi) if hi is not None else
+        (max(float(v), lo) if lo is not None else float(v)) for v in vals])
+
+
+def gradient_attribute(cloud, name="gradient", direction=(1, 0, 0),
+                       low=0.0, high=1.0):
+    """Attribute ramping along a direction across the cloud bounds."""
+    _cloud(cloud)
+    d = _vec(direction, "direction", "direction=(1,0,0)", dims=(2, 3))
+    d = d + (0.0,) * (3 - len(d))
+    ln = math.sqrt(sum(x * x for x in d))
+    if ln == 0:
+        raise ScatterError("gradient direction must be non-zero")
+    d = tuple(x / ln for x in d)
+    proj = [sum(p[i] * d[i] for i in range(3)) for p in cloud.positions]
+    lo, hi = min(proj), max(proj)
+    span = (hi - lo) or 1.0
+    return cloud.with_attribute(name, [low + (high - low) * (p - lo) / span
+                                       for p in proj])
+
+
+def _knn(cloud, k):
+    """Indices+distances of k nearest neighbours per point (O(n^2), capped)."""
+    n = len(cloud)
+    if n > 4000:
+        raise ScatterError(f"kNN attribute ops cap at 4000 points (got {n}); "
+                           "thin_points first or split the cloud")
+    out = []
+    for i, p in enumerate(cloud.positions):
+        ds = sorted((math.dist(p, q), j) for j, q in enumerate(cloud.positions)
+                    if j != i)
+        out.append(ds[:k])
+    return out
+
+
+def nearest_distance_attribute(cloud, name="nearest_distance"):
+    """Distance to the nearest other point (crowding measure)."""
+    _cloud(cloud)
+    if len(cloud) < 2:
+        raise ScatterError("nearest_distance needs at least 2 points")
+    return cloud.with_attribute(name, [d[0][0] for d in _knn(cloud, 1)])
+
+
+def density_attribute(cloud, name="density", k=6):
+    """Local density ~ 1/(mean distance to k neighbours)^2."""
+    _cloud(cloud)
+    k = _count(k, "k", allow_zero=False)
+    vals = []
+    for ds in _knn(cloud, k):
+        mean = sum(d for d, _j in ds) / max(len(ds), 1)
+        vals.append(1.0 / (mean * mean) if mean > 0 else 0.0)
+    return cloud.with_attribute(name, vals)
+
+
+def smooth_attribute(cloud, name, k=6, factor=0.5, out=None):
+    """Blur an attribute toward its k neighbours' mean (factor 0..1)."""
+    _cloud(cloud)
+    factor = _num(factor, "factor", "factor=0.5", lo=0, hi=1)
+    vals = [float(v) for v in cloud.attribute(name)]
+    smoothed = []
+    for i, ds in enumerate(_knn(cloud, _count(k, "k", allow_zero=False))):
+        mean = sum(vals[j] for _d, j in ds) / max(len(ds), 1)
+        smoothed.append(vals[i] * (1 - factor) + mean * factor)
+    return cloud.with_attribute(out or name, smoothed)
+
+
+def checker_mask(cell=2.0, invert=False):
+    """Mask fn(x,y)->0/1 in a checkerboard (mown stripes' cousin)."""
+    cell = _num(cell, "cell", "cell=2", lo=0, strict_lo=True)
+    def mask(x, y):
+        v = (math.floor(x / cell) + math.floor(y / cell)) % 2
+        return float(1 - v if invert else v)
+    return mask
+
+
+def stripe_mask(width=2.0, angle_degrees=0.0, duty=0.5):
+    """Mask fn: parallel stripes, ``duty`` fraction kept."""
+    width = _num(width, "width", "width=2", lo=0, strict_lo=True)
+    duty = _num(duty, "duty", "duty=0.5", lo=0, hi=1)
+    a = math.radians(_num(angle_degrees, "angle_degrees", "angle_degrees=30"))
+    ca, sa = math.cos(a), math.sin(a)
+    return lambda x, y: 1.0 if ((x * ca + y * sa) % width) / width < duty else 0.0
+
+
+def polygon_mask(polygon, softness=0.0):
+    """Mask fn: 1 inside polygon, 0 outside (softness = edge fade m)."""
+    poly = [_vec(p, "polygon point", "(x, y)", dims=(2, 3))[:2] for p in polygon]
+    if len(poly) < 3:
+        raise ScatterError("polygon_mask needs >= 3 polygon points")
+    softness = _num(softness, "softness", "softness=1", lo=0)
+    def mask(x, y):
+        c = False
+        for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
+            if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+                c = not c
+        if not softness:
+            return 1.0 if c else 0.0
+        # distance to nearest edge for the fade
+        best = 1e18
+        for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
+            dx, dy = x2 - x1, y2 - y1
+            t = 0.0 if dx == dy == 0 else max(0.0, min(1.0,
+                ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy)))
+            best = min(best, math.hypot(x - (x1 + t * dx), y - (y1 + t * dy)))
+        return _smoothstep(-softness, softness, best if c else -best)
+    return mask
+
+
+def path_distance_attribute(cloud, path, name="path_distance"):
+    """Distance from each point to a 2D/3D polyline path (roads/rivers)."""
+    _cloud(cloud)
+    pts = [PointCloud._pos(p) for p in path]
+    if len(pts) < 2:
+        raise ScatterError("path needs >= 2 points")
+    vals = []
+    for p in cloud.positions:
+        best = 1e18
+        for a, b in zip(pts, pts[1:]):
+            ab = tuple(b[i] - a[i] for i in range(3))
+            denom = sum(x * x for x in ab) or 1.0
+            t = max(0.0, min(1.0, sum((p[i] - a[i]) * ab[i]
+                                      for i in range(3)) / denom))
+            q = tuple(a[i] + t * ab[i] for i in range(3))
+            best = min(best, math.dist(p, q))
+        vals.append(best)
+    return cloud.with_attribute(name, vals)
+
+
+def breadth_selftest():
+    """Embedded proof: distributions + attribute ops, numerically."""
+    checks = []
+    def ok(name, cond):
+        checks.append(name)
+        if not cond:
+            raise ScatterError(f"breadth_selftest failed: {name}")
+    h = halton_points(200, size=(10, 10), seed=3)
+    ok("halton", len(h) == 200 and h.positions == halton_points(200, size=(10, 10), seed=3).positions)
+    ok("halton_even", len(thin_points(h, 0.3)) > 150)
+    ok("hex", len(hex_points(1.0, (4, 4))) >= 20)
+    sp = spiral_points(100, radius=5)
+    ok("spiral", max(math.hypot(p[0], p[1]) for p in sp.positions) <= 5.0)
+    sph = fibonacci_sphere_points(50, radius=2, center=(0, 0, 1))
+    ok("sphere", all(abs(math.dist(p, (0, 0, 1)) - 2) < 1e-9 for p in sph.positions))
+    cl = cluster_points(5, 10, seed=1)
+    ok("cluster", len(cl) == 50 and set(cl.attributes["cluster"]) == set(range(5)))
+    tri = points_in_polygon(100, [(0, 0), (10, 0), (0, 10)], seed=2)
+    ok("polygon", all(p[0] + p[1] <= 10 + 1e-9 for p in tri.positions))
+    path = points_along_polyline([(0, 0), (10, 0), (10, 10)], spacing=2)
+    ok("along_path", len(path) == 11 and path.attributes["distance"][-1] == 20.0)
+    surf = points_on_surface(200, [(0, 0, 0), (2, 0, 0), (0, 2, 0), (2, 2, 0)],
+                             [(0, 1, 2), (1, 3, 2)], seed=4)
+    ok("surface", all(abs(p[2]) < 1e-9 for p in surf.positions)
+       and all(n == (0.0, 0.0, 1.0) for n in surf.attributes["normal"]))
+    grid = grid_points(10, 10, spacing=1.0)
+    snapped = snap_points(jitter_points(grid, 0.1, seed=1), 0.5)
+    ok("jitter_snap", all(abs(c * 2 - round(c * 2)) < 1e-9
+                          for p in snapped.positions for c in p))
+    ok("thin", len(thin_points(grid, 2.1)) < 30)
+    ok("sort", sort_points(grid, "x").positions[0][0] <= sort_points(grid, "x").positions[-1][0])
+    g = gradient_attribute(grid)
+    st = attribute_stats(g, "gradient")
+    ok("gradient_stats", st["min"] == 0.0 and st["max"] == 1.0 and abs(st["mean"] - 0.5) < 0.05)
+    ok("clamp", max(clamp_attribute(g, "gradient", hi=0.5).attributes["gradient"]) == 0.5)
+    nd = nearest_distance_attribute(grid)
+    ok("nearest", all(abs(v - 1.0) < 1e-9 for v in nd.attributes["nearest_distance"]))
+    ok("density", all(v > 0 for v in density_attribute(grid).attributes["density"]))
+    noisy = random_attribute(grid, "n", seed=5)
+    sm = smooth_attribute(noisy, "n", factor=1.0)
+    ok("smooth", attribute_stats(sm, "n")["stdev"] < attribute_stats(noisy, "n")["stdev"])
+    ok("masks", checker_mask(1)(0.5, 0.5) == 0.0 and stripe_mask(2)(0.5, 0) == 1.0
+       and polygon_mask([(0, 0), (4, 0), (4, 4), (0, 4)])(2, 2) == 1.0)
+    pd = path_distance_attribute(grid, [(0, -5), (0, 15)])
+    ok("path_distance", min(pd.attributes["path_distance"]) >= 0)
+    return {"module": "scatter", "checks": len(checks), "passed": checks}
+
+
+__all__ += ["halton_points", "hex_points", "spiral_points",
+            "fibonacci_sphere_points", "cluster_points", "points_in_polygon",
+            "points_along_polyline", "points_on_surface", "jitter_points",
+            "snap_points", "thin_points", "sort_points", "attribute_stats",
+            "clamp_attribute", "gradient_attribute",
+            "nearest_distance_attribute", "density_attribute",
+            "smooth_attribute", "checker_mask", "stripe_mask",
+            "polygon_mask", "path_distance_attribute", "breadth_selftest"]

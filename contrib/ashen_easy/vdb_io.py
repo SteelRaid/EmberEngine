@@ -61,6 +61,11 @@ __all__ = [
     "read_vdb_header", "grid_from_dense", "grid_from_volume",
     "COMPRESS_NONE", "COMPRESS_ZIP", "COMPRESS_ACTIVE_MASK",
     "COMPRESS_BLOSC", "FILE_VERSION",
+    "grid_stats", "prune", "crop", "shift", "scale_values",
+    "merge_grids", "csg", "dilate", "erode", "sample", "gradient",
+    "make_sphere_sdf", "make_box_sdf", "make_density_sphere",
+    "to_points", "grid_from_points", "write_vdb_sequence",
+    "read_vdb_sequence", "vdb_info", "validate_vdb", "self_test",
 ]
 
 MAGIC = b" VDB\x00\x00\x00\x00"          # 0x56444220 as i64 LE
@@ -963,3 +968,430 @@ def read_vdb(path):
                       if k not in ("class", "name")},
             matrix=matrix)
     return grids
+
+
+# ======================================================================
+# Breadth wave: grid operations, analytic SDFs, sequences, inspection.
+# All pure-Python on the sparse voxel dict; no new file-format claims.
+# ======================================================================
+def _clone(grid, voxels, name=None, value_type=None, grid_class=None,
+           background=None):
+    return VDBGrid(name or grid.name, voxels,
+                   value_type=value_type or grid.value_type,
+                   voxel_size=grid.voxel_size, origin=grid.origin,
+                   background=grid.background if background is None
+                   else background,
+                   grid_class=grid_class or grid.grid_class,
+                   metadata=dict(grid.metadata), matrix=grid.matrix)
+
+
+def grid_stats(grid: VDBGrid) -> dict:
+    """Active count, bbox (index + world), min/max/mean of values
+    (per-component for vec grids)."""
+    box = grid.bbox()
+    out = {"name": grid.name, "value_type": grid.value_type,
+           "grid_class": grid.grid_class, "active": len(grid.voxels),
+           "bbox": box, "voxel_size": grid.voxel_size,
+           "origin": grid.origin, "background": grid.background}
+    if box:
+        out["world_bbox"] = (grid.index_to_world(box[0]),
+                             grid.index_to_world(box[1]))
+    if grid.voxels:
+        if _is_vec(grid.value_type):
+            comps = list(zip(*grid.voxels.values()))
+            out["min"] = tuple(min(c) for c in comps)
+            out["max"] = tuple(max(c) for c in comps)
+            out["mean"] = tuple(sum(c) / len(c) for c in comps)
+        else:
+            vals = list(grid.voxels.values())
+            out["min"], out["max"] = min(vals), max(vals)
+            out["mean"] = sum(vals) / len(vals)
+    return out
+
+
+def prune(grid: VDBGrid, threshold: float = 0.0) -> VDBGrid:
+    """Drop active voxels whose magnitude is <= threshold (or equal to
+    the background when threshold is None-ish 0 and background != 0:
+    background-valued voxels carry no information)."""
+    keep = {}
+    for coord, value in grid.voxels.items():
+        mag = math.sqrt(sum(c * c for c in value)) \
+            if isinstance(value, tuple) else abs(value)
+        if mag > threshold and value != grid.background:
+            keep[coord] = value
+    return _clone(grid, keep)
+
+
+def crop(grid: VDBGrid, lo, hi) -> VDBGrid:
+    """Keep voxels inside inclusive index bbox [lo, hi]."""
+    lo = tuple(int(c) for c in lo)
+    hi = tuple(int(c) for c in hi)
+    return _clone(grid, {c: v for c, v in grid.voxels.items()
+                         if all(lo[a] <= c[a] <= hi[a]
+                                for a in range(3))})
+
+
+def shift(grid: VDBGrid, delta) -> VDBGrid:
+    """Translate voxel indices by an integer delta (world moves too,
+    origin unchanged -- this is an index-space move)."""
+    d = tuple(int(c) for c in delta)
+    return _clone(grid, {(c[0] + d[0], c[1] + d[1], c[2] + d[2]): v
+                         for c, v in grid.voxels.items()})
+
+
+def scale_values(grid: VDBGrid, factor: float) -> VDBGrid:
+    if _is_vec(grid.value_type):
+        voxels = {c: tuple(x * factor for x in v)
+                  for c, v in grid.voxels.items()}
+    else:
+        voxels = {c: v * factor for c, v in grid.voxels.items()}
+    bg = grid.background
+    bg = tuple(x * factor for x in bg) if isinstance(bg, tuple) \
+        else bg * factor
+    return _clone(grid, voxels, background=bg)
+
+
+def merge_grids(a: VDBGrid, b: VDBGrid, mode: str = "add") -> VDBGrid:
+    """Combine two same-type grids voxelwise: add / max / min /
+    replace (b wins). Missing voxels read as background."""
+    if a.value_type != b.value_type:
+        raise ValueError(f"cannot merge {a.value_type} with "
+                         f"{b.value_type}")
+    if mode not in ("add", "max", "min", "replace"):
+        raise ValueError(f"mode must be add/max/min/replace, got {mode!r}")
+    out = {}
+    for coord in set(a.voxels) | set(b.voxels):
+        va = a.voxels.get(coord, a.background)
+        vb = b.voxels.get(coord, b.background)
+        if mode == "replace":
+            out[coord] = vb if coord in b.voxels else va
+        elif isinstance(va, tuple):
+            if mode == "add":
+                out[coord] = tuple(x + y for x, y in zip(va, vb))
+            elif mode == "max":
+                out[coord] = va if sum(x * x for x in va) >= \
+                    sum(y * y for y in vb) else vb
+            else:
+                out[coord] = va if sum(x * x for x in va) <= \
+                    sum(y * y for y in vb) else vb
+        elif mode == "add":
+            out[coord] = va + vb
+        elif mode == "max":
+            out[coord] = max(va, vb)
+        else:
+            out[coord] = min(va, vb)
+    return _clone(a, out)
+
+
+def csg(a: VDBGrid, b: VDBGrid, op: str = "union") -> VDBGrid:
+    """Level-set CSG on scalar SDF grids: union=min, intersection=max,
+    difference=max(a, -b). Voxels missing from one side read as that
+    grid's background (for SDFs, set background to +bandwidth)."""
+    if _is_vec(a.value_type) or _is_vec(b.value_type):
+        raise ValueError("CSG needs scalar SDF grids")
+    if op not in ("union", "intersection", "difference"):
+        raise ValueError(f"op must be union/intersection/difference, "
+                         f"got {op!r}")
+    out = {}
+    for coord in set(a.voxels) | set(b.voxels):
+        va = a.voxels.get(coord, a.background)
+        vb = b.voxels.get(coord, b.background)
+        out[coord] = {"union": min(va, vb),
+                      "intersection": max(va, vb),
+                      "difference": max(va, -vb)}[op]
+    return _clone(a, out, grid_class="level set")
+
+
+def dilate(grid: VDBGrid, iterations: int = 1) -> VDBGrid:
+    """Grow the active set by 6-neighbour steps; new voxels take the
+    nearest existing value (max-magnitude neighbour)."""
+    voxels = dict(grid.voxels)
+    for _ in range(int(iterations)):
+        added = {}
+        for (i, j, k), value in voxels.items():
+            for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0),
+                      (0, 0, 1), (0, 0, -1)):
+                coord = (i + d[0], j + d[1], k + d[2])
+                if coord not in voxels and coord not in added:
+                    added[coord] = value
+        voxels.update(added)
+    return _clone(grid, voxels)
+
+
+def erode(grid: VDBGrid, iterations: int = 1) -> VDBGrid:
+    """Shrink the active set: drop voxels with any inactive
+    6-neighbour, per iteration."""
+    voxels = dict(grid.voxels)
+    for _ in range(int(iterations)):
+        voxels = {c: v for c, v in voxels.items()
+                  if all((c[0] + d[0], c[1] + d[1], c[2] + d[2]) in voxels
+                         for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0),
+                                   (0, -1, 0), (0, 0, 1), (0, 0, -1)))}
+    return _clone(grid, voxels)
+
+
+def sample(grid: VDBGrid, index_coord) -> object:
+    """Trilinear sample at fractional index coordinates; inactive
+    corners read as background. Vec grids interpolate per component."""
+    base = [math.floor(c) for c in index_coord]
+    frac = [index_coord[a] - base[a] for a in range(3)]
+    total = None
+    for dx in (0, 1):
+        for dy in (0, 1):
+            for dz in (0, 1):
+                w = ((frac[0] if dx else 1 - frac[0])
+                     * (frac[1] if dy else 1 - frac[1])
+                     * (frac[2] if dz else 1 - frac[2]))
+                if w == 0:
+                    continue
+                value = grid.voxels.get(
+                    (base[0] + dx, base[1] + dy, base[2] + dz),
+                    grid.background)
+                if isinstance(value, tuple):
+                    total = tuple(w * c for c in value) if total is None \
+                        else tuple(t + w * c
+                                   for t, c in zip(total, value))
+                else:
+                    total = w * value if total is None else total + w * value
+    return grid.background if total is None else total
+
+
+def gradient(grid: VDBGrid) -> VDBGrid:
+    """Central-difference gradient of a scalar grid -> vec3s grid, in
+    world units (divided by voxel_size)."""
+    if _is_vec(grid.value_type):
+        raise ValueError("gradient needs a scalar grid")
+    h = grid.voxel_size
+    out = {}
+    for i, j, k in grid.voxels:
+        grad = []
+        for axis, d in enumerate(((1, 0, 0), (0, 1, 0), (0, 0, 1))):
+            plus = grid.voxels.get((i + d[0], j + d[1], k + d[2]),
+                                   grid.background)
+            minus = grid.voxels.get((i - d[0], j - d[1], k - d[2]),
+                                    grid.background)
+            grad.append((plus - minus) / (2 * h))
+        out[(i, j, k)] = tuple(grad)
+    return _clone(grid, out, name=grid.name + "_gradient",
+                  value_type="vec3s", grid_class="unknown",
+                  background=(0.0, 0.0, 0.0))
+
+
+def make_sphere_sdf(radius: float = 1.0, center=(0.0, 0.0, 0.0),
+                    voxel_size: float = 0.1, bandwidth: float = None,
+                    name: str = "surface") -> VDBGrid:
+    """Analytic sphere level set (negative inside, background
+    +bandwidth -- the OpenVDB level-set convention)."""
+    bw = bandwidth if bandwidth is not None else 3 * voxel_size
+    c = tuple(float(x) for x in center)
+    return _sdf_box(name, c, radius + bw, voxel_size, bw,
+                    lambda w: math.sqrt(sum((w[a] - c[a]) ** 2
+                                            for a in range(3))) - radius)
+
+
+def _sdf_box(name, center, half_extent, voxel_size, bandwidth, sdf):
+    lo = [math.floor((center[a] - half_extent) / voxel_size)
+          for a in range(3)]
+    hi = [math.ceil((center[a] + half_extent) / voxel_size)
+          for a in range(3)]
+    voxels = {}
+    for i in range(lo[0], hi[0] + 1):
+        for j in range(lo[1], hi[1] + 1):
+            for k in range(lo[2], hi[2] + 1):
+                d = sdf((i * voxel_size, j * voxel_size, k * voxel_size))
+                if abs(d) <= bandwidth:
+                    voxels[(i, j, k)] = d
+    return VDBGrid(name, voxels, voxel_size=voxel_size,
+                   background=bandwidth, grid_class="level set")
+
+
+def make_box_sdf(half_extents=(0.5, 0.5, 0.5), center=(0.0, 0.0, 0.0),
+                 voxel_size: float = 0.1, bandwidth: float = None,
+                 name: str = "surface") -> VDBGrid:
+    """Analytic axis-aligned box level set (negative inside)."""
+    bw = bandwidth if bandwidth is not None else 3 * voxel_size
+    c = tuple(float(x) for x in center)
+    h = tuple(float(x) for x in half_extents)
+
+    def sdf(w):
+        q = [abs(w[a] - c[a]) - h[a] for a in range(3)]
+        outside = math.sqrt(sum(max(x, 0.0) ** 2 for x in q))
+        inside = min(max(q), 0.0)
+        return outside + inside
+    return _sdf_box(name, c, max(h) + bw, voxel_size, bw, sdf)
+
+
+def make_density_sphere(radius: float = 1.0, center=(0.0, 0.0, 0.0),
+                        voxel_size: float = 0.1, density: float = 1.0,
+                        falloff: float = 0.2,
+                        name: str = "density") -> VDBGrid:
+    """Fog-volume sphere: full density inside, smoothstep falloff
+    across ``falloff`` world units at the rim."""
+    c = tuple(float(x) for x in center)
+    reach = radius + falloff
+    lo = [math.floor((c[a] - reach) / voxel_size) for a in range(3)]
+    hi = [math.ceil((c[a] + reach) / voxel_size) for a in range(3)]
+    voxels = {}
+    for i in range(lo[0], hi[0] + 1):
+        for j in range(lo[1], hi[1] + 1):
+            for k in range(lo[2], hi[2] + 1):
+                w = (i * voxel_size, j * voxel_size, k * voxel_size)
+                d = math.sqrt(sum((w[a] - c[a]) ** 2 for a in range(3)))
+                if d >= reach:
+                    continue
+                t = 1.0 if d <= radius else 1.0 - (d - radius) / falloff
+                voxels[(i, j, k)] = density * t * t * (3 - 2 * t)
+    return VDBGrid(name, voxels, voxel_size=voxel_size,
+                   grid_class="fog volume")
+
+
+def to_points(grid: VDBGrid):
+    """[(world_xyz, value), ...] for active voxels, sorted by index."""
+    return [(grid.index_to_world(coord), grid.voxels[coord])
+            for coord in sorted(grid.voxels)]
+
+
+def grid_from_points(points, name="density", voxel_size=1.0,
+                     origin=(0.0, 0.0, 0.0), value_type="float",
+                     grid_class="fog volume"):
+    """Snap world points [(xyz, value), ...] (or bare xyz = value 1)
+    to voxel indices; collisions keep the max-magnitude value."""
+    voxels = {}
+    for item in points:
+        if len(item) == 2 and isinstance(item[0], (tuple, list)):
+            xyz, value = item
+        else:
+            xyz, value = item, 1.0
+        coord = tuple(round((float(xyz[a]) - origin[a]) / voxel_size)
+                      for a in range(3))
+        value = _coerce(value, value_type)
+        old = voxels.get(coord)
+        if old is None or abs(value if not isinstance(value, tuple)
+                               else math.sqrt(sum(c * c for c in value))) \
+                >= abs(old if not isinstance(old, tuple)
+                       else math.sqrt(sum(c * c for c in old))):
+            voxels[coord] = value
+    return VDBGrid(name, voxels, value_type=value_type,
+                   voxel_size=voxel_size, origin=origin,
+                   grid_class=grid_class)
+
+
+def _sequence_path(pattern, frame):
+    if "#" in pattern:
+        hashes = len(pattern) - len(pattern.replace("#", ""))
+        return pattern.replace("#" * hashes, str(frame).zfill(hashes))
+    if "{frame" in pattern:
+        return pattern.format(frame=frame)
+    raise ValueError("sequence pattern needs #### or {frame}, "
+                     f"got {pattern!r}")
+
+
+def write_vdb_sequence(pattern, frames, **write_kw):
+    """Write {frame: [grids]} or [(frame, [grids]), ...] to a #### /
+    {frame} pattern. Returns the list of paths written."""
+    items = frames.items() if isinstance(frames, dict) else frames
+    written = []
+    for frame, grids in items:
+        path = _sequence_path(str(pattern), int(frame))
+        write_vdb(path, grids, **write_kw)
+        written.append(path)
+    return written
+
+
+def read_vdb_sequence(pattern, frames):
+    """{frame: {name: VDBGrid}} for the given frame numbers."""
+    return {int(f): read_vdb(_sequence_path(str(pattern), int(f)))
+            for f in frames}
+
+
+def vdb_info(path) -> dict:
+    """Header + per-grid stats in one call (reads voxel data)."""
+    header = read_vdb_header(path)
+    grids = read_vdb(path)
+    return {"path": str(path), "file_version": header["file_version"],
+            "file_size": header["file_size"],
+            "grids": {name: grid_stats(g) for name, g in grids.items()}}
+
+
+def validate_vdb(path) -> dict:
+    """Structural check: header parses, grids read, stats sane.
+    Returns {ok, issues, grids:[names]} instead of raising."""
+    issues = []
+    try:
+        header = read_vdb_header(path)
+    except Exception as e:
+        return {"ok": False, "issues": [f"{type(e).__name__}: {e}"],
+                "grids": []}
+    try:
+        grids = read_vdb(path)
+    except Exception as e:
+        return {"ok": False, "issues": [f"{type(e).__name__}: {e}"],
+                "grids": [g["name"] for g in header["grids"]]}
+    if len(grids) != header["grid_count"]:
+        issues.append(f"header says {header['grid_count']} grids, "
+                      f"read {len(grids)}")
+    for name, grid in grids.items():
+        if grid.voxel_size <= 0:
+            issues.append(f"grid {name}: voxel_size {grid.voxel_size}")
+    return {"ok": not issues, "issues": issues,
+            "grids": sorted(grids),
+            "active": {n: len(g.voxels) for n, g in grids.items()}}
+
+
+def self_test() -> dict:
+    """Proof: SDF makers, CSG, ops, sampling, gradient, points,
+    sequence IO and validate/info on a real written file."""
+    import tempfile
+    sphere = make_sphere_sdf(1.0, voxel_size=0.1)
+    box = make_box_sdf((0.6, 0.6, 0.6), voxel_size=0.1)
+    assert sphere.grid_class == "level set" and len(sphere.voxels) > 100
+    # narrow band: centre is inactive (background), just inside the
+    # surface is negative, on the surface is ~0
+    assert sample(sphere, (0, 0, 0)) == sphere.background
+    assert sample(sphere, (9, 0, 0)) < 0
+    assert abs(sample(sphere, (10, 0, 0))) < 0.05
+    union = csg(sphere, box, "union")
+    inter = csg(sphere, box, "intersection")
+    assert len(union.voxels) >= len(inter.voxels) > 0
+    # same active coords, different values: union takes the nearer
+    # surface, intersection the farther
+    assert union.voxels[(10, 0, 0)] < inter.voxels[(10, 0, 0)]
+    fog = make_density_sphere(0.5, voxel_size=0.1)
+    assert fog.grid_class == "fog volume"
+    assert grid_stats(fog)["max"] <= 1.0
+    assert len(prune(fog, 0.5).voxels) < len(fog.voxels)
+    assert len(crop(fog, (-2, -2, -2), (2, 2, 2)).voxels) <= \
+        len(fog.voxels)
+    assert shift(fog, (10, 0, 0)).bbox()[0][0] == fog.bbox()[0][0] + 10
+    assert abs(grid_stats(scale_values(fog, 2.0))["max"]
+               - 2 * grid_stats(fog)["max"]) < 1e-9
+    merged = merge_grids(fog, fog, "add")
+    assert abs(grid_stats(merged)["max"]
+               - 2 * grid_stats(fog)["max"]) < 1e-9
+    assert len(dilate(fog).voxels) > len(fog.voxels) > \
+        len(erode(fog).voxels)
+    grad = gradient(sphere)
+    assert grad.value_type == "vec3s" and len(grad.voxels) == \
+        len(sphere.voxels)
+    pts = to_points(fog)
+    back = grid_from_points(pts, voxel_size=fog.voxel_size)
+    assert set(back.voxels) == set(fog.voxels)
+    with tempfile.TemporaryDirectory() as tmp:
+        pattern = str(Path(tmp) / "smoke.####.vdb")
+        written = write_vdb_sequence(
+            pattern, {1: [fog], 2: [scale_values(fog, 0.5)]})
+        assert len(written) == 2 and all(Path(p).is_file()
+                                         for p in written)
+        seq = read_vdb_sequence(pattern, [1, 2])
+        assert set(seq[1]["density"].voxels) == set(fog.voxels)
+        info = vdb_info(written[0])
+        assert info["grids"]["density"]["active"] == len(fog.voxels)
+        verdict = validate_vdb(written[0])
+        assert verdict["ok"], verdict
+        bad = Path(tmp) / "bad.vdb"
+        bad.write_bytes(b"not a vdb")
+        assert validate_vdb(bad)["ok"] is False
+    return {"ok": True, "sphere_voxels": len(sphere.voxels),
+            "box_voxels": len(box.voxels), "fog_voxels": len(fog.voxels),
+            "union_voxels": len(union.voxels),
+            "intersection_voxels": len(inter.voxels)}

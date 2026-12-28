@@ -7,6 +7,7 @@
                                                   [--dry-run]
     python contrib/ashen_easy/cli_easy.py presets [scenes|lighting|cameras|
                                                   materials|colors|shapes]
+    python contrib/ashen_easy/cli_easy.py film    scene.json [--json]
     python contrib/ashen_easy/cli_easy.py help [command]
 
 A scene spec is JSON -- an object, or a bare list of items::
@@ -60,6 +61,7 @@ import sys
 __all__ = [
     "PRESETS", "SceneSpecError", "load_spec", "validate_spec", "check_spec",
     "normalize_spec", "preview_spec", "build_parser", "main",
+    "SHOTS", "MOVES", "ASPECTS", "film_plan",
 ]
 
 __version__ = "1.0.0"
@@ -87,7 +89,30 @@ SCENE_PRESETS = ("studio", "sunset", "colonnade", "product")
 # Built object counts of preset_scene() incl. ground (column = 3 parts).
 _PRESET_OBJECTS = {"studio": 3, "sunset": 4, "colonnade": 17, "product": 3}
 
+SHOTS = ("extreme_wide", "wide", "full", "medium_wide", "medium",
+         "medium_close", "close_up", "extreme_close", "over_shoulder",
+         "top_down", "low_angle", "aerial")
+MOVES = ("still", "push", "pull", "dolly_in", "dolly_out", "orbit",
+         "orbit_left", "orbit_right", "arc", "crane_up", "crane_down",
+         "rise", "pan_left", "pan_right", "tilt_up", "tilt_down",
+         "track_left", "track_right", "zoom_in", "zoom_out", "reveal",
+         "flyover", "spiral", "handheld")
+ASPECTS = ("16:9", "9:16", "1:1", "4:5", "4:3", "3:2", "2.39:1", "1.85:1",
+           "21:9", "vertical", "shorts", "cinema", "square")
+_SHOT_FILL = {"extreme_wide": (.18, 18, "wide"), "wide": (.38, 24, "wide"),
+              "full": (.82, 35, "hero"), "medium_wide": (1.05, 35, "hero"),
+              "medium": (1.45, 50, "hero"), "medium_close": (2.1, 65, "close"),
+              "close_up": (3.2, 85, "close"), "extreme_close": (5.5, 100, "close"),
+              "over_shoulder": (1.6, 50, "side"), "top_down": (.9, 24, "top"),
+              "low_angle": (1.1, 24, "low"), "aerial": (.25, 18, "top")}
+_SHOT_ALIASES = {"ecu": "extreme_close", "cu": "close_up", "mcu": "medium_close",
+                 "ms": "medium", "mws": "medium_wide", "ws": "wide",
+                 "ews": "extreme_wide", "establishing": "extreme_wide",
+                 "ots": "over_shoulder", "fs": "full"}
+_FILM_KEYS = {"shot", "move", "seconds", "fps", "aspect", "lens_mm",
+              "subject_height", "subject_width", "easing", "at"}
 PRESETS = {
+    "shots": list(SHOTS), "moves": list(MOVES), "aspects": list(ASPECTS),
     "scenes": list(SCENE_PRESETS),
     "lighting": list(LIGHTING),
     "cameras": list(CAMERAS),
@@ -98,7 +123,7 @@ PRESETS = {
 
 _TOP_KEYS = {"name", "preset", "lighting", "ground", "ground_size", "camera",
              "target", "distance", "fov", "width", "height", "output",
-             "items", "objects", "video"}
+             "items", "objects", "video", "film", "shots"}
 _ITEM_KEYS = {"shape", "at", "color", "material", "size", "radius", "height",
               "width", "depth", "tube", "rotate", "scale", "shadow", "sides",
               "profile", "name", "texture",
@@ -465,6 +490,33 @@ def validate_spec(spec):
                             errors, '"ground_size": 24')
         _validate_camera(spec, errors)
 
+    film = spec.get("film")
+    if film is not None:
+        if not isinstance(film, dict):
+            errors.append(f"spec: film must be an object, got {film!r}. "
+                          'Example: "film": {"shot": "close_up", "move": "push"}.')
+        else:
+            _unknown_keys(film, _FILM_KEYS, "film", errors)
+            if "shot" in film: _check_choice(_SHOT_ALIASES.get(str(film["shot"]).lower(), film["shot"]), SHOTS, "shot size", "film", errors)
+            if "move" in film: _check_choice(film["move"], MOVES, "camera move", "film", errors)
+            if "aspect" in film and str(film["aspect"]).lower() not in ASPECTS and ":" not in str(film["aspect"]):
+                errors.append(f"film: unknown aspect {film['aspect']!r}. Valid aspects: {', '.join(ASPECTS)}.")
+            for k in ("seconds", "lens_mm", "subject_height", "subject_width"):
+                if k in film: _check_positive(film[k], k, "film", errors, f'"{k}": 2')
+            if "fps" in film and not (_is_number(film["fps"]) and 1 <= film["fps"] <= 120):
+                errors.append(f"film: fps must be 1..120, got {film['fps']!r}. Example: \"fps\": 24.")
+    shots = spec.get("shots")
+    if shots is not None:
+        if not isinstance(shots, list) or not shots:
+            errors.append('spec: shots must be a non-empty list. Example: "shots": [{"shot": "wide", "seconds": 4}].')
+        else:
+            for i, sh in enumerate(shots):
+                if not isinstance(sh, dict):
+                    errors.append(f"shots[{i}]: each shot must be an object, got {sh!r}.")
+                    continue
+                if "shot" in sh: _check_choice(_SHOT_ALIASES.get(str(sh["shot"]).lower(), sh["shot"]), SHOTS, "shot size", f"shots[{i}]", errors)
+                if "move" in sh: _check_choice(sh["move"], MOVES, "camera move", f"shots[{i}]", errors)
+                if "seconds" in sh: _check_positive(sh["seconds"], "seconds", f"shots[{i}]", errors, '"seconds": 4')
     for key in ("width", "height"):
         if key in spec:
             value = spec[key]
@@ -560,8 +612,8 @@ def normalize_spec(spec):
         "height": spec.get("height", _DEFAULTS["height"]),
         "output": spec.get("output", _DEFAULTS["output"]),
         "items": items,
-        "video": spec.get("video"),
-        "warnings": warnings,
+        "video": spec.get("video"), "film": spec.get("film"),
+        "shots": spec.get("shots"), "warnings": warnings,
     }
 
 
@@ -609,7 +661,38 @@ def preview_spec(spec):
         "render": {"output": norm["output"], "width": norm["width"],
                    "height": norm["height"]},
         "warnings": norm["warnings"],
+        "film": film_plan(spec) if norm.get("film") else None,
+        "shots": ({"count": len(norm["shots"]),
+                   "total_seconds": sum(float(x.get("seconds", 4)) for x in norm["shots"])}
+                  if norm.get("shots") else None),
     }
+
+
+def film_plan(spec):
+    """Pure film plan from spec['film'] (no core import): camera numbers."""
+    film = dict((spec or {}).get("film") or {})
+    shot = _SHOT_ALIASES.get(str(film.get("shot", "medium")).strip().lower().replace(" ", "_"), str(film.get("shot", "medium")).strip().lower().replace(" ", "_"))
+    fill, lens, view = _SHOT_FILL.get(shot, _SHOT_FILL["medium"])
+    lens = float(film.get("lens_mm") or lens)
+    fov = round(math.degrees(2 * math.atan(24.0 / (2 * lens))), 3)
+    height = float(film.get("subject_height") or 1.8)
+    distance = round((height / fill / 2) / math.tan(math.radians(fov) / 2), 3)
+    aspect = str(film.get("aspect", "16:9"))
+    ratios = {"16:9": 16/9, "9:16": 9/16, "1:1": 1, "4:5": .8, "4:3": 4/3,
+              "vertical": 9/16, "shorts": 9/16, "cinema": 2.39, "square": 1}
+    ratio = ratios.get(aspect.lower())
+    if ratio is None and ":" in aspect:
+        a, _, b = aspect.partition(":"); ratio = float(a) / float(b)
+    ratio = ratio or 16 / 9
+    h = 720; w = int(round(h * ratio)); w += w % 2
+    seconds, fps = float(film.get("seconds", 4)), film.get("fps", 24)
+    at = film.get("at") or [0, 0, 0]
+    return {"shot": shot, "move": film.get("move", "still"), "view": view,
+            "lens_mm": lens, "fov": fov, "distance": distance,
+            "target": [at[0], at[1], round(at[2] + height * 0.55, 3)],
+            "aspect": aspect, "width": w, "height": h,
+            "seconds": seconds, "fps": fps,
+            "frames": int(round(seconds * fps))}
 
 
 # ---------------------------------------------------------------------------
@@ -667,6 +750,8 @@ def build_parser():
     p.add_argument("--height", type=int, help="image height (default: spec height)")
     p.add_argument("--dry-run", action="store_true",
                    help="validate and show the plan; write nothing")
+    p = sub.add_parser("film", help="film plan (shot/move/lens) for a spec; renders nothing")
+    spec_arg(p)
     p = sub.add_parser("presets", help="list preset vocabularies")
     p.add_argument("kind", nargs="?", default="all",
                    choices=["all"] + sorted(PRESETS),
@@ -674,7 +759,7 @@ def build_parser():
     p.add_argument("--json", action="store_true", help="machine-readable JSON output")
     p = sub.add_parser("help", help="show help, optionally for one command")
     p.add_argument("topic", nargs="?",
-                   choices=["check", "preview", "render", "presets"],
+                   choices=["check", "preview", "render", "presets", "film"],
                    help="command to explain")
     return parser
 
@@ -763,6 +848,15 @@ def main(argv=None):
         return 0
 
     preview = preview_spec(spec)
+    if args.command == "film":
+        plan = preview["film"] or film_plan(spec)
+        _emit({"ok": True, "film": plan, "shots": preview["shots"]}, args.json,
+              [f"shot: {plan['shot']}  move: {plan['move']}  lens: {plan['lens_mm']:g}mm"
+               f"  fov: {plan['fov']:g}  distance: {plan['distance']:g}m",
+               f"camera: {plan['view']} target={plan['target']}  "
+               f"{plan['width']}x{plan['height']} ({plan['aspect']})  "
+               f"{plan['frames']} frames @ {plan['fps']}fps"])
+        return 0
     if args.command == "preview":
         _emit(preview, args.json, _summary_lines(preview))
         return 0

@@ -808,3 +808,155 @@ def debris_emitter(center, count=120, seed=0, color="#c8a878", speed=(2, 7)):
                       ground_action="bounce", bounce=0.35, seed=seed)
     emitter.burst(int(count))
     return emitter
+
+
+# ================================================================ breadth
+# Cell-fracture / rigid-body destruction sub-features on public state.
+
+def chunk_at_point(obj, point):
+    """Attached chunk containing ``point`` (AABB test), or None."""
+    point = _vec(point, "point")
+    for chunk in obj.attached_chunks:
+        if all(chunk.minimum[i] <= point[i] <= chunk.maximum[i]
+               for i in range(3)):
+            return chunk
+    return None
+
+
+def weakest_chunk(obj):
+    """Attached chunk with least health (where it breaks first)."""
+    attached = obj.attached_chunks
+    return min(attached, key=lambda c: c.health) if attached else None
+
+
+def largest_chunks(obj, count=5):
+    """Attached chunks sorted by volume, biggest first."""
+    return sorted(obj.attached_chunks, key=lambda c: -c.volume)[:int(count)]
+
+
+def damage_preview(obj, amount, point=None, radius=None):
+    """Dry-run damage(): indices that WOULD detach, without mutating
+    health/bonds (shot planning / AI checks)."""
+    amount = _num(amount, "amount", lo=0)
+    point = _vec(point, "point") if point is not None else obj.center
+    would = []
+    for chunk in obj.attached_chunks:
+        dist = _len(_sub(chunk.center, point))
+        if radius is not None and dist > radius:
+            continue
+        falloff = 1.0 if radius is None else max(0.0, 1.0 - dist / radius)
+        if chunk.health - amount * (0.35 + 0.65 * falloff) <= 0:
+            would.append(chunk.index)
+    if obj.health - amount <= 0:
+        would = [c.index for c in obj.attached_chunks]
+    return would
+
+
+def repair(obj, amount=None):
+    """Heal global + attached chunk health (reset for next take).
+    ``amount`` None = full repair. Detached chunks stay detached.
+    Returns health now."""
+    if amount is None:
+        obj.health = obj._max_health
+        for chunk in obj.attached_chunks:
+            chunk.health = max(chunk.health, obj._max_health * 0.25)
+    else:
+        amount = _num(amount, "amount", lo=0)
+        obj.health = min(obj._max_health, obj.health + amount)
+        for chunk in obj.attached_chunks:
+            chunk.health += amount * 0.25
+    return obj.health
+
+
+def health_fraction(obj):
+    """0..1 global health bar value."""
+    return max(0.0, min(1.0, obj.health / obj._max_health)) \
+        if obj._max_health else 0.0
+
+
+def support_edges(obj):
+    """Intact bond graph as [(i, j, strength)] for structure viz."""
+    return [(b.i, b.j, b.strength) for b in obj.intact_bonds]
+
+
+def crack_points(obj, count=24, seed=0):
+    """Deterministic crack-decal anchor points on attached chunk
+    faces, denser as crack_level rises (count scaled by damage)."""
+    rng = random.Random(seed)
+    attached = obj.attached_chunks
+    if not attached:
+        return []
+    total = max(0, round(int(count) * obj.crack_level))
+    points = []
+    for _ in range(total):
+        chunk = attached[rng.randrange(len(attached))]
+        lo, hi = chunk.minimum, chunk.maximum
+        axis = rng.randrange(3)
+        point = [rng.uniform(lo[i], hi[i]) for i in range(3)]
+        point[axis] = hi[axis] if rng.random() < 0.5 else lo[axis]
+        points.append(tuple(point))
+    return points
+
+
+def chunk_mesh_data(obj, attached_only=True):
+    """Merged box/Voronoi geometry of chunks: {vertices, faces}
+    (faces are index tuples; Voronoi faces may be n-gons)."""
+    vertices, faces = [], []
+    chunks = obj.attached_chunks if attached_only else obj.chunks
+    for chunk in chunks:
+        base = len(vertices)
+        if chunk.vertices:
+            vertices.extend(chunk.vertices)
+            faces.extend(tuple(base + i for i in face)
+                         for face in chunk.faces)
+        else:
+            lo, hi = chunk.minimum, chunk.maximum
+            corners = [(x, y, z) for x in (lo[0], hi[0])
+                       for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
+            vertices.extend(corners)
+            quads = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1),
+                     (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+            faces.extend(tuple(base + i for i in quad) for quad in quads)
+    return {"vertices": vertices, "faces": faces}
+
+
+def debris_estimate(obj, damage_fraction=1.0):
+    """Rough debris particle budget for a break: scales with chunk
+    count and damage. Returns int particle count."""
+    fraction = max(0.0, min(1.0, float(damage_fraction)))
+    return int(round(40 + 6 * len(obj.chunks) * fraction))
+
+
+def shatter_into_world(obj, world, impulse=2.0, point=None):
+    """Break apart into a physics world in one call; returns the
+    DamageResult (scripted demolition)."""
+    return obj.break_apart(world=world, impulse=impulse, point=point)
+
+
+def rubble_stats(obj):
+    """Detached-rubble summary: count, mass, volume, mean chunk size."""
+    detached = [c for c in obj.chunks if not c.attached]
+    if not detached:
+        return {"count": 0, "mass": 0.0, "volume": 0.0, "mean_size": 0.0}
+    return {"count": len(detached),
+            "mass": sum(c.mass for c in detached),
+            "volume": sum(c.volume for c in detached),
+            "mean_size": sum(max(c.size) for c in detached) / len(detached)}
+
+
+def glass_pane(center=(0, 0, 1.5), size=(2.0, 0.05, 2.0), seed=0):
+    """Preset: thin voronoi glass pane, ready to shatter."""
+    return from_material("glass", center=center, size=size, chunks=36,
+                         seed=seed, name="glass_pane")
+
+
+def brick_wall(center=(0, 0, 1.5), size=(6, 0.4, 3), seed=0):
+    """Preset: bonded brick wall (knock the base, top collapses)."""
+    return from_material("brick", center=center, size=size, chunks=48,
+                         seed=seed, name="brick_wall", bond_strength=30.0)
+
+
+__all__ += ["chunk_at_point", "weakest_chunk", "largest_chunks",
+            "damage_preview", "repair", "health_fraction", "support_edges",
+            "crack_points", "chunk_mesh_data", "debris_estimate",
+            "shatter_into_world", "rubble_stats", "glass_pane", "brick_wall"]

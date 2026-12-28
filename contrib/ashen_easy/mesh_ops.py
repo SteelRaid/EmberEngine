@@ -913,3 +913,614 @@ def _simple(mesh):
                         uv[k], _avg2([uv[k], uv[(k + 1) % n]]),
                         _avg2(uv), _avg2([uv[k], uv[k - 1]])])
     return _finish(mesh, new_verts, new_faces, new_mats, new_uvs)
+
+
+# ================================================================ breadth
+# Blender mesh breadth: edit ops, modifiers-lite, deform, UV projection.
+# Every op returns a new IndexedMesh; inputs are never mutated.
+
+def _rebuild(mesh, vertices, faces, face_materials=None, name=None,
+             uv_layers=None, keep_uv=True):
+    if face_materials is None:
+        face_materials = [0] * len(faces)
+    if uv_layers is None and keep_uv and len(faces) == len(mesh.faces) \
+            and [len(f) for f in faces] == [len(f) for f in mesh.faces]:
+        uv_layers = {k: list(v) for k, v in mesh.uv_layers.items()} or None
+    return IndexedMesh(name or mesh.name, vertices, faces,
+                       uv_layers=uv_layers, face_materials=face_materials,
+                       material_slots=[s.copy() for s in mesh.material_slots])
+
+
+def _fnum(v, what, lo=None, strict=False):
+    if not isinstance(v, (int, float)) or isinstance(v, bool) \
+            or not math.isfinite(v) or (lo is not None and (v <= lo if strict else v < lo)):
+        raise MeshOpError(f"{what} must be a finite number"
+                          f"{' > ' + str(lo) if strict else ''}, got {v!r}")
+    return float(v)
+
+
+def _v3(v, what):
+    try:
+        out = tuple(float(x) for x in v)
+    except (TypeError, ValueError):
+        raise MeshOpError(f"{what} must be 3 numbers, got {v!r}") from None
+    if len(out) != 3 or not all(math.isfinite(x) for x in out):
+        raise MeshOpError(f"{what} must be 3 finite numbers, got {v!r}")
+    return out
+
+
+def face_centers(mesh):
+    """Area-weighted centre of each face (fan triangles)."""
+    _check_mesh(mesh)
+    out = []
+    for face in mesh.faces:
+        pts = [mesh.vertices[i] for i in face]
+        out.append(_avg(pts))
+    return out
+
+
+def face_normals(mesh):
+    """Unit Newell normal per face."""
+    _check_mesh(mesh)
+    return [mesh.face_normal(i) for i in range(len(mesh.faces))]
+
+
+def face_areas(mesh):
+    _check_mesh(mesh)
+    areas = [0.0] * len(mesh.faces)
+    for fi, tri in mesh.triangulate():
+        a, b, c = (mesh.vertices[i] for i in tri)
+        areas[fi] += 0.5 * _polygon_area2([a, b, c])
+    return areas
+
+
+def vertex_normals(mesh):
+    """Area-weighted smooth vertex normals (welded topology)."""
+    welded = weld(_check_mesh(mesh))
+    acc = [[0.0, 0.0, 0.0] for _ in welded.vertices]
+    for fi, tri in welded.triangulate():
+        a, b, c = (welded.vertices[i] for i in tri)
+        n = _cross(_sub(b, a), _sub(c, a))
+        for i in tri:
+            for k in range(3):
+                acc[i][k] += n[k]
+    out = []
+    for n in acc:
+        l = math.sqrt(_dot(n, n))
+        out.append(tuple(x / l for x in n) if l > 1e-14 else (0.0, 0.0, 1.0))
+    return out
+
+
+def mesh_centroid(mesh):
+    """Volume centroid for closed meshes; surface centroid otherwise."""
+    _check_mesh(mesh)
+    vol, acc = 0.0, [0.0, 0.0, 0.0]
+    for _fi, tri in mesh.triangulate():
+        a, b, c = (mesh.vertices[i] for i in tri)
+        v = _dot(a, _cross(b, c)) / 6.0
+        vol += v
+        for k in range(3):
+            acc[k] += v * (a[k] + b[k] + c[k]) / 4.0
+    if abs(vol) > 1e-14 and is_closed(mesh):
+        return tuple(x / vol for x in acc)
+    centers, areas = face_centers(mesh), face_areas(mesh)
+    total = sum(areas) or 1.0
+    return tuple(sum(c[k] * a for c, a in zip(centers, areas)) / total
+                 for k in range(3))
+
+
+def mesh_bounds_size(mesh):
+    lo, hi = _check_mesh(mesh).bounds()
+    return tuple(hi[i] - lo[i] for i in range(3))
+
+
+def edge_length_stats(mesh):
+    """{edges, min, max, mean} over welded unique edges."""
+    welded = weld(_check_mesh(mesh))
+    edges = set()
+    for face in welded.faces:
+        for k, a in enumerate(face):
+            b = face[(k + 1) % len(face)]
+            edges.add((min(a, b), max(a, b)))
+    lens = [math.dist(welded.vertices[a], welded.vertices[b]) for a, b in edges]
+    return {"edges": len(lens), "min": min(lens), "max": max(lens),
+            "mean": sum(lens) / len(lens)}
+
+
+def triangulate_mesh(mesh, name=None):
+    """All faces -> triangles (fan), materials/UVs carried per corner."""
+    _check_mesh(mesh)
+    faces, mats = [], []
+    uv = {k: [] for k in mesh.uv_layers}
+    starts, s = [], 0
+    for f in mesh.faces:
+        starts.append(s); s += len(f)
+    for fi, face in enumerate(mesh.faces):
+        for k in range(1, len(face) - 1):
+            faces.append((face[0], face[k], face[k + 1]))
+            mats.append(mesh.face_materials[fi])
+            for layer, vals in mesh.uv_layers.items():
+                base = starts[fi]
+                uv[layer] += [vals[base], vals[base + k], vals[base + k + 1]]
+    return _rebuild(mesh, list(mesh.vertices), faces, mats, name,
+                    uv or None, keep_uv=False)
+
+
+def flip_faces(mesh, name=None):
+    """Reverse winding (inside-out <-> outside-in); UV corners follow."""
+    _check_mesh(mesh)
+    faces = [tuple(reversed(f)) for f in mesh.faces]
+    uv = {}
+    for layer, vals in mesh.uv_layers.items():
+        out, s = [], 0
+        for f in mesh.faces:
+            out += list(reversed(vals[s:s + len(f)])); s += len(f)
+        uv[layer] = out
+    return _rebuild(mesh, list(mesh.vertices), faces,
+                    list(mesh.face_materials), name, uv or None, keep_uv=False)
+
+
+def recalculate_outside(mesh, name=None):
+    """Flip a closed mesh so signed volume is positive (normals out)."""
+    _check_mesh(mesh)
+    if not is_closed(mesh):
+        raise MeshOpError("recalculate_outside needs a closed mesh; "
+                          "open meshes have no inside -- use flip_faces")
+    return flip_faces(mesh, name) if mesh_volume(mesh) < 0 else \
+        _rebuild(mesh, list(mesh.vertices), list(mesh.faces),
+                 list(mesh.face_materials), name)
+
+
+def transform_mesh(mesh, translate=(0, 0, 0), scale=1.0,
+                   rotation_degrees=(0, 0, 0), pivot=(0, 0, 0), name=None):
+    """Translate/scale/rotate (XYZ Euler degrees) about a pivot.
+
+    A negative-determinant scale flips winding back, so normals stay out.
+    """
+    _check_mesh(mesh)
+    t, piv = _v3(translate, "translate"), _v3(pivot, "pivot")
+    sc = (float(scale),) * 3 if isinstance(scale, (int, float)) \
+        else _v3(scale, "scale")
+    if any(s == 0 for s in sc):
+        raise MeshOpError("transform_mesh scale must be non-zero per axis")
+    rx, ry, rz = (math.radians(a) for a in _v3(rotation_degrees, "rotation"))
+    def rot(p):
+        x, y, z = p
+        y, z = y * math.cos(rx) - z * math.sin(rx), y * math.sin(rx) + z * math.cos(rx)
+        x, z = x * math.cos(ry) + z * math.sin(ry), -x * math.sin(ry) + z * math.cos(ry)
+        x, y = x * math.cos(rz) - y * math.sin(rz), x * math.sin(rz) + y * math.cos(rz)
+        return (x, y, z)
+    verts = []
+    for v in mesh.vertices:
+        p = tuple((v[i] - piv[i]) * sc[i] for i in range(3))
+        p = rot(p)
+        verts.append(tuple(piv[i] + p[i] + t[i] for i in range(3)))
+    faces = [tuple(reversed(f)) if sc[0] * sc[1] * sc[2] < 0 else f
+             for f in mesh.faces]
+    out = _rebuild(mesh, verts, faces, list(mesh.face_materials), name,
+                   keep_uv=False)
+    if mesh.uv_layers:
+        # corner order changed only under mirror; rebuild UVs to match
+        if sc[0] * sc[1] * sc[2] < 0:
+            uv = {}
+            for layer, vals in mesh.uv_layers.items():
+                lst, s = [], 0
+                for f in mesh.faces:
+                    lst += list(reversed(vals[s:s + len(f)])); s += len(f)
+                uv[layer] = lst
+            out.uv_layers = uv
+        else:
+            out.uv_layers = {k: list(v) for k, v in mesh.uv_layers.items()}
+        out.active_uv = next(iter(out.uv_layers), None)
+    return out
+
+
+def join_meshes(meshes, name="Joined"):
+    """Merge meshes into one (slots deduplicated by material repr)."""
+    meshes = [_check_mesh(m) for m in meshes]
+    if not meshes:
+        raise MeshOpError("join_meshes needs at least one mesh")
+    verts, faces, mats, slots, slot_keys = [], [], [], [], {}
+    uv_names = set.intersection(*(set(m.uv_layers) for m in meshes)) \
+        if all(m.uv_layers for m in meshes) else set()
+    uv = {n: [] for n in uv_names}
+    for m in meshes:
+        off = len(verts); verts += m.vertices
+        faces += [tuple(i + off for i in f) for f in m.faces]
+        remap = []
+        for slot in m.material_slots:
+            key = repr(sorted(slot.material.items()))
+            if key not in slot_keys:
+                slot_keys[key] = len(slots); slots.append(slot.copy())
+            remap.append(slot_keys[key])
+        mats += [remap[s] for s in m.face_materials]
+        for n in uv_names:
+            uv[n] += m.uv_layers[n]
+    return IndexedMesh(name, verts, faces, uv_layers=uv or None,
+                       face_materials=mats, material_slots=slots)
+
+
+def separate_loose_parts(mesh):
+    """Split into connected components (welded), largest first."""
+    welded = weld(_check_mesh(mesh))
+    parent = list(range(len(welded.vertices)))
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]; x = parent[x]
+        return x
+    for face in welded.faces:
+        for i in face[1:]:
+            parent[find(i)] = find(face[0])
+    groups = {}
+    for fi, face in enumerate(welded.faces):
+        groups.setdefault(find(face[0]), []).append(fi)
+    parts = []
+    for fis in sorted(groups.values(), key=len, reverse=True):
+        used = sorted({i for fi in fis for i in welded.faces[fi]})
+        remap = {o: n for n, o in enumerate(used)}
+        parts.append(_rebuild(
+            welded, [welded.vertices[i] for i in used],
+            [tuple(remap[i] for i in welded.faces[fi]) for fi in fis],
+            [welded.face_materials[fi] for fi in fis],
+            name=f"{mesh.name}.{len(parts)}", keep_uv=False))
+    return parts
+
+
+def separate_by_material(mesh):
+    """One mesh per used material slot: {slot_index: mesh}."""
+    _check_mesh(mesh)
+    out = {}
+    for slot in sorted(set(mesh.face_materials)):
+        fis = [i for i, s in enumerate(mesh.face_materials) if s == slot]
+        used = sorted({i for fi in fis for i in mesh.faces[fi]})
+        remap = {o: n for n, o in enumerate(used)}
+        out[slot] = _rebuild(
+            mesh, [mesh.vertices[i] for i in used],
+            [tuple(remap[i] for i in mesh.faces[fi]) for fi in fis],
+            [0] * len(fis), name=f"{mesh.name}.slot{slot}", keep_uv=False)
+        out[slot].material_slots = [mesh.material_slots[slot].copy()]
+    return out
+
+
+def delete_faces(mesh, predicate, name=None):
+    """Keep faces where predicate(face_index, center, normal) is False."""
+    _check_mesh(mesh)
+    centers, normals = face_centers(mesh), face_normals(mesh)
+    fis = [i for i in range(len(mesh.faces))
+           if not predicate(i, centers[i], normals[i])]
+    if not fis:
+        raise MeshOpError("delete_faces removed every face; loosen the predicate")
+    used = sorted({i for fi in fis for i in mesh.faces[fi]})
+    remap = {o: n for n, o in enumerate(used)}
+    return _rebuild(mesh, [mesh.vertices[i] for i in used],
+                    [tuple(remap[i] for i in mesh.faces[fi]) for fi in fis],
+                    [mesh.face_materials[fi] for fi in fis], name,
+                    keep_uv=False)
+
+
+def decimate_mesh(mesh, cell_size=0.1, name=None):
+    """Vertex-clustering decimation (Blender Decimate 'collapse'-lite).
+
+    Vertices in one grid cell merge to their centroid; degenerate and
+    duplicate faces drop.  Fast and watertightness is NOT promised.
+    """
+    cell = _fnum(cell_size, "cell_size", 0.0, strict=True)
+    welded = weld(_check_mesh(mesh))
+    cells, remap = {}, []
+    for v in welded.vertices:
+        key = tuple(math.floor(c / cell) for c in v)
+        if key not in cells:
+            cells[key] = [len(cells), []]
+        cells[key][1].append(v)
+        remap.append(cells[key][0])
+    verts = [_avg(members) for _i, members in
+             sorted(cells.values(), key=lambda e: e[0])]
+    faces, mats, seen = [], [], set()
+    for fi, face in enumerate(welded.faces):
+        nf = []
+        for i in face:
+            if not nf or nf[-1] != remap[i]:
+                nf.append(remap[i])
+        if len(nf) > 1 and nf[0] == nf[-1]:
+            nf.pop()
+        if len(set(nf)) < 3:
+            continue
+        key = frozenset(nf)
+        if key in seen:
+            continue
+        seen.add(key); faces.append(tuple(nf))
+        mats.append(welded.face_materials[fi])
+    if not faces:
+        raise MeshOpError("decimate_mesh left no faces; use a smaller cell_size")
+    used = sorted({i for f in faces for i in f})
+    compact = {o: n for n, o in enumerate(used)}
+    return _rebuild(welded, [verts[i] for i in used],
+                    [tuple(compact[i] for i in f) for f in faces], mats,
+                    name, keep_uv=False)
+
+
+def solidify_mesh(mesh, thickness=0.05, name=None):
+    """Give an open surface thickness: offset shell + boundary walls.
+
+    Closed input gets an inner shell (hollow solid).  Offset follows
+    smooth vertex normals; sharp corners may self-intersect if
+    thickness exceeds local feature size (same caveat as Blender).
+    """
+    t = _fnum(thickness, "thickness", 0.0, strict=True)
+    welded = weld(_check_mesh(mesh))
+    normals = vertex_normals(welded)
+    inner = [_sub(v, _scale(n, t)) for v, n in zip(welded.vertices, normals)]
+    off = len(welded.vertices)
+    verts = list(welded.vertices) + inner
+    faces = list(welded.faces) + [tuple(reversed(tuple(i + off for i in f)))
+                                  for f in welded.faces]
+    mats = list(welded.face_materials) * 2
+    edge_count = {}
+    for face in welded.faces:
+        for k, a in enumerate(face):
+            b = face[(k + 1) % len(face)]
+            edge_count.setdefault((min(a, b), max(a, b)), []).append((a, b))
+    for (a, b), dirs in edge_count.items():
+        if len(dirs) == 1:                      # boundary wall
+            x, y = dirs[0]
+            faces.append((x, x + off, y + off, y))
+            mats.append(0)
+    return _rebuild(welded, verts, faces, mats, name, keep_uv=False)
+
+
+def mirror_mesh(mesh, axis="x", plane=0.0, merge=True, name=None):
+    """Mirror across an axis plane; merge=True joins original + copy."""
+    _check_mesh(mesh)
+    if axis not in "xyz":
+        raise MeshOpError(f"mirror axis must be x/y/z, got {axis!r}")
+    i = "xyz".index(axis)
+    plane = _fnum(plane, "plane")
+    scale = [1.0, 1.0, 1.0]; scale[i] = -1.0
+    pivot = [0.0, 0.0, 0.0]; pivot[i] = plane
+    mirrored = transform_mesh(mesh, scale=tuple(scale), pivot=tuple(pivot))
+    if not merge:
+        return mirrored
+    return weld(join_meshes([mesh, mirrored], name or mesh.name),
+                tolerance=1e-6)
+
+
+def array_mesh(mesh, count=3, offset=(1.0, 0, 0), name=None):
+    """Linear array modifier: ``count`` copies stepped by ``offset``."""
+    _check_mesh(mesh)
+    if not isinstance(count, int) or isinstance(count, bool) or count < 1:
+        raise MeshOpError(f"array count must be a whole number >= 1, got {count!r}")
+    off = _v3(offset, "offset")
+    copies = [transform_mesh(mesh, translate=tuple(off[k] * i for k in range(3)))
+              for i in range(count)]
+    return join_meshes(copies, name or f"{mesh.name}Array")
+
+
+def radial_array_mesh(mesh, count=8, center=(0, 0, 0), axis="z",
+                      angle_degrees=360.0, name=None):
+    """Radial array: copies rotated about an axis through ``center``."""
+    _check_mesh(mesh)
+    if not isinstance(count, int) or count < 1:
+        raise MeshOpError(f"radial count must be >= 1, got {count!r}")
+    if axis not in "xyz":
+        raise MeshOpError(f"radial axis must be x/y/z, got {axis!r}")
+    full = abs(abs(angle_degrees) - 360.0) < 1e-9
+    step = angle_degrees / count if full else \
+        (angle_degrees / (count - 1) if count > 1 else 0.0)
+    copies = []
+    for i in range(count):
+        rot = [0.0, 0.0, 0.0]; rot["xyz".index(axis)] = step * i
+        copies.append(transform_mesh(mesh, rotation_degrees=tuple(rot),
+                                     pivot=_v3(center, "center")))
+    return join_meshes(copies, name or f"{mesh.name}Radial")
+
+
+def screw_mesh(mesh, angle_degrees=360.0, steps=16, axis="z",
+               center=(0, 0, 0), rise=0.0, name=None):
+    """Screw modifier-lite: sweep copies around an axis, joining steps.
+
+    Vertices are revolved in ``steps`` increments (profile = the mesh's
+    vertices/edges as a wire); faces connect consecutive rings per edge.
+    Best on flat profiles in a plane containing the axis.
+    """
+    _check_mesh(mesh)
+    if axis not in "xyz":
+        raise MeshOpError(f"screw axis must be x/y/z, got {axis!r}")
+    if not isinstance(steps, int) or steps < 1:
+        raise MeshOpError(f"screw steps must be >= 1, got {steps!r}")
+    welded = weld(mesh)
+    edges = set()
+    for face in welded.faces:
+        for k, a in enumerate(face):
+            b = face[(k + 1) % len(face)]
+            edges.add((min(a, b), max(a, b)))
+    full = abs(abs(angle_degrees) - 360.0) < 1e-9
+    rings = steps if full else steps + 1
+    verts = []
+    for s in range(rings):
+        rot = [0.0, 0.0, 0.0]
+        rot["xyz".index(axis)] = angle_degrees * s / steps
+        moved = transform_mesh(welded, rotation_degrees=tuple(rot),
+                               pivot=_v3(center, "center"),
+                               translate=tuple(rise * s / steps
+                                               if k == "xyz".index(axis) else 0.0
+                                               for k in range(3)))
+        verts += moved.vertices
+    nv, faces = len(welded.vertices), []
+    for s in range(steps):
+        r0, r1 = s * nv, ((s + 1) % rings) * nv
+        for a, b in sorted(edges):
+            faces.append((r0 + a, r0 + b, r1 + b, r1 + a))
+    faces = [f for f in faces if len(set(f)) == 4]
+    if not faces:
+        raise MeshOpError("screw_mesh produced no faces; check the profile")
+    return _rebuild(welded, verts, faces, [0] * len(faces), name, keep_uv=False)
+
+
+def deform_mesh(mesh, kind="twist", amount=0.5, axis="z", center=(0, 0, 0),
+                name=None):
+    """Simple-deform modifier: twist / bend / taper / stretch along axis.
+
+    ``amount``: twist radians per metre, bend radians total-ish scale,
+    taper/stretch factor at the far end.  Position along ``axis`` is
+    normalised over the mesh bounds.
+    """
+    _check_mesh(mesh)
+    if kind not in ("twist", "bend", "taper", "stretch"):
+        raise MeshOpError(f"deform kind must be twist/bend/taper/stretch, got {kind!r}")
+    if axis not in "xyz":
+        raise MeshOpError(f"deform axis must be x/y/z, got {axis!r}")
+    amount = _fnum(amount, "amount")
+    ai = "xyz".index(axis)
+    others = [i for i in range(3) if i != ai]
+    lo, hi = mesh.bounds()
+    span = (hi[ai] - lo[ai]) or 1.0
+    c = _v3(center, "center")
+    verts = []
+    for v in mesh.vertices:
+        f = (v[ai] - lo[ai]) / span
+        p = list(v)
+        if kind == "twist":
+            ang = amount * (v[ai] - c[ai])
+            x, y = v[others[0]] - c[others[0]], v[others[1]] - c[others[1]]
+            p[others[0]] = c[others[0]] + x * math.cos(ang) - y * math.sin(ang)
+            p[others[1]] = c[others[1]] + x * math.sin(ang) + y * math.cos(ang)
+        elif kind == "bend":
+            ang = amount * f
+            r = span / amount if amount else 0.0
+            if amount:
+                p[ai] = lo[ai] + math.sin(ang) * (r + (v[others[0]] - c[others[0]]))
+                p[others[0]] = c[others[0]] + (math.cos(ang) - 1) * r \
+                    + math.cos(ang) * (v[others[0]] - c[others[0]])
+        elif kind == "taper":
+            s = 1.0 + (amount - 1.0) * f
+            for o in others:
+                p[o] = c[o] + (v[o] - c[o]) * s
+        else:                                   # stretch
+            p[ai] = c[ai] + (v[ai] - c[ai]) * (1.0 + amount * f)
+        verts.append(tuple(p))
+    return _rebuild(mesh, verts, list(mesh.faces),
+                    list(mesh.face_materials), name)
+
+
+def displace_mesh(mesh, amount=0.05, fn=None, name=None):
+    """Displace along smooth normals: amount * fn(pos, normal, index)."""
+    _check_mesh(mesh)
+    amount = _fnum(amount, "amount")
+    welded = weld(mesh)
+    normals = vertex_normals(welded)
+    if fn is None:
+        fn = lambda p, n, i: math.sin(6 * p[0]) * math.cos(6 * p[1])
+    verts = [_add(v, _scale(n, amount * float(fn(v, n, i))))
+             for i, (v, n) in enumerate(zip(welded.vertices, normals))]
+    return _rebuild(welded, verts, list(welded.faces),
+                    list(welded.face_materials), name, keep_uv=False)
+
+
+def box_project_uv(mesh, scale=1.0, layer="UVMap", name=None):
+    """Box-projected UVs (dominant face axis), ``scale`` = metres/tile."""
+    _check_mesh(mesh)
+    scale = _fnum(scale, "scale", 0.0, strict=True)
+    normals = face_normals(mesh)
+    uvs = []
+    for fi, face in enumerate(mesh.faces):
+        n = normals[fi]
+        drop = max(range(3), key=lambda i: abs(n[i]))
+        axes = [i for i in range(3) if i != drop]
+        for vi in face:
+            v = mesh.vertices[vi]
+            uvs.append((v[axes[0]] / scale, v[axes[1]] / scale))
+    out = _rebuild(mesh, list(mesh.vertices), list(mesh.faces),
+                   list(mesh.face_materials), name, keep_uv=False)
+    out.uv_layers = {layer: uvs}; out.active_uv = layer
+    return out
+
+
+def planar_uv(mesh, axis="z", layer="UVMap", name=None):
+    """Planar UV projection dropping ``axis``, normalised to bounds."""
+    _check_mesh(mesh)
+    if axis not in "xyz":
+        raise MeshOpError(f"planar_uv axis must be x/y/z, got {axis!r}")
+    axes = [i for i in range(3) if i != "xyz".index(axis)]
+    lo, hi = mesh.bounds()
+    uvs = []
+    for face in mesh.faces:
+        for vi in face:
+            v = mesh.vertices[vi]
+            uvs.append(tuple((v[a] - lo[a]) / ((hi[a] - lo[a]) or 1.0)
+                             for a in axes))
+    out = _rebuild(mesh, list(mesh.vertices), list(mesh.faces),
+                   list(mesh.face_materials), name, keep_uv=False)
+    out.uv_layers = {layer: uvs}; out.active_uv = layer
+    return out
+
+
+def assign_material(mesh, slot=0, predicate=None, name=None):
+    """Set face material slot (all faces, or predicate(i,center,normal))."""
+    _check_mesh(mesh)
+    if not isinstance(slot, int) or not 0 <= slot < len(mesh.material_slots):
+        raise MeshOpError(f"slot must be 0..{len(mesh.material_slots) - 1}, got {slot!r}")
+    centers, normals = face_centers(mesh), face_normals(mesh)
+    mats = [slot if predicate is None or predicate(i, centers[i], normals[i])
+            else mesh.face_materials[i] for i in range(len(mesh.faces))]
+    return _rebuild(mesh, list(mesh.vertices), list(mesh.faces), mats, name)
+
+
+def breadth_selftest():
+    """Embedded proof on a unit cube + plane (scene_graph primitives)."""
+    from .scene_graph import box_mesh, plane_mesh, sphere_mesh
+    checks = []
+    def ok(name, cond):
+        checks.append(name)
+        if not cond:
+            raise MeshOpError(f"breadth_selftest failed: {name}")
+    cube = transform_mesh(box_mesh("Cube", size=(1, 1, 1)), translate=(0, 0, -0.5))
+    ok("centroid", math.dist(mesh_centroid(cube), (0, 0, 0)) < 1e-9)
+    ok("size", mesh_bounds_size(cube) == (1.0, 1.0, 1.0))
+    ok("areas", abs(sum(face_areas(cube)) - 6) < 1e-9)
+    ok("normals", all(abs(math.sqrt(_dot(n, n)) - 1) < 1e-9
+                      for n in vertex_normals(cube)))
+    ok("edges", edge_length_stats(cube)["edges"] == 12)
+    tri = triangulate_mesh(cube)
+    ok("triangulate", len(tri.faces) == 12)
+    ok("flip", mesh_volume(flip_faces(cube)) < 0)
+    ok("recalc", mesh_volume(recalculate_outside(flip_faces(cube))) > 0)
+    ok("transform_mirror_volume",
+       mesh_volume(transform_mesh(cube, scale=(-1, 1, 1))) > 0)
+    two = join_meshes([cube, transform_mesh(cube, translate=(3, 0, 0))])
+    ok("join_separate", len(separate_loose_parts(two)) == 2)
+    ok("by_material", len(separate_by_material(
+        assign_material(cube, 0, lambda i, c, n: c[2] > 0))) >= 1)
+    ok("delete", len(delete_faces(cube, lambda i, c, n: n[2] > 0.9).faces) == 5)
+    ball = sphere_mesh("Ball", radius=1, segments=24, rings=16)
+    dec = decimate_mesh(ball, cell_size=0.35)
+    ok("decimate", len(dec.faces) < len(ball.faces) // 2)
+    solid = solidify_mesh(plane_mesh("P", size=(2, 2)), thickness=0.1)
+    ok("solidify_closed", is_closed(solid) and mesh_volume(solid) > 0.3)
+    mir = mirror_mesh(transform_mesh(cube, translate=(0.5, 0, 0)), axis="x")
+    ok("mirror", abs(mesh_volume(mir) - 2.0) < 0.01)
+    ok("array", len(array_mesh(cube, 3, (2, 0, 0)).faces) == 18)
+    ok("radial", len(radial_array_mesh(
+        transform_mesh(cube, translate=(2, 0, 0)), 4).faces) == 24)
+    profile = plane_mesh("Prof", size=(1, 1))
+    profile = transform_mesh(profile, rotation_degrees=(90, 0, 0),
+                             translate=(1, 0, 0.5))
+    ok("screw", len(screw_mesh(profile, steps=12).faces) > 20)
+    ok("twist", mesh_bounds_size(deform_mesh(cube, "twist", 1.0))[2] == 1.0)
+    ok("taper", mesh_bounds_size(deform_mesh(cube, "taper", 0.5))[0] <= 1.0)
+    ok("bend", len(deform_mesh(cube, "bend", 0.8).faces) == 6)
+    ok("displace", mesh_area(displace_mesh(ball, 0.05)) != mesh_area(ball))
+    ok("box_uv", len(box_project_uv(cube).uv_layers["UVMap"]) == cube.corner_count)
+    ok("planar_uv", all(0 <= u <= 1 and 0 <= v <= 1
+                        for u, v in planar_uv(cube).uv_layers["UVMap"]))
+    return {"module": "mesh_ops", "checks": len(checks), "passed": checks}
+
+
+__all__ += ["face_centers", "face_normals", "face_areas", "vertex_normals",
+            "mesh_centroid", "mesh_bounds_size", "edge_length_stats",
+            "triangulate_mesh", "flip_faces", "recalculate_outside",
+            "transform_mesh", "join_meshes", "separate_loose_parts",
+            "separate_by_material", "delete_faces", "decimate_mesh",
+            "solidify_mesh", "mirror_mesh", "array_mesh",
+            "radial_array_mesh", "screw_mesh", "deform_mesh",
+            "displace_mesh", "box_project_uv", "planar_uv",
+            "assign_material", "breadth_selftest"]

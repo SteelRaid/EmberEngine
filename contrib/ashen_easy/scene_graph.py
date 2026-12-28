@@ -32,7 +32,8 @@ import math
 import os
 
 from .scene_easy import (
-    LIGHTING_PRESETS, EasyError, make_camera, make_material, resolve_color,
+    LIGHTING_PRESETS, EasyError, camera_path, frame_bounds, make_camera,
+    make_material, resolve_color, shot_plan,
 )
 
 __all__ = [
@@ -2042,6 +2043,150 @@ class SceneGraph:
             target = tuple(eye[i] + forward[i] for i in range(3))
         return _se.Camera.look_at(eye, tuple(target),
                                   obj.camera.get("fov", 40))
+
+
+    # -- film / easy organisation -------------------------------------------
+    def bounds(self, names=None):
+        """World bounds {min,max,center,size} for names (default: meshes)."""
+        names = list(names) if names else [n for n, o in self.objects.items()
+                                           if o.type == "MESH"]
+        if not names:
+            raise _err("E_EMPTY_SCENE", "no mesh objects to bound", "bounds",
+                       "add a mesh first, e.g. add_box('Crate')")
+        pts = []
+        for name in names:
+            lo, hi = self.object_bounds(name); pts += [lo, hi]
+        lo = [min(p[i] for p in pts) for i in range(3)]
+        hi = [max(p[i] for p in pts) for i in range(3)]
+        return {"min": lo, "max": hi,
+                "center": [(lo[i] + hi[i]) / 2 for i in range(3)],
+                "size": [hi[i] - lo[i] for i in range(3)], "objects": names}
+
+    def frame_camera(self, names=None, aspect="16:9", lens_mm=35,
+                     margin=0.12, view="hero", camera="Camera"):
+        """Create/aim active camera so named objects fit the frame."""
+        plan = frame_bounds(self.bounds(names), aspect=aspect,
+                            lens_mm=lens_mm, margin=margin, view=view)
+        cam = make_camera(view=view, target=tuple(plan["target"]),
+                          distance=plan["distance"], fov=plan["fov"])
+        if camera in self.objects:
+            obj = self.get(camera)
+            obj.transform.location = tuple(cam.eye)
+            obj.camera.update(target=list(plan["target"]), fov=plan["fov"],
+                              lens_mm=lens_mm, aspect=str(aspect))
+        else:
+            obj = self.add_camera(camera, at=tuple(cam.eye),
+                                  target=tuple(plan["target"]),
+                                  fov=plan["fov"])
+            obj.camera.update(lens_mm=lens_mm, aspect=str(aspect))
+        self.active_camera = camera
+        return plan
+
+    def add_shot_camera(self, name="Camera", size="medium",
+                        subject_height=1.8, at=(0, 0, 0), aspect="16:9",
+                        lens_mm=None, move="still", seconds=4.0, fps=24):
+        """Camera from film words + stored move path in camera props.
+
+            g.add_shot_camera("CU", "close_up", subject_height=1.8,
+                              move="push", seconds=3)
+        Path survives save/load (plain JSON in obj.camera['path']).
+        """
+        plan = shot_plan(size, subject_height=subject_height, aspect=aspect,
+                         lens_mm=lens_mm, at=at)
+        cam = make_camera(view=plan["view"], target=tuple(plan["target"]),
+                          distance=plan["distance"], fov=plan["fov"])
+        obj = self.add_camera(name, at=tuple(cam.eye),
+                              target=tuple(plan["target"]), fov=plan["fov"])
+        obj.camera.update(shot=plan["shot"], lens_mm=plan["lens_mm"],
+                          aspect=str(aspect), move=move, seconds=float(seconds),
+                          fps=fps, path=camera_path(
+                              move, eye=tuple(cam.eye),
+                              target=tuple(plan["target"]), seconds=seconds,
+                              fps=fps, fov=plan["fov"]))
+        self.active_camera = name
+        return obj
+
+    def camera_rig(self, name="Rig", target=(0, 0, 0.7), distance=8.0,
+                   height=3.0, fov=40):
+        """EMPTY rig at target + CAMERA child: rotate rig = orbit shot."""
+        rig = self.add_empty(name, at=tuple(target))
+        cam_name = name + "_Camera"
+        cam = self.add_camera(cam_name, at=(target[0] + distance * 0.55,
+                                            target[1] - distance,
+                                            target[2] + height),
+                              target=tuple(target), fov=fov)
+        self.set_parent(cam_name, name, keep_world=True)
+        self.active_camera = cam_name
+        return rig
+
+    def look_at(self, name, target=(0, 0, 0.7)):
+        """Aim a CAMERA (or rotate any object) at a world point/name."""
+        obj = self.get(name)
+        if isinstance(target, str):
+            target = self.world_location(target)
+        target = _vec3(target, "look_at target")
+        if obj.type == "CAMERA":
+            obj.camera["target"] = list(target)
+            return obj
+        loc = self.world_location(name)
+        d = [target[i] - loc[i] for i in range(3)]
+        yaw = math.degrees(math.atan2(d[0], d[1])) if d[0] or d[1] else 0.0
+        pitch = -math.degrees(math.atan2(d[2], math.hypot(d[0], d[1]) or 1.0))
+        obj.transform.rotation = (pitch, 0.0, -yaw)
+        return obj
+
+    def group(self, collection, names, parent=None):
+        """Put names in a collection (created if needed). Returns it."""
+        if collection not in self.collections:
+            self.create_collection(collection)
+        for name in names:
+            self.link_object(name, collection)
+        if parent:
+            for name in names:
+                self.set_parent(name, parent, keep_world=True)
+        return self.get_collection(collection)
+
+    def isolate(self, names, hide=True):
+        """Hide everything except names (+cameras); isolate([]) unhides all."""
+        keep = set(names or [])
+        for obj in self.objects.values():
+            obj.hide_render = bool(hide and keep and obj.name not in keep
+                                   and obj.type != "CAMERA")
+        return sorted(keep)
+
+    def stats(self):
+        """Counts an agent can budget with: types, tris, slots, cameras."""
+        by_type = {}
+        for o in self.objects.values():
+            by_type[o.type] = by_type.get(o.type, 0) + 1
+        tris = sum(len(m.triangulate()) for m in self.meshes.values())
+        return {"objects": len(self.objects), "by_type": by_type,
+                "meshes": len(self.meshes), "triangles": tris,
+                "vertices": sum(len(m.vertices) for m in self.meshes.values()),
+                "collections": len(self.collections),
+                "cameras": [n for n, o in self.objects.items()
+                            if o.type == "CAMERA"],
+                "active_camera": self.active_camera,
+                "evaluated": len(self.evaluate())}
+
+    def rename_pattern(self, pattern, template="{name}_{i:02d}"):
+        """Rename glob matches in order; returns {old: new}."""
+        out = {}
+        for i, old in enumerate(self.find_objects(pattern=pattern), 1):
+            new = template.format(name=old, i=i)
+            if new != old and new not in self.objects:
+                self.rename(old, new); out[old] = new
+        return out
+
+    def duplicate_row(self, name, count=3, spacing=2.0, axis="x"):
+        """Linked duplicates in a row (shared mesh = light RAM)."""
+        made = []
+        loc = self.get(name).transform.location
+        for i in range(1, count):
+            dup = self.duplicate(name, linked=True)
+            off = list(loc); off["xyz".index(axis)] += spacing * i
+            dup.transform.location = tuple(off); made.append(dup.name)
+        return made
 
     # -- describe / check ------------------------------------------------------------
     def describe(self):

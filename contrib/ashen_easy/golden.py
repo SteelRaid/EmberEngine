@@ -28,21 +28,27 @@ import tempfile
 
 from . import cli_easy as _cli
 from .scene_easy import (
-    COLORS, LIGHTING_PRESETS, MATERIAL_PRESETS, SHAPES, VIEW_PRESETS,
-    EasyError, EasyScene, cheat_sheet, make_camera, preset_scene,
+    CAMERA_MOVES, COLORS, LIGHTING_PRESETS, MATERIAL_PRESETS, SHAPES,
+    SHOT_SIZES, VIEW_PRESETS, EasyError, EasyScene, camera_path,
+    cheat_sheet, film_help, lens_to_fov, make_camera, preset_scene,
+    resolution_for, shot_list, shot_plan,
 )
 from .scene_easy import make_scene as _make_scene_items
 
 __all__ = ["make_scene", "make_video", "check", "preview", "describe",
            "help", "help_easy", "load_spec", "fix_spec", "MOVES",
-           "MAX_WIDTH", "MAX_HEIGHT", "MAX_FRAMES"]
+           "MAX_WIDTH", "MAX_HEIGHT", "MAX_FRAMES",
+           "shot_plan", "shot_list", "camera_path", "storyboard",
+           "plan_video", "SHOTS"]
 
 MAX_WIDTH, MAX_HEIGHT, MAX_FRAMES = 1280, 720, 900
-MOVES = ("orbit", "push", "rise", "still")
-_VIDEO_KEYS = {"seconds", "fps", "width", "height", "move", "output", "out"}
+MOVES = CAMERA_MOVES
+SHOTS = tuple(SHOT_SIZES)
+_VIDEO_KEYS = {"seconds", "fps", "width", "height", "move", "output", "out",
+               "aspect", "easing", "amount"}
 _SPEC_KEYS = {"name", "preset", "lighting", "ground", "ground_size",
               "camera", "target", "distance", "fov", "width", "height",
-              "output", "items", "objects", "video"}
+              "output", "items", "objects", "video", "film", "shots"}
 # Item "texture" may be one of these names (or an image path, or a real
 # texture object from textures.py). A bare string used to pass check()
 # and then fail the build -- the golden layer resolves it instead.
@@ -193,7 +199,19 @@ def _video_of(spec_dict, overrides):
         raise _err("E_VIDEO_KEY", f"unknown video key(s) {sorted(bad)}",
                    "video", f"use only {sorted(_VIDEO_KEYS)}",
                    '"video": {"seconds": 2, "fps": 12}')
+    film = spec_dict.get("film") or {}
+    if isinstance(film, dict):  # film words feed video defaults
+        for k in ("seconds", "fps", "move", "aspect", "easing"):
+            if k in film and k not in video:
+                video[k] = film[k]
     video.update({k: v for k, v in overrides.items() if v is not None})
+    if video.get("aspect") and "width" not in video and "height" not in video:
+        try:
+            w, h = resolution_for(video["aspect"], height=720)
+            video["width"], video["height"] = min(w, MAX_WIDTH), min(h, MAX_HEIGHT)
+            video["width"] -= video["width"] % 2; video["height"] -= video["height"] % 2
+        except EasyError:
+            pass  # _video_errors / check reports it via film validation
     for key in ("width", "height"):  # JSON generators emit 640.0
         if isinstance(video.get(key), float) and video[key].is_integer():
             video[key] = int(video[key])
@@ -202,8 +220,10 @@ def _video_of(spec_dict, overrides):
         "fps": video.get("fps", 12),
         "width": video.get("width", 640),
         "height": video.get("height", 360),
-        "move": str(video.get("move", "orbit")).strip().lower(),
+        "move": str(video.get("move", "orbit")).strip().lower().replace(" ", "_"),
         "out": video.get("out") or video.get("output") or "ashen.mp4",
+        "aspect": video.get("aspect"), "easing": video.get("easing", "ease_in_out"),
+        "amount": video.get("amount"),
     }
 
 
@@ -391,10 +411,29 @@ def check(spec, **overrides):
         except EasyError as exc:
             structured.append(exc.to_dict())
     items = spec_dict.get("items", spec_dict.get("objects")) or []
+    film = shots = None
+    if isinstance(spec_dict.get("film"), dict) and not structured:
+        f = spec_dict["film"]
+        try:
+            film = shot_plan(f.get("shot", "medium"),
+                             subject_height=f.get("subject_height", 1.8),
+                             subject_width=f.get("subject_width"),
+                             aspect=f.get("aspect", "16:9"),
+                             lens_mm=f.get("lens_mm"), at=f.get("at", (0, 0, 0)))
+            film.update(move=f.get("move", "still"),
+                        seconds=f.get("seconds", 4), fps=f.get("fps", 24))
+        except EasyError as exc:
+            structured.append(exc.to_dict())
+    if spec_dict.get("shots") and not structured:
+        try:
+            shots = shot_list(spec_dict["shots"],
+                              fps=(spec_dict.get("film") or {}).get("fps", 24))
+        except EasyError as exc:
+            structured.append(exc.to_dict())
     return {"ok": not structured, "errors": structured,
             "warnings": list(warnings),
             "items": len(items) if isinstance(items, list) else 0,
-            "video": video}
+            "video": video, "film": film, "shots": shots}
 
 
 def fix_spec(spec):
@@ -508,6 +547,8 @@ def preview(spec, **overrides):
     if result["video"]:
         v = result["video"]
         summary["video"] = dict(v, frames=int(round(v["seconds"] * v["fps"])))
+    summary["film"] = result.get("film") or summary.get("film")
+    summary["shots"] = result.get("shots") or summary.get("shots")
     return summary
 
 
@@ -586,6 +627,11 @@ def help(topic=None):  # noqa: A001 - the easy name is the point
                    "({\"preset\": \"studio\"}, cannot mix with items)",
         "ground": ("\"ground\": color name or '#rrggbb' (None removes it), "
                    "\"ground_size\": metres"),
+        "film": film_help() + "\n  In a spec: {\"film\": {\"shot\": \"close_up\", "
+                "\"move\": \"push\", \"aspect\": \"9:16\", \"seconds\": 3}} "
+                "-- make_scene frames it, make_video moves it.",
+        "shots": "shot sizes: " + ", ".join(SHOTS) + " (ecu/cu/ms/ws/ots ok)",
+        "moves": "camera moves: " + ", ".join(MOVES),
     }
     if topic is None:
         return (cheat_sheet() + "\n"
@@ -600,6 +646,8 @@ def help(topic=None):  # noqa: A001 - the easy name is the point
                "texture": "textures", "preset": "presets",
                "spec": "json", "items": "json", "error": "errors",
                "light": "lighting", "lights": "lighting",
+               "shot": "shots", "move": "moves", "lens": "film",
+               "aspect": "film", "storyboard": "film",
                "sun": "lighting", "png": "render", "image": "render",
                "text": "shapes"}
     key = aliases.get(key, key)
@@ -625,7 +673,22 @@ def _build(spec_dict):
         scene, camera = preset_scene(norm["preset"])
         return scene, camera, {"target": (0, 0, 0.7), "eye": tuple(camera.eye),
                                "fov": getattr(camera, "fov", 40) or 40}
-    cam = norm["camera"]
+    cam = dict(norm["camera"])
+    film = spec_dict.get("film")
+    if isinstance(film, dict) and film.get("shot"):
+        plan = shot_plan(film["shot"],
+                         subject_height=film.get("subject_height", 1.8),
+                         subject_width=film.get("subject_width"),
+                         aspect=film.get("aspect", "16:9"),
+                         lens_mm=film.get("lens_mm"), at=film.get("at", (0, 0, 0)))
+        if "camera" not in spec_dict:
+            cam["view"] = plan["view"]
+        if "target" not in spec_dict:
+            cam["target"] = plan["target"]
+        if "distance" not in spec_dict:
+            cam["distance"] = plan["distance"]
+        if "fov" not in spec_dict:
+            cam["fov"] = plan["fov"]
     kwargs = {"lighting": norm["lighting"], "ground": norm["ground"],
               "ground_size": norm["ground_size"],
               "target": tuple(cam["target"]), "distance": cam["distance"],
@@ -698,6 +761,31 @@ def _ensure_core_on_path():
             return
 
 
+def plan_video(spec, out=None, **kw):
+    """Dry-run video plan (frames/move/aspect); renders nothing."""
+    return make_video(spec, out, dry_run=True, **kw)
+
+
+def storyboard(spec, shots=None, fps=24):
+    """Shot list + scene preview in one dict: plan the film, then render.
+
+        board = storyboard(spec, [{"shot": "wide", "move": "push",
+                                   "seconds": 4}, {"shot": "close_up",
+                                   "move": "still", "seconds": 2}])
+        board["total_seconds"], board["shots"][0]["start_frame"]
+    """
+    spec_dict = load_spec(spec) if not isinstance(spec, EasyScene) else {}
+    shots = shots or spec_dict.get("shots")
+    if not shots:
+        raise _err("E_SHOTS", "storyboard needs shots", "shots",
+                   "pass shots=[{shot, move, seconds}, ...] or put "
+                   '"shots" in the spec',
+                   'storyboard(spec, [{"shot": "wide", "seconds": 4}])')
+    board = shot_list(shots, fps=fps)
+    board["scene"] = preview(spec) if not isinstance(spec, EasyScene) else describe(spec)
+    return board
+
+
 def _eye_at(cam_info, move, t):
     """Camera eye at normalised time t in [0, 1] for a named move."""
     target, eye = cam_info["target"], cam_info["eye"]
@@ -749,7 +837,8 @@ def make_video(spec, out=None, *, seconds=None, fps=None, width=None,
     plan = {"ok": True, "out": str(video["out"]), "frames": frames,
             "fps": video["fps"], "seconds": video["seconds"],
             "width": video["width"], "height": video["height"],
-            "move": video["move"]}
+            "move": video["move"], "aspect": video.get("aspect"),
+            "easing": video.get("easing")}
     if dry_run:
         return dict(plan, dry_run=True)
     if shutil.which("ffmpeg") is None:
@@ -778,12 +867,17 @@ def make_video(spec, out=None, *, seconds=None, fps=None, width=None,
     os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
     frames_dir = tempfile.mkdtemp(prefix="ashen_easy_frames_")
     try:
+        path = camera_path(video["move"], eye=cam_info["eye"],
+                           target=cam_info["target"],
+                           seconds=video["seconds"], fps=int(video["fps"]),
+                           easing=video.get("easing") or "ease_in_out",
+                           amount=video.get("amount"), fov=cam_info["fov"])
         with Renderer(width=video["width"], height=video["height"]) as renderer:
             for i in range(frames):
-                t = i / max(1, frames - 1)
-                camera = make_camera(eye=_eye_at(cam_info, video["move"], t),
-                                     target=cam_info["target"],
-                                     fov=cam_info["fov"])
+                step = path[min(i, len(path) - 1)]
+                camera = make_camera(eye=tuple(step["eye"]),
+                                     target=tuple(step["target"]),
+                                     fov=step["fov"])
                 rgb = renderer.render(scene, camera)
                 save_png(os.path.join(frames_dir, f"{i:06d}.png"), rgb)
         cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y",

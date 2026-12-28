@@ -817,3 +817,217 @@ def cheat_sheet():
         "  .strands() curves .children(per_guide) interpolated\n"
         "  .tube_mesh(radius, sides, children_per_guide) .to_ashen_mesh()"
     )
+
+
+# ================================================================ breadth
+# Blender soft-body / hair sub-features on public state. Hot XPBD
+# soft/hair steps already run in the Rust core when present.
+
+SOFT_MATERIALS = {
+    # compliance alpha m/N, damping, volume stiffness, goal stiffness
+    "jelly": {"compliance": 4e-3, "damping": 0.4,
+              "volume_stiffness": 0.7, "goal_stiffness": 0.0},
+    "rubber": {"compliance": 6e-4, "damping": 0.8,
+               "volume_stiffness": 0.9, "goal_stiffness": 0.15},
+    "foam": {"compliance": 1.2e-2, "damping": 1.6,
+             "volume_stiffness": 0.35, "goal_stiffness": 0.0},
+    "clay": {"compliance": 2e-3, "damping": 2.2,
+             "volume_stiffness": 0.8, "goal_stiffness": 0.0,
+             "plastic_yield": 0.08, "plastic_rate": 0.7},
+    "balloon": {"compliance": 3e-3, "damping": 0.25,
+                "volume_stiffness": 1.0, "goal_stiffness": 0.0},
+}
+
+
+def soft_material(name):
+    """Preset kwargs: jelly_cube(**soft_material('rubber'))."""
+    if name not in SOFT_MATERIALS:
+        raise SoftHairError(f"material must be one of "
+                            f"{sorted(SOFT_MATERIALS)}, got {name!r}")
+    return dict(SOFT_MATERIALS[name])
+
+
+def volume_ratio(body):
+    """Current/rest volume (1.0 = undeformed; <1 squashed)."""
+    return abs(body.volume()) / body.rest_volume
+
+
+def squash(body, axis=2, amount=0.25, center=None):
+    """Instant squash-and-stretch deformation about the centroid:
+    scale ``axis`` by 1-amount, other axes by 1+amount/2 (volume-ish
+    preserving cartoon squash). Returns the axis scale."""
+    amount = _num(amount, "amount", lo=-0.9, hi=0.9)
+    if axis not in (0, 1, 2):
+        raise SoftHairError(f"axis must be 0|1|2, got {axis!r}")
+    pivot = body.centroid() if center is None else _vec(center, "center")
+    scales = [1.0 + amount / 2.0] * 3
+    scales[axis] = 1.0 - amount
+    body.positions = [
+        tuple(pivot[i] + (p[i] - pivot[i]) * scales[i] for i in range(3))
+        for p in body.positions]
+    return scales[axis]
+
+
+def poke(body, point, radius=0.4, depth=0.2, direction=(0, 0, -1)):
+    """Dent: push particles within ``radius`` of ``point`` along
+    ``direction`` with smooth falloff. Returns particles moved."""
+    point = _vec(point, "point")
+    direction = _unit(_vec(direction, "direction"), "direction")
+    radius = _num(radius, "radius", lo=1e-9)
+    depth = _num(depth, "depth", lo=0)
+    moved = 0
+    for i, pos in enumerate(body.positions):
+        if i in body._pinned:
+            continue
+        dist = _len(_sub(pos, point))
+        if dist <= radius:
+            falloff = 0.5 * (1 + math.cos(math.pi * dist / radius))
+            body.positions[i] = _add(pos, _mul(direction, depth * falloff))
+            moved += 1
+    return moved
+
+
+def soft_impulse(body, impulse, point=None, radius=None):
+    """Velocity kick, optionally localised around ``point``."""
+    impulse = _vec(impulse, "impulse")
+    moved = 0
+    for i, pos in enumerate(body.positions):
+        if i in body._pinned:
+            continue
+        weight = 1.0
+        if point is not None and radius:
+            dist = _len(_sub(pos, _vec(point, "point")))
+            if dist > radius:
+                continue
+            weight = 1.0 - dist / radius
+        body.velocities[i] = _add(body.velocities[i], _mul(impulse, weight))
+        moved += 1
+    return moved
+
+
+def strand_lengths(hair):
+    """Per-guide current strand length (sum of segment lengths)."""
+    lengths = []
+    for guide in hair._guides:
+        pts = guide["points"]
+        lengths.append(sum(_len(_sub(pts[k + 1], pts[k]))
+                           for k in range(len(pts) - 1)))
+    return lengths
+
+
+def cut_hair(hair, keep_fraction=0.6):
+    """Shorten every guide to ``keep_fraction`` of its length
+    (haircut): points rescaled from the root, rest length updated.
+    Returns mean new length."""
+    keep = _num(keep_fraction, "keep_fraction", lo=0.05, hi=1.0)
+    for guide in hair._guides:
+        root = guide["points"][0]
+        guide["points"] = [_add(root, _mul(_sub(p, root), keep))
+                           for p in guide["points"]]
+        guide["prev"] = list(guide["points"])
+        guide["length"] *= keep
+    lengths = strand_lengths(hair)
+    return sum(lengths) / len(lengths) if lengths else 0.0
+
+
+def curl_hair(hair, curl=0.5, wavelength=0.35):
+    """Groom curls: sinusoidal offset growing toward the tip,
+    perpendicular to each guide's growth direction."""
+    curl = _num(curl, "curl", lo=0, hi=1)
+    wavelength = _num(wavelength, "wavelength", lo=1e-9)
+    for guide in hair._guides:
+        direction = guide["direction"]
+        helper = (0, 0, 1) if abs(direction[2]) < 0.9 else (1, 0, 0)
+        side = _unit(_cross(direction, helper), "curl side")
+        seg = guide["length"] / hair.segments
+        for k in range(1, hair.segments + 1):
+            t = k / hair.segments
+            offset = curl * 0.12 * t * math.sin(
+                2 * math.pi * seg * k / wavelength)
+            guide["points"][k] = _add(guide["points"][k],
+                                      _mul(side, offset))
+        guide["prev"] = list(guide["points"])
+    return hair
+
+
+def frizz_hair(hair, amount=0.05, seed=3):
+    """Deterministic frizz: jitter non-root points (flyaways)."""
+    amount = _num(amount, "amount", lo=0)
+    rng = random.Random(seed)
+    for guide in hair._guides:
+        for k in range(1, hair.segments + 1):
+            t = k / hair.segments
+            jitter = tuple(rng.uniform(-amount, amount) * t
+                           for _ in range(3))
+            guide["points"][k] = _add(guide["points"][k], jitter)
+        guide["prev"] = list(guide["points"])
+    return hair
+
+
+def wet_hair(hair, wetness=0.7):
+    """Wet hair: clumps hard, droops, heavier damping. Returns the
+    (clump, droop, damping) now in force."""
+    wetness = _num(wetness, "wetness", lo=0, hi=1)
+    hair.clump = min(1.0, hair.clump + 0.55 * wetness)
+    hair.droop = min(1.0, hair.droop + 0.35 * wetness)
+    hair.damping += 1.2 * wetness
+    return hair.clump, hair.droop, hair.damping
+
+
+def mohawk(center=(0, 0, 1.6), radius=0.55, guides=40, length=0.7, **kw):
+    """Mohawk groom: guides only along the centre strip, standing up."""
+    hair = Hair(center=center, radius=radius, guides=0, length=length,
+                droop=0.05, **kw)
+    rng = random.Random(11)
+    for i in range(int(guides)):
+        t = i / max(1, guides - 1) - 0.5
+        root = (center[0] + rng.uniform(-0.03, 0.03),
+                center[1] + t * radius * 1.5,
+                center[2] + radius * math.sqrt(max(0.05, 1 - (t * 1.5) ** 2)))
+        hair.add_guide(root, (0, t * 0.6, 1), length=length)
+    return hair
+
+
+def ponytail(center=(0, 0, 1.6), radius=0.55, guides=50, length=1.3, **kw):
+    """Ponytail groom: guides gathered at the back of the scalp,
+    flowing down-back."""
+    hair = Hair(center=center, radius=radius, guides=0, length=length,
+                droop=0.85, clump=0.7, **kw)
+    rng = random.Random(7)
+    anchor = (center[0], center[1] - radius * 0.85, center[2] + radius * 0.45)
+    for _ in range(int(guides)):
+        root = tuple(anchor[i] + rng.uniform(-0.07, 0.07) for i in range(3))
+        hair.add_guide(root, (rng.uniform(-0.15, 0.15), -0.55, -0.8),
+                       length=length * rng.uniform(0.85, 1.1))
+    return hair
+
+
+def hair_colours(hair, root_colour=(0.16, 0.09, 0.05),
+                 tip_colour=(0.55, 0.38, 0.22)):
+    """Per-guide (root, tip) colour gradient pairs for tube shading."""
+    root = tuple(_num(c, "colour", lo=0, hi=1) for c in root_colour)
+    tip = tuple(_num(c, "colour", lo=0, hi=1) for c in tip_colour)
+    return [(root, tip)] * hair.guide_count
+
+
+def scalp_collide(hair, center=None, radius=None, margin=0.01):
+    """Push strand points out of the scalp sphere (hair/head
+    collision). Returns points pushed."""
+    center = hair.center if center is None else _vec(center, "center")
+    radius = hair.radius if radius is None else _num(radius, "radius", lo=0)
+    limit = radius + _num(margin, "margin", lo=0)
+    pushed = 0
+    for guide in hair._guides:
+        for k in range(1, len(guide["points"])):
+            delta = _sub(guide["points"][k], center)
+            dist = _len(delta)
+            if 1e-9 < dist < limit:
+                guide["points"][k] = _add(center, _mul(delta, limit / dist))
+                pushed += 1
+    return pushed
+
+
+__all__ += ["SOFT_MATERIALS", "soft_material", "volume_ratio", "squash",
+            "poke", "soft_impulse", "strand_lengths", "cut_hair",
+            "curl_hair", "frizz_hair", "wet_hair", "mohawk", "ponytail",
+            "hair_colours", "scalp_collide"]

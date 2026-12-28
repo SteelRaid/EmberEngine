@@ -4036,3 +4036,743 @@ def describe() -> dict[str, Any]:
                       "film_grain", "sharpen",
                       "separate_channels", "combine_channels"],
     }
+
+
+# ---------------------------------------------------------------------------
+# Breadth wave: Blender compositor nodes that were missing (lens distortion,
+# corner pin, bilateral/directional blur, pixelate, kuwahara, edge/emboss,
+# median/despeckle, colour ramp, math, flip) + two-image ops (z-combine,
+# ID mask, UV warp, displace, vector blur) + crop/resize + mask generators.
+# Node classes plug into comp()/Pipeline/dict specs via _NODE_TYPES below.
+# ---------------------------------------------------------------------------
+
+def _sample_rows(rows, x, y):
+    """Bilinear sample of nested rows at float (x, y), edge-clamped."""
+    h, w = len(rows), len(rows[0])
+    x = min(max(x, 0.0), w - 1.0); y = min(max(y, 0.0), h - 1.0)
+    x0, y0 = int(x), int(y)
+    x1, y1 = min(x0 + 1, w - 1), min(y0 + 1, h - 1)
+    fx, fy = x - x0, y - y0
+    return [rows[y0][x0][c] * (1 - fx) * (1 - fy)
+            + rows[y0][x1][c] * fx * (1 - fy)
+            + rows[y1][x0][c] * (1 - fx) * fy
+            + rows[y1][x1][c] * fx * fy
+            for c in range(len(rows[0][0]))]
+
+
+@dataclass
+class LensDistortion(Node):
+    """Blender Lens Distortion: radial barrel/pincushion + dispersion
+    (chromatic aberration). distortion>0 barrel, <0 pincushion."""
+    distortion: float = 0.0
+    dispersion: float = 0.0
+    clamp: bool = False
+    type_name = "lens_distortion"
+
+    def __post_init__(self):
+        self.distortion = _check_range("distortion", self.distortion, -1, 1)
+        self.dispersion = _check_range("dispersion", self.dispersion, 0, 1)
+
+    def _apply(self, data):
+        rows = _rows(data); h, w, c = _shape(data)
+        cx, cy = (w - 1) / 2.0, (h - 1) / 2.0
+        norm = max(cx, cy, 1.0)
+        out = []
+        for y in range(h):
+            row = []
+            for x in range(w):
+                dx, dy = (x - cx) / norm, (y - cy) / norm
+                r2 = dx * dx + dy * dy
+                px = []
+                for ch in range(c):
+                    disp = self.dispersion * 0.02 * (ch - 1) if ch < 3 else 0
+                    scale = 1.0 + self.distortion * r2 + disp * r2
+                    px.append(_sample_rows(rows, cx + dx * norm * scale,
+                                           cy + dy * norm * scale)[ch])
+                row.append(px)
+            out.append(row)
+        return _unrows(out, data)
+
+    def to_dict(self):
+        return {"type": "lens_distortion", "distortion": self.distortion,
+                "dispersion": self.dispersion, "clamp": self.clamp}
+
+
+@dataclass
+class Flip(Node):
+    """Mirror horizontally and/or vertically."""
+    horizontal: bool = True
+    vertical: bool = False
+    clamp: bool = False
+    type_name = "flip"
+
+    def _apply(self, data):
+        rows = _rows(data)
+        if self.vertical:
+            rows = rows[::-1]
+        if self.horizontal:
+            rows = [row[::-1] for row in rows]
+        return _unrows([[list(px) for px in row] for row in rows], data)
+
+    def to_dict(self):
+        return {"type": "flip", "horizontal": self.horizontal,
+                "vertical": self.vertical, "clamp": self.clamp}
+
+
+def _homography(src, dst):
+    """3x3 homography mapping src points -> dst points (4 pairs), solved
+    by Gaussian elimination. Returns nested list."""
+    a, b = [], []
+    for (x, y), (u, v) in zip(src, dst):
+        a.append([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.append(u)
+        a.append([0, 0, 0, x, y, 1, -v * x, -v * y]); b.append(v)
+    n = 8
+    for col in range(n):
+        piv = max(range(col, n), key=lambda r: abs(a[r][col]))
+        if abs(a[piv][col]) < 1e-12:
+            raise ValueError("corner_pin corners are degenerate")
+        a[col], a[piv] = a[piv], a[col]; b[col], b[piv] = b[piv], b[col]
+        for r in range(n):
+            if r != col:
+                f = a[r][col] / a[col][col]
+                for cc in range(col, n):
+                    a[r][cc] -= f * a[col][cc]
+                b[r] -= f * b[col]
+    h = [b[i] / a[i][i] for i in range(n)]
+    return [h[0:3], h[3:6], [h[6], h[7], 1.0]]
+
+
+@dataclass
+class CornerPin(Node):
+    """Blender Corner Pin: warp the frame so its corners land at the given
+    normalised (x, y) positions (0..1, order TL, TR, BR, BL)."""
+    corners: tuple = ((0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0))
+    clamp: bool = False
+    type_name = "corner_pin"
+
+    def __post_init__(self):
+        cs = tuple(tuple(float(v) for v in c) for c in self.corners)
+        if len(cs) != 4 or any(len(c) != 2 for c in cs):
+            raise ValueError("corner_pin needs 4 (x, y) corners TL,TR,BR,BL")
+        self.corners = cs
+
+    def _apply(self, data):
+        rows = _rows(data); h, w, c = _shape(data)
+        dst = [(x * (w - 1), y * (h - 1)) for x, y in self.corners]
+        src = [(0, 0), (w - 1, 0), (w - 1, h - 1), (0, h - 1)]
+        inv = _homography(dst, src)  # output px -> input px
+        out = []
+        for y in range(h):
+            row = []
+            for x in range(w):
+                den = inv[2][0] * x + inv[2][1] * y + 1.0
+                if abs(den) < 1e-12:
+                    row.append([0.0] * c); continue
+                sx = (inv[0][0] * x + inv[0][1] * y + inv[0][2]) / den
+                sy = (inv[1][0] * x + inv[1][1] * y + inv[1][2]) / den
+                if 0 <= sx <= w - 1 and 0 <= sy <= h - 1:
+                    row.append(_sample_rows(rows, sx, sy))
+                else:
+                    row.append([0.0] * c)
+            out.append(row)
+        return _unrows(out, data)
+
+    def to_dict(self):
+        return {"type": "corner_pin",
+                "corners": [list(c) for c in self.corners],
+                "clamp": self.clamp}
+
+
+@dataclass
+class BilateralBlur(Node):
+    """Edge-preserving bilateral blur (Blender Bilateral Blur node)."""
+    sigma_space: float = 2.0
+    sigma_color: float = 0.2
+    iterations: int = 1
+    clamp: bool = False
+    type_name = "bilateral_blur"
+
+    def __post_init__(self):
+        if self.sigma_space <= 0 or self.sigma_color <= 0 \
+                or self.iterations < 1:
+            raise ValueError("bilateral sigmas > 0, iterations >= 1")
+
+    def _apply(self, data):
+        rows = _rows(data); h, w, c = _shape(data)
+        r = max(1, int(math.ceil(2 * self.sigma_space)))
+        for _ in range(int(self.iterations)):
+            out = []
+            for y in range(h):
+                row = []
+                for x in range(w):
+                    centre = rows[y][x]
+                    acc = [0.0] * c; wsum = 0.0
+                    for dy in range(-r, r + 1):
+                        for dx in range(-r, r + 1):
+                            px = rows[min(max(y + dy, 0), h - 1)][
+                                min(max(x + dx, 0), w - 1)]
+                            dc = sum((px[i] - centre[i]) ** 2
+                                     for i in range(min(c, 3)))
+                            wt = math.exp(
+                                -(dx * dx + dy * dy)
+                                / (2 * self.sigma_space ** 2)
+                                - dc / (2 * self.sigma_color ** 2))
+                            wsum += wt
+                            for i in range(c):
+                                acc[i] += px[i] * wt
+                    row.append([v / wsum for v in acc])
+                out.append(row)
+            rows = out
+        return _unrows(rows, data)
+
+    def to_dict(self):
+        return {"type": "bilateral_blur", "sigma_space": self.sigma_space,
+                "sigma_color": self.sigma_color,
+                "iterations": self.iterations, "clamp": self.clamp}
+
+
+@dataclass
+class DirectionalBlur(Node):
+    """Motion-style blur along an angle (degrees, 0 = horizontal)."""
+    angle: float = 0.0
+    length: float = 8.0
+    clamp: bool = False
+    type_name = "directional_blur"
+
+    def __post_init__(self):
+        if self.length < 0:
+            raise ValueError("directional_blur length must be >= 0")
+
+    def _apply(self, data):
+        rows = _rows(data); h, w, c = _shape(data)
+        steps = max(1, int(self.length))
+        dx = math.cos(math.radians(self.angle)) * self.length / steps
+        dy = math.sin(math.radians(self.angle)) * self.length / steps
+        out = []
+        for y in range(h):
+            row = []
+            for x in range(w):
+                acc = [0.0] * c
+                for s in range(-steps, steps + 1):
+                    px = _sample_rows(rows, x + dx * s / 2, y + dy * s / 2)
+                    for i in range(c):
+                        acc[i] += px[i]
+                row.append([v / (2 * steps + 1) for v in acc])
+            out.append(row)
+        return _unrows(out, data)
+
+    def to_dict(self):
+        return {"type": "directional_blur", "angle": self.angle,
+                "length": self.length, "clamp": self.clamp}
+
+
+@dataclass
+class Pixelate(Node):
+    """Mosaic: block-average into size x size blocks."""
+    size: int = 8
+    clamp: bool = False
+    type_name = "pixelate"
+
+    def __post_init__(self):
+        if int(self.size) < 1:
+            raise ValueError("pixelate size must be >= 1")
+        self.size = int(self.size)
+
+    def _apply(self, data):
+        rows = _rows(data); h, w, c = _shape(data); s = self.size
+        out = [[None] * w for _ in range(h)]
+        for by in range(0, h, s):
+            for bx in range(0, w, s):
+                acc = [0.0] * c; n = 0
+                for y in range(by, min(by + s, h)):
+                    for x in range(bx, min(bx + s, w)):
+                        for i in range(c):
+                            acc[i] += rows[y][x][i]
+                        n += 1
+                avg = [v / n for v in acc]
+                for y in range(by, min(by + s, h)):
+                    for x in range(bx, min(bx + s, w)):
+                        out[y][x] = list(avg)
+        return _unrows(out, data)
+
+    def to_dict(self):
+        return {"type": "pixelate", "size": self.size, "clamp": self.clamp}
+
+
+@dataclass
+class Kuwahara(Node):
+    """Painterly Kuwahara filter: mean of the lowest-variance quadrant."""
+    radius: int = 2
+    clamp: bool = False
+    type_name = "kuwahara"
+
+    def __post_init__(self):
+        if int(self.radius) < 1:
+            raise ValueError("kuwahara radius must be >= 1")
+        self.radius = int(self.radius)
+
+    def _apply(self, data):
+        rows = _rows(data); h, w, c = _shape(data); r = self.radius
+        quads = [(-r, 0, -r, 0), (0, r, -r, 0), (-r, 0, 0, r), (0, r, 0, r)]
+        out = []
+        for y in range(h):
+            row = []
+            for x in range(w):
+                best, best_var = None, None
+                for x0, x1, y0, y1 in quads:
+                    acc = [0.0] * c; acc2 = 0.0; n = 0
+                    for yy in range(y + y0, y + y1 + 1):
+                        for xx in range(x + x0, x + x1 + 1):
+                            px = rows[min(max(yy, 0), h - 1)][
+                                min(max(xx, 0), w - 1)]
+                            lum = sum(px[:3]) / 3
+                            acc2 += lum * lum; n += 1
+                            for i in range(c):
+                                acc[i] += px[i]
+                    mean = [v / n for v in acc]
+                    var = acc2 / n - (sum(mean[:3]) / 3) ** 2
+                    if best_var is None or var < best_var:
+                        best, best_var = mean, var
+                row.append(best)
+            out.append(row)
+        return _unrows(out, data)
+
+    def to_dict(self):
+        return {"type": "kuwahara", "radius": self.radius,
+                "clamp": self.clamp}
+
+
+def _luma(px):
+    return 0.2126 * px[0] + 0.7152 * px[1] + 0.0722 * px[2]
+
+
+@dataclass
+class EdgeDetect(Node):
+    """Sobel edge magnitude; mode 'edges' (white on black) or 'overlay'
+    (add edges * strength onto the image)."""
+    strength: float = 1.0
+    mode: str = "edges"
+    clamp: bool = False
+    type_name = "edge_detect"
+
+    def __post_init__(self):
+        if self.mode not in ("edges", "overlay"):
+            raise ValueError("edge_detect mode: edges|overlay")
+
+    def _apply(self, data):
+        rows = _rows(data); h, w, c = _shape(data)
+        lum = [[_luma(rows[y][x]) for x in range(w)] for y in range(h)]
+        out = []
+        for y in range(h):
+            row = []
+            for x in range(w):
+                def L(dx, dy):
+                    return lum[min(max(y + dy, 0), h - 1)][
+                        min(max(x + dx, 0), w - 1)]
+                gx = (L(1, -1) + 2 * L(1, 0) + L(1, 1)
+                      - L(-1, -1) - 2 * L(-1, 0) - L(-1, 1)) / 4
+                gy = (L(-1, 1) + 2 * L(0, 1) + L(1, 1)
+                      - L(-1, -1) - 2 * L(0, -1) - L(1, -1)) / 4
+                mag = math.hypot(gx, gy) * self.strength
+                if self.mode == "edges":
+                    px = [mag, mag, mag]
+                else:
+                    px = [rows[y][x][i] + mag for i in range(3)]
+                if c == 4:
+                    px.append(rows[y][x][3])
+                row.append(px)
+            out.append(row)
+        return _unrows(out, data)
+
+    def to_dict(self):
+        return {"type": "edge_detect", "strength": self.strength,
+                "mode": self.mode, "clamp": self.clamp}
+
+
+@dataclass
+class MedianBlur(Node):
+    """Per-channel median (despeckle/firefly). radius 1 = 3x3."""
+    radius: int = 1
+    clamp: bool = False
+    type_name = "median_blur"
+
+    def __post_init__(self):
+        if int(self.radius) < 1:
+            raise ValueError("median_blur radius must be >= 1")
+        self.radius = int(self.radius)
+
+    def _apply(self, data):
+        rows = _rows(data); h, w, c = _shape(data); r = self.radius
+        out = []
+        for y in range(h):
+            row = []
+            for x in range(w):
+                cols = [[] for _ in range(c)]
+                for yy in range(y - r, y + r + 1):
+                    for xx in range(x - r, x + r + 1):
+                        px = rows[min(max(yy, 0), h - 1)][
+                            min(max(xx, 0), w - 1)]
+                        for i in range(c):
+                            cols[i].append(px[i])
+                row.append([sorted(col)[len(col) // 2] for col in cols])
+            out.append(row)
+        return _unrows(out, data)
+
+    def to_dict(self):
+        return {"type": "median_blur", "radius": self.radius,
+                "clamp": self.clamp}
+
+
+@dataclass
+class ColorRamp(Node):
+    """Blender ColorRamp: map luminance through gradient stops
+    [(pos, (r, g, b)), ...]; alpha preserved."""
+    stops: tuple = ((0.0, (0.0, 0.0, 0.0)), (1.0, (1.0, 1.0, 1.0)))
+    clamp: bool = False
+    type_name = "color_ramp"
+
+    def __post_init__(self):
+        stops = sorted((float(p), tuple(float(v) for v in col))
+                       for p, col in self.stops)
+        if len(stops) < 2 or any(len(col) != 3 for _, col in stops):
+            raise ValueError("color_ramp needs >=2 (pos, (r,g,b)) stops")
+        self.stops = tuple(stops)
+
+    def _apply(self, data):
+        rows = _rows(data); h, w, c = _shape(data)
+        out = []
+        for row in rows:
+            out_row = []
+            for px in row:
+                t = _luma(px)
+                stops = self.stops
+                if t <= stops[0][0]:
+                    rgb = list(stops[0][1])
+                elif t >= stops[-1][0]:
+                    rgb = list(stops[-1][1])
+                else:
+                    rgb = list(stops[-1][1])
+                    for (p0, c0), (p1, c1) in zip(stops, stops[1:]):
+                        if p0 <= t <= p1:
+                            f = (t - p0) / max(p1 - p0, 1e-12)
+                            rgb = [c0[i] * (1 - f) + c1[i] * f
+                                   for i in range(3)]
+                            break
+                if c == 4:
+                    rgb.append(px[3])
+                out_row.append(rgb)
+            out.append(out_row)
+        return _unrows(out, data)
+
+    def to_dict(self):
+        return {"type": "color_ramp",
+                "stops": [[p, list(col)] for p, col in self.stops],
+                "clamp": self.clamp}
+
+
+_MATH_OPS = {
+    "add": lambda v, k: v + k, "subtract": lambda v, k: v - k,
+    "multiply": lambda v, k: v * k,
+    "divide": lambda v, k: v / k if k else 0.0,
+    "power": lambda v, k: math.copysign(abs(v) ** k, v),
+    "sqrt": lambda v, k: math.sqrt(abs(v)),
+    "log": lambda v, k: math.log(max(v, 1e-12)),
+    "sin": lambda v, k: math.sin(v * k), "cos": lambda v, k: math.cos(v * k),
+    "abs": lambda v, k: abs(v), "floor": lambda v, k: math.floor(v),
+    "ceil": lambda v, k: math.ceil(v),
+    "fraction": lambda v, k: v - math.floor(v),
+    "min": lambda v, k: min(v, k), "max": lambda v, k: max(v, k),
+    "modulo": lambda v, k: v % k if k else 0.0,
+    "snap": lambda v, k: round(v / k) * k if k else v,
+}
+
+
+@dataclass
+class MathNode(Node):
+    """Blender Math node per RGB channel: op(value, operand)."""
+    op: str = "multiply"
+    value: float = 1.0
+    clamp: bool = False
+    type_name = "math"
+
+    def __post_init__(self):
+        if self.op not in _MATH_OPS:
+            raise ValueError(f"math op must be one of {sorted(_MATH_OPS)}")
+
+    def _apply(self, data):
+        fn = _MATH_OPS[self.op]; k = float(self.value)
+        rows = _rows(data)
+        return _unrows([[ [fn(px[i], k) if i < 3 else px[i]
+                           for i in range(len(px))] for px in row]
+                        for row in rows], data)
+
+    def to_dict(self):
+        return {"type": "math", "op": self.op, "value": self.value,
+                "clamp": self.clamp}
+
+
+# -- factories (same style as glare()/blur()/...) ---------------------------
+def lens_distortion(**kw): return LensDistortion(**kw)
+def flip(**kw): return Flip(**kw)
+def corner_pin(**kw): return CornerPin(**kw)
+def bilateral_blur(**kw): return BilateralBlur(**kw)
+def directional_blur(**kw): return DirectionalBlur(**kw)
+def pixelate(**kw): return Pixelate(**kw)
+def kuwahara(**kw): return Kuwahara(**kw)
+def edge_detect(**kw): return EdgeDetect(**kw)
+def median_blur(**kw): return MedianBlur(**kw)
+def color_ramp(**kw): return ColorRamp(**kw)
+def math_node(**kw): return MathNode(**kw)
+
+
+# -- two-image / shape-changing ops (standalone, kind-preserving) -----------
+def _two_rows(a, b):
+    da, meta = _to_internal(a); db, _ = _to_internal(b)
+    if _shape(da)[:2] != _shape(db)[:2]:
+        raise ValueError(f"image shapes differ {_shape(da)} vs {_shape(db)}")
+    return _rows(da), _rows(db), da, meta
+
+
+def crop(img, x0=0, y0=0, x1=None, y1=None):
+    """Crop to [x0, x1) x [y0, y1) px (Blender Crop node, standalone
+    because it changes shape)."""
+    data, meta = _to_internal(img); rows = _rows(data)
+    h, w, c = _shape(data)
+    x1 = w if x1 is None else int(x1); y1 = h if y1 is None else int(y1)
+    x0, y0 = int(x0), int(y0)
+    if not (0 <= x0 < x1 <= w and 0 <= y0 < y1 <= h):
+        raise ValueError(f"crop ({x0},{y0})-({x1},{y1}) outside {w}x{h}")
+    return _from_internal(_unrows(
+        [[list(px) for px in row[x0:x1]] for row in rows[y0:y1]], data),
+        meta, clamp=False)
+
+
+def resize(img, width, height, method="bilinear"):
+    """Resize to width x height (bilinear | nearest), kind-preserving."""
+    if int(width) < 1 or int(height) < 1 or method not in ("bilinear",
+                                                           "nearest"):
+        raise ValueError("resize needs width/height >= 1, bilinear|nearest")
+    data, meta = _to_internal(img); rows = _rows(data)
+    h, w, c = _shape(data); width, height = int(width), int(height)
+    out = []
+    for y in range(height):
+        sy = (y + 0.5) * h / height - 0.5
+        row = []
+        for x in range(width):
+            sx = (x + 0.5) * w / width - 0.5
+            if method == "nearest":
+                row.append(list(rows[min(max(round(sy), 0), h - 1)][
+                    min(max(round(sx), 0), w - 1)]))
+            else:
+                row.append(_sample_rows(rows, sx, sy))
+        out.append(row)
+    return _from_internal(_unrows(out, data), meta, clamp=False)
+
+
+def z_combine(img_a, depth_a, img_b, depth_b):
+    """Blender Z Combine: per-pixel nearer-depth image wins.
+    depth: HxW nested lists or numpy arrays (smaller = nearer)."""
+    ra, rb, da, meta = _two_rows(img_a, img_b)
+    h, w, c = _shape(da)
+
+    def depth_rows(d):
+        if np is not None and isinstance(d, np.ndarray):
+            return d.astype("float64").tolist()
+        return [[float(v) for v in row] for row in d]
+    za, zb = depth_rows(depth_a), depth_rows(depth_b)
+    if len(za) != h or len(za[0]) != w or len(zb) != h or len(zb[0]) != w:
+        raise ValueError("z_combine depths must match image HxW")
+    out = [[list(ra[y][x]) if za[y][x] <= zb[y][x] else list(rb[y][x])
+            for x in range(w)] for y in range(h)]
+    return _from_internal(_unrows(out, da), meta, clamp=False)
+
+
+def id_mask(object_id, ids):
+    """Blender ID Mask: HxWx4 white RGBA, alpha 1 where id in ``ids``.
+    Returns nested lists (feed to masked()/alpha_over())."""
+    wanted = {int(i) for i in (ids if isinstance(ids, (list, tuple, set))
+                               else [ids])}
+    if np is not None and isinstance(object_id, np.ndarray):
+        rows = object_id.tolist()
+    else:
+        rows = object_id
+    return [[[1.0, 1.0, 1.0, 1.0 if int(v) in wanted else 0.0]
+             for v in row] for row in rows]
+
+
+def box_mask(width, height, x=0.5, y=0.5, w=0.5, h=0.5, feather=0.0):
+    """Blender Box Mask generator: HxWx4 white, alpha = box (normalised
+    centre/size), optional feather in normalised units."""
+    return _mask_gen(width, height, x, y, w, h, feather, ellipse=False)
+
+
+def ellipse_mask(width, height, x=0.5, y=0.5, w=0.5, h=0.5, feather=0.0):
+    """Blender Ellipse Mask generator (see box_mask)."""
+    return _mask_gen(width, height, x, y, w, h, feather, ellipse=True)
+
+
+def _mask_gen(width, height, x, y, w, h, feather, ellipse):
+    if int(width) < 1 or int(height) < 1 or w <= 0 or h <= 0:
+        raise ValueError("mask width/height >= 1 and w/h > 0")
+    out = []
+    for yy in range(int(height)):
+        row = []
+        for xx in range(int(width)):
+            u = (xx + 0.5) / width; v = (yy + 0.5) / height
+            du, dv = abs(u - x) / (w / 2), abs(v - y) / (h / 2)
+            d = math.hypot(du, dv) if ellipse else max(du, dv)
+            if feather > 0:
+                a = min(max((1.0 - d) / feather + 0.5, 0.0), 1.0)
+            else:
+                a = 1.0 if d <= 1.0 else 0.0
+            row.append([1.0, 1.0, 1.0, a])
+        out.append(row)
+    return out
+
+
+def uv_warp(img, uv):
+    """Blender Map UV: resample img at uv image coords (HxWx2+ 0..1,
+    v=0 at bottom as in render passes). uv: lists or numpy array."""
+    data, meta = _to_internal(img); rows = _rows(data)
+    h, w, c = _shape(data)
+    if np is not None and isinstance(uv, np.ndarray):
+        uv_rows = uv.astype("float64").tolist()
+    else:
+        uv_rows = uv
+    if len(uv_rows) != h or len(uv_rows[0]) != w:
+        raise ValueError("uv_warp uv must match image HxW")
+    out = [[_sample_rows(rows, uv_rows[y][x][0] * w - 0.5,
+                         (1.0 - uv_rows[y][x][1]) * h - 0.5)
+            for x in range(w)] for y in range(h)]
+    return _from_internal(_unrows(out, data), meta, clamp=False)
+
+
+def displace(img, vector, scale=10.0):
+    """Blender Displace: offset sampling by vector image XY * scale px.
+    vector: HxWx2+ lists/array, values around 0 (0.5 = no offset if
+    ``scale`` applied to (v-0.5)*2 -- pass centred data with scale px)."""
+    data, meta = _to_internal(img); rows = _rows(data)
+    h, w, c = _shape(data)
+    if np is not None and isinstance(vector, np.ndarray):
+        vrows = vector.astype("float64").tolist()
+    else:
+        vrows = vector
+    if len(vrows) != h or len(vrows[0]) != w:
+        raise ValueError("displace vector must match image HxW")
+    out = [[_sample_rows(rows, x + vrows[y][x][0] * scale,
+                         y - vrows[y][x][1] * scale)
+            for x in range(w)] for y in range(h)]
+    return _from_internal(_unrows(out, data), meta, clamp=False)
+
+
+def vector_blur(img, vector, samples=8, scale=1.0):
+    """Blender Vector Blur: smear along motion vector pass
+    (HxWx4 prev_dx,prev_dy,next_dx,next_dy px, or HxWx2 dx,dy)."""
+    if int(samples) < 2:
+        raise ValueError("vector_blur samples must be >= 2")
+    data, meta = _to_internal(img); rows = _rows(data)
+    h, w, c = _shape(data)
+    if np is not None and isinstance(vector, np.ndarray):
+        vrows = vector.astype("float64").tolist()
+    else:
+        vrows = vector
+    if len(vrows) != h or len(vrows[0]) != w:
+        raise ValueError("vector_blur vector must match image HxW")
+    out = []
+    for y in range(h):
+        row = []
+        for x in range(w):
+            v = vrows[y][x]
+            if len(v) >= 4:
+                dx0, dy0, dx1, dy1 = v[0], v[1], v[2], v[3]
+            else:
+                dx0, dy0, dx1, dy1 = -v[0] / 2, -v[1] / 2, v[0] / 2, v[1] / 2
+            acc = [0.0] * c
+            for s in range(int(samples)):
+                t = s / (int(samples) - 1)  # 0=prev pos, 1=next pos
+                # prev pos = cur - prev_delta? passes: prev = cur - prev_px
+                # so prev_px = cur - prev; next_px = cur + next.
+                ox = (-dx0) * (1 - t) + dx1 * t
+                oy = (-dy0) * (1 - t) + dy1 * t
+                px = _sample_rows(rows, x + ox * scale, y + oy * scale)
+                for i in range(c):
+                    acc[i] += px[i]
+            row.append([v2 / int(samples) for v2 in acc])
+        out.append(row)
+    return _from_internal(_unrows(out, data), meta, clamp=False)
+
+
+_NODE_TYPES.update({
+    "lens_distortion": LensDistortion, "flip": Flip,
+    "corner_pin": CornerPin, "bilateral_blur": BilateralBlur,
+    "directional_blur": DirectionalBlur, "pixelate": Pixelate,
+    "kuwahara": Kuwahara, "edge_detect": EdgeDetect,
+    "median_blur": MedianBlur, "color_ramp": ColorRamp, "math": MathNode,
+})
+for _name, _cls in [("lens_distortion", LensDistortion), ("flip", Flip),
+                    ("corner_pin", CornerPin),
+                    ("bilateral_blur", BilateralBlur),
+                    ("directional_blur", DirectionalBlur),
+                    ("pixelate", Pixelate), ("kuwahara", Kuwahara),
+                    ("edge_detect", EdgeDetect),
+                    ("median_blur", MedianBlur),
+                    ("color_ramp", ColorRamp), ("math_node", MathNode)]:
+    setattr(Pipeline, _name,
+            (lambda cls: lambda self, **kw: self.add(cls(**kw)))(_cls))
+del _name, _cls
+
+
+def breadth_selftest():
+    """Deterministic proof: every breadth node/op on a synthetic frame."""
+    img = [[[x / 31, y / 23, 0.5] for x in range(32)] for y in range(24)]
+    img[12][16] = [5.0, 5.0, 5.0]  # firefly
+    checks = {}
+    checks["dict_specs"] = all(
+        comp(img, [{"type": t}]) is not None for t in
+        ("lens_distortion", "flip", "corner_pin", "bilateral_blur",
+         "directional_blur", "pixelate", "kuwahara", "edge_detect",
+         "median_blur", "color_ramp", "math"))
+    checks["flip"] = comp(img, [flip()])[0][0] == img[0][-1]
+    checks["identity_warps"] = bool(
+        abs(comp(img, [lens_distortion()])[5][5][0] - img[5][5][0]) < 1e-9
+        and abs(comp(img, [corner_pin()])[5][5][1] - img[5][5][1]) < 1e-6)
+    checks["median_kills_firefly"] = \
+        comp(img, [median_blur()])[12][16][0] < 1.0
+    checks["pixelate"] = comp(img, [pixelate(size=8)])[0][0] == \
+        comp(img, [pixelate(size=8)])[7][7]
+    checks["edge"] = comp(img, [edge_detect()])[12][15][0] > 0.5
+    ramp = comp(img, [color_ramp(stops=((0, (0, 0, 0)), (1, (1, 0, 0))))])
+    checks["ramp_math"] = bool(ramp[0][31][1] == 0 and ramp[0][31][0] > 0
+                               and comp(img, [math_node(op="multiply",
+                                                        value=2)])[0][31][0]
+                               == 2.0)
+    checks["crop_resize"] = bool(len(crop(img, 4, 4, 20, 12)) == 8
+                                 and len(resize(img, 16, 12)) == 12
+                                 and len(resize(img, 16, 12)[0]) == 16)
+    red = [[[1.0, 0, 0]] * 32 for _ in range(24)]
+    zc = z_combine(img, [[1.0] * 32] * 24, red, [[2.0] * 32] * 24)
+    checks["z_id_masks"] = bool(zc[0][0] == img[0][0]
+                                and id_mask([[0, 3]], 3)[0][1][3] == 1.0
+                                and box_mask(32, 24)[12][16][3] == 1.0
+                                and ellipse_mask(32, 24)[0][0][3] == 0.0)
+    uv = [[[(x + 0.5) / 32, 1 - (y + 0.5) / 24] for x in range(32)]
+          for y in range(24)]
+    zero_vec = [[[0.0, 0.0, 0.0, 0.0]] * 32 for _ in range(24)]
+    checks["uv_displace_vector"] = bool(
+        abs(uv_warp(img, uv)[5][5][0] - img[5][5][0]) < 0.05
+        and displace(img, zero_vec)[5][5] == img[5][5]
+        and abs(vector_blur(img, zero_vec)[5][5][0] - img[5][5][0]) < 1e-12)
+    checks["pipeline"] = Pipeline().flip().pixelate(size=4)(img) is not None
+    assert all(checks.values()), checks
+    return {"module": "compositor", "checks": checks,
+            "node_types": sorted(_NODE_TYPES)}
+
+
+__all__ += ["LensDistortion", "Flip", "CornerPin", "BilateralBlur",
+            "DirectionalBlur", "Pixelate", "Kuwahara", "EdgeDetect",
+            "MedianBlur", "ColorRamp", "MathNode", "lens_distortion",
+            "flip", "corner_pin", "bilateral_blur", "directional_blur",
+            "pixelate", "kuwahara", "edge_detect", "median_blur",
+            "color_ramp", "math_node", "crop", "resize", "z_combine",
+            "id_mask", "box_mask", "ellipse_mask", "uv_warp", "displace",
+            "vector_blur", "breadth_selftest"]

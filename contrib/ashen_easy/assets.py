@@ -94,7 +94,8 @@ __all__ = [
     "fix_missing", "relink_references", "detect_type", "hash_file",
     "instantiate", "catalog_tree", "make_thumbnail", "make_thumbnails",
     "asset_dependencies",
-    "asset_types", "cheat_sheet", "describe",
+    "asset_types", "cheat_sheet", "describe", "inspect_asset",
+    "self_test",
 ]
 
 PathLike = Union[str, os.PathLike]
@@ -108,10 +109,18 @@ _FORMAT_VERSION = 1
 # type -> extensions (no dot, lowercase). First match wins, so keep an
 # extension in exactly one type: .hdr is an environment, .exr a texture.
 ASSET_TYPES: dict[str, tuple[str, ...]] = {
-    "model": ("obj", "glb", "gltf", "fbx", "stl", "ply", "dae", "3ds",
-              "x3d", "usd", "usda", "usdc", "usdz", "abc", "off"),
-    "scene": ("blend", "ashen", "scene"),
-    "animation": ("bvh",),
+    "model": ("obj", "glb", "gltf", "vrm", "fbx", "stl", "ply", "dae",
+              "3ds", "x3d", "wrl", "vrml", "x3dv", "usd", "usda", "usdc",
+              "usdz", "abc", "off", "noff", "stoff", "3mf", "amf", "vtk",
+              "msh", "inp", "bdf", "nas", "smf", "mesh", "irrmesh", "x",
+              "lwo", "md2", "md3", "smd", "ma", "pmd", "pmx"),
+    "cad": ("dxf", "step", "stp", "iges", "igs", "sat", "x_t", "x_b",
+            "3dm", "skp"),
+    "pointcloud": ("xyz", "pts", "pcd", "las", "laz", "e57"),
+    "volume": ("vdb", "nvdb"),
+    "scene": ("blend", "ashen", "scene", "urdf", "lws", "max", "mb",
+              "c4d", "hip", "hipnc", "zpr", "ztl"),
+    "animation": ("bvh", "trc", "c3d", "asf", "amc"),
     "material": ("mtl", "sbsar", "mat"),
     "texture": ("png", "jpg", "jpeg", "webp", "tif", "tiff", "exr", "tga",
                 "bmp", "gif", "avif", "ktx", "ktx2", "dds"),
@@ -130,6 +139,10 @@ TYPE_ALIASES = {
     "sound": "audio", "music": "audio", "sfx": "audio",
     "movie": "video", "film": "video", "code": "script",
     "look": "lut", "colour": "lut", "color": "lut",
+    "points": "pointcloud", "scan": "pointcloud", "lidar": "pointcloud",
+    "vdb": "volume", "smoke": "volume", "fire": "volume",
+    "fluid": "volume", "mocap": "animation", "motion": "animation",
+    "robot": "scene", "print": "model", "printing": "model",
 }
 _EXT_TO_TYPE = {ext: t for t, exts in ASSET_TYPES.items() for ext in exts}
 _PREVIEW_EXTS = {"png", "jpg", "jpeg", "webp"}
@@ -1719,7 +1732,9 @@ class AssetLibrary:
         refs += [str(d) for d in meta_deps]
         path = asset.abspath(self.root)
         ext = asset.extension
-        if ext not in ("obj", "mtl", "gltf", "ashen", "scene") or \
+        if ext not in ("obj", "mtl", "gltf", "ashen", "scene", "dae",
+                       "x3d", "wrl", "vrml", "x3dv", "urdf", "lws",
+                       "usda", "usd", "ma", "irrmesh", "smd") or \
                 not path.is_file() or path.stat().st_size > 8 * 1024 * 1024:
             return refs
         try:
@@ -1749,6 +1764,28 @@ class AssetLibrary:
                 for entry in doc.get(section) or []:
                     if isinstance(entry, dict) and entry.get("uri"):
                         refs.append(str(entry["uri"]))
+        elif ext in ("dae", "x3d", "urdf", "irrmesh"):
+            # XML references: DAE <init_from>, X3D url=, URDF mesh
+            # filename=, Irrlicht texture attributes
+            refs += re.findall(r'filename="([^"]+)"', text)
+            refs += re.findall(r'url="([^"]+)"', text)
+            refs += re.findall(r"<init_from>([^<]+)</init_from>", text)
+            refs += re.findall(r'texture\d*="([^"]+)"', text)
+        elif ext in ("wrl", "vrml", "x3dv"):
+            refs += re.findall(r'url\s*\[?\s*"([^"]+)"', text)
+        elif ext == "lws":
+            refs += re.findall(r"LoadObject(?:Layer\s+\d+)?\s+(\S+)",
+                               text)
+        elif ext in ("usda", "usd"):
+            refs += re.findall(r"@([^@]+)@", text)
+        elif ext == "ma":
+            refs += re.findall(r'\.ftn"\s+-type\s+"string"\s+"([^"]+)"',
+                               text)
+        elif ext == "smd":
+            # triangle material names are texture-ish references only
+            # when they carry an image extension
+            refs += [ln.strip() for ln in text.splitlines()
+                     if detect_type(ln.strip()) == "texture"]
         else:  # .ashen/.scene JSON: string values that look like asset paths
             try:
                 doc = json.loads(text)
@@ -1766,7 +1803,8 @@ class AssetLibrary:
                     refs.append(cur)
         seen, out = set(), []
         for ref in refs:
-            if ref and ref not in seen:
+            ref = ref.strip().strip('"')
+            if ref and not ref.startswith("#") and ref not in seen:
                 seen.add(ref)
                 out.append(ref)
         return out
@@ -2983,7 +3021,7 @@ def describe() -> dict:
                           "fix_missing", "relink_references", "detect_type",
                           "instantiate", "catalog_tree", "make_thumbnail",
                           "make_thumbnails", "asset_dependencies",
-                          "open_libraries"],
+                          "open_libraries", "inspect_asset", "self_test"],
             "library_methods": ["search", "tree", "tree_text", "instantiate",
                                 "dependencies", "dependency_graph",
                                 "dependents", "dependency_report",
@@ -3025,7 +3063,9 @@ ashen_easy assets -- cheat sheet
   lib.tree_text() / lib.tree(by="type")    nested catalog tree + counts
   lib.instantiate("chair", at=(1,0,0), rotation=(0,0,90), load=True)
                                            named instance, matrix/bounds
-  lib.dependencies("chair", recursive=True)  OBJ/MTL/glTF refs, missing split
+  lib.dependencies("chair", recursive=True)  OBJ/MTL/glTF/DAE/X3D/VRML/URDF/
+                                           LWS/USD/MA refs, missing split
+  inspect_asset("hero.3mf")                  type + parsed counts/bounds/dims
   lib.dependents("wood")                   who uses this asset
   make_pack(lib, "kit.zip", assets=["chair"], include_dependencies=True)
   lib.thumbnail("chair") / lib.thumbnails() / lib.contact_sheet("sheet.png")
@@ -3043,7 +3083,171 @@ ashen_easy assets -- cheat sheet
   lib.validate()                           missing/untagged/unlicensed lint
   reg = open_libraries(["props/", "hdri/"])  search/check/duplicates across
   reg.search("chair"); reg.instantiate("props:chair", at=(1,0,0))
-Types: model scene animation material texture environment audio video
-       font script lut other  (aliases: mesh, image, hdri, sound, movie...)
+Types: model cad pointcloud volume scene animation material texture
+       environment audio video font script lut other  (aliases: mesh, image, hdri, sound, movie...)
 Sidecars: chair.obj.json {"tags": [...], "description": "...", "author": "..."}
 Previews: chair.png beside chair.obj becomes its preview, not an asset."""
+
+
+# ------------------------------------------------------------ inspect
+def _image_dimensions(path: Path):
+    """(width, height, format) from PNG/JPEG/GIF/BMP/WebP/TGA headers,
+    stdlib only; None when unrecognised. Reads at most 64 KiB."""
+    with open(path, "rb") as fh:
+        head = fh.read(65536)
+    if head[:8] == b"\x89PNG\r\n\x1a\n" and len(head) >= 24:
+        w, h = struct.unpack(">II", head[16:24])
+        return w, h, "png"
+    if head[:6] in (b"GIF87a", b"GIF89a") and len(head) >= 10:
+        w, h = struct.unpack("<HH", head[6:10])
+        return w, h, "gif"
+    if head[:2] == b"BM" and len(head) >= 26:
+        w, h = struct.unpack("<ii", head[18:26])
+        return abs(w), abs(h), "bmp"
+    if head[:4] == b"RIFF" and head[8:12] == b"WEBP" and len(head) >= 30:
+        if head[12:16] == b"VP8X":
+            w = int.from_bytes(head[24:27], "little") + 1
+            h = int.from_bytes(head[27:30], "little") + 1
+            return w, h, "webp"
+        if head[12:16] == b"VP8L" and len(head) >= 25:
+            bits = int.from_bytes(head[21:25], "little")
+            return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1, "webp"
+        if head[12:16] == b"VP8 " and len(head) >= 30:
+            w, h = struct.unpack("<HH", head[26:30])
+            return w & 0x3FFF, h & 0x3FFF, "webp"
+    if head[:2] == b"\xff\xd8":  # JPEG: walk segments to SOF0/1/2
+        at = 2
+        while at + 9 < len(head):
+            if head[at] != 0xFF:
+                break
+            marker = head[at + 1]
+            if marker in (0xC0, 0xC1, 0xC2):
+                h, w = struct.unpack(">HH", head[at + 5:at + 9])
+                return w, h, "jpeg"
+            size = struct.unpack(">H", head[at + 2:at + 4])[0]
+            at += 2 + size
+    if path.suffix.lower() == ".tga" and len(head) >= 18:
+        w, h = struct.unpack("<HH", head[12:16])
+        if w and h:
+            return w, h, "tga"
+    return None
+
+
+def inspect_asset(path: PathLike, *, hash_it: bool = False) -> dict:
+    """One-call 'what is this file?' for any asset type: type, size,
+    plus real parsed detail where a native reader exists -- model/
+    pointcloud/CAD-mesh counts+bounds via formats.py, VDB grid list
+    via vdb_io.py header, image dimensions, WAV duration. Formats
+    with no native reader report ``detail: None`` and the reason,
+    never a guessed summary."""
+    p = Path(path)
+    if not p.is_file():
+        raise AssetError(f"no such asset file: {p}")
+    out = {"path": str(p), "name": p.name,
+           "extension": p.suffix.lower().lstrip("."),
+           "type": detect_type(p), "size": p.stat().st_size,
+           "detail": None}
+    if hash_it:
+        out["sha256"] = hash_file(p)
+    ext = out["extension"]
+    if out["type"] in ("model", "pointcloud", "cad", "scene",
+                       "animation") and ext not in (
+            "blend", "max", "mb", "c4d", "hip", "hipnc", "zpr", "ztl",
+            "step", "stp", "iges", "igs", "sat", "x_t", "x_b", "3dm",
+            "skp", "pmx", "laz", "e57", "c3d", "asf", "amc"):
+        try:
+            model = _load_model(p)
+            out["detail"] = {
+                "format": model.format, "kind": model.kind,
+                "vertices": model.vertex_count,
+                "faces": model.face_count, "bounds": model.bounds(),
+                "materials": [m.get("name") for m in model.materials],
+                "skins": len(model.skins),
+                "animations": len(model.animations)}
+        except Exception as e:  # honest: file exists, parse failed
+            out["detail"] = {"error": f"{type(e).__name__}: {e}"}
+    elif ext == "vdb":
+        try:
+            import importlib.util
+            spec = importlib.util.spec_from_file_location(
+                "ashen_vdb_io", Path(__file__).resolve().parent
+                / "vdb_io.py")
+            module = importlib.util.module_from_spec(spec)
+            sys.modules.setdefault(spec.name, module)
+            spec.loader.exec_module(module)
+            out["detail"] = module.read_vdb_header(p)
+        except Exception as e:
+            out["detail"] = {"error": f"{type(e).__name__}: {e}"}
+    elif out["type"] in ("texture", "environment"):
+        dims = _image_dimensions(p)
+        if dims:
+            out["detail"] = {"width": dims[0], "height": dims[1],
+                             "image_format": dims[2]}
+    elif ext == "wav":
+        try:
+            import wave
+            with wave.open(str(p), "rb") as wav:
+                frames, rate = wav.getnframes(), wav.getframerate()
+                out["detail"] = {
+                    "channels": wav.getnchannels(), "rate": rate,
+                    "frames": frames,
+                    "duration_seconds": frames / rate if rate else None}
+        except Exception as e:
+            out["detail"] = {"error": f"{type(e).__name__}: {e}"}
+    if out["detail"] is None:
+        out["detail"] = {"note": f"no native inspector for .{ext}; "
+                                 "catalogued by extension only"}
+    return out
+
+
+def self_test() -> dict:
+    """Proof: new types/extensions recognised, dependencies parsed for
+    the new reference formats, inspect_asset on model/pointcloud/
+    image/vdb/external files. Returns counts; raises on failure."""
+    import tempfile
+    checks = {}
+    for filename, want in [
+            ("hero.3mf", "model"), ("hero.wrl", "model"),
+            ("hero.md2", "model"), ("hero.lwo", "model"),
+            ("part.step", "cad"), ("plan.dxf", "cad"),
+            ("scan.las", "pointcloud"), ("scan.e57", "pointcloud"),
+            ("smoke.vdb", "volume"), ("robot.urdf", "scene"),
+            ("walk.trc", "animation"), ("hero.glb", "model")]:
+        got = detect_type(filename)
+        assert got == want, (filename, got, want)
+        checks[filename] = got
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "tex.png").write_bytes(
+            b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + b"IHDR"
+            + struct.pack(">II", 4, 2) + b"\x08\x06\x00\x00\x00"
+            + b"\x00\x00\x00\x00")
+        (root / "robot.urdf").write_text(
+            '<robot name="r"><link name="b"><visual><geometry>'
+            '<mesh filename="meshes/arm.obj"/></geometry></visual>'
+            "</link></robot>")
+        (root / "scene.lws").write_text("LWSC\nLoadObjectLayer 1 "
+                                       "chair.lwo\n")
+        (root / "hero.dae").write_text(
+            '<COLLADA><library_images><image id="i"><init_from>'
+            "tex.png</init_from></image></library_images></COLLADA>")
+        (root / "cloud.xyz").write_text("0 0 0\n1 2 3\n")
+        lib = catalog(root)
+        deps = {a.filename: lib.dependencies(a)["missing"]
+                for a in lib.assets}
+        assert "meshes/arm.obj" in deps["robot.urdf"], deps
+        assert "chair.lwo" in deps["scene.lws"], deps
+        assert deps["hero.dae"] == [], deps  # tex.png catalogued
+        img = inspect_asset(root / "tex.png")
+        assert img["detail"]["width"] == 4 and img["detail"]["height"] == 2
+        cloud = inspect_asset(root / "cloud.xyz")
+        assert cloud["type"] == "pointcloud"
+        assert cloud["detail"]["vertices"] == 2, cloud
+        ext_file = root / "part.step"
+        ext_file.write_text("ISO-10303-21;")
+        step = inspect_asset(ext_file)
+        assert step["type"] == "cad" and "note" in step["detail"], step
+    return {"ok": True, "types": len(ASSET_TYPES),
+            "extensions": sum(len(v) for v in ASSET_TYPES.values()),
+            "checks": checks,
+            "dependencies": deps}

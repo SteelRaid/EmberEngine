@@ -1,0 +1,228 @@
+{
+  "wave": "wave24_vol_track_out_audio",
+  "baseline_breadth": "740/1038",
+  "baseline_advanced": "103/120",
+  "candidate_breadth_if_flipped": "755/1038",
+  "advanced_note": "breadth rows only; advanced stays 103/120, no claim",
+  "rows": [
+    {
+      "parent": "Volumes",
+      "sub_feature": "content bounds and crop to content",
+      "api": "Volume.content_bounds/crop_to_content",
+      "test": "test_01",
+      "proof": "wave24_vtoa_01_content_bounds_and_crop_to_content.png",
+      "metrics": {
+        "cells": 8,
+        "crop": [
+          4,
+          4,
+          4
+        ]
+      },
+      "status_before": "NEW API this wave (not in 740)"
+    },
+    {
+      "parent": "Volumes",
+      "sub_feature": "merge volumes max add average subtract",
+      "api": "Volume.merge",
+      "test": "test_02",
+      "proof": "wave24_vtoa_02_merge_volumes_max_add_average_subtract.png",
+      "metrics": {
+        "max": 4.207,
+        "add": 6.311,
+        "average": 3.155,
+        "subtract": 2.104
+      },
+      "status_before": "NEW API this wave (not in 740)"
+    },
+    {
+      "parent": "Volumes",
+      "sub_feature": "density projection and axis slice",
+      "api": "Volume.projection/slice_axis",
+      "test": "test_03",
+      "proof": "wave24_vtoa_03_density_projection_and_axis_slice.png",
+      "metrics": {
+        "mip_peak": 0.5259
+      },
+      "status_before": "NEW API this wave (not in 740)"
+    },
+    {
+      "parent": "Motion tracking",
+      "sub_feature": "join tracks after occlusion",
+      "api": "join_tracks",
+      "test": "test_04",
+      "proof": "wave24_vtoa_04_join_tracks_after_occlusion.png",
+      "metrics": {
+        "frames": 9
+      },
+      "status_before": "NEW API this wave (not in 740)"
+    },
+    {
+      "parent": "Motion tracking",
+      "sub_feature": "cleanup tracks with reasons",
+      "api": "cleanup_tracks",
+      "test": "test_05",
+      "proof": "wave24_vtoa_05_cleanup_tracks_with_reasons.png",
+      "metrics": {
+        "kept": 1,
+        "dropped": 2
+      },
+      "status_before": "NEW API this wave (not in 740)"
+    },
+    {
+      "parent": "Motion tracking",
+      "sub_feature": "track quality stats",
+      "api": "track_stats",
+      "test": "test_06",
+      "proof": "wave24_vtoa_06_track_quality_stats.png",
+      "metrics": {
+        "mean_coverage": 0.75
+      },
+      "status_before": "NEW API this wave (not in 740)"
+    },
+    {
+      "parent": "Output",
+      "sub_feature": "frame placeholder paths and range step",
+      "api": "frame_path/frame_sequence",
+      "test": "test_07",
+      "proof": "wave24_vtoa_07_frame_placeholder_paths_and_range_step.png",
+      "metrics": {
+        "seq": [
+          "r_01.png",
+          "r_03.png",
+          "r_05.png",
+          "r_07.png",
+          "r_09.png"
+        ]
+      },
+      "status_before": "NEW API this wave (not in 740)"
+    },
+    {
+      "parent": "Output",
+      "sub_feature": "metadata stamp text and burn-in filter",
+      "api": "stamp_text/stamp_filter",
+      "test": "test_08",
+      "proof": "wave24_vtoa_08_metadata_stamp_text_and_burn-in_filter.png",
+      "metrics": {
+        "stamp": "hero  Cam  frame 42  00:00:01:18"
+      },
+      "status_before": "NEW API this wave (not in 740)"
+    },
+    {
+      "parent": "Output",
+      "sub_feature": "aspect fit fill letterbox crop",
+      "api": "aspect_fit",
+      "test": "test_09",
+      "proof": "wave24_vtoa_09_aspect_fit_fill_letterbox_crop.png",
+      "metrics": {
+        "fit_bars": [
+          0,
+          656,
+          0,
+          656
+        ],
+        "fill_crop": [
+          1167,
+          0,
+          1080,
+          1920
+        ]
+      },
+      "status_before": "NEW API this wave (not in 740)"
+    },
+    {
+      "parent": "Audio",
+      "sub_feature": "fade in out filters measured",
+      "api": "fade_filters",
+      "test": "test_10",
+      "proof": "wave24_vtoa_10_fade_in_out_filters_measured.png",
+      "metrics": {
+        "head_db": -34.1,
+        "mid_db": -21.1,
+        "tail_db": -34.1
+      },
+      "status_before": "NEW API this wave (not in 740)"
+    },
+    {
+      "parent": "Audio",
+      "sub_feature": "constant power pan measured",
+      "api": "pan_gains/pan_filter",
+      "test": "test_11",
+      "proof": "wave24_vtoa_11_constant_power_pan_measured.png",
+      "metrics": {
+        "left_db": -91.0,
+        "right_db": -21.1
+      },
+      "status_before": "NEW API this wave (not in 740)"
+    },
+    {
+      "parent": "Audio",
+      "sub_feature": "trim and reverse strip measured",
+      "api": "trim_filter",
+      "test": "test_12",
+      "proof": "wave24_vtoa_12_trim_and_reverse_strip_measured.png",
+      "metrics": {
+        "duration_s": 1.5
+      },
+      "status_before": "NEW API this wave (not in 740)"
+    },
+    {
+      "parent": "Encoder",
+      "sub_feature": "target size bitrate planning",
+      "api": "bitrate_for_target_size/estimate_file_size",
+      "test": "test_13",
+      "proof": "wave24_vtoa_13_target_size_bitrate_planning.png",
+      "metrics": {
+        "video_kbps": 3172.3,
+        "mb": 25.0
+      },
+      "status_before": "NEW API this wave (not in 740)"
+    },
+    {
+      "parent": "Encoder",
+      "sub_feature": "gif palettegen paletteuse executed",
+      "api": "gif_commands",
+      "test": "test_14",
+      "proof": "wave24_vtoa_14_gif_palettegen_paletteuse_executed.png",
+      "metrics": {
+        "bytes": 2785,
+        "frames": 16
+      },
+      "status_before": "NEW API this wave (not in 740)"
+    },
+    {
+      "parent": "Encoder",
+      "sub_feature": "thumbnail poster frame extraction",
+      "api": "thumbnail_command",
+      "test": "test_15",
+      "proof": "wave24_vtoa_15_thumbnail_poster_frame_extraction.png",
+      "metrics": {
+        "size": [
+          32,
+          32
+        ],
+        "centre_pixel": [
+          126,
+          126,
+          124
+        ]
+      },
+      "status_before": "NEW API this wave (not in 740)"
+    }
+  ],
+  "row_count": 15,
+  "files_edited": [
+    "volumes.py",
+    "tracking.py",
+    "output.py",
+    "audio_render.py",
+    "encoder_pipe.py"
+  ],
+  "timeline_py": "SKIPPED (conflict, per task)",
+  "tests": "tests/test_wave24_vol_track_out_audio.py (15 tests)",
+  "contact": "wave24_vtoa_contact.png",
+  "ram": "deferred last; no RAM claim made",
+  "elapsed_s": 2.39,
+  "finished_ist": "2026-12-28T07:16:33.366836+05:30",
+  "before_0800_ist": true
+}

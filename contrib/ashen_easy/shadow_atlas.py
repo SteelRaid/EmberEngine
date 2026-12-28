@@ -86,6 +86,10 @@ __all__ = [
     "apply_shadow_uniforms", "ShadowAtlas",
     "install_shadow_multilight", "ShadowMultiLightHandle",
     "render_with_shadow_lights", "cheat_sheet",
+    "cascade_splits", "cascade_weights", "cascade_matrices",
+    "snap_ortho_center", "vsm_visibility", "esm_visibility",
+    "slope_scaled_bias", "normal_offset_position", "pcf_offsets",
+    "plan_atlas_variable", "shadow_catcher_factor", "depth_precision",
 ]
 
 MAX_TILES = 16          # ml_shadow_mat[16] in the multilight shader
@@ -300,6 +304,201 @@ def plan_atlas(lights, atlas_size=2048, tile_size=512, on_overflow="drop"):
                           (slot // cols) * tile_size))
     return AtlasPlan(atlas_size, tile_size, cols, capacity, tuple(base),
                      tuple(tiles), tuple(shadow_names), tuple(dropped))
+
+
+
+# ------------------------------- CSM / VSM / ESM / bias / variable atlas
+def cascade_splits(near, far, cascades=4, split_lambda=0.5):
+    """CSM split distances (Blender/Eevee cascaded shadow maps):
+    practical split scheme blending logarithmic and uniform by
+    split_lambda (0=uniform, 1=log). Returns cascades+1 boundaries."""
+    near, far = float(near), float(far)
+    if not 0 < near < far:
+        raise ValueError(f"cascade near/far must satisfy 0<near<far, got {near}/{far}.")
+    if not isinstance(cascades, int) or not 1 <= cascades <= 8:
+        raise ValueError(f"cascades must be an int 1..8, got {cascades!r}.")
+    lam = min(1.0, max(0.0, float(split_lambda)))
+    splits = []
+    for i in range(cascades + 1):
+        f = i / cascades
+        log = near * (far / near) ** f
+        uni = near + (far - near) * f
+        splits.append(lam * log + (1 - lam) * uni)
+    splits[0], splits[-1] = near, far
+    return tuple(splits)
+
+
+def cascade_weights(distance, splits, fade=0.1):
+    """Blend weights per cascade at a view distance: 1 inside one
+    cascade, cross-fading across ``fade`` fraction of the cascade span
+    near its far edge (Eevee cascade fading). Sums to 1 in range."""
+    d = float(distance)
+    n = len(splits) - 1
+    if d <= splits[0]:
+        return (1.0,) + (0.0,) * (n - 1)
+    if d >= splits[-1]:
+        return (0.0,) * (n - 1) + (1.0,)
+    weights = [0.0] * n
+    for i in range(n):
+        if splits[i] <= d < splits[i + 1]:
+            span = splits[i + 1] - splits[i]
+            band = max(fade, 0.0) * span
+            if band > 0 and d > splits[i + 1] - band and i + 1 < n:
+                t = (d - (splits[i + 1] - band)) / band
+                weights[i], weights[i + 1] = 1 - t, t
+            else:
+                weights[i] = 1.0
+            break
+    return tuple(weights)
+
+
+def _ortho(left, right, bottom, top, near, far):
+    return ((2 / (right - left), 0.0, 0.0, -(right + left) / (right - left)),
+            (0.0, 2 / (top - bottom), 0.0, -(top + bottom) / (top - bottom)),
+            (0.0, 0.0, -2 / (far - near), -(far + near) / (far - near)),
+            (0.0, 0.0, 0.0, 1.0))
+
+
+def snap_ortho_center(center, radius, map_size):
+    """Texel-snapped ortho centre (shadow-map stabilisation): quantise
+    the light-space centre to whole texels so shadows do not swim as
+    the camera moves. Returns snapped (x, y) in light space."""
+    if map_size <= 0 or radius <= 0:
+        raise ValueError("snap radius/map_size must be > 0.")
+    texel = 2 * radius / map_size
+    return tuple(round(c / texel) * texel for c in center[:2])
+
+
+def cascade_matrices(sun_direction, camera_position, camera_forward,
+                     splits, radius_scale=1.0, map_size=2048,
+                     snap=True):
+    """Orthographic light matrices per cascade, fitted to spheres
+    centred along the camera forward at each split midpoint (radius =
+    half split span * radius_scale, texel-snapped). ``sun_direction``
+    points toward the sun. Returns [(matrix, centre, radius), ...]."""
+    to_sun = _unit(tuple(float(c) for c in sun_direction))
+    fwd = _unit(tuple(float(c) for c in camera_forward))
+    cam = tuple(float(c) for c in camera_position)
+    up = (0.0, 0.0, 1.0) if abs(to_sun[2]) < 0.99 else (0.0, 1.0, 0.0)
+    out = []
+    for i in range(len(splits) - 1):
+        mid = 0.5 * (splits[i] + splits[i + 1])
+        radius = max(0.5 * (splits[i + 1] - splits[i]) * radius_scale, 0.1)
+        centre = tuple(cam[k] + fwd[k] * mid for k in range(3))
+        eye = tuple(centre[k] + to_sun[k] * (radius * 2 + 10) for k in range(3))
+        view = _look_at(eye, centre, up)
+        if snap:
+            # Snap centre in light XY: shift eye+centre by the residual.
+            local = transform_point(view, centre)
+            snapped = snap_ortho_center(local, radius, map_size)
+            dx, dy = snapped[0] - local[0], snapped[1] - local[1]
+            right = (view[0][0], view[0][1], view[0][2])
+            true_up = (view[1][0], view[1][1], view[1][2])
+            shift = tuple(right[k] * dx + true_up[k] * dy for k in range(3))
+            centre = tuple(centre[k] + shift[k] for k in range(3))
+            eye = tuple(eye[k] + shift[k] for k in range(3))
+            view = _look_at(eye, centre, up)
+        proj = _ortho(-radius, radius, -radius, radius, 0.1,
+                      radius * 4 + 20)
+        out.append((_mat_mul(proj, view), centre, radius))
+    return out
+
+
+def vsm_visibility(mean, mean_sq, depth, bleed_reduction=0.2):
+    """Variance shadow map visibility (Chebyshev upper bound) with
+    light-bleeding reduction remap. mean/mean_sq are filtered moments
+    of occluder depth, depth is receiver depth (same units)."""
+    if depth <= mean:
+        return 1.0
+    var = max(mean_sq - mean * mean, 1e-8)
+    p = var / (var + (depth - mean) ** 2)
+    bleed = min(0.99, max(0.0, float(bleed_reduction)))
+    return min(1.0, max(0.0, (p - bleed) / (1 - bleed)))
+
+
+def esm_visibility(exp_mean, depth, exponent=80.0):
+    """Exponential shadow map visibility: clamp(exp(k*(mean-depth)))
+    where exp_mean = filtered exp(k*occluder_depth)."""
+    k = float(exponent)
+    if k <= 0:
+        raise ValueError("ESM exponent must be > 0.")
+    import math as _m
+    val = _m.exp(min(60.0, _m.log(max(exp_mean, 1e-30)) - k * depth)) \
+        if exp_mean > 0 else 0.0
+    return min(1.0, max(0.0, val))
+
+
+def slope_scaled_bias(ndotl, base_bias=0.0005, max_bias=0.01):
+    """Depth bias scaled by surface slope (acne on grazing surfaces
+    without peter-panning head-on ones): base + tan(acos(ndotl)) term,
+    clamped."""
+    c = min(1.0, max(0.0, float(ndotl)))
+    slope = math.sqrt(max(1 - c * c, 0.0)) / max(c, 0.05)
+    return min(float(max_bias), float(base_bias) * (1.0 + slope))
+
+
+def normal_offset_position(point, normal, texel_world_size, scale=1.0):
+    """Receiver position offset along its normal by ~1 shadow texel
+    (normal-offset bias), the acne fix that keeps contact shadows."""
+    n = _unit(tuple(float(c) for c in normal))
+    d = float(texel_world_size) * float(scale)
+    return tuple(float(point[k]) + n[k] * d for k in range(3))
+
+
+def pcf_offsets(samples=16, radius_texels=1.0, rotation_deg=0.0):
+    """Deterministic Poisson-disk-ish PCF tap offsets (texels),
+    optionally rotated per-pixel (rotated-grid PCF)."""
+    if samples < 1:
+        raise ValueError("pcf samples must be >= 1.")
+    golden = math.pi * (3 - math.sqrt(5))
+    rot = math.radians(rotation_deg)
+    out = []
+    for i in range(samples):
+        r = radius_texels * math.sqrt((i + 0.5) / samples)
+        a = i * golden + rot
+        out.append((r * math.cos(a), r * math.sin(a)))
+    return tuple(out)
+
+
+def plan_atlas_variable(requests, atlas_size=2048, padding=2):
+    """Shelf-pack variable-size shadow tiles (importance-sized maps:
+    hero light 1024, fill 256). ``requests`` = [(name, size_px), ...]
+    powers of two; returns ([(name,x,y,size)], dropped_names)."""
+    if atlas_size <= 0:
+        raise ValueError("atlas_size must be > 0.")
+    placed, dropped = [], []
+    x = y = shelf_h = 0
+    for name, size in sorted(requests, key=lambda r: -r[1]):
+        size = int(size)
+        if size <= 0 or size & (size - 1) or size > atlas_size:
+            raise ValueError(f"tile size for {name!r} must be a power of "
+                             f"two <= {atlas_size}, got {size}.")
+        if x + size > atlas_size:
+            x, y, shelf_h = 0, y + shelf_h + padding, 0
+        if y + size > atlas_size:
+            dropped.append(name)
+            continue
+        placed.append((name, x, y, size))
+        x += size + padding
+        shelf_h = max(shelf_h, size)
+    return placed, dropped
+
+
+def shadow_catcher_factor(visibility, strength=1.0):
+    """Shadow-catcher material alpha (Blender shadow catcher): 0 where
+    fully lit, strength in umbra, for compositing shadows onto footage."""
+    v = min(1.0, max(0.0, float(visibility)))
+    return (1.0 - v) * min(1.0, max(0.0, float(strength)))
+
+
+def depth_precision(near, far, bits=24):
+    """Smallest resolvable depth step at the far plane for a
+    perspective depth buffer (why tight near/far matters)."""
+    if not 0 < near < far:
+        raise ValueError("depth near/far must satisfy 0<near<far.")
+    # dz/dd at d=far for z = far/(far-near) * (1 - near/d)
+    dz_dd = far * near / (far - near) / (far * far)
+    return (1.0 / (2 ** bits - 1)) / dz_dd
 
 
 # --------------------------------------------------------------- casters

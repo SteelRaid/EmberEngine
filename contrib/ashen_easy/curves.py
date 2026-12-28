@@ -1052,5 +1052,537 @@ def cheat_sheet():
         "  MeshData: .vertices .faces .bounds() .to_dict() .to_ashen_mesh()\n"
         "  text_3d('ASHEN', size, depth, align, at) -> Text3DSpec PLACEHOLDER\n"
         "      .bounds() .placeholder_mesh() .to_dict()/.from_dict() .warnings()\n"
+        "  breadth: nurbs() hermite() resample/trim/simplify/chaikin/fillet/\n"
+        "    offset_polyline curve_frames tube_along_points helix/arc\n"
+        "    star/rounded_rectangle/gear profiles, profile_area/centroid\n"
         "      (spec + bounding slab only -- glyphs/fonts are not modelled)\n"
     )
+
+
+# ================================================================ breadth
+# Blender curve breadth: NURBS / Hermite / polyline surgery / profiles.
+# All pure data, deterministic, metres Z-up like the rest of the module.
+
+def _pts(points, what="points", need=2):
+    pts = [_vec3(p, f"{what}[{i}]") for i, p in enumerate(points or ())]
+    if len(pts) < need:
+        raise CurveError(f"{what} needs at least {need} points, got {len(pts)}")
+    return pts
+
+
+def _cumlen(pts, closed=False):
+    seq = list(pts) + ([pts[0]] if closed else [])
+    dists = [0.0]
+    for a, b in zip(seq, seq[1:]):
+        dists.append(dists[-1] + _len(_sub(b, a)))
+    return seq, dists
+
+
+def polyline_length(points, closed=False):
+    """Total length of a polyline (closed adds the last->first leg)."""
+    return _cumlen(_pts(points), bool(closed))[1][-1]
+
+
+def polyline_centroid(points, closed=False):
+    """Length-weighted centroid (midpoint of travel, not vertex mean)."""
+    seq, dists = _cumlen(_pts(points), bool(closed))
+    total = dists[-1]
+    if total <= 0:
+        raise CurveError("polyline_centroid: all points coincide")
+    acc = [0.0, 0.0, 0.0]
+    for a, b in zip(seq, seq[1:]):
+        w = _len(_sub(b, a)) / total
+        for i in range(3):
+            acc[i] += 0.5 * (a[i] + b[i]) * w
+    return tuple(acc)
+
+
+def resample_polyline(points, count=None, spacing=None, closed=False):
+    """Evenly spaced points along a polyline: by ``count`` or ``spacing`` m.
+
+    Open lines keep both ends; closed lines return no duplicated seam.
+    """
+    pts = _pts(points, need=3 if closed else 2)
+    seq, dists = _cumlen(pts, bool(closed))
+    total = dists[-1]
+    if total <= 0:
+        raise CurveError("resample_polyline: zero-length polyline")
+    if (count is None) == (spacing is None):
+        raise CurveError("resample_polyline needs exactly one of count= / spacing=")
+    if spacing is not None:
+        spacing = _num(spacing, "spacing", 0.0, strict_lo=True)
+        count = max(2, int(round(total / spacing)) + (0 if closed else 1))
+    count = _count(count, "count", 2)
+    import bisect
+    out = []
+    for i in range(count):
+        d = total * i / count if closed else total * i / (count - 1)
+        j = min(max(bisect.bisect_right(dists, d), 1), len(seq) - 1)
+        span = dists[j] - dists[j - 1] or 1.0
+        f = (d - dists[j - 1]) / span
+        out.append(_add(_mul(seq[j - 1], 1 - f), _mul(seq[j], f)))
+    return out
+
+
+def trim_polyline(points, start=0.0, end=None, closed=False):
+    """Sub-polyline between arc distances ``start``..``end`` (metres).
+
+    Blender Trim Curve (factor mode is start/end as fractions via
+    ``trim_polyline(pts, f0*L, f1*L)``); vertices inside are kept.
+    """
+    pts = _pts(points)
+    seq, dists = _cumlen(pts, bool(closed))
+    total = dists[-1]
+    start = _num(start, "start", 0.0)
+    end = total if end is None else _num(end, "end", 0.0)
+    if not (0 <= start < end <= total + 1e-9):
+        raise CurveError(f"trim needs 0 <= start < end <= length {total:.4g}, "
+                         f"got start={start}, end={end}")
+    end = min(end, total)
+    inner = [p for p, d in zip(seq, dists) if start < d < end]
+    ends = resample_polyline(seq, count=2)  # validates non-degenerate
+    def at(d):
+        import bisect
+        j = min(max(bisect.bisect_right(dists, d), 1), len(seq) - 1)
+        span = dists[j] - dists[j - 1] or 1.0
+        f = (d - dists[j - 1]) / span
+        return _add(_mul(seq[j - 1], 1 - f), _mul(seq[j], f))
+    out = [at(start)] + inner + [at(end)]
+    dedup = [out[0]]
+    for p in out[1:]:
+        if _len(_sub(p, dedup[-1])) > 1e-12:
+            dedup.append(p)
+    return dedup
+
+
+def simplify_polyline(points, tolerance=0.05, closed=False):
+    """Douglas-Peucker simplification; deviation stays <= tolerance."""
+    pts = _pts(points)
+    tol = _num(tolerance, "tolerance", 0.0)
+    if len(pts) <= 2 or tol == 0:
+        return list(pts)
+    keep = [False] * len(pts)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(pts) - 1)]
+    while stack:
+        a, b = stack.pop()
+        if b <= a + 1:
+            continue
+        ab = _sub(pts[b], pts[a])
+        lab = _len(ab)
+        worst, wi = -1.0, None
+        for i in range(a + 1, b):
+            ap = _sub(pts[i], pts[a])
+            d = _len(ap) if lab == 0 else _len(_cross(ab, ap)) / lab
+            if d > worst:
+                worst, wi = d, i
+        if wi is not None and worst > tol:
+            keep[wi] = True
+            stack += [(a, wi), (wi, b)]
+    return [p for p, k in zip(pts, keep) if k]
+
+
+def chaikin_smooth(points, iterations=1, closed=False, ratio=0.25):
+    """Chaikin corner-cutting; endpoints kept unless ``closed``."""
+    pts = _pts(points, need=3 if closed else 2)
+    iterations = _count(iterations, "iterations", 0)
+    ratio = _num(ratio, "ratio", 0.0, 0.5, strict_lo=True)
+    for _ in range(iterations):
+        seq = pts + [pts[0]] if closed else pts
+        out = [] if closed else [pts[0]]
+        for a, b in zip(seq, seq[1:]):
+            out.append(_add(_mul(a, 1 - ratio), _mul(b, ratio)))
+            out.append(_add(_mul(a, ratio), _mul(b, 1 - ratio)))
+        if not closed:
+            out.append(pts[-1])
+        pts = out
+    return pts
+
+
+def fillet_polyline(points, radius=0.5, segments=6, closed=False):
+    """Round every interior corner with a quadratic arc of ``radius``.
+
+    Radius is clamped per-corner to half the shorter adjacent leg, so
+    short legs never invert.  Returns a denser polyline.
+    """
+    pts = _pts(points, need=3)
+    radius = _num(radius, "radius", 0.0, strict_lo=True)
+    segments = _count(segments, "segments", 1)
+    n = len(pts)
+    out = [] if closed else [pts[0]]
+    rng = range(n) if closed else range(1, n - 1)
+    for i in rng:
+        prev, cur, nxt = pts[i - 1], pts[i], pts[(i + 1) % n]
+        d1, d2 = _sub(prev, cur), _sub(nxt, cur)
+        l1, l2 = _len(d1), _len(d2)
+        if l1 < 1e-12 or l2 < 1e-12:
+            out.append(cur); continue
+        r = min(radius, 0.5 * l1, 0.5 * l2)
+        a = _add(cur, _mul(d1, r / l1))
+        b = _add(cur, _mul(d2, r / l2))
+        arc = BezierCurve((a, cur, b)).sample(segments + 1)
+        out.extend(arc if closed or i > 1 else arc)
+    if not closed:
+        out.append(pts[-1])
+    dedup = [out[0]]
+    for p in out[1:]:
+        if _len(_sub(p, dedup[-1])) > 1e-12:
+            dedup.append(p)
+    return dedup
+
+
+def offset_polyline(points, distance, closed=False):
+    """Offset a ground-plane (XY) polyline sideways by ``distance`` m.
+
+    Positive = left of travel.  Miter joins, clamped to 4x distance so
+    hairpins do not spike.  Z is carried through unchanged.
+    """
+    pts = _pts(points, need=3 if closed else 2)
+    distance = _num(distance, "distance")
+    n = len(pts)
+    def normal(a, b):
+        d = _sub(b, a)
+        l = math.hypot(d[0], d[1])
+        if l < 1e-12:
+            raise CurveError("offset_polyline: coincident neighbouring points")
+        return (-d[1] / l, d[0] / l)
+    out = []
+    for i in range(n):
+        if closed:
+            n1 = normal(pts[i - 1], pts[i]); n2 = normal(pts[i], pts[(i + 1) % n])
+        elif i == 0:
+            n1 = n2 = normal(pts[0], pts[1])
+        elif i == n - 1:
+            n1 = n2 = normal(pts[-2], pts[-1])
+        else:
+            n1 = normal(pts[i - 1], pts[i]); n2 = normal(pts[i], pts[i + 1])
+        mx, my = n1[0] + n2[0], n1[1] + n2[1]
+        ml = math.hypot(mx, my)
+        if ml < 1e-9:                      # 180-degree turn
+            mx, my, ml = n2[0], n2[1], 1.0
+        mx, my = mx / ml, my / ml
+        denom = max(0.25, mx * n2[0] + my * n2[1])
+        s = distance / denom
+        out.append((pts[i][0] + mx * s, pts[i][1] + my * s, pts[i][2]))
+    return out
+
+
+def curve_frames(points, up=(0, 0, 1), closed=False):
+    """Parallel-transport frames [(point, tangent, normal, binormal)].
+
+    Twist-minimal (unlike Frenet), so tubes/ribbons do not flip at
+    inflections -- the frame Blender's curve tilt starts from.
+    """
+    pts = _pts(points)
+    upv = _vec3(up, "up")
+    seq = pts + [pts[0]] if closed else pts
+    tangents = []
+    for i, p in enumerate(seq):
+        a = seq[max(0, i - 1)]; b = seq[min(len(seq) - 1, i + 1)]
+        tangents.append(_unit(_sub(b, a), "tangent (duplicate points?)"))
+    ref = upv if abs(_dot(tangents[0], _unit(upv))) < 0.9 else (1.0, 0, 0)
+    normal = _unit(_sub(ref, _mul(tangents[0], _dot(ref, tangents[0]))))
+    out = []
+    for p, t in zip(seq, tangents):
+        normal = _sub(normal, _mul(t, _dot(normal, t)))
+        if _len(normal) < 1e-9:
+            normal = _unit(_cross(t, (0, 0, 1)) if abs(t[2]) < 0.9
+                           else _cross(t, (1, 0, 0)))
+        else:
+            normal = _unit(normal)
+        out.append((p, t, normal, _cross(t, normal)))
+    return out
+
+
+@dataclass(frozen=True)
+class NurbsCurve:
+    """Rational B-spline: control points + weights + degree (+ knots).
+
+    Default knots are clamped-uniform, so the curve passes through its
+    end control points like Blender's NURBS path.  ``point(t)`` t in
+    [0,1]; ``sample``/``length``/``sample_evenly`` mirror BezierCurve.
+    """
+    control_points: tuple
+    weights: tuple = ()
+    degree: int = 3
+    knots: tuple = ()
+
+    def __post_init__(self):
+        pts = tuple(_vec3(p, f"control point {i}")
+                    for i, p in enumerate(self.control_points))
+        degree = _count(self.degree, "degree", 1)
+        if len(pts) <= degree:
+            raise CurveError(f"NURBS degree {degree} needs > {degree} control "
+                             f"points, got {len(pts)}")
+        w = tuple(float(x) for x in self.weights) or (1.0,) * len(pts)
+        if len(w) != len(pts) or any(not math.isfinite(x) or x <= 0 for x in w):
+            raise CurveError("NURBS weights: one positive number per control point")
+        knots = tuple(float(k) for k in self.knots)
+        if knots:
+            if len(knots) != len(pts) + degree + 1 or \
+                    any(b < a for a, b in zip(knots, knots[1:])):
+                raise CurveError("NURBS knots must be non-decreasing, "
+                                 f"{len(pts) + degree + 1} of them")
+        else:
+            inner = len(pts) - degree - 1
+            knots = ((0.0,) * (degree + 1)
+                     + tuple((i + 1) / (inner + 1) for i in range(inner))
+                     + (1.0,) * (degree + 1))
+        object.__setattr__(self, "control_points", pts)
+        object.__setattr__(self, "weights", w)
+        object.__setattr__(self, "degree", degree)
+        object.__setattr__(self, "knots", knots)
+
+    def point(self, t):
+        t = _num(t, "t", 0.0, 1.0)
+        lo, hi = self.knots[self.degree], self.knots[-self.degree - 1]
+        u = lo + t * (hi - lo)
+        if u >= hi:
+            u = math.nextafter(hi, lo)
+        # de Boor on homogeneous points
+        pts = [(_mul(p, w) + (w,)) for p, w in
+               zip(self.control_points, self.weights)]
+        k = max(self.degree, min(len(pts) - 1,
+                                 next((i for i in range(len(self.knots) - 1)
+                                       if self.knots[i] <= u < self.knots[i + 1]),
+                                      len(pts) - 1)))
+        d = [pts[k - self.degree + j] for j in range(self.degree + 1)]
+        for r in range(1, self.degree + 1):
+            for j in range(self.degree, r - 1, -1):
+                i = k - self.degree + j
+                denom = self.knots[i + self.degree - r + 1] - self.knots[i]
+                a = 0.0 if denom == 0 else (u - self.knots[i]) / denom
+                d[j] = tuple((1 - a) * d[j - 1][c] + a * d[j][c]
+                             for c in range(4))
+        x, y, z, w = d[self.degree]
+        return (x / w, y / w, z / w)
+
+    def sample(self, count=33):
+        count = _count(count, "count", 2)
+        return [self.point(i / (count - 1)) for i in range(count)]
+
+    def length(self, samples=256):
+        return polyline_length(self.sample(_count(samples, "samples", 2)))
+
+    def sample_evenly(self, count=33):
+        return resample_polyline(self.sample(513), count=_count(count, "count", 2))
+
+    def bounds(self, samples=200):
+        return _bounds(self.sample(_count(samples, "samples", 2)))
+
+
+def nurbs(control_points, weights=None, degree=3, knots=None):
+    """NURBS curve shortcut: ``nurbs(pts, weights=[1,2,1], degree=2)``."""
+    return NurbsCurve(tuple(control_points), tuple(weights or ()),
+                      degree, tuple(knots or ()))
+
+
+def hermite(start, start_tangent, end, end_tangent):
+    """Cubic Hermite segment as a BezierCurve (tangents are dP/dt)."""
+    s, e = _vec3(start, "start"), _vec3(end, "end")
+    ts, te = _vec3(start_tangent, "start_tangent"), _vec3(end_tangent, "end_tangent")
+    return BezierCurve((s, _add(s, _mul(ts, 1 / 3)),
+                        _sub(e, _mul(te, 1 / 3)), e))
+
+
+def helix_points(radius=1.0, height=2.0, turns=3.0, count=97, center=(0, 0, 0),
+                 phase_degrees=0.0):
+    """Helix polyline (springs, spiral stairs, DNA): rises ``height``."""
+    radius = _num(radius, "radius", 0.0, strict_lo=True)
+    height = _num(height, "height"); turns = _num(turns, "turns")
+    count = _count(count, "count", 2)
+    cx, cy, cz = _vec3(center, "center")
+    ph = math.radians(_num(phase_degrees, "phase_degrees"))
+    return [(cx + radius * math.cos(ph + math.tau * turns * i / (count - 1)),
+             cy + radius * math.sin(ph + math.tau * turns * i / (count - 1)),
+             cz + height * i / (count - 1)) for i in range(count)]
+
+
+def arc_points(radius=1.0, start_degrees=0.0, end_degrees=90.0, count=17,
+               center=(0, 0, 0), plane="xy"):
+    """Circular arc points in plane xy/xz/yz (centre + radius, degrees)."""
+    radius = _num(radius, "radius", 0.0, strict_lo=True)
+    count = _count(count, "count", 2)
+    c = _vec3(center, "center")
+    axes = {"xy": (0, 1), "xz": (0, 2), "yz": (1, 2)}
+    if plane not in axes:
+        raise CurveError(f"plane must be xy/xz/yz, got {plane!r}")
+    a, b = axes[plane]
+    out = []
+    for i in range(count):
+        ang = math.radians(start_degrees + (end_degrees - start_degrees)
+                           * i / (count - 1))
+        p = list(c); p[a] += radius * math.cos(ang); p[b] += radius * math.sin(ang)
+        out.append(tuple(p))
+    return out
+
+
+def lissajous_points(a=3, b=2, size=(1.0, 1.0), count=129, phase_degrees=90.0,
+                     center=(0, 0, 0)):
+    """Lissajous figure on the ground plane (decorative paths/rails)."""
+    count = _count(count, "count", 2)
+    sx, sy = float(size[0]), float(size[1])
+    cx, cy, cz = _vec3(center, "center")
+    ph = math.radians(_num(phase_degrees, "phase_degrees"))
+    return [(cx + sx * math.sin(a * math.tau * i / (count - 1) + ph),
+             cy + sy * math.sin(b * math.tau * i / (count - 1)), cz)
+            for i in range(count)]
+
+
+def star_profile(points=5, outer_radius=1.0, inner_radius=0.45, center=(0, 0)):
+    """Star outline profile (x,z) for extrude_profile."""
+    points = _count(points, "points", 3)
+    ro = _num(outer_radius, "outer_radius", 0.0, strict_lo=True)
+    ri = _num(inner_radius, "inner_radius", 0.0, strict_lo=True)
+    cx, cz = float(center[0]), float(center[1])
+    out = []
+    for i in range(2 * points):
+        r = ro if i % 2 == 0 else ri
+        ang = math.pi / 2 + math.pi * i / points
+        out.append((cx + r * math.cos(ang), cz + r * math.sin(ang)))
+    return out
+
+
+def rounded_rectangle_profile(width=2.0, height=1.0, radius=0.25, segments=6,
+                              center=(0, 0)):
+    """Rounded-rect outline (x,z), radius clamped to half the short side."""
+    w = _num(width, "width", 0.0, strict_lo=True)
+    h = _num(height, "height", 0.0, strict_lo=True)
+    r = min(_num(radius, "radius", 0.0), w / 2, h / 2)
+    segments = _count(segments, "segments", 1)
+    cx, cz = float(center[0]), float(center[1])
+    out = []
+    for sx, sz, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
+        ccx, ccz = cx + sx * (w / 2 - r), cz + sz * (h / 2 - r)
+        for i in range(segments + 1):
+            ang = math.radians(a0 + 90 * i / segments)
+            p = (ccx + r * math.cos(ang), ccz + r * math.sin(ang))
+            if not out or math.dist(p, out[-1]) > 1e-12:
+                out.append(p)
+    if math.dist(out[0], out[-1]) <= 1e-12:
+        out.pop()
+    return out
+
+
+def gear_profile(teeth=12, outer_radius=1.0, root_radius=0.8, center=(0, 0)):
+    """Gear outline (x,z): 4 points per tooth, extrudable."""
+    teeth = _count(teeth, "teeth", 3)
+    ro = _num(outer_radius, "outer_radius", 0.0, strict_lo=True)
+    rr = _num(root_radius, "root_radius", 0.0, strict_lo=True)
+    if rr >= ro:
+        raise CurveError("gear root_radius must be < outer_radius")
+    cx, cz = float(center[0]), float(center[1])
+    out = []
+    for i in range(teeth):
+        base = math.tau * i / teeth
+        for frac, r in ((0.0, rr), (0.25, rr), (0.4, ro), (0.65, ro), (0.8, rr)):
+            ang = base + frac * math.tau / teeth
+            out.append((cx + r * math.cos(ang), cz + r * math.sin(ang)))
+    return out
+
+
+def profile_area(profile):
+    """Signed area of an (x,z) profile (positive = CCW in x-z plane)."""
+    pts = [(float(p[0]), float(p[1])) for p in profile]
+    if len(pts) < 3:
+        raise CurveError("profile_area needs at least 3 points")
+    return 0.5 * sum(x1 * z2 - x2 * z1
+                     for (x1, z1), (x2, z2) in zip(pts, pts[1:] + pts[:1]))
+
+
+def profile_centroid(profile):
+    """Area centroid (x,z) of a simple profile."""
+    pts = [(float(p[0]), float(p[1])) for p in profile]
+    a = profile_area(pts)
+    if abs(a) < 1e-14:
+        raise CurveError("profile_centroid: degenerate (zero-area) profile")
+    cx = cz = 0.0
+    for (x1, z1), (x2, z2) in zip(pts, pts[1:] + pts[:1]):
+        cr = x1 * z2 - x2 * z1
+        cx += (x1 + x2) * cr; cz += (z1 + z2) * cr
+    return (cx / (6 * a), cz / (6 * a))
+
+
+def tube_along_points(points, radius=0.1, sides=10, capped=True, name="Tube"):
+    """Round tube MeshData along any polyline (parallel-transport rings)."""
+    radius = _num(radius, "radius", 0.0, strict_lo=True)
+    sides = _count(sides, "sides", 3)
+    frames = curve_frames(points)
+    verts, faces = [], []
+    for p, _t, nrm, binm in frames:
+        for i in range(sides):
+            ang = math.tau * i / sides
+            d = _add(_mul(nrm, math.cos(ang)), _mul(binm, math.sin(ang)))
+            verts.append(_add(p, _mul(d, radius)))
+    for r in range(len(frames) - 1):
+        for i in range(sides):
+            j = (i + 1) % sides
+            a, b = r * sides + i, r * sides + j
+            c, d = (r + 1) * sides + j, (r + 1) * sides + i
+            faces += [(a, c, b), (a, d, c)]
+    if capped:
+        for ring, flip in ((0, True), (len(frames) - 1, False)):
+            ci = len(verts); verts.append(frames[ring][0])
+            for i in range(sides):
+                j = (i + 1) % sides
+                a, b = ring * sides + i, ring * sides + j
+                faces.append((ci, b, a) if flip else (ci, a, b))
+    return MeshData(tuple(verts), tuple(faces), name)
+
+
+def breadth_selftest():
+    """Embedded proof: every breadth op above, checked numerically."""
+    checks = []
+    def ok(name, cond):
+        checks.append(name)
+        if not cond:
+            raise CurveError(f"breadth_selftest failed: {name}")
+    line = [(0, 0, 0), (3, 0, 0), (3, 4, 0)]
+    ok("length", polyline_length(line) == 7.0)
+    ok("centroid", abs(polyline_centroid(line)[0] - (3 * 1.5 + 4 * 3) / 7) < 1e-9)
+    rs = resample_polyline(line, spacing=1.0)
+    ok("resample", len(rs) == 8 and rs[-1] == (3.0, 4.0, 0.0))
+    ok("trim", polyline_length(trim_polyline(line, 2, 5)) == 3.0)
+    ok("simplify", len(simplify_polyline(
+        [(i, 0.01 * (i % 2), 0) for i in range(11)], 0.05)) == 2)
+    ok("chaikin", len(chaikin_smooth(line, 2)) == 12)
+    fil = fillet_polyline(line, radius=1.0, segments=8)
+    ok("fillet", polyline_length(fil) < 7.0 and len(fil) > 3)
+    off = offset_polyline([(0, 0, 0), (10, 0, 0)], 2.0)
+    ok("offset", all(abs(p[1] - 2.0) < 1e-9 for p in off))
+    fr = curve_frames(helix_points(count=25))
+    ok("frames", all(abs(_len(n) - 1) < 1e-9 and abs(_dot(t, n)) < 1e-9
+                     for _p, t, n, _b in fr))
+    nc = nurbs([(0, 0, 0), (1, 2, 0), (3, 2, 0), (4, 0, 0)])
+    ok("nurbs_ends", nc.point(0) == (0.0, 0.0, 0.0)
+       and math.dist(nc.point(1), (4, 0, 0)) < 1e-9 and nc.length() > 4)
+    circ = nurbs([(1, 0, 0), (1, 1, 0), (0, 1, 0)],
+                 weights=[1, 0.70710678, 1], degree=2)
+    ok("nurbs_circle", all(abs(math.hypot(p[0], p[1]) - 1) < 1e-6
+                           for p in circ.sample(33)))
+    ok("hermite", hermite((0, 0, 0), (3, 0, 0), (1, 1, 0), (0, 3, 0)).point(0.5)[0] > 0)
+    ok("helix", helix_points(height=2, turns=1, count=5)[-1][2] == 2.0)
+    ok("arc", math.dist(arc_points(radius=2, end_degrees=90)[-1], (0, 2, 0)) < 1e-9)
+    ok("lissajous", len(lissajous_points(count=17)) == 17)
+    ok("star", len(star_profile(5)) == 10 and profile_area(star_profile(5)) > 0)
+    rr = rounded_rectangle_profile(2, 1, 0.25)
+    ok("rounded_rect", 1.7 < abs(profile_area(rr)) < 2.0)
+    ok("gear", len(gear_profile(8)) == 40)
+    ok("centroid_profile",
+       math.dist(profile_centroid(rectangle_profile(2, 2)), (0, 1)) < 1e-9)
+    tube = tube_along_points(helix_points(count=13), radius=0.1, sides=8)
+    ok("tube", tube.face_count == 12 * 8 * 2 + 16 and tube.signed_volume() != 0)
+    try:
+        nurbs([(0, 0, 0), (1, 1, 0)], degree=3); ok("nurbs_error", False)
+    except CurveError:
+        ok("nurbs_error", True)
+    return {"module": "curves", "checks": len(checks), "passed": checks}
+
+
+__all__ += ["NurbsCurve", "nurbs", "hermite", "polyline_length",
+            "polyline_centroid", "resample_polyline", "trim_polyline",
+            "simplify_polyline", "chaikin_smooth", "fillet_polyline",
+            "offset_polyline", "curve_frames", "helix_points", "arc_points",
+            "lissajous_points", "star_profile", "rounded_rectangle_profile",
+            "gear_profile", "profile_area", "profile_centroid",
+            "tube_along_points", "breadth_selftest"]

@@ -1,0 +1,282 @@
+{
+ "wave": 24,
+ "baseline_advanced": "103/120",
+ "breadth": "740/1038",
+ "budget_predeclared": {
+  "wall_s_max": 300,
+  "hero_s_max_each": 90,
+  "rss_mib_max": 1600
+ },
+ "audit_no": {
+  "A13-3": "volumes.py states no pressure projection",
+  "A13-4": "no production-grid hero leg run (light freeze)",
+  "A13-6": "only own-written .vdb on disk, no external VDB",
+  "A14-1": "SSR/SSAO in pbr_raster, transmission in core GL, TAA in neither (MSAA only) - bundle split",
+  "A14-3": "lightprobes exists, no render path consumes probes",
+  "A14-6": "no one-call external-scene raster API (glue needed)",
+  "A17-1": "Blender glTF on disk has anim/skin/materials, no camera",
+  "A17-3": "fbx/alembic/pxr/bpy all absent (find_spec False)",
+  "A18-4": "4K60 realtime NO stands (38x away, wave21)",
+  "A20-2": "speed+RAM vs main deferred, RAM last",
+  "A20-5": "golden spec = shapes/materials/camera only, not all systems",
+  "A20-6": "no real footage on disk, only own renders"
+ },
+ "a17_a14_knight": {
+  "candidate": [
+   "A17 sub5",
+   "A14 sub5"
+  ],
+  "hero": {
+   "size": [
+    1280,
+    720
+   ],
+   "unique_colours": 25275,
+   "mean_rgb": [
+    122.6,
+    126.1,
+    134.9
+   ],
+   "black_frac": 0.0001,
+   "saturation": 0.0676
+  },
+  "hero_s": 11.7,
+  "generator": "Khronos glTF Blender I/O v1.7.33",
+  "joints": 41,
+  "clips": 76,
+  "skinned_parts": [
+   "Knight_ArmLeft",
+   "Knight_ArmRight",
+   "Knight_Body",
+   "Knight_Head",
+   "Knight_LegLeft",
+   "Knight_LegRight"
+  ],
+  "passes": [
+   "albedo",
+   "bloom",
+   "depth",
+   "hdr_pre_bloom",
+   "metallic",
+   "normal",
+   "roughness",
+   "shadow",
+   "ssao",
+   "ssr",
+   "ssr_weight"
+  ],
+  "ablations_640": {
+   "idle_t04": {
+    "mean_abs_diff": 11.73,
+    "changed_frac_gt8": 0.289
+   },
+   "texture_off": {
+    "mean_abs_diff": 3.61,
+    "changed_frac_gt8": 0.1228
+   },
+   "ssr_ssao_off": {
+    "mean_abs_diff": 0.72,
+    "changed_frac_gt8": 0.0358
+   }
+  },
+  "checks": {
+   "hero_1280x720": true,
+   "hero_rich_not_black": true,
+   "hero_within_90s": true,
+   "blender_exported": true,
+   "rig_41_joints_76_clips": true,
+   "animation_time_moves_pixels": true,
+   "material_texture_moves_pixels": true,
+   "raster_passes_present": true,
+   "ssr_weight_nonzero": true,
+   "ssao_varies": true,
+   "ssr_ssao_off_moves_pixels": true
+  },
+  "all_checks_pass": true,
+  "limits": [
+   "A17 sub1 still NO: file has no camera",
+   "A14 sub5 weakest: raster path has no transmission/TAA/probes",
+   "travel/root motion added by wave20 take, stated there"
+  ],
+  "leg_s": 36.3
+ },
+ "a19_catalog": {
+  "candidate": [
+   "A19 sub3"
+  ],
+  "assets": 2000,
+  "scan_s": 0.39,
+  "pack_s": 0.52,
+  "pack_bytes": 1303330,
+  "validate": {
+   "errors": 0,
+   "warnings": 0,
+   "ok": true
+  },
+  "search_vase": 400,
+  "search_typo_vsae": 0,
+  "verify_pack": {
+   "path": "/tmp/wave24_a19_6i0a3ld_/library.ashenpack",
+   "ok": true,
+   "errors": [],
+   "extra": [],
+   "asset_count": 2000,
+   "name": "library"
+  },
+  "unpacked_assets": 2000,
+  "sampled": [
+   {
+    "i": 0,
+    "vertices": 24,
+    "faces": 32
+   },
+   {
+    "i": 777,
+    "vertices": 33,
+    "faces": 44
+   },
+   {
+    "i": 1999,
+    "vertices": 27,
+    "faces": 36
+   }
+  ],
+  "hero": {
+   "size": [
+    1280,
+    720
+   ],
+   "unique_colours": 5353,
+   "mean_rgb": [
+    148.3,
+    142.3,
+    128.3
+   ],
+   "black_frac": 0.0,
+   "saturation": 0.1454
+  },
+  "hero_s": 0.14,
+  "ablation_assets_off_640": {
+   "mean_abs_diff": 16.7,
+   "changed_frac_gt8": 0.3016
+  },
+  "checks": {
+   "catalog_2000": true,
+   "validate_zero_errors_warnings": true,
+   "search_finds_vases": true,
+   "pack_verify_ok": true,
+   "unpack_rescan_2000": true,
+   "sampled_loadable_faces": true,
+   "hero_1280x720": true,
+   "assets_off_moves_pixels": true,
+   "scan_pack_within_60s": true
+  },
+  "all_checks_pass": true,
+  "limits": [
+   "assets are procedural-but-real loadable meshes, not external; external leg already A19 sub6",
+   "2000 assets, not 10k (sub4 scan leg already PASS)"
+  ],
+  "leg_s": 3.81
+ },
+ "a20_budget": {
+  "candidate": [
+   "A20 sub4"
+  ],
+  "budget_predeclared": {
+   "rss_mib_max": 1536,
+   "hero_s_max": 30,
+   "target": "Celeron N3060/4GB class: fits 4GB with OS headroom"
+  },
+  "hero": {
+   "size": [
+    1280,
+    720
+   ],
+   "unique_colours": 1142,
+   "mean_rgb": [
+    157.9,
+    125.2,
+    96.5
+   ],
+   "black_frac": 0.0,
+   "saturation": 0.2446
+  },
+  "hero_s": 0.08,
+  "peak_rss_mib_so_far": 856.2,
+  "checks": {
+   "spec_check_ok": true,
+   "hero_1280x720": true,
+   "hero_rich_not_black": true,
+   "rss_within_budget": true,
+   "hero_within_budget": true
+  },
+  "all_checks_pass": true,
+  "limits": [
+   "measured on this VM, NOT on N3060 hardware",
+   "RSS is whole-process peak incl. earlier legs",
+   "A20 sub2 speed+RAM vs main untouched (RAM last)"
+  ],
+  "leg_s": 2.88
+ },
+ "a14_beauty": {
+  "candidate": [
+   "A14 sub2 EYE ONLY - no flip claimed"
+  ],
+  "hero": {
+   "size": [
+    1920,
+    1080
+   ],
+   "unique_colours": 25035,
+   "mean_rgb": [
+    174.9,
+    163.6,
+    138.0
+   ],
+   "black_frac": 0.0,
+   "saturation": 0.1502
+  },
+  "raw": {
+   "size": [
+    1920,
+    1080
+   ],
+   "unique_colours": 35326,
+   "mean_rgb": [
+    167.6,
+    159.0,
+    135.9
+   ],
+   "black_frac": 0.0,
+   "saturation": 0.142
+  },
+  "wave21_saturation": 0.2209,
+  "original_saturation": 0.1148,
+  "hero_s": 5.99,
+  "scene_counts": {
+   "teeth": 72,
+   "dentils": 192,
+   "balusters": 78,
+   "columns": 16,
+   "towers": 4,
+   "windows": 18,
+   "banners": 8,
+   "foliage_blobs": 16
+  },
+  "checks": {
+   "hero_1920x1080": true,
+   "hero_within_90s": true,
+   "less_saturated_than_wave21": true,
+   "not_black": true
+  },
+  "all_checks_pass": true,
+  "limits": [
+   "beauty by eye; metrics supporting only",
+   "same wave21 geometry, muted palette/fog/camera, trees removed"
+  ],
+  "leg_s": 21.62
+ },
+ "wall_s": 64.6,
+ "peak_rss_mib": 856.2,
+ "all_checks_pass": true
+}

@@ -56,7 +56,9 @@ __all__ = [
     "ltc_shade", "ltc_components", "rect_quadrature", "ggx_brdf_cos",
     "area_visibility", "linear_depth", "pcss_radius_texels",
     "ltc_texture_bytes", "create_ltc_textures", "bind_ltc_textures",
-    "fit_ltc_table", "cheat_sheet",
+    "fit_ltc_table", "cheat_sheet", "textured_area_shade",
+    "sample_area_light", "barn_door_factor", "grid_factor",
+    "portal_sampling_weight", "AREA_SHAPES",
 ]
 
 TABLE_SIZE = 16
@@ -143,8 +145,12 @@ def _light_spec(light):
     if not (width > 0 and height > 0):
         raise ValueError(f"area width/height must be > 0, got {width}x{height}.")
     shape = str(_get(light, "shape", "rect")).lower()
-    if shape not in ("rect", "disk"):
-        raise ValueError(f"area shape must be 'rect' or 'disk', got {shape!r}.")
+    shape = {"rectangle": "rect", "circle": "disk"}.get(shape, shape)
+    if shape not in AREA_SHAPES:
+        raise ValueError(f"area shape must be one of {AREA_SHAPES}, "
+                         f"got {shape!r}.")
+    if shape == "square":
+        height = width
     power = float(_get(light, "power", 60.0))
     rgb = _get(light, "rgb")
     if rgb is None:
@@ -158,7 +164,15 @@ def _light_spec(light):
             "shape": shape, "power": power, "rgb": _vec(rgb, "area rgb"),
             "range": float(rng) if rng else 0.0,
             "corners": [tuple(c) for c in corners] if corners else None,
+            "two_sided": bool(_get(light, "two_sided", False)),
+            "spread_deg": float(_get(light, "spread_deg", 180.0) or 180.0),
+            "is_portal": bool(_get(light, "is_portal", False)),
+            "barn_door": _get(light, "barn_door"),
+            "grid_angle_deg": _get(light, "grid_angle_deg"),
             "enabled": bool(_get(light, "enabled", True))}
+
+
+AREA_SHAPES = ("rect", "square", "disk", "ellipse")
 
 
 def area_frame(direction):
@@ -188,10 +202,13 @@ def area_corners(light):
         return [tuple(c) for c in spec["corners"]]
     right, up = area_frame(spec["direction"])
     c = spec["position"]
-    if spec["shape"] == "disk":
-        r = spec["width"] / 2.0 * math.sqrt(math.pi / (2.0 * math.sqrt(2.0)))
-        return [_add(c, _add(_scale(right, r * math.cos(t)),
-                             _scale(up, r * math.sin(t))))
+    if spec["shape"] in ("disk", "ellipse"):
+        k = math.sqrt(math.pi / (2.0 * math.sqrt(2.0)))
+        a = spec["width"] / 2.0 * k
+        b = (spec["width"] if spec["shape"] == "disk"
+             else spec["height"]) / 2.0 * k
+        return [_add(c, _add(_scale(right, a * math.cos(t)),
+                             _scale(up, b * math.sin(t))))
                 for t in (math.pi / 8 + i * math.pi / 4 for i in range(8))]
     hw, hh = spec["width"] / 2.0, spec["height"] / 2.0
     return [_add(c, _add(_scale(right, sx * hw), _scale(up, sy * hh)))
@@ -199,8 +216,101 @@ def area_corners(light):
 
 
 def _light_area(spec):
-    return math.pi * (spec["width"] / 2.0) ** 2 if spec["shape"] == "disk" \
-        else spec["width"] * spec["height"]
+    if spec["shape"] == "disk":
+        return math.pi * (spec["width"] / 2.0) ** 2
+    if spec["shape"] == "ellipse":
+        return math.pi * spec["width"] / 2 * spec["height"] / 2
+    return spec["width"] * spec["height"]
+
+
+def _eff_height(spec):
+    return spec["width"] if spec["shape"] == "disk" else spec["height"]
+
+
+def _inside(spec, fx, fy):
+    if spec["shape"] == "disk":
+        return fx * fx + fy * fy <= 0.25
+    if spec["shape"] == "ellipse":
+        return (2 * fx) ** 2 + (2 * fy) ** 2 <= 1.0
+    return True
+
+
+def barn_door_factor(light, point):
+    """Barn-door modifier: four flaps (left/right/top/bottom angles in
+    degrees, 0=open flat... 90=closed) clip emission asymmetrically.
+    ``light`` dict/object may carry barn_door={left:30,...}; returns
+    0..1 smooth factor for a receiver point."""
+    spec = _light_spec(light)
+    doors = spec.get("barn_door")
+    if not doors:
+        return 1.0
+    if not isinstance(doors, dict):
+        raise ValueError("barn_door must be a dict like {'left': 30, 'top': 45}.")
+    to_p = _sub(_vec(point, "point"), spec["position"])
+    axial = _dot(to_p, spec["direction"])
+    if axial <= 0:
+        return 1.0 if spec["two_sided"] else 0.0
+    right, up = area_frame(spec["direction"])
+    # Emission half-angles shrink as a flap closes.
+    def limit(side):
+        ang = float(doors.get(side, 0.0))
+        if not 0 <= ang <= 90:
+            raise ValueError(f"barn_door {side} angle must be 0..90, got {ang}.")
+        return math.tan(math.radians(90.0 - ang)) if ang < 90 else 0.0
+    x, y = _dot(to_p, right) / axial, _dot(to_p, up) / axial
+    f = 1.0
+    for coord, pos_side, neg_side in ((x, "right", "left"), (y, "top", "bottom")):
+        lim = limit(pos_side) if coord > 0 else limit(neg_side)
+        # Smooth over 10% of the limit (flap edge penumbra).
+        t = min(1.0, max(0.0, (lim - abs(coord)) / max(0.1 * lim, 1e-6) + 0.5)) \
+            if lim > 0 else (1.0 if coord == 0 else 0.0)
+        f *= t * t * (3 - 2 * t)
+    return f
+
+
+def grid_factor(light, point):
+    """Honeycomb grid modifier: emission confined to grid_angle_deg
+    (full angle) with a smooth shoulder; 1 when no grid fitted."""
+    spec = _light_spec(light)
+    ang = spec.get("grid_angle_deg")
+    if not ang:
+        return 1.0
+    ang = float(ang)
+    if not 1 <= ang <= 180:
+        raise ValueError(f"grid_angle_deg must be 1..180, got {ang}.")
+    to_p = _sub(_vec(point, "point"), spec["position"])
+    d = _len(to_p)
+    if d < 1e-12:
+        return 1.0
+    cosang = _dot(spec["direction"], _scale(to_p, 1.0 / d))
+    if spec["two_sided"]:
+        cosang = abs(cosang)
+    half = math.radians(ang / 2)
+    lo, hi = math.cos(half), math.cos(half * 0.85)
+    t = min(1.0, max(0.0, (cosang - lo) / max(hi - lo, 1e-9)))
+    return t * t * (3 - 2 * t)
+
+
+def _modifier_factor(spec, point):
+    """Spread + barn doors + grid, applied to LTC radiance."""
+    f = 1.0
+    spread = spec.get("spread_deg", 180.0)
+    if spread < 180.0:
+        to_p = _sub(point, spec["position"])
+        d = _len(to_p)
+        if d > 1e-12:
+            cosang = _dot(spec["direction"], _scale(to_p, 1.0 / d))
+            if spec["two_sided"]:
+                cosang = abs(cosang)
+            half = math.radians(spread / 2)
+            lo, hi = math.cos(half), math.cos(half * 0.9)
+            t = min(1.0, max(0.0, (cosang - lo) / max(hi - lo, 1e-9)))
+            f *= t * t * (3 - 2 * t)
+    if spec.get("barn_door"):
+        f *= barn_door_factor(spec, point)
+    if spec.get("grid_angle_deg"):
+        f *= grid_factor(spec, point)
+    return f
 
 
 # ------------------------------------------------------------- LTC integral
@@ -285,7 +395,10 @@ def ltc_components(point, normal, view_dir, light, roughness=0.55):
         return zero
     to_p = _sub(p, spec["position"])
     if _dot(spec["direction"], to_p) <= 0.0:
-        return zero                      # behind the emitting face
+        if not spec["two_sided"]:
+            return zero                  # behind the emitting face
+        spec = dict(spec, direction=_scale(spec["direction"], -1.0),
+                    corners=None)
     # tangent frame: T toward view azimuth, B = n x T (right-handed)
     cos_v = _dot(n, v)
     t = _sub(v, _scale(n, cos_v))
@@ -302,7 +415,7 @@ def ltc_components(point, normal, view_dir, light, roughness=0.55):
     transformed = [(a * q[0] + b * q[2], c * q[1], d_ * q[0] + q[2])
                    for q in local]
     specular = polygon_integral(transformed) / (2.0 * math.pi)
-    radiance = spec["power"] / _light_area(spec)
+    radiance = spec["power"] / _light_area(spec) * _modifier_factor(spec, p)
     if spec["range"] > 0:
         dist = _len(to_p)
         radiance *= max(0.0, 1.0 - (dist / spec["range"]) ** 4) ** 2
@@ -363,7 +476,9 @@ def rect_quadrature(point, normal, view_dir, albedo, light,
     v = _unit(_vec(view_dir, "view_dir"), "view_dir")
     base = _vec(albedo, "albedo")
     if _dot(spec["direction"], _sub(p, spec["position"])) <= 0:
-        return (0.0, 0.0, 0.0)
+        if not spec["two_sided"]:
+            return (0.0, 0.0, 0.0)
+        spec = dict(spec, direction=_scale(spec["direction"], -1.0))
     right, up = area_frame(spec["direction"])
     cos_v = _dot(n, v)
     t = _sub(v, _scale(n, cos_v))
@@ -375,13 +490,13 @@ def rect_quadrature(point, normal, view_dir, albedo, light,
         dist = _len(_sub(p, spec["position"]))
         radiance *= max(0.0, 1.0 - (dist / spec["range"]) ** 4) ** 2
     total = [0.0, 0.0, 0.0]
-    eff_height = spec["width"] if spec["shape"] == "disk" else spec["height"]
+    eff_height = _eff_height(spec)
     cell = spec["width"] * eff_height / (grid * grid)
     for iy in range(grid):
         fy = (iy + 0.5) / grid - 0.5
         for ix in range(grid):
             fx = (ix + 0.5) / grid - 0.5
-            if spec["shape"] == "disk" and fx * fx + fy * fy > 0.25:
+            if not _inside(spec, fx, fy):
                 continue
             q = _add(spec["position"],
                      _add(_scale(right, fx * spec["width"]),
@@ -458,20 +573,21 @@ def area_visibility(point, normal, light, occluders, samples=16):
     spec = _light_spec(light)
     p = _vec(point, "point")
     n = _unit(_vec(normal, "normal"), "normal")
-    if _dot(spec["direction"], _sub(p, spec["position"])) <= 0:
+    if _dot(spec["direction"], _sub(p, spec["position"])) <= 0 \
+            and not spec["two_sided"]:
         return 0.0
     occ = [_occluder(o) for o in occluders]
     if not occ:
         return 1.0
     right, up = area_frame(spec["direction"])
-    eff_height = spec["width"] if spec["shape"] == "disk" else spec["height"]
+    eff_height = _eff_height(spec)
     origin = _add(p, _scale(n, 1e-3))
     lit = total = 0
     for iy in range(samples):
         fy = (iy + 0.5) / samples - 0.5
         for ix in range(samples):
             fx = (ix + 0.5) / samples - 0.5
-            if spec["shape"] == "disk" and fx * fx + fy * fy > 0.25:
+            if not _inside(spec, fx, fy):
                 continue
             q = _add(spec["position"],
                      _add(_scale(right, fx * spec["width"]),
@@ -665,6 +781,97 @@ def fit_ltc_table(size=TABLE_SIZE, samples=72):
     table = tuple(tuple(rows[i]) for i in range(size))
     return table, {"rel_l2_mean": float(np.mean(rels)),
                    "rel_l2_max": float(np.max(rels)), "size": size}
+
+
+
+# -------------------------------------- textured / sampled / portal area
+def textured_area_shade(point, normal, view_dir, albedo, light, texture,
+                        roughness=0.55, metallic=0.0, visibility=1.0):
+    """Area light with an emissive texture (Blender light node texture).
+
+    ``texture`` is rows (top..bottom) of scalars or RGB multipliers over
+    the face. The face is split into one sub-rect per texel, each shaded
+    with exact LTC; total power is preserved (texture normalised by its
+    mean), so a uniform texture reproduces ltc_shade. Rect/square only
+    (disk/ellipse textures need UV mapping this API does not invent)."""
+    spec = _light_spec(light)
+    if spec["shape"] not in ("rect", "square"):
+        raise ValueError("textured_area_shade needs a rect/square area light.")
+    rows = [list(r) for r in texture]
+    if not rows or not rows[0] or any(len(r) != len(rows[0]) for r in rows):
+        raise ValueError("texture must be a non-empty rectangular grid.")
+    cells = []
+    for row in rows:
+        for texel in row:
+            rgb = _vec(texel, "texture texel") if isinstance(texel, (list, tuple)) \
+                else (float(texel),) * 3
+            if any(c < 0 for c in rgb):
+                raise ValueError("texture texels must be >= 0.")
+            cells.append(rgb)
+    mean = tuple(sum(c[i] for c in cells) / len(cells) for i in range(3))
+    if max(mean) <= 0:
+        return (0.0, 0.0, 0.0)
+    right, up = area_frame(spec["direction"])
+    ny, nx = len(rows), len(rows[0])
+    total = [0.0, 0.0, 0.0]
+    for iy in range(ny):
+        for ix in range(nx):
+            texel = cells[iy * nx + ix]
+            if max(texel) <= 0:
+                continue
+            fx, fy = (ix + 0.5) / nx - 0.5, 0.5 - (iy + 0.5) / ny
+            centre = _add(spec["position"],
+                          _add(_scale(right, fx * spec["width"]),
+                               _scale(up, fy * spec["height"])))
+            sub = dict(spec, position=centre, corners=None,
+                       width=spec["width"] / nx, height=spec["height"] / ny,
+                       shape="rect",
+                       power=spec["power"] / (nx * ny),
+                       rgb=tuple(spec["rgb"][i] * texel[i] / max(mean[i], 1e-12)
+                                 for i in range(3)))
+            rgb = ltc_shade(point, normal, view_dir, albedo, sub,
+                            roughness, metallic, visibility)
+            for i in range(3):
+                total[i] += rgb[i]
+    return tuple(total)
+
+
+def sample_area_light(light, u, v):
+    """Uniform point on the emitter for (u,v) in 0..1 (MIS/portal
+    sampling) -> (point, normal, pdf_area). Disk/ellipse use the
+    concentric-ish sqrt mapping; pdf = 1/area."""
+    spec = _light_spec(light)
+    u, v = float(u), float(v)
+    if not (0 <= u <= 1 and 0 <= v <= 1):
+        raise ValueError(f"sample u/v must be 0..1, got {(u, v)!r}.")
+    right, up = area_frame(spec["direction"])
+    if spec["shape"] in ("disk", "ellipse"):
+        r, th = math.sqrt(u), 2 * math.pi * v
+        fx, fy = 0.5 * r * math.cos(th), 0.5 * r * math.sin(th)
+    else:
+        fx, fy = u - 0.5, v - 0.5
+    point = _add(spec["position"],
+                 _add(_scale(right, fx * spec["width"]),
+                      _scale(up, fy * _eff_height(spec))))
+    return point, spec["direction"], 1.0 / _light_area(spec)
+
+
+def portal_sampling_weight(light, point, normal):
+    """Relative MIS weight for guiding environment samples through a
+    portal area light: solid-angle-ish term area*cos(emit)*cos(recv)/d^2
+    (0 for non-portals / back-facing). Bigger = sample it more."""
+    spec = _light_spec(light)
+    if not spec.get("is_portal"):
+        return 0.0
+    p = _vec(point, "point")
+    to_light = _sub(spec["position"], p)
+    d = _len(to_light)
+    if d < 1e-9:
+        return 0.0
+    cos_emit = max(0.0, _dot(spec["direction"], _scale(_sub(p, spec["position"]), 1.0 / d)))
+    cos_recv = max(0.0, _dot(_unit(_vec(normal, "normal"), "normal"),
+                             _scale(to_light, 1.0 / d)))
+    return _light_area(spec) * cos_emit * cos_recv / (d * d)
 
 
 def cheat_sheet():

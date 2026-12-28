@@ -38,7 +38,8 @@ __all__ = ["Constraint", "CopyLocation", "CopyRotation", "CopyScale",
            "CopyTransforms", "LimitLocation", "LimitRotation", "LimitScale",
            "LimitDistance", "TrackTo", "DampedTrack", "LockedTrack",
            "StretchTo", "ChildOf", "Floor", "FollowPath", "ClampTo",
-           "MaintainVolume", "ActionConstraint",
+           "MaintainVolume", "ActionConstraint", "Pivot", "Shrinkwrap",
+           "ArmatureConstraint",
            "Transformation", "ConstraintStack", "constraint_from_dict",
            "cheat_sheet"]
 
@@ -711,12 +712,171 @@ class ActionConstraint(Constraint):
                 "frame_range": list(self.frame_range)}
 
 
+
+def _sub3(a, b): return tuple(a[i] - b[i] for i in range(3))
+def _add3(a, b): return tuple(a[i] + b[i] for i in range(3))
+def _dot3(a, b): return sum(a[i] * b[i] for i in range(3))
+def _closest_on_triangle(p, a, b, c):
+    """Closest point on triangle abc to p (Ericson, RTCD 5.1.5)."""
+    ab, ac, ap = _sub3(b, a), _sub3(c, a), _sub3(p, a)
+    d1, d2 = _dot3(ab, ap), _dot3(ac, ap)
+    if d1 <= 0 and d2 <= 0:
+        return a
+    bp = _sub3(p, b)
+    d3, d4 = _dot3(ab, bp), _dot3(ac, bp)
+    if d3 >= 0 and d4 <= d3:
+        return b
+    vc = d1 * d4 - d3 * d2
+    if vc <= 0 and d1 >= 0 and d3 <= 0:
+        v = d1 / (d1 - d3)
+        return _add3(a, tuple(v * x for x in ab))
+    cp = _sub3(p, c)
+    d5, d6 = _dot3(ab, cp), _dot3(ac, cp)
+    if d6 >= 0 and d5 <= d6:
+        return c
+    vb = d5 * d2 - d1 * d6
+    if vb <= 0 and d2 >= 0 and d6 <= 0:
+        w = d2 / (d2 - d6)
+        return _add3(a, tuple(w * x for x in ac))
+    va = d3 * d6 - d5 * d4
+    if va <= 0 and (d4 - d3) >= 0 and (d5 - d6) >= 0:
+        w = (d4 - d3) / ((d4 - d3) + (d5 - d6))
+        return _add3(b, tuple(w * x for x in _sub3(c, b)))
+    denom = 1.0 / (va + vb + vc)
+    v, w = vb * denom, vc * denom
+    return _add3(a, tuple(ab[i] * v + ac[i] * w for i in range(3)))
+
+
+class Pivot(Constraint):
+    """Blender Pivot constraint: owner rotates about the target's
+    location.  ``offset`` is the owner's rest offset from the pivot;
+    the goal location is pivot + R(owner rotation) @ offset, so keying
+    the owner's rotation orbits it around the pivot (door hinge, crane
+    slew).  ``rotation_range`` optionally clamps owner z-rotation."""
+    type = "pivot"
+
+    def __init__(self, target, offset=(1.0, 0.0, 0.0), **kw):
+        super().__init__(**kw)
+        self.target = target
+        self.offset = _vec3(offset, "offset")
+
+    def _goal(self, state, owner, frame, fps):
+        if self.target not in state:
+            raise DriverError(f"{self.name}: target {self.target!r} missing")
+        pivot = state[self.target]["location"]
+        m = _rot_zxy(state[owner]["rotation"])
+        rotated = tuple(sum(m[r][c] * self.offset[c] for c in range(3))
+                        for r in range(3))
+        return {"location": _add3(pivot, rotated)}
+
+    def _params(self):
+        return {"target": self.target, "offset": list(self.offset)}
+
+
+class Shrinkwrap(Constraint):
+    """Blender Shrinkwrap constraint (nearest surface point): owner
+    location snaps to the closest point on a triangle mesh
+    (``vertices`` + ``faces``) or point cloud (``points``), lifted by
+    ``offset`` along world +Z (or the surface normal when
+    ``along_normal=True`` and faces are given)."""
+    type = "shrinkwrap"
+
+    def __init__(self, points=None, vertices=None, faces=None,
+                 offset=0.0, along_normal=False, **kw):
+        super().__init__(**kw)
+        if points is None and (vertices is None or faces is None):
+            raise DriverError("Shrinkwrap needs points= or "
+                              "vertices=+faces=")
+        self.points = [_vec3(p, "point") for p in points] if points else None
+        self.vertices = [_vec3(v, "vertex") for v in vertices] \
+            if vertices else None
+        self.faces = [tuple(int(i) for i in f) for f in faces] \
+            if faces else None
+        if self.faces and any(len(f) != 3 for f in self.faces):
+            raise DriverError("Shrinkwrap faces must be triangles")
+        self.offset = float(offset)
+        self.along_normal = bool(along_normal)
+
+    def nearest(self, pos):
+        """(closest_point, normal_or_None) on the target surface."""
+        pos = _vec3(pos, "pos")
+        if self.points:
+            return min(self.points, key=lambda p: math.dist(p, pos)), None
+        best, best_normal, best_dist = None, None, None
+        for face in self.faces:
+            a, b, c = (self.vertices[i] for i in face)
+            point = _closest_on_triangle(pos, a, b, c)
+            dist = math.dist(point, pos)
+            if best_dist is None or dist < best_dist:
+                u, v = _sub3(b, a), _sub3(c, a)
+                normal = (u[1] * v[2] - u[2] * v[1],
+                          u[2] * v[0] - u[0] * v[2],
+                          u[0] * v[1] - u[1] * v[0])
+                length = math.sqrt(_dot3(normal, normal)) or 1.0
+                best, best_dist = point, dist
+                best_normal = tuple(x / length for x in normal)
+        return best, best_normal
+
+    def _goal(self, state, owner, frame, fps):
+        point, normal = self.nearest(state[owner]["location"])
+        lift = normal if (self.along_normal and normal) else (0.0, 0.0, 1.0)
+        return {"location": _add3(point, tuple(self.offset * x
+                                               for x in lift))}
+
+    def _params(self):
+        return {"points": [list(p) for p in self.points]
+                if self.points else None,
+                "vertices": [list(v) for v in self.vertices]
+                if self.vertices else None,
+                "faces": [list(f) for f in self.faces] if self.faces else None,
+                "offset": self.offset, "along_normal": self.along_normal}
+
+
+class ArmatureConstraint(Constraint):
+    """Blender Armature constraint: owner transform is the weighted
+    average of several targets' transforms (multi-bone deform
+    blending).  ``targets``: [(name, weight), ...]; rotation blends by
+    shortest-arc angle lerp per axis."""
+    type = "armature"
+
+    def __init__(self, targets, **kw):
+        super().__init__(**kw)
+        self.targets = [(str(name), float(w)) for name, w in targets]
+        if not self.targets or sum(w for _, w in self.targets) <= 0:
+            raise DriverError("ArmatureConstraint needs targets with "
+                              "positive total weight")
+
+    def _goal(self, state, owner, frame, fps):
+        missing = [n for n, _ in self.targets if n not in state]
+        if missing:
+            raise DriverError(f"{self.name}: targets missing {missing}")
+        total = sum(w for _, w in self.targets)
+        goal = {}
+        for channel in ("location", "scale"):
+            goal[channel] = tuple(
+                sum(state[name][channel][i] * w
+                    for name, w in self.targets) / total
+                for i in range(3))
+        # rotation: weighted shortest-arc from the first target
+        base = state[self.targets[0][0]]["rotation"]
+        goal["rotation"] = tuple(
+            base[i] + sum(w * ((state[name]["rotation"][i] - base[i]
+                                + 180.0) % 360.0 - 180.0)
+                          for name, w in self.targets) / total
+            for i in range(3))
+        return goal
+
+    def _params(self):
+        return {"targets": [[n, w] for n, w in self.targets]}
+
+
 _TYPES = {c.type: c for c in (CopyLocation, CopyRotation, CopyScale,
                               CopyTransforms, LimitLocation, LimitRotation,
                               LimitScale, LimitDistance, TrackTo,
                               DampedTrack, LockedTrack, StretchTo, ChildOf,
                               Floor, FollowPath, ClampTo, MaintainVolume,
-                              ActionConstraint, Transformation)}
+                              ActionConstraint, Transformation, Pivot, Shrinkwrap,
+                              ArmatureConstraint)}
 
 
 def constraint_from_dict(d):
@@ -775,6 +935,23 @@ class ConstraintStack:
         for c in self.constraints:
             c.apply(out, owner, frame, fps)
         return out
+
+    def duplicate(self, name, new_name=None):
+        """Copy a constraint (Blender Copy Constraint) below the original."""
+        import copy as _copy
+        for i, c in enumerate(self.constraints):
+            if c.name == name:
+                clone = _copy.deepcopy(c)
+                clone.name = new_name or f"{name}.copy"
+                self.constraints.insert(i + 1, clone)
+                return clone
+        raise DriverError(f"no constraint named {name!r}")
+
+    def bake(self, state, owner, frames, fps=24.0):
+        """Bake the stack over ``frames``: {frame: owner entry} with the
+        constraint result per frame (input state untouched)."""
+        return {frame: self.evaluate(state, owner, frame, fps)[owner]
+                for frame in frames}
 
     def to_dict(self):
         return {"constraints": [c.to_dict() for c in self.constraints]}

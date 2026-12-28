@@ -1210,4 +1210,384 @@ def cheat_sheet():
         "  letter/word/line spacing, shear (fake italic), resolution,\n"
         "  missing='notdef'|'skip'|'error'.  Scene: EasyScene.add('text',\n"
         "  text='ASHEN', size=1.4, depth=0.35, color='gold', at=(0,0,1))\n"
+        "  breadth: measure_text wrap_text fit_font_size layout_text\n"
+        "    text_along_arc/path, glyph_svg_path/text_svg, save_stl/ply\n"
     )
+
+
+# ================================================================ breadth
+# Layout breadth: measure/wrap/fit, text on arc/path, SVG outlines,
+# STL/PLY export.  Measurement uses the font's real advances + kern.
+
+def _font_of(font):
+    return font if isinstance(font, Font) else load_font(font)
+
+
+def measure_text(text, font=None, size=1.0, letter_spacing=0.0,
+                 word_spacing=0.0):
+    """Advance width/height of text in metres, without building a mesh.
+
+    Multi-line: width = widest line.  Uses real hmtx advances and the
+    kern table, matching text_object's layout.
+    """
+    fnt = _font_of(font)
+    size = _num(size, "size", lo=0, strict_lo=True)
+    lines = str(text).split("\n")
+    widths = []
+    for line in lines:
+        w, prev = 0.0, None
+        for ch in line:
+            gid = fnt.glyph_id(ch)
+            if prev is not None:
+                w += fnt.kern(prev, gid)
+            w += fnt.advance(gid) + letter_spacing / size
+            if ch == " ":
+                w += word_spacing / size
+            prev = gid
+        if line:
+            w -= letter_spacing / size
+        widths.append(w * size)
+    line_h = (fnt.ascender - fnt.descender + fnt.line_gap) * size
+    return {"width": max(widths or [0.0]), "line_widths": widths,
+            "height": line_h * len(lines), "line_height": line_h,
+            "cap_height": fnt.cap_height * size, "lines": len(lines)}
+
+
+def wrap_text(text, max_width, font=None, size=1.0, letter_spacing=0.0):
+    """Word-wrap to ``max_width`` metres at ``size`` -> list of lines.
+
+    Words longer than the line are hard-split by character (never
+    silently overflow).  Existing newlines are preserved as breaks.
+    """
+    max_width = _num(max_width, "max_width", lo=0, strict_lo=True)
+    fnt = _font_of(font)
+    def width(s):
+        return measure_text(s, fnt, size, letter_spacing)["width"]
+    out = []
+    for para in str(text).split("\n"):
+        words, line = para.split(), ""
+        for word in words:
+            while width(word) > max_width and len(word) > 1:
+                cut = max(1, next((i for i in range(1, len(word))
+                                   if width(word[:i + 1]) > max_width),
+                                  len(word) - 1))
+                if line:
+                    out.append(line); line = ""
+                out.append(word[:cut]); word = word[cut:]
+            trial = f"{line} {word}".strip()
+            if line and width(trial) > max_width:
+                out.append(line); line = word
+            else:
+                line = trial
+        out.append(line)
+    return out
+
+
+def fit_font_size(text, max_width, font=None, max_height=None,
+                  letter_spacing=0.0):
+    """Largest em size (m) fitting text in max_width (and max_height)."""
+    max_width = _num(max_width, "max_width", lo=0, strict_lo=True)
+    fnt = _font_of(font)
+    unit = measure_text(text, fnt, 1.0, letter_spacing)
+    if unit["width"] <= 0:
+        raise TextError("fit_font_size: text has zero width (only spaces?)")
+    size = max_width / unit["width"]
+    if max_height is not None:
+        max_height = _num(max_height, "max_height", lo=0, strict_lo=True)
+        size = min(size, max_height / unit["height"])
+    return size
+
+
+def layout_text(text, font=None, size=1.0, align="left", line_spacing=1.0,
+                letter_spacing=0.0, max_width=None):
+    """Per-line layout dicts: text, width, x_offset, baseline_z.
+
+    With ``max_width`` the text is wrapped first.  Feed lines back into
+    text_object one by one for per-line materials/animation.
+    """
+    if align not in ("left", "center", "right"):
+        raise TextError(f"align must be left/center/right, got {align!r}")
+    fnt = _font_of(font)
+    lines = wrap_text(text, max_width, fnt, size, letter_spacing) \
+        if max_width else str(text).split("\n")
+    widths = [measure_text(l, fnt, size, letter_spacing)["width"]
+              for l in lines]
+    widest = max(widths or [0.0])
+    line_h = (fnt.ascender - fnt.descender + fnt.line_gap) * size \
+        * _num(line_spacing, "line_spacing", lo=0, strict_lo=True)
+    out = []
+    for i, (line, w) in enumerate(zip(lines, widths)):
+        x = {"left": 0.0, "center": (widest - w) / 2,
+             "right": widest - w}[align]
+        out.append({"text": line, "width": w, "x_offset": x,
+                    "baseline_z": -i * line_h, "index": i})
+    return {"lines": out, "width": widest,
+            "height": line_h * len(lines), "line_height": line_h}
+
+
+def missing_characters(text, font=None):
+    """Sorted unique characters the font has no glyph for."""
+    fnt = _font_of(font)
+    return sorted({ch for ch in str(text)
+                   if ch not in " \n\t" and not fnt.has_char(ch)})
+
+
+def font_info(font=None):
+    """Font metrics summary: glyphs, em metrics, kern pairs, file."""
+    fnt = _font_of(font)
+    return {"path": str(fnt.path), "name": fnt.path.name,
+            "units_per_em": fnt.units_per_em, "glyphs": fnt.num_glyphs,
+            "ascender": fnt.ascender, "descender": fnt.descender,
+            "line_gap": fnt.line_gap, "cap_height": fnt.cap_height,
+            "kern_pairs": len(getattr(fnt, "_kern", {}) or {})}
+
+
+def transform_text_mesh(mesh, translate=(0, 0, 0), rotate_z=0.0,
+                        rotate_x=0.0, rotate_y=0.0, scale=1.0,
+                        pivot=(0, 0, 0)):
+    """Move/rotate (degrees XYZ)/scale a TextMesh about a pivot."""
+    if not isinstance(mesh, TextMesh):
+        raise TextError(f"transform_text_mesh needs a TextMesh, got {mesh!r}")
+    t, piv = _vec3(translate, "translate"), _vec3(pivot, "pivot")
+    sc = (float(scale),) * 3 if isinstance(scale, (int, float)) \
+        else _vec3(scale, "scale")
+    if any(s == 0 for s in sc):
+        raise TextError("transform_text_mesh scale must be non-zero")
+    rx, ry, rz = (math.radians(a) for a in (rotate_x, rotate_y, rotate_z))
+    verts = []
+    for v in mesh.vertices:
+        x, y, z = ((v[i] - piv[i]) * sc[i] for i in range(3))
+        y, z = y * math.cos(rx) - z * math.sin(rx), \
+            y * math.sin(rx) + z * math.cos(rx)
+        x, z = x * math.cos(ry) + z * math.sin(ry), \
+            -x * math.sin(ry) + z * math.cos(ry)
+        x, y = x * math.cos(rz) - y * math.sin(rz), \
+            x * math.sin(rz) + y * math.cos(rz)
+        verts.append((piv[0] + x + t[0], piv[1] + y + t[1],
+                      piv[2] + z + t[2]))
+    faces = [tuple(reversed(f)) if sc[0] * sc[1] * sc[2] < 0 else f
+             for f in mesh.faces]
+    return TextMesh(tuple(verts), tuple(faces), mesh.uvs,
+                    dict(mesh.groups), mesh.name)
+
+
+def _glyph_meshes(text, kwargs):
+    obj = text_object(text, **kwargs)
+    return obj, [g for g in obj.glyphs if g["mesh"] is not None]
+
+
+def text_along_arc(text, radius=3.0, center=(0, 0, 0), start_degrees=90.0,
+                   direction=-1, **kwargs):
+    """Text curved around a circle (badges/logos): one glyph per step.
+
+    Each glyph is rotated in the ground (XY) plane about ``center``
+    so the string follows the arc, letters upright in Z.  Returns a
+    merged TextMesh.  ``direction`` -1 reads left-to-right over the top.
+    """
+    radius = _num(radius, "radius", lo=0, strict_lo=True)
+    cx, cy, cz = _vec3(center, "center")
+    kwargs.setdefault("align", "left")
+    kwargs.setdefault("at", (0, 0, 0))
+    obj, glyphs = _glyph_meshes(text, kwargs)
+    total = obj.info["advance_width"]
+    merged = None
+    for g in glyphs:
+        ox = g["origin"][0]
+        frac = (ox + g["advance"] / 2) / total if total else 0.5
+        ang = math.radians(start_degrees) + direction * \
+            (frac - 0.5) * total / radius
+        # glyph local centre -> arc position, rotate about Z (ground arc)
+        local_cx = ox + g["advance"] / 2
+        moved = transform_text_mesh(g["mesh"], translate=(-local_cx, 0, 0))
+        deg = math.degrees(ang) - 90.0
+        moved = transform_text_mesh(moved, rotate_z=deg)
+        px, py = cx + radius * math.cos(ang), cy + radius * math.sin(ang)
+        moved = transform_text_mesh(moved, translate=(px, py, cz))
+        merged = moved if merged is None else merged.merged(moved)
+    if merged is None:
+        raise TextError("text_along_arc: no visible glyphs")
+    merged.name = f"text-arc-{text[:16]!r}"
+    return merged
+
+
+def text_along_path(text, path, upright=True, **kwargs):
+    """Text following a ground polyline path, glyph by glyph.
+
+    Each glyph sits at its advance distance along the path, rotated to
+    the path direction.  Path must be at least the text width long.
+    """
+    pts = [_vec3(p, "path point") for p in path]
+    if len(pts) < 2:
+        raise TextError("text_along_path needs a path of >= 2 points")
+    kwargs.setdefault("align", "left")
+    kwargs.setdefault("at", (0, 0, 0))
+    obj, glyphs = _glyph_meshes(text, kwargs)
+    dists = [0.0]
+    for a, b in zip(pts, pts[1:]):
+        dists.append(dists[-1] + math.dist(a, b))
+    if dists[-1] < obj.info["advance_width"] - 1e-9:
+        raise TextError(f"path is {dists[-1]:.3g} m but text is "
+                        f"{obj.info['advance_width']:.3g} m wide; lengthen "
+                        "the path or shrink size=")
+    import bisect
+    merged = None
+    for g in glyphs:
+        d = g["origin"][0] + g["advance"] / 2
+        j = min(max(bisect.bisect_right(dists, d), 1), len(pts) - 1)
+        span = dists[j] - dists[j - 1] or 1.0
+        f = (d - dists[j - 1]) / span
+        pos = tuple(pts[j - 1][k] + f * (pts[j][k] - pts[j - 1][k])
+                    for k in range(3))
+        yaw = math.degrees(math.atan2(pts[j][1] - pts[j - 1][1],
+                                      pts[j][0] - pts[j - 1][0]))
+        local_cx = g["origin"][0] + g["advance"] / 2
+        moved = transform_text_mesh(g["mesh"], translate=(-local_cx, 0, 0))
+        moved = transform_text_mesh(moved, rotate_z=yaw)
+        moved = transform_text_mesh(moved, translate=pos)
+        merged = moved if merged is None else merged.merged(moved)
+    if merged is None:
+        raise TextError("text_along_path: no visible glyphs")
+    merged.name = f"text-path-{text[:16]!r}"
+    return merged
+
+
+def glyph_svg_path(char, font=None, size=100.0):
+    """SVG path data for one glyph outline (y-down SVG convention)."""
+    if len(str(char)) != 1:
+        raise TextError(f"glyph_svg_path takes one character, got {char!r}")
+    fnt = _font_of(font)
+    _adv, contours, _gid, _missing = fnt.glyph(char)
+    size = _num(size, "size", lo=0, strict_lo=True)
+    parts = []
+    for contour in contours:
+        for seg in contour:
+            kind, pts = seg[0], seg[1:]
+            def xy(p):
+                return f"{p[0] * size:.3f},{-p[1] * size:.3f}"
+            if kind == "M":
+                parts.append(f"M{xy(pts[0])}")
+            elif kind == "L":
+                parts.append(f"L{xy(pts[0])}")
+            elif kind == "Q":
+                parts.append(f"Q{xy(pts[0])} {xy(pts[1])}")
+            elif kind == "C":
+                parts.append(f"C{xy(pts[0])} {xy(pts[1])} {xy(pts[2])}")
+        parts.append("Z")
+    return " ".join(parts)
+
+
+def text_svg(text, font=None, size=100.0, fill="#111111"):
+    """Standalone SVG document of the text outlines (vector, no font
+    needed to view -- glyphs are real paths)."""
+    fnt = _font_of(font)
+    size = _num(size, "size", lo=0, strict_lo=True)
+    paths, x = [], 0.0
+    for line_i, line in enumerate(str(text).split("\n")):
+        x, prev = 0.0, None
+        y = size * (0.8 + line_i * 1.25)
+        for ch in line:
+            gid = fnt.glyph_id(ch)
+            if prev is not None:
+                x += fnt.kern(prev, gid) * size
+            if ch != " ":
+                d = glyph_svg_path(ch, fnt, size)
+                if d:
+                    paths.append(f'<path transform="translate({x:.2f},{y:.2f})" '
+                                 f'd="{d}"/>')
+            x += fnt.advance(gid) * size
+            prev = gid
+    m = measure_text(text, fnt, size)
+    w, h = max(m["width"], 1), size * (1.1 + 1.25 * (m["lines"] - 1))
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.1f} '
+            f'{h:.1f}" width="{w:.0f}" height="{h:.0f}">'
+            f'<g fill="{fill}" fill-rule="evenodd">'
+            + "".join(paths) + "</g></svg>")
+
+
+def save_stl(mesh, path):
+    """ASCII STL export of a TextMesh (3D-printable title letters)."""
+    if not isinstance(mesh, TextMesh):
+        raise TextError(f"save_stl needs a TextMesh, got {mesh!r}")
+    lines = [f"solid {mesh.name}"]
+    for face in mesh.faces:
+        a, b, c = (mesh.vertices[i] for i in face)
+        u = tuple(b[i] - a[i] for i in range(3))
+        v = tuple(c[i] - a[i] for i in range(3))
+        n = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2],
+             u[0] * v[1] - u[1] * v[0])
+        ln = math.sqrt(sum(x * x for x in n)) or 1.0
+        lines.append(f" facet normal {n[0]/ln:.6g} {n[1]/ln:.6g} {n[2]/ln:.6g}")
+        lines.append("  outer loop")
+        for p in (a, b, c):
+            lines.append(f"   vertex {p[0]:.6g} {p[1]:.6g} {p[2]:.6g}")
+        lines += ["  endloop", " endfacet"]
+    lines.append(f"endsolid {mesh.name}")
+    Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return str(path)
+
+
+def save_ply(mesh, path):
+    """ASCII PLY export of a TextMesh (vertices + faces)."""
+    if not isinstance(mesh, TextMesh):
+        raise TextError(f"save_ply needs a TextMesh, got {mesh!r}")
+    lines = ["ply", "format ascii 1.0", f"element vertex {mesh.vertex_count}",
+             "property float x", "property float y", "property float z",
+             f"element face {mesh.face_count}",
+             "property list uchar int vertex_indices", "end_header"]
+    lines += [f"{x:.6g} {y:.6g} {z:.6g}" for x, y, z in mesh.vertices]
+    lines += [f"3 {a} {b} {c}" for a, b, c in mesh.faces]
+    Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return str(path)
+
+
+def breadth_selftest():
+    """Embedded proof with the default font (real glyphs, real widths)."""
+    import tempfile, os
+    checks = []
+    def ok(name, cond):
+        checks.append(name)
+        if not cond:
+            raise TextError(f"breadth_selftest failed: {name}")
+    m = measure_text("ASHEN", size=1.0)
+    obj = text_object("ASHEN", size=1.0, depth=0.2)
+    ok("measure_matches_object",
+       abs(m["width"] - obj.info["advance_width"]) < 0.05)
+    ok("measure_scales", abs(measure_text("ASHEN", size=2)["width"]
+                             - 2 * m["width"]) < 1e-9)
+    wrapped = wrap_text("the quick brown fox jumps over", max_width=1.2,
+                        size=0.5)
+    ok("wrap", len(wrapped) > 1 and all(
+        measure_text(l, size=0.5)["width"] <= 1.2 + 1e-9 for l in wrapped))
+    size = fit_font_size("ASHEN", max_width=3.0)
+    ok("fit", abs(measure_text("ASHEN", size=size)["width"] - 3.0) < 1e-6)
+    lay = layout_text("AB\nABCD", size=1.0, align="center")
+    ok("layout", lay["lines"][0]["x_offset"] > 0
+       and lay["lines"][1]["baseline_z"] < 0)
+    ok("missing", missing_characters("ABC") == [])
+    info = font_info()
+    ok("font_info", info["glyphs"] > 100 and info["cap_height"] > 0)
+    moved = transform_text_mesh(obj.mesh, translate=(5, 0, 0), rotate_z=90)
+    ok("transform", moved.bounds()[0][0] > 3)
+    arc = text_along_arc("ASHEN", radius=3.0, size=0.8, depth=0.15)
+    lo, hi = arc.bounds()
+    ok("arc", arc.face_count > 100 and hi[1] > 2.0 and lo[1] < 3.2)
+    path = text_along_path("GO", [(0, 0, 0), (4, 0, 0), (4, 4, 0)],
+                           size=0.8, depth=0.15)
+    ok("path", path.face_count > 50 and path.bounds()[1][0] > 0.5)
+    ok("svg_path", glyph_svg_path("O").startswith("M")
+       and glyph_svg_path("O").count("Z") >= 2)   # outer + counter hole
+    svg = text_svg("Hi", size=50)
+    ok("svg", svg.startswith("<svg") and svg.count("<path") == 2)
+    with tempfile.TemporaryDirectory() as td:
+        stl = save_stl(obj.mesh, os.path.join(td, "t.stl"))
+        ply = save_ply(obj.mesh, os.path.join(td, "t.ply"))
+        ok("stl", Path(stl).read_text().count("facet normal")
+           == obj.mesh.face_count)
+        ok("ply", "end_header" in Path(ply).read_text())
+    return {"module": "text3d", "checks": len(checks), "passed": checks}
+
+
+__all__ += ["measure_text", "wrap_text", "fit_font_size", "layout_text",
+            "missing_characters", "font_info", "transform_text_mesh",
+            "text_along_arc", "text_along_path", "glyph_svg_path",
+            "text_svg", "save_stl", "save_ply", "breadth_selftest"]

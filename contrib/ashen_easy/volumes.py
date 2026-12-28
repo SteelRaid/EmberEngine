@@ -840,6 +840,155 @@ class Volume:
                     for v in row)
             for row in reversed(rows))
 
+    # -- grid editing (Blender Volume: crop / merge / projection) --------
+    def content_bounds(self, threshold=0.05):
+        """Tight cell bounds of density > threshold, or None if empty.
+
+        Returns dict with ``min_cell``/``max_cell`` (inclusive),
+        ``min_world``/``max_world`` (box corners) and ``cells`` count.
+        Use it to shrink a sim cache / sprite export to what is visible.
+        """
+        threshold = _num(threshold, "threshold", lo=0.0)
+        nx, ny, nz = self.resolution
+        lo, hi, count = [nx, ny, nz], [-1, -1, -1], 0
+        for k in range(nz):
+            for j in range(ny):
+                base = (k * ny + j) * nx
+                for i in range(nx):
+                    if self.density[base + i] > threshold:
+                        count += 1
+                        for a, v in enumerate((i, j, k)):
+                            lo[a] = min(lo[a], v)
+                            hi[a] = max(hi[a], v)
+        if not count:
+            return None
+        return {"min_cell": tuple(lo), "max_cell": tuple(hi),
+                "min_world": tuple(self.origin[a] + lo[a] * self.cell[a]
+                                   for a in range(3)),
+                "max_world": tuple(self.origin[a] + (hi[a] + 1) * self.cell[a]
+                                   for a in range(3)),
+                "cells": count, "threshold": threshold}
+
+    def crop_to_content(self, threshold=0.05, margin_cells=1):
+        """New smaller Volume holding only content (+margin); self intact.
+
+        Cell size is preserved, origin/size shrink to the cropped box.
+        Emitters inside the crop are carried over. Empty volume raises.
+        """
+        if not isinstance(margin_cells, int) or margin_cells < 0:
+            raise ValueError(f"margin_cells must be int >= 0, got {margin_cells!r}")
+        bounds = self.content_bounds(threshold)
+        if bounds is None:
+            raise ValueError("crop_to_content: no density above threshold")
+        lo = tuple(max(0, bounds["min_cell"][a] - margin_cells) for a in range(3))
+        hi = tuple(min(self.resolution[a] - 1,
+                       bounds["max_cell"][a] + margin_cells) for a in range(3))
+        res = tuple(max(2, hi[a] - lo[a] + 1) for a in range(3))
+        origin = tuple(self.origin[a] + lo[a] * self.cell[a] for a in range(3))
+        size = tuple(res[a] * self.cell[a] for a in range(3))
+        out = Volume(size=size, resolution=res, origin=origin, tint=self.tint,
+                     diffusion=self.diffusion, dissipation=self.dissipation,
+                     cooling=self.cooling, buoyancy=self.buoyancy,
+                     wind=self.wind, turbulence=self.turbulence,
+                     extinction=self.extinction, ambient=self.ambient,
+                     max_density=self.max_density, boundary=self.boundary,
+                     seed=self.seed)
+        out.time = self.time
+        for k in range(res[2]):
+            for j in range(res[1]):
+                for i in range(res[0]):
+                    src = self.index(min(lo[0] + i, hi[0]),
+                                     min(lo[1] + j, hi[1]),
+                                     min(lo[2] + k, hi[2]))
+                    dst = out.index(i, j, k)
+                    out.density[dst] = self.density[src]
+                    out.temperature[dst] = self.temperature[src]
+        top = tuple(origin[a] + size[a] for a in range(3))
+        for e in self.emitters:
+            if all(origin[a] <= e.position[a] <= top[a] for a in range(3)):
+                out.add_emitter(e.position, e.radius, e.rate, e.temperature)
+        return out
+
+    def merge(self, other, mode="max", weight=0.5):
+        """Combine another same-grid Volume into a new one (self intact).
+
+        ``mode``: ``max`` (union), ``add`` (clamped to max_density),
+        ``average`` (``weight`` of self + ``1-weight`` of other), or
+        ``subtract`` (carve other out of self, floored at 0).
+        Temperature follows whichever side wins / the same blend.
+        """
+        if not isinstance(other, Volume):
+            raise TypeError(f"merge needs a Volume, got {type(other).__name__}")
+        if other.resolution != self.resolution:
+            raise ValueError(f"merge needs equal resolution, got "
+                             f"{self.resolution} vs {other.resolution}")
+        if mode not in ("max", "add", "average", "subtract"):
+            raise ValueError(f"mode must be max/add/average/subtract, got {mode!r}")
+        weight = _num(weight, "weight", lo=0.0, hi=1.0)
+        out = Volume.from_dict(self.to_dict(include_data=False))
+        out.time = max(self.time, other.time)
+        for idx, (a, b) in enumerate(zip(self.density, other.density)):
+            ta, tb = self.temperature[idx], other.temperature[idx]
+            if mode == "max":
+                d, t = (a, ta) if a >= b else (b, tb)
+            elif mode == "add":
+                d = min(self.max_density, a + b)
+                t = (ta * a + tb * b) / (a + b) if a + b > 0 else ta
+            elif mode == "average":
+                d = weight * a + (1.0 - weight) * b
+                t = weight * ta + (1.0 - weight) * tb
+            else:
+                d, t = max(0.0, a - b), ta
+            out.density[idx], out.temperature[idx] = d, t
+        return out
+
+    def slice_axis(self, axis="z", index=None):
+        """Density plane perpendicular to axis 'x'/'y'/'z' (rows x cols).
+
+        ``index`` is a cell index along that axis (default: middle).
+        Generalises :meth:`slice_z` for side/front previews.
+        """
+        if axis not in ("x", "y", "z"):
+            raise ValueError(f"axis must be 'x', 'y' or 'z', got {axis!r}")
+        a = "xyz".index(axis)
+        n = self.resolution[a]
+        idx = n // 2 if index is None else int(index)
+        if not 0 <= idx < n:
+            raise IndexError(f"index {idx} outside axis {axis} size {n}")
+        others = [b for b in range(3) if b != a]
+        rows = []
+        for r in range(self.resolution[others[1]]):
+            row = []
+            for c in range(self.resolution[others[0]]):
+                cell = [0, 0, 0]
+                cell[a], cell[others[0]], cell[others[1]] = idx, c, r
+                row.append(self.density[self.index(*cell)])
+            rows.append(row)
+        return rows
+
+    def projection(self, axis="z", mode="max"):
+        """Collapse density along an axis: max (MIP) / mean / sum plane.
+
+        The quick silhouette an agent checks before a full march/render:
+        ``projection('y')`` is the side view, ``projection('z')`` top-down.
+        """
+        if axis not in ("x", "y", "z"):
+            raise ValueError(f"axis must be 'x', 'y' or 'z', got {axis!r}")
+        if mode not in ("max", "mean", "sum"):
+            raise ValueError(f"mode must be max/mean/sum, got {mode!r}")
+        a = "xyz".index(axis)
+        planes = [self.slice_axis(axis, i) for i in range(self.resolution[a])]
+        rows = []
+        for r in range(len(planes[0])):
+            row = []
+            for c in range(len(planes[0][0])):
+                vals = [p[r][c] for p in planes]
+                row.append(max(vals) if mode == "max" else
+                           sum(vals) if mode == "sum" else
+                           sum(vals) / len(vals))
+            rows.append(row)
+        return rows
+
     def bake(self, duration, fps=24, threshold=0.05, max_points=1000):
         """Step and record sprite frames: [{time, sprites, stats}, ...]."""
         duration = _num(duration, "duration", lo=0.0)

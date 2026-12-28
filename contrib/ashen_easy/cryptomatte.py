@@ -638,3 +638,285 @@ def describe() -> dict[str, Any]:
                    "cryptomatte_supersampled(make_scene([...]), "
                    "width=320, height=180, samples=4, names=[...])",
     }
+
+
+# ---------------------------------------------------------------------------
+# Breadth wave: matte algebra, picking, validation, relabel/merge.
+# ---------------------------------------------------------------------------
+
+def _matte2d(matte, what="matte"):
+    m = np.asarray(matte, dtype=np.float64)
+    if m.ndim != 2 or 0 in m.shape:
+        raise CryptomatteError(f"{what} must be HxW, got shape {m.shape}")
+    return np.clip(np.nan_to_num(m), 0.0, 1.0)
+
+
+def matte_union(*mattes):
+    """Physical coverage union: clipped sum (disjoint sub-pixel areas)."""
+    if not mattes:
+        raise CryptomatteError("matte_union needs at least one matte")
+    ms = [_matte2d(m) for m in mattes]
+    if len({m.shape for m in ms}) != 1:
+        raise CryptomatteError("matte shapes must match")
+    return np.clip(sum(ms), 0.0, 1.0).astype(np.float32)
+
+
+def matte_intersect(*mattes):
+    """Coverage intersection: product of coverages."""
+    if not mattes:
+        raise CryptomatteError("matte_intersect needs at least one matte")
+    ms = [_matte2d(m) for m in mattes]
+    if len({m.shape for m in ms}) != 1:
+        raise CryptomatteError("matte shapes must match")
+    out = np.ones_like(ms[0])
+    for m in ms:
+        out *= m
+    return out.astype(np.float32)
+
+
+def matte_subtract(a, b):
+    """a minus b coverage: a * (1 - b)."""
+    x, y = _matte2d(a, "a"), _matte2d(b, "b")
+    if x.shape != y.shape:
+        raise CryptomatteError("matte shapes must match")
+    return (x * (1.0 - y)).astype(np.float32)
+
+
+def matte_threshold(matte, threshold=0.5, softness=0.0):
+    """Hard or smoothstep-soft threshold of a coverage matte."""
+    if not 0.0 <= threshold <= 1.0 or softness < 0:
+        raise CryptomatteError("threshold 0..1, softness >= 0")
+    m = _matte2d(matte)
+    if softness == 0:
+        return (m >= threshold).astype(np.float32)
+    t = np.clip((m - threshold + softness) / (2 * softness), 0, 1)
+    return (t * t * (3 - 2 * t)).astype(np.float32)
+
+
+def _box2d(m, radius):
+    p = np.pad(m, radius, mode="edge")
+    for axis in (0, 1):
+        c = np.cumsum(p, axis=axis)
+        pad = list(c.shape); pad[axis] = 1
+        c = np.concatenate([np.zeros(pad), c], axis=axis)
+        k = 2 * radius + 1
+        hi = [slice(None)] * 2; lo = [slice(None)] * 2
+        hi[axis] = slice(k, None); lo[axis] = slice(None, -k)
+        p = (c[tuple(hi)] - c[tuple(lo)]) / k
+    return p
+
+
+def matte_feather(matte, radius=2, passes=1):
+    """Feather (blur) matte edges; radius px, repeated box = gaussian-ish."""
+    if radius < 1 or passes < 1:
+        raise CryptomatteError("radius/passes must be >= 1")
+    m = _matte2d(matte)
+    for _ in range(int(passes)):
+        m = _box2d(m, int(radius))
+    return np.clip(m, 0, 1).astype(np.float32)
+
+
+def matte_morph(matte, distance=1):
+    """Dilate (distance>0) or erode (<0) by |distance| px (3x3 steps)."""
+    m = _matte2d(matte)
+    steps = abs(int(distance))
+    for _ in range(steps):
+        p = np.pad(m, 1, mode="edge")
+        neigh = [p[dy:dy + m.shape[0], dx:dx + m.shape[1]]
+                 for dy in range(3) for dx in range(3)]
+        m = np.max(neigh, axis=0) if distance > 0 else np.min(neigh, axis=0)
+    return m.astype(np.float32)
+
+
+def matte_bbox(matte, threshold=0.0):
+    """(x0, y0, x1, y1) inclusive-exclusive bbox above threshold, or None."""
+    m = _matte2d(matte)
+    ys, xs = np.nonzero(m > threshold)
+    if not len(xs):
+        return None
+    return int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+
+
+def matte_centroid(matte):
+    """Coverage-weighted (x, y) centroid, or None for an empty matte."""
+    m = _matte2d(matte)
+    total = m.sum()
+    if total <= 0:
+        return None
+    yy, xx = np.mgrid[0:m.shape[0], 0:m.shape[1]]
+    return float((m * xx).sum() / total), float((m * yy).sum() / total)
+
+
+def matte_stats(matte):
+    """JSON-able coverage stats incl. bbox/centroid/edge fraction."""
+    m = _matte2d(matte)
+    return {"coverage_pixels": float(m.sum()),
+            "full_pixels": int((m >= 0.999).sum()),
+            "partial_pixels": int(((m > 0) & (m < 0.999)).sum()),
+            "empty_pixels": int((m <= 0).sum()),
+            "mean": float(m.mean()), "max": float(m.max()),
+            "bbox": matte_bbox(m), "centroid": matte_centroid(m)}
+
+
+def matte_to_rgba(matte, color=(1.0, 1.0, 1.0)):
+    """HxWx4 float32: colour with matte as alpha (premultiplied RGB)."""
+    m = _matte2d(matte)
+    c = np.asarray(color, dtype=np.float64)
+    if c.shape != (3,):
+        raise CryptomatteError("color must be an (r, g, b) triple")
+    out = np.empty(m.shape + (4,), dtype=np.float32)
+    out[..., :3] = (m[..., None] * c).astype(np.float32)
+    out[..., 3] = m
+    return out
+
+
+def pick_names(result, x, y):
+    """Ranked [(name, coverage), ...] at pixel (x, y) -- eyedropper pick.
+    Unknown ids report as ('<unknown:hex>', coverage)."""
+    if not (0 <= x < result.width and 0 <= y < result.height):
+        raise CryptomatteError(f"pick ({x}, {y}) outside "
+                               f"{result.width}x{result.height}")
+    by_id = {}
+    for name in result.manifest:
+        by_id[np.float32(id_float(name)).tobytes()] = name
+    picked = []
+    for layer in sorted(result.layers):
+        px = result.layers[layer][y, x]
+        for slot in (0, 2):
+            ident, cov = np.float32(px[slot]), float(px[slot + 1])
+            if cov > 0 and ident != 0:
+                name = by_id.get(ident.tobytes(),
+                                 f"<unknown:{ident.tobytes().hex()}>")
+                picked.append((name, cov))
+    return sorted(picked, key=lambda t: -t[1])
+
+
+def top_names(result, limit=10):
+    """Names ranked by total coverage pixels, biggest first."""
+    rows = [(name, float(result.matte(name).sum()))
+            for name in result.names]
+    return sorted(rows, key=lambda t: -t[1])[:int(limit)]
+
+
+def validate_cryptomatte(result):
+    """Structural audit -> dict(ok, problems, levels, names, coverage).
+    Catches: shape mismatch, coverage outside 0..1, per-pixel coverage
+    sum > 1+eps, manifest ids never appearing, unranked slots."""
+    problems = []
+    shapes = {tuple(a.shape) for a in result.layers.values()}
+    if len(shapes) > 1:
+        problems.append(f"layer shapes differ: {sorted(shapes)}")
+    total = None
+    seen_ids = set()
+    for layer, arr in sorted(result.layers.items()):
+        a = np.asarray(arr)
+        if a.ndim != 3 or a.shape[2] != 4:
+            problems.append(f"{layer}: not HxWx4")
+            continue
+        for slot in (1, 3):
+            cov = a[..., slot]
+            if cov.min() < -1e-6 or cov.max() > 1 + 1e-6:
+                problems.append(f"{layer}: coverage outside 0..1")
+            total = cov.astype(np.float64) if total is None \
+                else total + cov
+        if np.any(a[..., 1] + 1e-6 < a[..., 3]):
+            problems.append(f"{layer}: slots not ranked by coverage")
+        for slot in (0, 2):
+            ids = a[..., slot][a[..., slot + 1] > 0]
+            seen_ids.update(np.float32(v).tobytes() for v in np.unique(ids))
+    if total is not None and float(total.max()) > 1.001:
+        problems.append(f"per-pixel coverage sums to {total.max():.3f} > 1")
+    for name in result.manifest:
+        if np.float32(id_float(name)).tobytes() not in seen_ids:
+            problems.append(f"manifest name {name!r} never appears")
+    return {"ok": not problems, "problems": problems,
+            "levels": len(result.layers), "names": result.names,
+            "max_pixel_coverage": float(total.max()) if total is not None
+            else 0.0}
+
+
+def relabel_cryptomatte(result, mapping, levels=None):
+    """Rename/merge labels: mapping old->new (unmapped keep their name;
+    several olds -> one new unions their coverage). Re-encoded ranked."""
+    coverages: dict[str, np.ndarray] = {}
+    for name in result.names:
+        new = mapping.get(name, name)
+        m = result.matte(name).astype(np.float64)
+        coverages[new] = m if new not in coverages else \
+            np.clip(coverages[new] + m, 0.0, 1.0)
+    return encode_cryptomatte(
+        coverages, layer_name=result.layer_name,
+        levels=levels or max(1, len(result.layers)))
+
+
+def merge_cryptomattes(a, b, levels=None):
+    """Merge two results (same size/layer kind); same-name coverage takes
+    the max, so merging a result with itself is idempotent."""
+    if (a.width, a.height) != (b.width, b.height):
+        raise CryptomatteError("merge sizes must match")
+    coverages = {n: a.matte(n).astype(np.float64) for n in a.names}
+    for name in b.names:
+        m = b.matte(name).astype(np.float64)
+        coverages[name] = m if name not in coverages else \
+            np.maximum(coverages[name], m)
+    return encode_cryptomatte(
+        coverages, layer_name=a.layer_name,
+        levels=levels or max(len(a.layers), len(b.layers), 1))
+
+
+def coverage_histogram(result, bins=10):
+    """Per-name coverage histogram counts over (0, 1] in ``bins`` buckets."""
+    if bins < 1:
+        raise CryptomatteError("bins must be >= 1")
+    out = {}
+    for name in result.names:
+        m = result.matte(name)
+        counts, _ = np.histogram(m[m > 0], bins=bins, range=(0.0, 1.0))
+        out[name] = [int(c) for c in counts]
+    return out
+
+
+def breadth_selftest():
+    """Deterministic proof on overlapping fractional coverages."""
+    hero = np.zeros((24, 32), np.float32); hero[4:16, 4:20] = 1.0
+    hero[4:16, 20] = 0.5
+    tree = np.zeros((24, 32), np.float32); tree[8:20, 14:28] = 0.4
+    hero[8:16, 14:20] = 0.6  # physical overlap: 0.6 + 0.4 = 1
+    crypto = encode_cryptomatte({"hero": hero, "tree": tree}, levels=2)
+    checks = {}
+    checks["validate"] = validate_cryptomatte(crypto)["ok"]
+    checks["pick"] = pick_names(crypto, 16, 10)[0][0] == "hero" and \
+        abs(dict(pick_names(crypto, 16, 10))["tree"] - 0.4) < 1e-6
+    checks["top"] = top_names(crypto)[0][0] == "hero"
+    u = matte_union(hero, tree)
+    checks["algebra"] = bool(u.max() <= 1.0 and np.allclose(
+        matte_subtract(u, tree), u * (1 - tree), atol=1e-6)
+        and abs(matte_intersect(hero, tree)[10, 16] - 0.24) < 1e-6)
+    checks["threshold"] = bool(matte_threshold(hero, 0.5)[10, 20] == 1
+                               and matte_threshold(hero, .5, .25)[10, 20]
+                               == 0.5)
+    checks["feather_morph"] = bool(
+        matte_feather(hero, 2).max() <= 1.0
+        and matte_morph(hero, 1).sum() > hero.sum()
+        and matte_morph(hero, -1).sum() < hero.sum())
+    stats = matte_stats(hero)
+    checks["stats"] = bool(stats["bbox"] == (4, 4, 21, 16)
+                           and abs(stats["centroid"][0] - 11.25) < 0.2
+                           and matte_to_rgba(hero).shape == (24, 32, 4))
+    merged = relabel_cryptomatte(crypto, {"hero": "cast", "tree": "cast"})
+    checks["relabel_merge"] = bool(
+        merged.names == ["cast"]
+        and np.allclose(merged.matte("cast"), u, atol=1e-5)
+        and validate_cryptomatte(merge_cryptomattes(crypto, crypto))["ok"])
+    checks["histogram"] = sum(coverage_histogram(crypto)["tree"]) == \
+        int((tree > 0).sum())
+    assert all(checks.values()), checks
+    return {"module": "cryptomatte", "checks": checks,
+            "top": top_names(crypto), "hero_stats": stats}
+
+
+__all__ += ["matte_union", "matte_intersect", "matte_subtract",
+            "matte_threshold", "matte_feather", "matte_morph", "matte_bbox",
+            "matte_centroid", "matte_stats", "matte_to_rgba", "pick_names",
+            "top_names", "validate_cryptomatte", "relabel_cryptomatte",
+            "merge_cryptomattes", "coverage_histogram", "breadth_selftest"]

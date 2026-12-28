@@ -70,6 +70,8 @@ __all__ = [
     "apply_uniforms", "install_multilight", "MultiLightHandle",
     "stock_shaders", "render_with_lights",
     "shade_point", "render_proof_png", "proof_lights", "cheat_sheet",
+    "estimate_contribution", "cull_lights", "cluster_lights",
+    "select_lights_importance", "shade_point_grouped",
 ]
 
 
@@ -199,7 +201,8 @@ def _normalize_one(light):
     if kind not in _TYPE:
         raise ValueError(f"Unknown light kind {kind!r}. Valid: sun, point, "
                          "spot, area. Fix: use lights.sun()/point()/spot()/area().")
-    power = float(_get(light, "power", 1.0))
+    power = float(_get(light, "power", 1.0)) * \
+        (2.0 ** float(_get(light, "exposure", 0.0) or 0.0))
     if not math.isfinite(power) or power < 0:
         raise ValueError(f"light power must be finite and >= 0, got {power!r}.")
     # Shadow spec (shadow_atlas.py): cast_shadow + ShadowParams-shaped
@@ -223,7 +226,15 @@ def _normalize_one(light):
            "shadow_radius": _sh("radius", 1.0),
            "shadow_near": _sh("near", 0.1),
            "shadow_far": _sh("far", 100.0),
-           "shadow_strength": min(1.0, max(0.0, _sh("strength", 1.0)))}
+           "shadow_strength": min(1.0, max(0.0, _sh("strength", 1.0))),
+           "diffuse_factor": float(_get(light, "diffuse_factor", 1.0)),
+           "glossy_factor": float(_get(light, "glossy_factor",
+                                        _get(light, "specular_factor", 1.0))),
+           "transmission_factor": float(_get(light, "transmission_factor", 1.0)),
+           "volume_factor": float(_get(light, "volume_factor", 1.0)),
+           "light_group": _get(light, "light_group"),
+           "multiple_importance": bool(_get(light, "multiple_importance", True)),
+           "ies": _get(light, "ies"), "gobo": _get(light, "gobo")}
     if kind in ("sun", "directional"):
         # Core convention: direction points *toward* the sun.
         out["direction"] = _unit(_vec(_get(light, "direction",
@@ -268,10 +279,20 @@ def _normalize_one(light):
             raise ValueError(f"area width/height must be > 0, got "
                              f"{width}x{height}.")
         shape = str(_get(light, "shape", "rect")).lower()
-        if shape not in ("rect", "disk"):
-            raise ValueError(f"area shape must be 'rect' or 'disk', "
+        shape = {"rectangle": "rect", "circle": "disk"}.get(shape, shape)
+        if shape not in ("rect", "square", "disk", "ellipse"):
+            raise ValueError(f"area shape must be rect/square/disk/ellipse, "
                              f"got {shape!r}.")
-        area = math.pi * (width / 2) ** 2 if shape == "disk" else width * height
+        if shape == "square":
+            height = width
+        area = (math.pi * (width / 2) ** 2 if shape == "disk" else
+                math.pi * width / 2 * height / 2 if shape == "ellipse"
+                else width * height)
+        out.update(spread_deg=float(_get(light, "spread_deg", 180.0) or 180.0),
+                   two_sided=bool(_get(light, "two_sided", False)),
+                   is_portal=bool(_get(light, "is_portal", False)),
+                   barn_door=_get(light, "barn_door"),
+                   grid_angle_deg=_get(light, "grid_angle_deg"))
         out["radius"] = math.sqrt(max(area, 0.0) / math.pi)
         out["width"], out["height"], out["shape"] = width, height, shape
         out["area_m2"] = area
@@ -931,6 +952,172 @@ def render_with_lights(renderer, scene, camera, lights, truncate=False,
         return renderer.render(scene, camera, **render_kwargs)
 
 
+
+# --------------------------------- IES/gobo CPU factor, culling, light tree
+def _ies_gobo_factor(light, point):
+    """IES candela + gobo cookie factor for point/spot CPU shading.
+    Specs may be lights.IESProfile/GoboPattern objects, preset names or
+    dicts. (GL path: not packed into uniforms yet -- CPU/proof only,
+    stated plainly rather than silently dropped in docs.)"""
+    factor = 1.0
+    ies, gobo = light.get("ies"), light.get("gobo")
+    if ies is None and gobo is None:
+        return 1.0
+    lights_mod = _sibling("lights")
+    delta = tuple(point[k] - light["position"][k] for k in range(3))
+    d = math.sqrt(sum(c * c for c in delta))
+    if d < 1e-12:
+        return 1.0
+    emit = tuple(c / d for c in delta)
+    if ies is not None:
+        profile = lights_mod.IESProfile.from_dict(ies)
+        if light["kind"] in ("spot", "spotlight"):
+            cosang = min(1.0, max(-1.0, sum(emit[k] * light["direction"][k]
+                                            for k in range(3))))
+            factor *= profile.factor_at(math.degrees(math.acos(cosang)))
+        else:  # point: IES nadir = straight down
+            factor *= profile.factor_at(
+                math.degrees(math.acos(min(1.0, max(-1.0, -emit[2])))),
+                math.degrees(math.atan2(emit[1], emit[0])) % 360)
+    if gobo is not None and light["kind"] in ("spot", "spotlight"):
+        pattern = lights_mod.GoboPattern.from_dict(gobo)
+        direction = light["direction"]
+        helper = (0.0, 0.0, 1.0) if abs(direction[2]) < 0.9 else (0.0, 1.0, 0.0)
+        right = _unit((direction[1] * helper[2] - direction[2] * helper[1],
+                       direction[2] * helper[0] - direction[0] * helper[2],
+                       direction[0] * helper[1] - direction[1] * helper[0]),
+                      "gobo right")
+        up = (right[1] * direction[2] - right[2] * direction[1],
+              right[2] * direction[0] - right[0] * direction[2],
+              right[0] * direction[1] - right[1] * direction[0])
+        axial = max(sum(delta[k] * direction[k] for k in range(3)), 1e-9)
+        cos_outer = light.get("cos_outer", -1.0)
+        tan_half = math.sqrt(max(1 - cos_outer ** 2, 1e-9)) / max(cos_outer, 1e-9) \
+            if cos_outer > 0 else 1.0
+        u = sum(delta[k] * right[k] for k in range(3)) / (axial * tan_half)
+        v = sum(delta[k] * up[k] for k in range(3)) / (axial * tan_half)
+        factor *= pattern.factor(u, v) if abs(u) <= 1 and abs(v) <= 1 else 0.0
+    return factor
+
+
+def estimate_contribution(light, point, normal=None):
+    """Cheap upper-bound contribution of one light at a point (for
+    culling / light-tree weights): power falloff x cone x NdotL x
+    luminance, area lights via solid-angle approximation."""
+    norm = _normalize_one(light) if not (isinstance(light, dict)
+                                         and "cos_outer" in light) else light
+    if not norm["enabled"] or norm["power"] <= 0:
+        return 0.0
+    p = _vec(point, "point")
+    lum = 0.2126 * norm["rgb"][0] + 0.7152 * norm["rgb"][1] + 0.0722 * norm["rgb"][2]
+    if norm["kind"] in ("sun", "directional"):
+        atten, l = norm["power"], norm["direction"]
+    else:
+        delta = tuple(norm["position"][k] - p[k] for k in range(3))
+        d = math.sqrt(sum(c * c for c in delta))
+        l = tuple(c / max(d, 1e-9) for c in delta)
+        if norm["range"] > 0 and d >= norm["range"]:
+            return 0.0
+        if norm["kind"] in ("area", "softbox", "rect"):
+            cos_emit = max(0.0, -sum(norm["direction"][k] * l[k] for k in range(3)))
+            atten = norm["power"] * cos_emit / (math.pi * max(d, 0.05) ** 2)
+        else:
+            atten = norm["power"] / math.sqrt(d * d + norm["radius"] ** 2) ** norm["decay"]
+            if norm["kind"] in ("spot", "spotlight"):
+                cosang = -sum(l[k] * norm["direction"][k] for k in range(3))
+                if cosang <= norm["cos_outer"]:
+                    return 0.0
+        atten *= _ies_gobo_factor(norm, p)
+    if normal is not None:
+        n = _unit(_vec(normal, "normal"), "normal")
+        atten *= max(0.0, sum(n[k] * l[k] for k in range(3)))
+    return atten * lum * norm.get("diffuse_factor", 1.0)
+
+
+def cull_lights(lights, point, normal=None, max_lights=MAX_LIGHTS,
+                min_contribution=0.0):
+    """Keep the strongest lights at a point (tiled/clustered forward
+    culling): returns (kept_normalized, dropped_names) sorted by
+    estimated contribution descending."""
+    norm = normalize_lights(lights)
+    scored = sorted(((estimate_contribution(n, point, normal), n)
+                     for n in norm), key=lambda t: -t[0])
+    kept = [n for score, n in scored
+            if score > min_contribution][:int(max_lights)]
+    kept_ids = {id(n) for n in kept}
+    return kept, [n["name"] for _, n in scored if id(n) not in kept_ids]
+
+
+def cluster_lights(lights, bounds, resolution=(4, 4, 4), max_per_cluster=MAX_LIGHTS):
+    """Clustered-forward assignment: {(i,j,k): [light names]} for grid
+    cells over bounds; a light joins cells within its range (sun/area
+    with no range join all), capped per cluster by contribution at the
+    cell centre."""
+    lo, hi = _vec(bounds[0], "bounds lo"), _vec(bounds[1], "bounds hi")
+    res = tuple(int(r) for r in resolution)
+    if len(res) != 3 or min(res) < 1 or any(hi[i] <= lo[i] for i in range(3)):
+        raise ValueError(f"bad cluster bounds/resolution {bounds!r} {resolution!r}.")
+    norm = normalize_lights(lights)
+    out = {}
+    for idx in [(i, j, k) for i in range(res[0]) for j in range(res[1])
+                for k in range(res[2])]:
+        centre = tuple(lo[a] + (idx[a] + 0.5) / res[a] * (hi[a] - lo[a])
+                       for a in range(3))
+        cell_r = 0.5 * math.sqrt(sum(((hi[a] - lo[a]) / res[a]) ** 2
+                                     for a in range(3)))
+        members = []
+        for n in norm:
+            if n["kind"] in ("sun", "directional") or not n["range"]:
+                members.append(n)
+            else:
+                d = math.sqrt(sum((n["position"][a] - centre[a]) ** 2
+                                  for a in range(3)))
+                if d <= n["range"] + cell_r:
+                    members.append(n)
+        members.sort(key=lambda n: -estimate_contribution(n, centre))
+        out[idx] = [n["name"] for n in members[:int(max_per_cluster)]]
+    return out
+
+
+def select_lights_importance(lights, point, normal=None, count=4, seed=0):
+    """Light-tree style stochastic selection (Cycles light tree subset):
+    sample ``count`` lights with probability proportional to estimated
+    contribution (deterministic given seed, systematic resampling).
+    Returns [(normalized_light, pdf, weight)] where weight=1/(count*pdf)
+    so sum(weight * contribution) is an unbiased estimator."""
+    import random as _random
+    norm = normalize_lights(lights)
+    scores = [estimate_contribution(n, point, normal) for n in norm]
+    total = sum(scores)
+    if total <= 0 or not norm:
+        return []
+    count = max(1, int(count))
+    rng = _random.Random(seed)
+    start = rng.random() / count
+    picks, cumulative, j = [], 0.0, 0
+    for i in range(count):
+        target = (start + i / count) * total
+        while j < len(norm) - 1 and cumulative + scores[j] < target:
+            cumulative += scores[j]; j += 1
+        pdf = scores[j] / total
+        if pdf > 0:
+            picks.append((norm[j], pdf, 1.0 / (count * pdf)))
+    return picks
+
+
+def shade_point_grouped(point, normal, view_dir, albedo, lights,
+                        roughness=0.7, metallic=0.0):
+    """Light-group passes: {group: linear RGB} summing to shade_point
+    (ungrouped under None)."""
+    norm = normalize_lights(lights)
+    groups = {}
+    for n in norm:
+        groups.setdefault(n.get("light_group"), []).append(n)
+    return {g: shade_point(point, normal, view_dir, albedo, members,
+                           roughness, metallic)
+            for g, members in groups.items()}
+
+
 # ------------------------------------------------------------ CPU reference
 def shade_point(point, normal, view_dir, albedo, lights, roughness=0.7,
                 metallic=0.0, visibility=None):
@@ -952,9 +1139,21 @@ def shade_point(point, normal, view_dir, albedo, lights, roughness=0.7,
             continue
         if light["kind"] in ("area", "softbox", "rect"):
             _ltc = _sibling("area_ltc")
+            # diffuse/glossy contribution split via two LTC evaluations
+            # (metallic=1, albedo=white isolates specular approximately
+            # only when factors differ; exact path is factor==1).
             rgb = _ltc.ltc_shade(p, n, v, base, light,
                                  roughness=roughness, metallic=metallic,
                                  visibility=vis)
+            df, gf = light.get("diffuse_factor", 1.0), light.get("glossy_factor", 1.0)
+            if df != 1.0 or gf != 1.0:
+                comp = _ltc.ltc_components(p, n, v, light, roughness)
+                amp_a, amp_c = comp["amp"]
+                rgb = tuple(comp["radiance"] * comp["rgb"][k] * vis * (
+                    base[k] * comp["diffuse"] * df +
+                    ((0.04 + (base[k] - 0.04) * metallic) * amp_a +
+                     (1 - (0.04 + (base[k] - 0.04) * metallic)) * amp_c)
+                    * comp["specular"] * gf) for k in range(3))
             for k in range(3):
                 total[k] += rgb[k]
             continue
@@ -981,7 +1180,7 @@ def shade_point(point, normal, view_dir, albedo, lights, roughness=0.7,
                     t = min(1.0, max(0.0, (cosang - light["cos_outer"])
                                      / (light["cos_inner"] - light["cos_outer"])))
                     atten *= t * t * (3 - 2 * t)
-            atten *= vis
+            atten *= vis * _ies_gobo_factor(light, p)
         nl = max(0.0, sum(n[k] * l[k] for k in range(3)))
         if nl <= 0.0 or atten <= 0.0:
             continue
@@ -991,8 +1190,9 @@ def shade_point(point, normal, view_dir, albedo, lights, roughness=0.7,
         for k in range(3):
             spec = (0.055 + (base[k] - 0.055) * metallic) \
                 * (1.0 - 0.72 * roughness) * shine
-            total[k] += atten * light["rgb"][k] * (base[k] * nl
-                                                   + spec * nl * 2.8)
+            total[k] += atten * light["rgb"][k] * (
+                base[k] * nl * light.get("diffuse_factor", 1.0)
+                + spec * nl * 2.8 * light.get("glossy_factor", 1.0))
     return tuple(total)
 
 

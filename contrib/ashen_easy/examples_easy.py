@@ -50,6 +50,8 @@ __all__ = [
     "describe_example", "describe_examples",
     "check_example", "check_examples",
     "map_short_scene", "film_shot_scene", "product_scene", "city_scene",
+    "FILM_EXAMPLE_NAMES", "list_film_examples", "film_example_spec",
+    "describe_film_example", "check_film_examples",
 ]
 
 EXAMPLE_NAMES = ("map_short", "film_shot", "product", "city")
@@ -538,3 +540,88 @@ if __name__ == "__main__":  # python -m ashen_easy.examples_easy
               f"camera={_d['camera']}, "
               f"render={_d['render']['width']}x{_d['render']['height']}, "
               f"check={'OK' if _c['ok'] else _c['issues']}")
+
+
+# --------------------------------------------------------------------------
+# Film examples: spec + film words + shot list (golden-ready, JSON-able).
+# Separate from the four gallery scenes so list_examples() stays stable.
+# --------------------------------------------------------------------------
+FILM_EXAMPLE_NAMES = ("vertical_short", "product_orbit", "establishing",
+                      "dialogue", "aerial_reveal")
+
+def _film_specs():
+    hero = [{"shape": "box", "name": "plinth", "size": [2.2, 2.2, 0.5],
+             "at": [0, 0, 0], "color": "terracotta"},
+            {"shape": "sphere", "name": "hero_orb", "radius": 0.7,
+             "at": [0, 0, 0.5], "material": "gold"}]
+    return {
+        "vertical_short": {"name": "vertical_short", "lighting": "sunset",
+            "ground": "sand", "items": hero,
+            "film": {"shot": "medium", "move": "push", "aspect": "9:16",
+                     "seconds": 4, "fps": 24, "subject_height": 1.9},
+            "shots": [{"name": "hook", "shot": "close_up", "move": "push", "seconds": 2},
+                      {"name": "reveal", "shot": "wide", "move": "crane_up", "seconds": 3}]},
+        "product_orbit": {"name": "product_orbit", "lighting": "studio",
+            "ground": "white", "items": [
+                {"shape": "cylinder", "name": "pedestal", "radius": 1.1,
+                 "height": 0.25, "at": [0, 0, 0], "color": "charcoal"},
+                {"shape": "torus", "name": "ring", "radius": 0.7, "tube": 0.22,
+                 "at": [0, 0, 0.25], "material": "copper"}],
+            "film": {"shot": "close_up", "move": "orbit", "aspect": "1:1",
+                     "seconds": 6, "fps": 24, "subject_height": 1.2}},
+        "establishing": {"name": "establishing", "lighting": "morning",
+            "ground": "sage", "items": hero + [
+                {"shape": "column", "name": f"col_{i}", "radius": 0.28,
+                 "height": 3.0, "at": [x, 2.0, 0], "material": "stone"}
+                for i, x in enumerate((-3.6, -1.8, 1.8, 3.6))],
+            "film": {"shot": "extreme_wide", "move": "crane_up",
+                     "aspect": "2.39:1", "seconds": 8, "fps": 24,
+                     "subject_height": 3.2}},
+        "dialogue": {"name": "dialogue", "lighting": "dramatic",
+            "ground": "stone", "items": [
+                {"shape": "cylinder", "name": "speaker_a", "radius": 0.35,
+                 "height": 1.7, "at": [-0.9, 0, 0], "color": "lapis"},
+                {"shape": "cylinder", "name": "speaker_b", "radius": 0.35,
+                 "height": 1.7, "at": [0.9, 0.4, 0], "color": "terracotta"}],
+            "film": {"shot": "over_shoulder", "move": "handheld",
+                     "aspect": "16:9", "seconds": 5, "fps": 24,
+                     "subject_height": 1.7},
+            "shots": [{"name": "a", "shot": "medium_close", "move": "still", "seconds": 3},
+                      {"name": "b", "shot": "close_up", "move": "push", "seconds": 3}]},
+        "aerial_reveal": {"name": "aerial_reveal", "lighting": "noon",
+            "ground": "sage", "items": hero,
+            "film": {"shot": "aerial", "move": "flyover", "aspect": "16:9",
+                     "seconds": 6, "fps": 24, "subject_height": 2.0}},
+    }
+
+
+def list_film_examples():
+    return list(FILM_EXAMPLE_NAMES)
+
+
+def film_example_spec(name):
+    """Fresh golden-ready spec (items + film + shots) -- safe to mutate."""
+    key = str(name).strip().lower().replace(" ", "_").replace("-", "_")
+    specs = _film_specs()
+    if key not in specs:
+        close = difflib.get_close_matches(key, list(specs), n=1, cutoff=0.5)
+        hint = f" Did you mean '{close[0]}'?" if close else ""
+        raise EasyError(f"Unknown film example '{name}'.{hint} Valid: "
+                        f"{', '.join(FILM_EXAMPLE_NAMES)}.")
+    return copy.deepcopy(specs[key])
+
+
+def describe_film_example(name):
+    from .golden import preview
+    spec = film_example_spec(name)
+    info = preview(spec)
+    return {"name": spec["name"], "objects": info["scene_objects"],
+            "film": info["film"], "shots": info["shots"],
+            "items": len(spec["items"])}
+
+
+def check_film_examples():
+    """{'ok', 'examples': {name: check dict}} via golden.check (no render)."""
+    from .golden import check
+    reports = {n: check(film_example_spec(n)) for n in FILM_EXAMPLE_NAMES}
+    return {"ok": all(r["ok"] for r in reports.values()), "examples": reports}
