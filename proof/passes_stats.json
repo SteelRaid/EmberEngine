@@ -1,0 +1,179 @@
+{
+ "width": 640,
+ "height": 360,
+ "objects": 5,
+ "color": {
+  "shape": [
+   360,
+   640,
+   4
+  ],
+  "dtype": "float32",
+  "min": 0.0,
+  "max": 4.592885494232178,
+  "mean": 0.8240176439285278,
+  "finite": true,
+  "coverage": 0.6704123263888889,
+  "hdr_pixels_over_1": 132495
+ },
+ "depth": {
+  "shape": [
+   360,
+   640
+  ],
+  "dtype": "float32",
+  "min": 5.423687934875488,
+  "max": 250.0,
+  "mean": 88.23088836669922,
+  "finite": true
+ },
+ "normal": {
+  "shape": [
+   360,
+   640,
+   3
+  ],
+  "dtype": "float32",
+  "min": -1.0,
+  "max": 1.0,
+  "mean": 0.17902939021587372,
+  "finite": true,
+  "hit_pixels": 154463,
+  "unit_length_max_error": 5.960464477539063e-08
+ },
+ "object_id": {
+  "shape": [
+   360,
+   640
+  ],
+  "dtype": "int32",
+  "min": 0.0,
+  "max": 5.0,
+  "mean": 0.9581727430555556,
+  "finite": true,
+  "unique_ids": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "pixels_per_id": {
+   "0": 75937,
+   "1": 125888,
+   "2": 9866,
+   "3": 6300,
+   "4": 5802,
+   "5": 6607
+  }
+ },
+ "emission": {
+  "shape": [
+   360,
+   640,
+   3
+  ],
+  "dtype": "float32",
+  "min": 0.0,
+  "max": 3.0,
+  "mean": 0.04340993985533714,
+  "finite": true,
+  "lit_pixels": 6607
+ },
+ "render_seconds": 5.61,
+ "exr_header": {
+  "width": 640,
+  "height": 360,
+  "compression": 0,
+  "channels": {
+   "color.A": "float",
+   "color.B": "float",
+   "color.G": "float",
+   "color.R": "float",
+   "depth.Z": "float",
+   "emission.B": "float",
+   "emission.G": "float",
+   "emission.R": "float",
+   "normal.X": "float",
+   "normal.Y": "float",
+   "normal.Z": "float",
+   "object_id.ID": "uint"
+  },
+  "data_window": [
+   0,
+   0,
+   639,
+   359
+  ]
+ },
+ "objects_table": [
+  {
+   "index": 0,
+   "id": 1,
+   "name": "ground",
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "index": 1,
+   "id": 2,
+   "name": "box",
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "index": 2,
+   "id": 3,
+   "name": "sphere",
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "index": 3,
+   "id": 4,
+   "name": "cone",
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "index": 4,
+   "id": 5,
+   "name": "lamp",
+   "emission": [
+    3.0,
+    1.3523573485146705,
+    0.18903005295950304
+   ]
+  }
+ ],
+ "metadata": {
+  "passes": [
+   "color",
+   "depth",
+   "normal",
+   "object_id",
+   "emission"
+  ],
+  "normal_space": "world",
+  "background": true,
+  "far": 250.0,
+  "near": 0.08,
+  "triangles": 1228,
+  "objects": 5,
+  "color_space": "linear HDR RGBA, alpha 0 = background",
+  "depth_units": "metres from camera, background = far"
+ }
+}

@@ -1,0 +1,130 @@
+{
+  "render_seconds": 16.51,
+  "resolution": [
+    480,
+    270
+  ],
+  "passes_rendered": [
+    "color",
+    "depth",
+    "normal",
+    "object_id",
+    "emission",
+    "mist",
+    "uv",
+    "vector",
+    "position",
+    "diffuse",
+    "glossy",
+    "transmission",
+    "volume",
+    "ao",
+    "shadow",
+    "environment",
+    "material_id",
+    "albedo",
+    "diffuse_color",
+    "glossy_color",
+    "diffuse_direct",
+    "diffuse_indirect",
+    "glossy_direct",
+    "glossy_indirect",
+    "transmission_direct",
+    "transmission_indirect",
+    "volume_direct",
+    "volume_indirect",
+    "shadow_catcher"
+  ],
+  "pass_count": 29,
+  "known_pass_count": 29,
+  "shadow_catcher": {
+    "objects": [
+      "ground"
+    ],
+    "lights": [
+      "sun"
+    ],
+    "rays": 79715,
+    "ground_pixels": 79715,
+    "shadow_pixels_alpha_gt_0.99": 1224,
+    "transparent_pixels": 128376,
+    "alpha_outside_ground_max": 0.0,
+    "alpha_vs_1_minus_shadow_max_err": 0.0,
+    "composite_lit_pixels_bg_identical": true
+  },
+  "direct_indirect_pair_sum_max_err": {
+    "diffuse": 2.384185791015625e-07,
+    "glossy": 0.0,
+    "transmission": 1.1920928955078125e-07,
+    "volume": 0.0
+  },
+  "volume_direct_max": 0.0,
+  "exr": {
+    "bytes": 7684020,
+    "channels": 77,
+    "has_shadow_catcher_rgba": true,
+    "reload_shadow_catcher_exact": true,
+    "reload_diffuse_direct_exact": true,
+    "reload_pass_count": 29
+  },
+  "png_panels": [
+    "beauty",
+    "shadow_catcher",
+    "plate",
+    "objects+shadow on plate",
+    "shadow",
+    "ao",
+    "diffuse_direct",
+    "diffuse_indirect",
+    "glossy_direct",
+    "glossy_indirect",
+    "transmission_direct",
+    "volume_indirect"
+  ],
+  "png_bytes": 96999,
+  "pixel_vs_upstream": {
+    "meridian": {
+      "identical": false,
+      "shape_a": [
+        360,
+        640,
+        3
+      ],
+      "shape_b": [
+        360,
+        640,
+        3
+      ],
+      "dtype_a": "uint8",
+      "dtype_b": "uint8",
+      "sha256_a": "71ea502b4afd65c7c2fd8061af028a913fadbe65039f95686618f0431afb5f2e",
+      "sha256_b": "f6a6118507e10ac0d1ee77822b7aa90b3ff664b17bfcb4b0afd5c6b8fd2a65ce",
+      "pixels_total": 230400,
+      "pixels_differing": 6344,
+      "max_channel_diff": 42.0,
+      "mean_abs_diff": 0.026163194444444444
+    },
+    "colonnade": {
+      "identical": false,
+      "shape_a": [
+        360,
+        640,
+        3
+      ],
+      "shape_b": [
+        360,
+        640,
+        3
+      ],
+      "dtype_a": "uint8",
+      "dtype_b": "uint8",
+      "sha256_a": "27d290d476f30a4e0eebf664837bf0594db8a84a78c919b0aecd797c71bd06c8",
+      "sha256_b": "7f34c83a39a530f75f811a218b2b0ec7001d42e5298149e83ed2d3e696712baa",
+      "pixels_total": 230400,
+      "pixels_differing": 269,
+      "max_channel_diff": 6.0,
+      "mean_abs_diff": 0.0005714699074074074
+    }
+  },
+  "pixel_note": "fork core vs upstream HEAD at 640x360; NOT pixel-identical on current fork core (see counts) -- the check is implemented/proved, identity is not claimed"
+}

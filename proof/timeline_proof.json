@@ -1,0 +1,300 @@
+{
+  "checks": [
+    {
+      "name": "preset shorts exact",
+      "ok": true,
+      "detail": "{'name': 'shorts', 'width': 1080, 'height': 1920, 'fps': 60, 'crf': 18, 'video_codec': 'libx264', 'pix_fmt': 'yuv420p', 'audio_codec': 'aac', 'audio_bitrate': '192k', 'container': 'mp4', 'description': '9:16 Shorts/Reels/TikTok, 1080x1920 @ 60fps', 'aspect': '9:16', 'orientation': 'portrait', 'megapixels': 2.074}"
+    },
+    {
+      "name": "preset alias 9:16",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "frame math 2s@60",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "custom half preset 9:16",
+      "ok": true,
+      "detail": "{'name': 'shorts_half', 'width': 540, 'height': 960, 'fps': 60.0, 'crf': 18, 'video_codec': 'libx264', 'pix_fmt': 'yuv420p', 'audio_codec': 'aac', 'audio_bitrate': '192k', 'container': 'mp4', 'description': '', 'aspect': '9:16', 'orientation': 'portrait', 'megapixels': 0.518}"
+    },
+    {
+      "name": "caption inside frame",
+      "ok": true,
+      "detail": "{'kind': 'captions', 'preset': 'shorts', 'frame': [1080, 1920], 'rect': {'x': 65, 'y': 1190, 'width': 853, 'height': 250}, 'margins': {'left': 65, 'top': 1190, 'right': 162, 'bottom': 480}, 'note': 'Caption band above the Shorts bottom UI, left of the action rail.'}"
+    },
+    {
+      "name": "timeline validate clean",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "timeline duration 120f/2s",
+      "ok": true,
+      "detail": "{'name': 'shorts_proof', 'fps': 60.0, 'width': 1080, 'height': 1920, 'strips': 5, 'channels': [1, 2, 3, 4], 'transitions': 1, 'markers': 2, 'duration_frames': 120, 'duration_seconds': 2.0, 'duration_timecode': '00:00:02:00', 'issues': []}"
+    },
+    {
+      "name": "crossfade overlap 24f",
+      "ok": true,
+      "detail": "main starts 48"
+    },
+    {
+      "name": "strips_at(60) both scenes+text+audio",
+      "ok": true,
+      "detail": "['voice', 'intro', 'main', 'title', 'music']"
+    },
+    {
+      "name": "no gaps ch2",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "channels",
+      "ok": true,
+      "detail": "[1, 2, 3, 4]"
+    },
+    {
+      "name": "timeline save/load roundtrip",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "chapters",
+      "ok": true,
+      "detail": "00:00 Intro\n00:00 Main"
+    },
+    {
+      "name": "audio/duck/loudnorm filter specs present",
+      "ok": true,
+      "detail": "{'audio': {'voice': [], 'music': ['volume=-18dB']}, 'duck': 'sidechaincompress=threshold=0.063096:ratio=8:attack=20:release=300:makeup=1.000000:link=average:detection=rms', 'loudnorm': 'loudnorm=I=-14:TP=-1:LRA=11'}"
+    },
+    {
+      "name": "frame sequence 120 png %06d",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "missing frame detected",
+      "ok": true,
+      "detail": "[61]"
+    },
+    {
+      "name": "missing frame regenerated",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "crossfade frame colour between scenes",
+      "ok": true,
+      "detail": "{'early': (26.5, 47.3, 90.6), 'xfade': (25.4, 74.0, 88.8), 'late': (23.2, 96.0, 86.3)}"
+    },
+    {
+      "name": "audio wav written",
+      "ok": true,
+      "detail": "384044"
+    },
+    {
+      "name": "batch dedupe re-add",
+      "ok": true,
+      "detail": "{'pending': 2, 'running': 0, 'done': 0, 'failed': 0, 'skipped': 0, 'total': 2}"
+    },
+    {
+      "name": "batch run limit=1 renders A only",
+      "ok": true,
+      "detail": "{'pending': 1, 'running': 0, 'done': 1, 'failed': 0, 'skipped': 0, 'total': 2, 'rendered': ['timeline-shorts-540-63f8abdf'], 'failed_now': []}"
+    },
+    {
+      "name": "crash state persisted running",
+      "ok": true,
+      "detail": "{'pending': 0, 'running': 1, 'done': 1, 'failed': 0, 'skipped': 0, 'total': 2}"
+    },
+    {
+      "name": "resume requeues running, keeps done",
+      "ok": true,
+      "detail": "{'pending': 1, 'running': 0, 'done': 1, 'failed': 0, 'skipped': 0, 'total': 2}"
+    },
+    {
+      "name": "resume renders only B",
+      "ok": true,
+      "detail": "{'pending': 0, 'running': 0, 'done': 2, 'failed': 0, 'skipped': 0, 'total': 2, 'rendered': ['timeline-shorts-1080-c18680fd'], 'failed_now': []}"
+    },
+    {
+      "name": "done job A untouched by resume",
+      "ok": true,
+      "detail": "da890a5bcf8d82a1"
+    },
+    {
+      "name": "second resume nothing pending",
+      "ok": true,
+      "detail": "{'pending': 0, 'running': 0, 'done': 2, 'failed': 0, 'skipped': 0, 'total': 2}"
+    },
+    {
+      "name": "failed job recorded",
+      "ok": true,
+      "detail": "{'pending': 0, 'running': 0, 'done': 0, 'failed': 1, 'skipped': 0, 'total': 1, 'rendered': [], 'failed_now': ['temp-out-2b975e20']}"
+    },
+    {
+      "name": "failed not retried by default",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "failed retried on request",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "done-but-missing output requeued",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "540 output 9:16@60 + aac",
+      "ok": true,
+      "detail": "{'width': 540, 'height': 960, 'codec': 'h264', 'fps': '60/1', 'nb_frames': '120', 'duration_s': 2.0, 'audio_codec': 'aac', 'bytes': 95996}"
+    },
+    {
+      "name": "1080 output exact shorts 1080x1920@60 + aac",
+      "ok": true,
+      "detail": "{'width': 1080, 'height': 1920, 'codec': 'h264', 'fps': '60/1', 'nb_frames': '120', 'duration_s': 2.0, 'audio_codec': 'aac', 'bytes': 147681}"
+    },
+    {
+      "name": "durations ~2s",
+      "ok": true,
+      "detail": "(2.0, 2.0)"
+    },
+    {
+      "name": "contact sheet written",
+      "ok": true,
+      "detail": "65181"
+    }
+  ],
+  "preset": {
+    "name": "shorts",
+    "width": 1080,
+    "height": 1920,
+    "fps": 60,
+    "crf": 18,
+    "video_codec": "libx264",
+    "pix_fmt": "yuv420p",
+    "audio_codec": "aac",
+    "audio_bitrate": "192k",
+    "container": "mp4",
+    "description": "9:16 Shorts/Reels/TikTok, 1080x1920 @ 60fps",
+    "aspect": "9:16",
+    "orientation": "portrait",
+    "megapixels": 2.074
+  },
+  "safe_area": {
+    "kind": "shorts_ui",
+    "preset": "shorts",
+    "frame": [
+      1080,
+      1920
+    ],
+    "rect": {
+      "x": 43,
+      "y": 134,
+      "width": 875,
+      "height": 1402
+    },
+    "margins": {
+      "left": 43,
+      "top": 134,
+      "right": 162,
+      "bottom": 384
+    },
+    "note": "Conservative Shorts/Reels/TikTok UI overlay estimate: top bar, right action rail, bottom title block."
+  },
+  "caption_area": {
+    "kind": "captions",
+    "preset": "shorts",
+    "frame": [
+      1080,
+      1920
+    ],
+    "rect": {
+      "x": 65,
+      "y": 1190,
+      "width": 853,
+      "height": 250
+    },
+    "margins": {
+      "left": 65,
+      "top": 1190,
+      "right": 162,
+      "bottom": 480
+    },
+    "note": "Caption band above the Shorts bottom UI, left of the action rail."
+  },
+  "timeline": {
+    "name": "shorts_proof",
+    "fps": 60.0,
+    "width": 1080,
+    "height": 1920,
+    "strips": 5,
+    "channels": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "transitions": 1,
+    "markers": 2,
+    "duration_frames": 120,
+    "duration_seconds": 2.0,
+    "duration_timecode": "00:00:02:00",
+    "issues": []
+  },
+  "audio_filters": {
+    "voice": [],
+    "music": [
+      "volume=-18dB"
+    ]
+  },
+  "ducking_filter": "sidechaincompress=threshold=0.063096:ratio=8:attack=20:release=300:makeup=1.000000:link=average:detection=rms",
+  "loudnorm_filter": "loudnorm=I=-14:TP=-1:LRA=11",
+  "mean_rgb": {
+    "early_f10": [
+      26.5,
+      47.3,
+      90.6
+    ],
+    "xfade_f60": [
+      25.4,
+      74.0,
+      88.8
+    ],
+    "late_f110": [
+      23.2,
+      96.0,
+      86.3
+    ]
+  },
+  "probe_540": {
+    "width": 540,
+    "height": 960,
+    "codec": "h264",
+    "fps": "60/1",
+    "nb_frames": "120",
+    "duration_s": 2.0,
+    "audio_codec": "aac",
+    "bytes": 95996
+  },
+  "probe_1080": {
+    "width": 1080,
+    "height": 1920,
+    "codec": "h264",
+    "fps": "60/1",
+    "nb_frames": "120",
+    "duration_s": 2.0,
+    "audio_codec": "aac",
+    "bytes": 147681
+  },
+  "summary": {
+    "checks_passed": 34,
+    "checks_total": 34
+  }
+}

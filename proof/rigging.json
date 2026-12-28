@@ -1,0 +1,39 @@
+{
+  "fabrik": {
+    "distance": 1.1058162137686574e-07,
+    "iterations": 5,
+    "max_length_error": 5.551115123125783e-17,
+    "spline_distance": 8.326672684688674e-17,
+    "stretch_factor": 1.2,
+    "stretch_capped_end_x": 1.8
+  },
+  "twist": {
+    "lbs_max_radius": 9.813077866773595e-18,
+    "dqs_radius": 0.10000000000000003,
+    "rest_radius": 0.1,
+    "dqs_normal": [
+      0.0,
+      -2.2204460492503126e-16,
+      1.0
+    ]
+  },
+  "ik_fk_blend_distances": [
+    0.4815688586331808,
+    0.24723950637966752,
+    7.850462293418876e-17
+  ],
+  "shape_keys": {
+    "corrective_values": [
+      0.0,
+      0.5000000000000001,
+      1.0
+    ],
+    "relative_grin_total_offset": 0.09
+  },
+  "weights": {
+    "mirror_error": 0.0,
+    "smooth_spread_before": 1,
+    "smooth_spread_after": 0.5625
+  },
+  "retarget_angle_error_deg": 0.0
+}

@@ -1,0 +1,318 @@
+{
+  "wave": "wave19 A13 volumes smoke+fire VDB hero",
+  "scene": "unseen forge yard at dusk: simulated campfire + cabin chimney smoke, stone ring, logs, path, pines, hedge; hero rendered from VDB-read density+temperature grids",
+  "fire_sim": {
+    "resolution": [
+      36,
+      36,
+      52
+    ],
+    "size": [
+      3.6,
+      3.6,
+      5.2
+    ],
+    "origin": [
+      -3.5,
+      -1.8,
+      0.0
+    ],
+    "cells": 67392,
+    "filled_gt_0.01": 18451,
+    "total_density": 4962.14,
+    "max_density": 1.7531,
+    "max_temperature_k": 1370.0,
+    "centroid": [
+      -1.197,
+      0.056,
+      1.945
+    ],
+    "sim_time_s": 2.999999999999998
+  },
+  "smoke_sim": {
+    "resolution": [
+      36,
+      32,
+      48
+    ],
+    "size": [
+      4.4,
+      4.0,
+      6.0
+    ],
+    "origin": [
+      0.5,
+      -1.6,
+      2.4
+    ],
+    "cells": 55296,
+    "filled_gt_0.01": 8325,
+    "total_density": 742.59,
+    "max_density": 0.69,
+    "max_temperature_k": 611.6,
+    "centroid": [
+      3.341,
+      0.42,
+      4.48
+    ],
+    "sim_time_s": 3.9999999999999942
+  },
+  "material": {
+    "color": [
+      0.17,
+      0.15,
+      0.14
+    ],
+    "density": 2.6,
+    "anisotropy": 0.35,
+    "back_anisotropy": -0.4,
+    "back_weight": 0.15,
+    "absorption_color": [
+      0.42,
+      0.38,
+      0.34
+    ],
+    "emission_color": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "emission_strength": 0.0,
+    "blackbody_intensity": 5.5,
+    "blackbody_tint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "density_power": 0.85,
+    "density_offset": 0.0,
+    "multiple_scattering": 0.15
+  },
+  "camera": {
+    "position": [
+      0.3,
+      -8.8,
+      2.35
+    ],
+    "look_at": [
+      0.1,
+      0.0,
+      2.85
+    ],
+    "fov_deg": 50.0
+  },
+  "vdb_file": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a13_forge_yard.vdb",
+  "vdb_bytes": 294898,
+  "vdb_sha256": "d52d6476d93fbc12a1e5335e436c129d3af93db570d0c1f76e3cdbe57708e9bd",
+  "vdb_header": {
+    "file_version": 224,
+    "grid_count": 4,
+    "file_size": 294898
+  },
+  "vdb_roundtrip": {
+    "fire_density": {
+      "active_written": 20765,
+      "active_read": 20765,
+      "active_expected_from_sim": 20765,
+      "max_abs_value_err": 5.957584603422106e-08,
+      "bbox_read": [
+        [
+          8,
+          1,
+          0
+        ],
+        [
+          35,
+          35,
+          50
+        ]
+      ],
+      "voxel_size_read": 0.1
+    },
+    "fire_temperature": {
+      "active_written": 19888,
+      "active_read": 19888,
+      "active_expected_from_sim": 19888,
+      "max_abs_value_err": 6.098135509091662e-05,
+      "bbox_read": [
+        [
+          6,
+          0,
+          0
+        ],
+        [
+          35,
+          35,
+          49
+        ]
+      ],
+      "voxel_size_read": 0.1
+    },
+    "smoke_density": {
+      "active_written": 9608,
+      "active_read": 9608,
+      "active_expected_from_sim": 9608,
+      "max_abs_value_err": 2.9335308737721277e-08,
+      "bbox_read": [
+        [
+          12,
+          6,
+          0
+        ],
+        [
+          35,
+          26,
+          36
+        ]
+      ],
+      "voxel_size_read": 0.12222
+    },
+    "smoke_temperature": {
+      "active_written": 8450,
+      "active_read": 8450,
+      "active_expected_from_sim": 8450,
+      "max_abs_value_err": 3.03198133906335e-05,
+      "bbox_read": [
+        [
+          11,
+          6,
+          0
+        ],
+        [
+          35,
+          26,
+          35
+        ]
+      ],
+      "voxel_size_read": 0.12222
+    }
+  },
+  "thresholds": {
+    "density": 0.005,
+    "temperature_k": 300.0
+  },
+  "budget_predeclared": {
+    "sim_s_max": 30.0,
+    "hero_s_max": 240.0,
+    "wall_s_max": 900.0,
+    "peak_rss_mib_max": 900.0,
+    "freeze_heavy_before": "08:00 IST"
+  },
+  "measured": {
+    "sim_s": 21.61,
+    "vdb_write_read_s": 1.91,
+    "hero_s": 195.8,
+    "control_render_s": {
+      "vdb": 28.97,
+      "direct": 32.52,
+      "vol_off": 13.1,
+      "fire_only": 17.5,
+      "smoke_only": 12.5,
+      "blackbody_off": 24.5,
+      "density_half": 34.23
+    },
+    "wall_s": 393.8,
+    "peak_rss_mib": 666.1,
+    "started_ist": "2026-12-28T05:07:51+05:30",
+    "finished_ist": "2026-12-28T05:14:17+05:30"
+  },
+  "hero": {
+    "size": [
+      1280,
+      720
+    ],
+    "unique_colours": 19213,
+    "mean_rgb": [
+      72.0,
+      59.9,
+      70.9
+    ],
+    "mean": 67.59,
+    "std": 36.46,
+    "clipped_frac": 0.0,
+    "black_frac": 0.0
+  },
+  "hero_render_stats": {
+    "width": 1280,
+    "height": 720,
+    "steps": 32,
+    "shadow_steps": 8,
+    "mean_transmittance": 0.92716,
+    "mean_opacity": 0.07284,
+    "max_emission": 3.00404,
+    "mean_emission": 0.00885,
+    "mean_scattering": 0.00453,
+    "max_image": 3.10092,
+    "render_seconds": 195.7988
+  },
+  "diff_vdb_vs_vol_off": {
+    "changed_px_gt8": 20294,
+    "mean_abs_diff": 3.885
+  },
+  "diff_vdb_vs_direct_sim": {
+    "changed_px_gt8": 0,
+    "mean_abs_diff": 0.051
+  },
+  "diff_vdb_vs_blackbody_off": {
+    "changed_px_gt8": 3986,
+    "mean_abs_diff": 1.376
+  },
+  "metrics": {
+    "emission_roi_fire": {
+      "vdb": 0.05024,
+      "fire_only": 0.05033,
+      "smoke_only": 0.0,
+      "blackbody_off": 0.0,
+      "vol_off": 0.0
+    },
+    "opacity_roi_smoke": {
+      "vdb": 0.1838,
+      "smoke_only": 0.18356,
+      "fire_only": 0.0,
+      "vol_off": 0.0,
+      "density_half": 0.1034
+    },
+    "mean_transmittance": {
+      "vdb": 0.92716,
+      "direct": 0.92625,
+      "vol_off": 1.0,
+      "fire_only": 0.95181,
+      "smoke_only": 0.97562,
+      "blackbody_off": 0.92716,
+      "density_half": 0.95338
+    },
+    "hero_mean_opacity": 0.07284,
+    "hero_max_emission": 3.004
+  },
+  "honest_limits": [
+    "volumes sim has no pressure projection/vorticity confinement; velocity is analytic (wind+buoyancy+seeded turbulence)",
+    "one combined density field per volume; fire cools into smoke by temperature, no separate fuel/soot chemistry",
+    "single material for fire+smoke composite; smoke stays grey only because its temperature is below the blackbody gate",
+    "VDB write drops density<=0.005 and temperature<=300K cells (sparse); hero therefore differs slightly from direct sim",
+    "VDB is ashen_easy vdb_io subset (Tree_float_5_4_3, zip+active_mask), not validated against OpenVDB/Blender here",
+    "single scattering + ambient multiple-scattering term; no Monte-Carlo volume path tracing",
+    "occluders are lambert sphere/box solids, not the GL renderer"
+  ],
+  "checks": {
+    "hero_1280x720": true,
+    "hero_rich_not_black": true,
+    "hero_not_blown_out": true,
+    "fire_sim_hot_and_filled": true,
+    "smoke_sim_cool_and_filled": true,
+    "vdb_4_grids_header": true,
+    "vdb_roundtrip_counts_exact": true,
+    "vdb_roundtrip_values_float32": true,
+    "vdb_render_matches_direct_sim": true,
+    "volume_on_off_moves_pixels": true,
+    "fire_emits_smoke_does_not": true,
+    "blackbody_off_kills_emission": true,
+    "smoke_occludes_chimney_roi": true,
+    "density_half_raises_transmittance": true,
+    "sim_within_budget": true,
+    "hero_within_budget": true,
+    "wall_within_budget": true,
+    "peak_rss_within_budget": true,
+    "freeze_heavy_before_0800_ist": true
+  },
+  "all_checks_pass": true
+}

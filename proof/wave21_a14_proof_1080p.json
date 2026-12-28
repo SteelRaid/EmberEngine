@@ -1,0 +1,280 @@
+{
+  "wave": "wave21_a14_beauty_temple",
+  "scene": "Temple colonnade + toothed armillary + tiered towers over mirror water",
+  "started_ist": "2026-12-28T06:29:33.759847+05:30",
+  "finished_ist": "2026-12-28T06:31:22.853464+05:30",
+  "freeze_0715_ist": "2026-12-28T07:15:00+05:30",
+  "device": {
+    "GL_VENDOR": "Mesa",
+    "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+    "GL_MAX_TEXTURE_SIZE": 16384,
+    "GL_MAX_SAMPLES": 4
+  },
+  "objects": 504,
+  "objects_detail_off": 314,
+  "objects_external_off": 500,
+  "scene_counts": {
+    "teeth": 72,
+    "dentils": 192,
+    "balusters": 78,
+    "columns": 16,
+    "towers": 4,
+    "windows": 18,
+    "banners": 8,
+    "foliage_blobs": 16
+  },
+  "lighting": {
+    "route": "core sun+ambient (main raster path)",
+    "sun_direction_toward_sun": [
+      -0.46,
+      -0.42,
+      0.78
+    ],
+    "ambient": 0.36,
+    "multilight_install_rejected": "measured pure-black patches black_frac 0.0031/p5 12.0 vs plain core 0.0/83.5 at 800x450"
+  },
+  "external_assets": {
+    "licence": "CC0 1.0 Poly Haven",
+    "records": [
+      "proof/wave19_a19_LICENSE.md"
+    ],
+    "used": [
+      "Marble 01 triplanar",
+      "Brass Pot 01 glTF x2 (small urns)"
+    ],
+    "hashes": {
+      "pot_gltf": {
+        "file": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/models/brass_pot_01/brass_pot_01_1k.gltf",
+        "sha256": "972fa20a81e322159a79cadf3812e1513a0001424198c7d9b423ced4cbf84473",
+        "bytes": 2681
+      },
+      "pot_bin": {
+        "file": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/models/brass_pot_01/brass_pot_01.bin",
+        "sha256": "ffa78e52e5138d37b3184ceb5b2f95459f7a7a251bb645b12f935715fa58c654",
+        "bytes": 94560
+      },
+      "pot_diff": {
+        "file": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/models/brass_pot_01/textures/brass_pot_01_diff_1k.jpg",
+        "sha256": "6694da42ed8df023265a8245e125fb5048ea6ff998fdc8fc0ece6d61ca359780",
+        "bytes": 648842
+      },
+      "pot_nor": {
+        "file": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/models/brass_pot_01/textures/brass_pot_01_nor_gl_1k.jpg",
+        "sha256": "1de8554794d82812bd35b68655c38d81bea1554736d3cba4b1b28bdd911c6c5f",
+        "bytes": 313819
+      },
+      "pot_arm": {
+        "file": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/models/brass_pot_01/textures/brass_pot_01_arm_1k.jpg",
+        "sha256": "c99e0f27b65919eb1f378bcbce897114f3907d2f6175a120466b119bfa3825e6",
+        "bytes": 463572
+      },
+      "marble_diff": {
+        "file": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/textures/marble_01/marble_01_diff_1k.jpg",
+        "sha256": "b10dabea976d68baa976a0d4e8dac58789df8d26a1b50697f320106f1b00a229",
+        "bytes": 305029
+      },
+      "marble_nor": {
+        "file": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/textures/marble_01/marble_01_nor_gl_1k.jpg",
+        "sha256": "77c2a9b549a6a408659f8197be91945aeb0abc33e697f1dd2ce24ee8dc7c2bc0",
+        "bytes": 110230
+      },
+      "marble_rough": {
+        "file": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/textures/marble_01/marble_01_rough_1k.jpg",
+        "sha256": "a3e9f373d22aebc449af73f6a18c9817e2146f17e567a083609ba8fbb62a72f5",
+        "bytes": 91848
+      }
+    },
+    "models": {
+      "brass_pot_01": {
+        "vertices": 2250,
+        "triangles": 3760
+      }
+    }
+  },
+  "eye_fixes_vs_wave20": [
+    "toy houses removed: tiered towers w/ pilasters, cornices, framed arched windows, gold pyramid roofs",
+    "lollipop/cone trees removed: irregular flat-shaded olive clusters + jittered cypress in planters",
+    "flat slab terrace -> inlay paving, balustrade, cheek-walled stair, braziers",
+    "armillary hero enlarged: 72-tooth gear ring, globe lat/long grid, tilted axis",
+    "receding fluted colonnades + pediment portico + dentils/medallions/banners (original composition, denser)",
+    "oversized pots -> small urns on plinths; casters limited to columns/plinth to avoid black shadow triangles"
+  ],
+  "metrics": {
+    "hero_1080p": {
+      "size": [
+        1920,
+        1080
+      ],
+      "pixels": 2073600,
+      "unique_colours": 46043,
+      "luminance_entropy_bits": 4.944,
+      "laplacian_variance": 253.81,
+      "mean_saturation": 0.3381,
+      "edge_density_gt12": 0.0416,
+      "luminance_p1_p5_p50_p95_p99": [
+        55.4,
+        83.8,
+        160.6,
+        197.1,
+        206.6
+      ],
+      "dynamic_range_p99_p1": 151.2,
+      "clipped_frac": 0.0,
+      "black_frac": 0.0,
+      "mean_rgb": [
+        160.4,
+        154.2,
+        122.6
+      ]
+    },
+    "hero_at_800x450": {
+      "size": [
+        800,
+        450
+      ],
+      "pixels": 360000,
+      "unique_colours": 51226,
+      "luminance_entropy_bits": 4.96,
+      "laplacian_variance": 479.87,
+      "mean_saturation": 0.3363,
+      "edge_density_gt12": 0.0824,
+      "luminance_p1_p5_p50_p95_p99": [
+        56.0,
+        84.5,
+        160.0,
+        197.1,
+        206.6
+      ],
+      "dynamic_range_p99_p1": 150.6,
+      "clipped_frac": 0.0,
+      "black_frac": 0.0,
+      "mean_rgb": [
+        160.4,
+        154.2,
+        122.6
+      ]
+    },
+    "upstream_original": {
+      "size": [
+        800,
+        450
+      ],
+      "pixels": 360000,
+      "unique_colours": 24174,
+      "luminance_entropy_bits": 4.775,
+      "laplacian_variance": 274.37,
+      "mean_saturation": 0.2034,
+      "edge_density_gt12": 0.0376,
+      "luminance_p1_p5_p50_p95_p99": [
+        68.4,
+        87.8,
+        137.2,
+        178.6,
+        198.2
+      ],
+      "dynamic_range_p99_p1": 129.8,
+      "clipped_frac": 0.0,
+      "black_frac": 0.0,
+      "mean_rgb": [
+        138.9,
+        134.6,
+        119.9
+      ]
+    },
+    "wave20_hero_1080p": {
+      "size": [
+        1920,
+        1080
+      ],
+      "pixels": 2073600,
+      "unique_colours": 77845,
+      "luminance_entropy_bits": 4.788,
+      "laplacian_variance": 238.92,
+      "mean_saturation": 0.2784,
+      "edge_density_gt12": 0.0268,
+      "luminance_p1_p5_p50_p95_p99": [
+        34.6,
+        59.3,
+        165.2,
+        199.1,
+        205.4
+      ],
+      "dynamic_range_p99_p1": 170.8,
+      "clipped_frac": 0.0,
+      "black_frac": 0.0,
+      "mean_rgb": [
+        155.5,
+        155.3,
+        136.6
+      ]
+    }
+  },
+  "beats_original": {
+    "pixels_x": 5.76,
+    "unique_colours_at_800_gt_original": true,
+    "entropy_at_800_gt_original": true,
+    "sharpness_at_800_gt_original": true,
+    "saturation_at_800_gt_original": true,
+    "dynamic_range_at_800_gt_original": true,
+    "edge_density_at_800_gt_original": true
+  },
+  "diffs": {
+    "hero_vs_raw": {
+      "changed_px_gt8": 1483930,
+      "changed_frac_gt8": 0.7156,
+      "mean_abs_diff": 6.59
+    },
+    "raw_vs_detail_off": {
+      "changed_px_gt8": 281750,
+      "changed_frac_gt8": 0.1359,
+      "mean_abs_diff": 6.05
+    },
+    "raw_vs_external_off": {
+      "changed_px_gt8": 629633,
+      "changed_frac_gt8": 0.3036,
+      "mean_abs_diff": 13.86
+    }
+  },
+  "checks": {
+    "hero_is_1080p": true,
+    "deterministic_repeat": true,
+    "detail_toggle_moves_pixels": true,
+    "external_toggle_moves_pixels": true,
+    "compositor_moves_pixels": true,
+    "bright_daylight_median_ge_110": true,
+    "not_clipped_out": true,
+    "not_black": true,
+    "beats_original_majority": true,
+    "finished_before_0715_ist": true
+  },
+  "budget": {
+    "hero_frame_times_s": {
+      "hero_raw": 10.313,
+      "hero_raw2": 5.304,
+      "detail_off": 4.205,
+      "external_off": 3.208
+    },
+    "hero_steady_s": 5.304,
+    "hero_budget_s": 60.0,
+    "compositor_s": 48.491,
+    "wall_s": 109.09,
+    "wall_budget_s": 480.0,
+    "peak_rss_mib": 1103.3,
+    "rss_budget_mib": 1600.0
+  },
+  "budget_ok": true,
+  "files": [
+    "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a14_hero_1080p.png",
+    "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a14_raw_1080p.png",
+    "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a14_contact_1080p.png",
+    "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a14_vs_original_1080p.png"
+  ],
+  "honest_limits": [
+    "Beauty judged by eye on hero PNG; metrics supporting only.",
+    "Sky is core gradient; no HDRI/IBL (multilight install black-patch bug, see lighting).",
+    "Water planar reflection+ripple, not ray-traced; no GI beyond ambient.",
+    "Foliage is stylised flat-shaded blobs, not leaf cards/scans.",
+    "llvmpipe software GL timing; no speed-vs-Ashen claim made here."
+  ]
+}

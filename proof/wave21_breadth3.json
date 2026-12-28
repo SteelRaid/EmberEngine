@@ -1,0 +1,249 @@
+{
+  "wave": "wave21_breadth3",
+  "baseline_breadth": "481/1038",
+  "rows": [
+    {
+      "parent": "Principled material core",
+      "sub_feature": "material kwargs valid",
+      "checklist_status_before": "API ONLY",
+      "parent_tally_if_flipped": "5/6 -> 6/6",
+      "named_test": "test_wave21_material_kwargs_valid",
+      "metrics": {
+        "presets_checked": 51,
+        "gold_kwargs": {
+          "color": "#e4aa59",
+          "roughness": 0.26,
+          "metallic": 0.9,
+          "grain": 0.1,
+          "reflection": 0.0
+        }
+      },
+      "proof_png": "wave21_breadth3_01_material_kwargs_valid.png"
+    },
+    {
+      "parent": "Material presets library",
+      "sub_feature": "unknown suggests match",
+      "checklist_status_before": "TEST ONLY",
+      "parent_tally_if_flipped": "5/6 -> 6/6",
+      "named_test": "test_wave21_unknown_suggests_match",
+      "metrics": {
+        "error_first_60": "unknown material 'goldd'. Closest: gold, golden. Available: "
+      },
+      "proof_png": "wave21_breadth3_02_unknown_suggests_match.png"
+    },
+    {
+      "parent": "Color handling",
+      "sub_feature": "hex to rgb",
+      "checklist_status_before": "GAP",
+      "parent_tally_if_flipped": "5/6 -> 6/6",
+      "named_test": "test_wave21_hex_to_rgb",
+      "metrics": {
+        "cases": {
+          "#ff8000": [
+            1.0,
+            0.502,
+            0.0
+          ],
+          "#123456": [
+            0.0706,
+            0.2039,
+            0.3373
+          ],
+          "#abcdef": [
+            0.6706,
+            0.8039,
+            0.9373
+          ],
+          "#e4aa59": [
+            0.8941,
+            0.6667,
+            0.349
+          ],
+          "#0ca678": [
+            0.0471,
+            0.651,
+            0.4706
+          ]
+        }
+      },
+      "proof_png": "wave21_breadth3_03_hex_to_rgb.png"
+    },
+    {
+      "parent": "Texture sampling",
+      "sub_feature": "sample_linear srgb decode",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "5/6 -> 6/6",
+      "named_test": "test_wave21_sample_linear_srgb_decode",
+      "metrics": {
+        "grey128_raw": 0.501961,
+        "grey128_linear": 0.215861
+      },
+      "proof_png": "wave21_breadth3_04_sample_linear_srgb_decode.png"
+    },
+    {
+      "parent": "UV transform",
+      "sub_feature": "mip levels",
+      "checklist_status_before": "API ONLY",
+      "parent_tally_if_flipped": "5/6 -> 6/6",
+      "named_test": "test_wave21_mip_levels",
+      "metrics": {
+        "level_sizes": [
+          [
+            64,
+            64
+          ],
+          [
+            32,
+            32
+          ],
+          [
+            16,
+            16
+          ],
+          [
+            8,
+            8
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "mean_255": 134.0
+      },
+      "proof_png": "wave21_breadth3_05_mip_levels.png"
+    },
+    {
+      "parent": "Procedural noise",
+      "sub_feature": "musgrave fractal",
+      "checklist_status_before": "GAP (new API)",
+      "parent_tally_if_flipped": "5/6 -> 6/6",
+      "named_test": "test_wave21_musgrave_fractal",
+      "metrics": {
+        "types": [
+          "fbm",
+          "multifractal",
+          "hybrid_multifractal",
+          "ridged_multifractal",
+          "hetero_terrain"
+        ],
+        "distinct_outputs": 5
+      },
+      "proof_png": "wave21_breadth3_06_musgrave_fractal.png"
+    },
+    {
+      "parent": "Procedural brick/patterns",
+      "sub_feature": "magic pattern",
+      "checklist_status_before": "GAP (new API)",
+      "parent_tally_if_flipped": "5/6 -> 6/6",
+      "named_test": "test_wave21_magic_pattern",
+      "metrics": {
+        "depth_changes_output": true,
+        "distortion_changes_output": true
+      },
+      "proof_png": "wave21_breadth3_07_magic_pattern.png"
+    },
+    {
+      "parent": "HDRI / environment texture",
+      "sub_feature": "hdri spec preset",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "5/6 -> 6/6",
+      "named_test": "test_wave21_hdri_spec_preset",
+      "metrics": {
+        "presets": [
+          "morning",
+          "night",
+          "noon",
+          "overcast",
+          "studio",
+          "sunset"
+        ],
+        "path": "studio.hdr",
+        "rotation_wrapped": 10.0
+      },
+      "proof_png": "wave21_breadth3_08_hdri_spec_preset.png"
+    },
+    {
+      "parent": "Color spaces",
+      "sub_feature": "albedo srgb",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "4/6 -> 5/6",
+      "named_test": "test_wave21_albedo_srgb",
+      "metrics": {
+        "roles_srgb": [
+          "albedo",
+          "base_color",
+          "diffuse",
+          "emissive",
+          "color"
+        ]
+      },
+      "proof_png": "wave21_breadth3_09_albedo_srgb.png"
+    },
+    {
+      "parent": "Color spaces",
+      "sub_feature": "data linear",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "5/6 -> 6/6",
+      "named_test": "test_wave21_data_linear",
+      "metrics": {
+        "roles_non_color": [
+          "roughness",
+          "metallic",
+          "normal",
+          "ao",
+          "height"
+        ],
+        "identity": true
+      },
+      "proof_png": "wave21_breadth3_10_data_linear.png"
+    },
+    {
+      "parent": "Procedural material recipes",
+      "sub_feature": "recipe builds",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "4/6 -> 5/6",
+      "named_test": "test_wave21_recipe_builds",
+      "metrics": {
+        "recipes": [
+          "copper_sunset",
+          "flag_vivid",
+          "glass_studio",
+          "map_pop",
+          "night_glow",
+          "studio_product",
+          "sunset_gold"
+        ]
+      },
+      "proof_png": "wave21_breadth3_11_recipe_builds.png"
+    },
+    {
+      "parent": "Procedural material recipes",
+      "sub_feature": "map pop recipe",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "5/6 -> 6/6",
+      "named_test": "test_wave21_map_pop_recipe",
+      "metrics": {
+        "raw_color": "#ff8c1a",
+        "graded_color": "#ff9000",
+        "rig": "map",
+        "look": "map_pop"
+      },
+      "proof_png": "wave21_breadth3_12_map_pop_recipe.png"
+    }
+  ],
+  "checks_all_true": true,
+  "contact_png": "wave21_breadth3_contact.png",
+  "generated_ist": "2026-12-28T06:18:25+05:30",
+  "freeze_ist": "07:15",
+  "seconds": 0.94,
+  "note": "CHECKLIST-FINAL not edited; parent tallies count wave20 flips (481 baseline)"
+}

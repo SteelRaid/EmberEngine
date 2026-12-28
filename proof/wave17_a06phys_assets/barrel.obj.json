@@ -1,0 +1,14 @@
+{
+ "author": "wave17 procedural (CC0-style)",
+ "bounciness": 0.18,
+ "footprint_r": 0.36,
+ "friction": 0.55,
+ "height": 0.95,
+ "license": "CC0-1.0",
+ "mass": 18.0,
+ "parts": 6,
+ "source_uri": "external://cc0-pack/props/barrel_hooped.obj",
+ "triangles": 336,
+ "version": "1.1",
+ "vertices": 180
+}

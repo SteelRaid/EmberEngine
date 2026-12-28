@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "spec": {
+    "out_name": "shorts_1080x1920_60_resumed.mp4",
+    "width": 1080,
+    "height": 1920,
+    "fps": 60,
+    "count": 120,
+    "chunk_frames": 30,
+    "encode": {
+      "codec": "libx264",
+      "crf": 18,
+      "gop": 30,
+      "pix_fmt": "yuv420p"
+    }
+  },
+  "fingerprint": "e164194a16afb948039f6a1b28930a38b50259ae",
+  "chunks_total": 4,
+  "status": "complete",
+  "chunks": {
+    "0": {
+      "status": "done",
+      "first_frame": 0,
+      "frames": 30,
+      "bytes": 37822,
+      "sha256": "26f3cbeaacfac74ee5db5a493288a76d486a0b43fd3e0e24f1adf330675ccf7e"
+    },
+    "1": {
+      "status": "done",
+      "first_frame": 30,
+      "frames": 30,
+      "bytes": 38127,
+      "sha256": "69c9e7d9117bb7c1131d17da86ea28ca6e98589c172abb7ddb90dc95ea6a6797"
+    },
+    "2": {
+      "status": "done",
+      "first_frame": 60,
+      "frames": 30,
+      "bytes": 38349,
+      "sha256": "c0000050726c9c1d1edcd47f270263820ece6f4a9f1605494d42fe4240df5db4"
+    },
+    "3": {
+      "status": "done",
+      "first_frame": 90,
+      "frames": 30,
+      "bytes": 40621,
+      "sha256": "5a20da2992de6eab14d0b33bf086fe0ae2fb899833b1e53729ac2b05e4f92b39"
+    }
+  },
+  "final_sha256": "efaa40eb7b176223b1fce6b4e2998af85397dcff500cbcec8b9deb4d4353c914",
+  "final_bytes": 152490
+}

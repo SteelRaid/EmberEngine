@@ -1,0 +1,332 @@
+{
+  "wave": "wave17 A03 sub2 area shadows + volumetrics",
+  "scene": "unseen misty colonnade at dawn: 7 back columns + architrave, 2 front columns, gold sphere on plinth, copper ring, 2 cones, 2 vases, flank spheres, back wall, stepped floor, dawn HDRI",
+  "world": {
+    "name": "colonnade_dawn",
+    "source": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_a03vol_world.hdr",
+    "strength": 0.35,
+    "rotation_deg": 15.0,
+    "kelvin": null,
+    "tint": null,
+    "background_strength": 0.9,
+    "diffuse_strength": 1.0,
+    "specular_strength": 1.0,
+    "env_size": [
+      512,
+      256
+    ]
+  },
+  "world_hdr_file": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_a03vol_world.hdr",
+  "volume": {
+    "density": 0.045,
+    "height": 2.2,
+    "color": [
+      0.92,
+      0.95,
+      1.0
+    ],
+    "absorption": [
+      0.02,
+      0.02,
+      0.02
+    ],
+    "anisotropy": 0.62,
+    "back_anisotropy": -0.35,
+    "back_weight": 0.18,
+    "noise_amount": 0.7,
+    "noise_scale": 0.32,
+    "bounds": [
+      [
+        -8.0,
+        -5.0,
+        0.0
+      ],
+      [
+        8.0,
+        6.5,
+        5.5
+      ]
+    ],
+    "ambient": [
+      0.04,
+      0.055,
+      0.09
+    ],
+    "emission": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "steps": 16,
+    "shadow_every": 2
+  },
+  "lights": [
+    {
+      "name": "dawn_softbox_3200k",
+      "kind": "area",
+      "kelvin": 3200,
+      "power_blender": 430.0,
+      "unit": "W",
+      "power_multilight": 136.8733,
+      "hex_srgb": "#ffbd7b"
+    },
+    {
+      "name": "cool_spot_6500k",
+      "kind": "spot",
+      "kelvin": 6500,
+      "power_blender": 70.0,
+      "unit": "W",
+      "power_multilight": 140.145,
+      "hex_srgb": "#fff9fe"
+    },
+    {
+      "name": "lantern_2400k",
+      "kind": "point",
+      "kelvin": 2400,
+      "power_blender": 18.0,
+      "unit": "W",
+      "power_multilight": 1.4324,
+      "hex_srgb": "#ffa042"
+    },
+    {
+      "name": "fill_5600k",
+      "kind": "area",
+      "kelvin": 5600,
+      "power_blender": 25.0,
+      "unit": "W",
+      "power_multilight": 7.9577,
+      "hex_srgb": "#ffefe4"
+    }
+  ],
+  "atlas": {
+    "tiles_used": 2,
+    "capacity": 16,
+    "shadow_lights": [
+      "dawn_softbox_3200k",
+      "cool_spot_6500k"
+    ],
+    "dropped": [],
+    "caster_vertices": 31452,
+    "atlas_ms": 122.32
+  },
+  "budget_predeclared": {
+    "bake_s_max": 20.0,
+    "hero_median_s_max": 20.0,
+    "wall_s_max": 480.0,
+    "peak_rss_mib_max": 900.0,
+    "freeze_heavy_before": "08:00 IST"
+  },
+  "measured": {
+    "bake_s": 1.88,
+    "hero_frame_ms_median_of_3": 18197.8,
+    "hero_frame_ms_all": [
+      18197.8,
+      17803.2,
+      18588.4
+    ],
+    "wall_s": 165.2,
+    "peak_rss_mib": 296.9,
+    "started_ist": "2026-12-28T03:51:46+05:30",
+    "finished_ist": "2026-12-28T03:54:13+05:30"
+  },
+  "hero": {
+    "size": [
+      1280,
+      720
+    ],
+    "unique_colours": 34436,
+    "mean_rgb": [
+      128.0,
+      106.6,
+      89.7
+    ],
+    "mean": 108.1,
+    "std": 49.43,
+    "clipped_frac": 0.0011,
+    "black_frac": 0.0
+  },
+  "vol_off": {
+    "size": [
+      1280,
+      720
+    ],
+    "unique_colours": 23999,
+    "mean_rgb": [
+      97.8,
+      81.7,
+      69.9
+    ],
+    "mean": 83.13,
+    "std": 52.49,
+    "clipped_frac": 0.0009,
+    "black_frac": 0.0
+  },
+  "shadows_off": {
+    "size": [
+      1280,
+      720
+    ],
+    "unique_colours": 34314,
+    "mean_rgb": [
+      136.5,
+      113.7,
+      94.7
+    ],
+    "mean": 114.98,
+    "std": 50.48,
+    "clipped_frac": 0.0013,
+    "black_frac": 0.0
+  },
+  "both_off": {
+    "size": [
+      1280,
+      720
+    ],
+    "unique_colours": 26366,
+    "mean_rgb": [
+      101.6,
+      85.1,
+      72.9
+    ],
+    "mean": 86.54,
+    "std": 54.05,
+    "clipped_frac": 0.0011,
+    "black_frac": 0.0
+  },
+  "density_x2": {
+    "size": [
+      1280,
+      720
+    ],
+    "unique_colours": 37205,
+    "mean_rgb": [
+      143.7,
+      121.0,
+      102.1
+    ],
+    "mean": 122.27,
+    "std": 50.78,
+    "clipped_frac": 0.0091,
+    "black_frac": 0.0
+  },
+  "aniso_back": {
+    "size": [
+      1280,
+      720
+    ],
+    "unique_colours": 32808,
+    "mean_rgb": [
+      127.1,
+      108.9,
+      96.9
+    ],
+    "mean": 110.98,
+    "std": 44.45,
+    "clipped_frac": 0.0009,
+    "black_frac": 0.0
+  },
+  "small_area": {
+    "size": [
+      1280,
+      720
+    ],
+    "unique_colours": 34816,
+    "mean_rgb": [
+      128.0,
+      106.8,
+      89.8
+    ],
+    "mean": 108.21,
+    "std": 49.47,
+    "clipped_frac": 0.0026,
+    "black_frac": 0.0
+  },
+  "diff_hero_vs_vol_off": {
+    "changed_px_gt8": 657478,
+    "mean_abs_diff": 25.11
+  },
+  "diff_hero_vs_shadows_off": {
+    "changed_px_gt8": 333557,
+    "mean_abs_diff": 6.88
+  },
+  "diff_hero_vs_both_off": {
+    "changed_px_gt8": 653169,
+    "mean_abs_diff": 24.26
+  },
+  "diff_hero_vs_density_x2": {
+    "changed_px_gt8": 654856,
+    "mean_abs_diff": 14.32
+  },
+  "diff_hero_vs_aniso_back": {
+    "changed_px_gt8": 596232,
+    "mean_abs_diff": 13.18
+  },
+  "diff_hero_vs_small_area": {
+    "changed_px_gt8": 59118,
+    "mean_abs_diff": 1.97
+  },
+  "metrics": {
+    "shaft_mean": {
+      "hero": 138.48,
+      "vol_off": 94.15,
+      "shadows_off": 147.54,
+      "density_x2": 159.38,
+      "aniso_back": 130.66
+    },
+    "floor_mean": {
+      "hero": 71.61,
+      "vol_off": 53.28,
+      "shadows_off": 75.42,
+      "both_off": 55.54
+    },
+    "floor_edge_energy_vol_off": {
+      "large_area_3.4m": 0.808,
+      "small_area_0.35m": 0.854
+    },
+    "std": {
+      "hero": 49.43,
+      "vol_off": 52.49,
+      "density_x2": 50.78
+    }
+  },
+  "objects_in_scene": 45,
+  "device": {
+    "GL_VENDOR": "Mesa",
+    "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+    "GL_MAX_TEXTURE_SIZE": "16384",
+    "GL_MAX_SAMPLES": "4"
+  },
+  "honest_limits": [
+    "single scattering + ambient multiple-scattering term; no Monte-Carlo volume path tracing",
+    "volume does not shadow itself (density does not occlude light to deeper samples; casters do via the atlas)",
+    "sun in-scatter unshadowed in volume (no sun light in rig; surface sun shadows unaffected)",
+    "area in-scatter centre-sampled with PCSS visibility, not integrated over the rect",
+    "one bounded volume box; no VDB grid in GL path",
+    "sky background linearised approximately before marching",
+    "HDRI authored by proof script, loaded from disk -- not external truth (sub6 untouched)",
+    "shadow visibility refreshed every 2 march steps, per-pixel jitter hides banding"
+  ],
+  "checks": {
+    "hero_1280x720": true,
+    "hero_rich_not_black": true,
+    "hero_not_blown_out": true,
+    "volume_on_off_moves_pixels": true,
+    "volume_brightens_shaft_region": true,
+    "volume_reduces_contrast": true,
+    "shadows_on_off_moves_pixels": true,
+    "shadows_off_brightens_floor_and_shaft": true,
+    "both_off_differs": true,
+    "density_x2_moves_and_thickens": true,
+    "anisotropy_forward_brighter_toward_softbox": true,
+    "small_area_same_watts_moves_pixels": true,
+    "large_area_shadow_softer_than_small": true,
+    "atlas_no_dropped": true,
+    "bake_within_budget": true,
+    "hero_median_within_budget": true,
+    "wall_within_budget": true,
+    "peak_rss_within_budget": true,
+    "freeze_heavy_before_0800_ist": true
+  },
+  "all_checks_pass": true
+}

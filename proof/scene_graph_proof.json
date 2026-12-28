@@ -1,0 +1,51 @@
+{
+ "describe": {
+  "name": "SceneGraphProof",
+  "lighting": "sunset",
+  "objects": 7,
+  "meshes": 4,
+  "collections": 3,
+  "vertices": 521,
+  "faces": 422,
+  "material_slots": 5,
+  "uv_layers": 4,
+  "hidden_objects": 0,
+  "hidden_collections": 1,
+  "active_camera": "Hero",
+  "evaluated": 5,
+  "hierarchy": [
+   "Rig",
+   "Crate",
+   "Ball",
+   "Column",
+   "PropsCopy",
+   "SecretRedBox",
+   "Hero"
+  ]
+ },
+ "evaluated": [
+  "Crate",
+  "Ball",
+  "Column",
+  "PropsCopy/Crate",
+  "PropsCopy/Column"
+ ],
+ "core_objects": 8,
+ "core_materials": [
+  "#26418f",
+  "#26418f",
+  "#448380",
+  "#bc552c",
+  "#bc552c",
+  "#d9c29a",
+  "#efb049",
+  "#efb049"
+ ],
+ "roundtrip_exact": true,
+ "hidden_object_absent": true,
+ "render": "real ashen_core Renderer 960x540",
+ "png_bytes": 28712,
+ "unique_colors": 1038,
+ "goldish_pixels": 272970,
+ "strong_red_pixels": 0
+}

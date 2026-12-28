@@ -1,0 +1,87 @@
+{
+  "n": 100000,
+  "machine": "x86_64",
+  "python": "3.12.3",
+  "rust_lib": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/rust_scatter/target/release/libashen_rust_scatter.so",
+  "correctness": {
+    "scatter_rect_2000_exact": true,
+    "scatter_min_distance_avoid_2000_exact": true,
+    "scatter_disc_2000_exact": true,
+    "scatter_ring_min_distance_2000_exact": true,
+    "scatter_line_2000_exact": true,
+    "instance_draws_2000_exact": true,
+    "pack36_rows_exact_except_inv_det": true,
+    "pack36_inv_det_max_abs_diff": 0.0,
+    "pack36_centres_max_abs_diff": 1.7763568394002505e-15,
+    "pack36_radii_max_rel_diff": 6.645836836340418e-16,
+    "visible_mask_5000_exact": true
+  },
+  "end_to_end_100k": {
+    "rust_ms": 46.974,
+    "rows_sha256_16": "a870f6265c086cd6",
+    "variant_counts": [
+      75079,
+      24921
+    ],
+    "min_distance_verified_full": true,
+    "rows_finite": true,
+    "bytes": {
+      "rows_f32_36": 14400000,
+      "centres_f64": 2400000,
+      "radii_f64": 800000,
+      "positions_f64": 2400000,
+      "expanded_36vert_30float_f32": 432000000
+    }
+  },
+  "rows": [
+    {
+      "path": "scatter_points 100k rect (arrays vs PointCloud lists)",
+      "python_ms": 187.756,
+      "rust_ms": 3.398,
+      "speedup": 55.25,
+      "python_note": ""
+    },
+    {
+      "path": "scatter_points 100k wired (Rust + PointCloud)",
+      "python_ms": null,
+      "rust_ms": 33.646,
+      "speedup": null,
+      "python_note": "list conversion included"
+    },
+    {
+      "path": "scatter_points 100k min_distance=1.0",
+      "python_ms": 759773.1,
+      "rust_ms": 39.818,
+      "speedup": 19081.1,
+      "python_note": "ESTIMATE: measured 1215.6 ms at 4k, x625 quadratic; rejection rate at 100k makes Python worse still"
+    },
+    {
+      "path": "instance_on_points 100k (weighted, scale range, tilt)",
+      "python_ms": 1371.26,
+      "rust_ms": 4.943,
+      "speedup": 277.41,
+      "python_note": ""
+    },
+    {
+      "path": "pack36 100k (numpy inv+det+svd vs Rust)",
+      "python_ms": 211.182,
+      "rust_ms": 1.553,
+      "speedup": 135.98,
+      "python_note": ""
+    },
+    {
+      "path": "_pack_instances 100k wired (stack+loop+Rust)",
+      "python_ms": null,
+      "rust_ms": 57.945,
+      "speedup": null,
+      "python_note": "np.array stacking of 100k transforms included"
+    },
+    {
+      "path": "visible_mask 100k (numpy vs Rust)",
+      "python_ms": 3.484,
+      "rust_ms": 0.601,
+      "speedup": 5.8,
+      "python_note": ""
+    }
+  ]
+}

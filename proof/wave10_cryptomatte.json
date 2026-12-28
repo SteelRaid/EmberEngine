@@ -1,0 +1,148 @@
+{
+  "scene": {
+    "size": [
+      320,
+      180
+    ],
+    "objects": [
+      "ground",
+      "box",
+      "sphere",
+      "lamp"
+    ],
+    "materials": {
+      "ground": "stone",
+      "box": "gold",
+      "sphere": "gold",
+      "lamp": "glass"
+    },
+    "assets": {
+      "ground": "set_b",
+      "box": "set_a",
+      "sphere": "set_a",
+      "lamp": "set_a"
+    },
+    "passes": [
+      "color",
+      "depth",
+      "object_id",
+      "position"
+    ],
+    "far_m": 250.0
+  },
+  "per_kind": {
+    "object": {
+      "layer": "CryptoObject",
+      "layers": [
+        "CryptoObject00",
+        "CryptoObject01",
+        "CryptoObject02"
+      ],
+      "manifest": {
+        "ground": "3fb51ede",
+        "box": "3fca777b",
+        "sphere": "3f9e9a8d",
+        "lamp": "3fa9e537"
+      },
+      "coverage_pixels": {
+        "box": 2313.0,
+        "ground": 36333.0,
+        "lamp": 1116.0,
+        "sphere": 1194.0
+      },
+      "depth_median_m": {
+        "box": 9.366938591003418,
+        "ground": 8.679129600524902,
+        "lamp": 7.887740135192871,
+        "sphere": 8.352045059204102
+      }
+    },
+    "material": {
+      "layer": "CryptoMaterial",
+      "layers": [
+        "CryptoMaterial00",
+        "CryptoMaterial01",
+        "CryptoMaterial02"
+      ],
+      "manifest": {
+        "stone": "3fae81ce",
+        "gold": "3fe66add",
+        "glass": "3fffeb92"
+      },
+      "coverage_pixels": {
+        "glass": 1116.0,
+        "gold": 3507.0,
+        "stone": 36333.0
+      },
+      "depth_median_m": {
+        "glass": 7.887740135192871,
+        "gold": 9.01352310180664,
+        "stone": 8.679129600524902
+      }
+    },
+    "asset": {
+      "layer": "CryptoAsset",
+      "layers": [
+        "CryptoAsset00",
+        "CryptoAsset01",
+        "CryptoAsset02"
+      ],
+      "manifest": {
+        "set_b": "3fa4e31a",
+        "set_a": "3fc2ccc9"
+      },
+      "coverage_pixels": {
+        "set_a": 4623.0,
+        "set_b": 36333.0
+      },
+      "depth_median_m": {
+        "set_a": 8.6737642288208,
+        "set_b": 8.679129600524902
+      }
+    }
+  },
+  "depth_median_m_per_object": {
+    "ground": 8.679129600524902,
+    "box": 9.366938591003418,
+    "sphere": 8.352045059204102,
+    "lamp": 7.887740135192871
+  },
+  "ground_truth": {
+    "gold_matte_vs_object_union_max_err": 0.0,
+    "set_a_matte_vs_object_union_max_err": 0.0,
+    "partition_max_err_per_kind": {
+      "object": 0.0,
+      "material": 0.0,
+      "asset": 0.0
+    },
+    "sky_depth_equals_far": true,
+    "gold_position_vs_depth_max_err_m": 5.468421981902338e-07,
+    "rank_slot_coverages_7_names_levels3": [
+      0.30000001192092896,
+      0.25,
+      0.20000000298023224,
+      0.10000000149011612,
+      0.07000000029802322,
+      0.05000000074505806
+    ],
+    "rank_dropped_lowest_coverage": 0.03,
+    "exr_channels": 37,
+    "exr_manifests": [
+      "asset",
+      "material",
+      "object"
+    ],
+    "exr_gold_matte_max_err": 0.0,
+    "exr_depth_exact": true
+  },
+  "timing_s": {
+    "render_320x180": 0.23492332699970575,
+    "encode_3_kinds": 0.020294969999667956
+  },
+  "limits": [
+    "material/asset labels are supplied per object (labels=) or read from result.objects entries; PassResult itself carries no material/asset names yet",
+    "coverage comes from color alpha, so a holdout object contributes 0 coverage to its matte (alpha 0 by design)",
+    "rank truncation: coverage beyond 2*levels ids per pixel is dropped, lowest first, as in other renderers",
+    "labels for objects entirely off-screen are absent from the manifest (nothing to matte)"
+  ]
+}

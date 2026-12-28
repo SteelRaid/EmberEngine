@@ -1,0 +1,256 @@
+{
+  "source": {
+    "vertices": 8,
+    "faces": 12
+  },
+  "registry": {
+    "native": 14,
+    "external": [
+      "usdc",
+      "blend"
+    ]
+  },
+  "roundtrips": [
+    {
+      "format": "fbx",
+      "status": "native-basic",
+      "vertices": 8,
+      "faces": 12,
+      "normals": 8,
+      "uvs": 8,
+      "materials": [
+        "red",
+        "blue"
+      ],
+      "face_materials": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "skins": [
+        [
+          "root",
+          "tip"
+        ]
+      ],
+      "animations": 1,
+      "file_bytes": 6430,
+      "colors": 0,
+      "morph_targets": [],
+      "morph_weights": []
+    },
+    {
+      "format": "fbx-ascii",
+      "status": "native-basic",
+      "vertices": 8,
+      "faces": 12,
+      "normals": 8,
+      "uvs": 8,
+      "materials": [
+        "red",
+        "blue"
+      ],
+      "face_materials": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "skins": [
+        [
+          "root",
+          "tip"
+        ]
+      ],
+      "animations": 1,
+      "file_bytes": 4844,
+      "colors": 0,
+      "morph_targets": [],
+      "morph_weights": []
+    },
+    {
+      "format": "abc",
+      "status": "native-basic",
+      "vertices": 8,
+      "faces": 12,
+      "normals": 8,
+      "uvs": 8,
+      "materials": [],
+      "face_materials": [],
+      "skins": [],
+      "animations": 0,
+      "file_bytes": 1389,
+      "colors": 0,
+      "morph_targets": [],
+      "morph_weights": []
+    },
+    {
+      "format": "gltf",
+      "status": "native",
+      "vertices": 8,
+      "faces": 12,
+      "normals": 8,
+      "uvs": 8,
+      "materials": [
+        "red",
+        "blue"
+      ],
+      "face_materials": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "skins": [
+        [
+          "root",
+          "tip"
+        ]
+      ],
+      "animations": 1,
+      "file_bytes": 6094,
+      "colors": 8,
+      "morph_targets": [
+        "grow"
+      ],
+      "morph_weights": [
+        0.5
+      ]
+    },
+    {
+      "format": "glb",
+      "status": "native",
+      "vertices": 8,
+      "faces": 12,
+      "normals": 8,
+      "uvs": 8,
+      "materials": [
+        "red",
+        "blue"
+      ],
+      "face_materials": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "skins": [
+        [
+          "root",
+          "tip"
+        ]
+      ],
+      "animations": 1,
+      "file_bytes": 4456,
+      "colors": 8,
+      "morph_targets": [
+        "grow"
+      ],
+      "morph_weights": [
+        0.5
+      ]
+    },
+    {
+      "format": "usda",
+      "status": "native-basic",
+      "vertices": 8,
+      "faces": 12,
+      "normals": 8,
+      "uvs": 8,
+      "materials": [],
+      "face_materials": [],
+      "skins": [],
+      "animations": 0,
+      "file_bytes": 946,
+      "colors": 0,
+      "morph_targets": [],
+      "morph_weights": []
+    },
+    {
+      "format": "usdz",
+      "status": "native-basic",
+      "vertices": 8,
+      "faces": 12,
+      "normals": 8,
+      "uvs": 8,
+      "materials": [],
+      "face_materials": [],
+      "skins": [],
+      "animations": 0,
+      "file_bytes": 1062,
+      "colors": 0,
+      "morph_targets": [],
+      "morph_weights": []
+    }
+  ],
+  "hand_fixtures": [
+    {
+      "format": "fbx-hand-ascii",
+      "status": "native-basic",
+      "vertices": 4,
+      "faces": 2,
+      "normals": 4,
+      "uvs": 0,
+      "materials": [],
+      "face_materials": [],
+      "skins": [],
+      "animations": 0,
+      "note": "quad fan + rotateZ90 + translate, ByVertice normals"
+    },
+    {
+      "format": "usda-facevarying",
+      "status": "native-basic",
+      "vertices": 326,
+      "faces": 590,
+      "normals": 326,
+      "uvs": 326,
+      "materials": [
+        "Mat"
+      ],
+      "face_materials": [
+        0,
+        0,
+        null,
+        null
+      ],
+      "skins": [],
+      "animations": 0,
+      "prims": [
+        "/World/Quad",
+        "/World/Ball",
+        "/World/Box"
+      ],
+      "padded": [
+        "/World/Ball:normals",
+        "/World/Ball:uvs",
+        "/World/Box:normals",
+        "/World/Box:uvs"
+      ],
+      "note": "faceVarying st:indices, Sphere/Cube prims, material:binding, orient quat"
+    }
+  ],
+  "refusals": [
+    {
+      "format": "usdc",
+      "result": "FormatUnavailable",
+      "message": "USD binary (USDC) import needs an external library (pxr (usd-core)); install: pip install usd-core."
+    },
+    {
+      "format": "abc",
+      "result": "FormatUnavailable",
+      "message": "HDF5-flavour Alembic import needs an external library (alembic); install: pip install alembic, or convert with abcconvert to Ogawa .abc / USDA / glTF"
+    },
+    {
+      "format": "blend",
+      "result": "FormatUnavailable",
+      "message": "Blender export is not supported here (import only via trimesh+blender when present; no Blend writer here); hint: install Blender and export glTF/OBJ, or pip install trimesh with blender on PATH"
+    }
+  ],
+  "limits": [
+    "FBX: binary 7.x + ASCII subset; no blend shapes/constraints; Autodesk SDK interop unverified (not installed).",
+    "Alembic: Ogawa only; HDF5 refused; C++ SDK interop unverified.",
+    "USD: USDA text only; USDC needs pxr; composition arcs/UsdShade/skel reported not evaluated.",
+    "glTF: Draco and texture-image decoding not native."
+  ]
+}

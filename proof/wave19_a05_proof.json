@@ -1,0 +1,54 @@
+{
+  "wave": "wave19 A05 core textures normal/rough triplanar procedural",
+  "scene": "voronoi-glaze vase (procedural colour/rough/bump + triplanar normal) on checker-procedural plinth, triplanar stone floor/backdrop/rotated block (albedo+normal+roughness maps), ORM copper sphere (roughness_map.g, metallic_map.b), noise-procedural metal ring, wave-procedural slab; stock core GL, sun+shadows, MSAA4",
+  "maps": "all generated locally in numpy (stone 512, ORM 256); no external assets",
+  "budget_predeclared": {
+    "hero_s_max": 120,
+    "freeze_heavy_before": "08:00 IST"
+  },
+  "measured": {
+    "hero_s_incl_renderer_init": 15.59,
+    "wall_s": 38.19
+  },
+  "hero": {
+    "size": [
+      1280,
+      720
+    ],
+    "unique_colours": 37880,
+    "mean_rgb": [
+      155.3,
+      147.9,
+      129.8
+    ],
+    "black_frac": 0.0
+  },
+  "ablation_diffs_vs_full_320": {
+    "textures_off": {
+      "mean_abs_diff": 51.24,
+      "changed_frac_gt8": 0.8351
+    },
+    "triplanar_off": {
+      "mean_abs_diff": 16.34,
+      "changed_frac_gt8": 0.5556
+    },
+    "procedural_off": {
+      "mean_abs_diff": 9.03,
+      "changed_frac_gt8": 0.0983
+    }
+  },
+  "checks": {
+    "hero_1280x720": true,
+    "hero_rich_not_black": true,
+    "hero_within_120s": true,
+    "textures_off_moves_pixels": true,
+    "triplanar_off_moves_pixels": true,
+    "procedural_off_moves_pixels": true
+  },
+  "all_checks_pass": true,
+  "honest_limits": [
+    "core PBR is the existing approx (Blinn-ish spec, ambient metal term): roughness/metallic maps modulate it, they do not turn it into GGX",
+    "triplanar back-facing planes mirror the texture (standard whiteout-blend limit)",
+    "procedural node is one node per material (no node graph / chaining in core); factor outputs are colour/rough/metal/bump only"
+  ]
+}

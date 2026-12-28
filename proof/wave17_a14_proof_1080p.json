@@ -1,0 +1,293 @@
+{
+  "wave": "wave17_a14_beauty_hero",
+  "scene": "Aurora glass pavilion on a dawn lagoon (unseen)",
+  "started_ist": "2026-12-28T03:57:33.555203+05:30",
+  "finished_ist": "2026-12-28T03:59:35.453553+05:30",
+  "freeze_0800_ist": "2026-12-28T08:00:00+05:30",
+  "device": {
+    "GL_VENDOR": "Mesa",
+    "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+    "GL_MAX_TEXTURE_SIZE": 16384,
+    "GL_MAX_SAMPLES": 4
+  },
+  "objects": 201,
+  "lights": [
+    {
+      "name": "dawn_sun_3900k",
+      "kind": "sun",
+      "kelvin": 3900,
+      "power_blender": 2.0,
+      "unit": "W/m2",
+      "power_multilight": 2.0,
+      "hex_srgb": "#ffcfa1"
+    },
+    {
+      "name": "sky_fill_7000k",
+      "kind": "area",
+      "kelvin": 7000,
+      "power_blender": 130.0,
+      "unit": "W",
+      "power_multilight": 41.3803,
+      "hex_srgb": "#f4f2ff"
+    },
+    {
+      "name": "dome_spot_3200k",
+      "kind": "spot",
+      "kelvin": 3200,
+      "power_blender": 110.0,
+      "unit": "W",
+      "power_multilight": 400.6625,
+      "hex_srgb": "#ffbd7b"
+    },
+    {
+      "name": "core_2400k",
+      "kind": "point",
+      "kelvin": 2400,
+      "power_blender": 55.0,
+      "unit": "W",
+      "power_multilight": 4.3768,
+      "hex_srgb": "#ffa042"
+    },
+    {
+      "name": "lantern_l_2200k",
+      "kind": "point",
+      "kelvin": 2200,
+      "power_blender": 42.0,
+      "unit": "W",
+      "power_multilight": 3.3423,
+      "hex_srgb": "#ff962f"
+    },
+    {
+      "name": "lantern_r_2200k",
+      "kind": "point",
+      "kelvin": 2200,
+      "power_blender": 42.0,
+      "unit": "W",
+      "power_multilight": 3.3423,
+      "hex_srgb": "#ff962f"
+    },
+    {
+      "name": "crystal_6500k",
+      "kind": "point",
+      "kelvin": 6500,
+      "power_blender": 26.0,
+      "unit": "W",
+      "power_multilight": 2.069,
+      "hex_srgb": "#fff9fe"
+    }
+  ],
+  "world": {
+    "name": "dawn_lagoon",
+    "source": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_a14_world.hdr",
+    "strength": 0.42,
+    "rotation_deg": 0.0,
+    "kelvin": null,
+    "tint": null,
+    "background_strength": 0.62,
+    "diffuse_strength": 1.0,
+    "specular_strength": 1.0,
+    "env_size": [
+      1024,
+      512
+    ]
+  },
+  "ibl_stats": {
+    "env_size": [
+      1024,
+      512
+    ],
+    "base_size": [
+      256,
+      128
+    ],
+    "levels": 6,
+    "samples_per_texel": 64,
+    "strength": 0.42,
+    "rotation_deg": 0.0,
+    "mean_radiance": [
+      0.2002,
+      0.1607,
+      0.1707
+    ],
+    "peak_radiance": 5.434,
+    "dominant_direction": [
+      0.724,
+      0.641,
+      0.255
+    ],
+    "irradiance_up": [
+      0.8528,
+      0.7201,
+      0.8674
+    ],
+    "irradiance_down": [
+      0.5217,
+      0.4174,
+      0.3506
+    ],
+    "atlas_size": [
+      256,
+      252
+    ],
+    "atlas_bytes": 774144
+  },
+  "hdr_file": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_a14_world.hdr",
+  "compositor": [
+    "glare fog_glow",
+    "color_balance",
+    "rgb_curves",
+    "hue_saturation_value",
+    "vignette"
+  ],
+  "metrics": {
+    "hero_1080p": {
+      "size": [
+        1920,
+        1080
+      ],
+      "pixels": 2073600,
+      "unique_colours": 110953,
+      "luminance_entropy_bits": 5.142,
+      "laplacian_variance": 198.87,
+      "mean_saturation": 0.2626,
+      "edge_density_gt12": 0.0246,
+      "luminance_p1_p5_p50_p95_p99": [
+        22.9,
+        31.1,
+        78.1,
+        176.4,
+        195.5
+      ],
+      "dynamic_range_p99_p1": 172.7,
+      "clipped_frac": 0.0019,
+      "black_frac": 0.0,
+      "mean_rgb": [
+        103.4,
+        82.0,
+        75.0
+      ]
+    },
+    "hero_at_800x450": {
+      "size": [
+        800,
+        450
+      ],
+      "pixels": 360000,
+      "unique_colours": 56979,
+      "luminance_entropy_bits": 5.141,
+      "laplacian_variance": 302.79,
+      "mean_saturation": 0.2631,
+      "edge_density_gt12": 0.0534,
+      "luminance_p1_p5_p50_p95_p99": [
+        22.9,
+        31.1,
+        78.3,
+        175.9,
+        195.3
+      ],
+      "dynamic_range_p99_p1": 172.5,
+      "clipped_frac": 0.0018,
+      "black_frac": 0.0,
+      "mean_rgb": [
+        103.4,
+        82.0,
+        75.0
+      ]
+    },
+    "upstream_original": {
+      "size": [
+        800,
+        450
+      ],
+      "pixels": 360000,
+      "unique_colours": 24174,
+      "luminance_entropy_bits": 4.775,
+      "laplacian_variance": 274.37,
+      "mean_saturation": 0.2034,
+      "edge_density_gt12": 0.0376,
+      "luminance_p1_p5_p50_p95_p99": [
+        68.4,
+        87.8,
+        137.2,
+        178.6,
+        198.2
+      ],
+      "dynamic_range_p99_p1": 129.8,
+      "clipped_frac": 0.0,
+      "black_frac": 0.0,
+      "mean_rgb": [
+        138.9,
+        134.6,
+        119.9
+      ]
+    }
+  },
+  "beats_original": {
+    "pixels_x": 5.76,
+    "unique_colours_hero_gt_original": true,
+    "unique_colours_at_800x450_gt_original": true,
+    "entropy_at_800x450_gt_original": true,
+    "sharpness_at_800x450_gt_original": true,
+    "saturation_at_800x450_gt_original": true,
+    "dynamic_range_at_800x450_gt_original": true,
+    "edge_density_at_800x450_gt_original": true
+  },
+  "diffs": {
+    "hero_vs_raw": {
+      "changed_px_gt8": 740096,
+      "changed_frac_gt8": 0.3569,
+      "mean_abs_diff": 6.4
+    },
+    "raw_vs_ibl_off": {
+      "changed_px_gt8": 1453625,
+      "changed_frac_gt8": 0.701,
+      "mean_abs_diff": 16.93
+    },
+    "raw_vs_lights_off": {
+      "changed_px_gt8": 233298,
+      "changed_frac_gt8": 0.1125,
+      "mean_abs_diff": 3.26
+    }
+  },
+  "checks": {
+    "hero_is_1080p": true,
+    "deterministic_repeat": true,
+    "ibl_toggle_moves_pixels": true,
+    "lights_toggle_moves_pixels": true,
+    "compositor_moves_pixels": true,
+    "not_clipped_out": true,
+    "not_black": true,
+    "beats_original_majority": true,
+    "finished_before_0800_ist": true
+  },
+  "budget": {
+    "bake_s": 0.716,
+    "bake_budget_s": 20.0,
+    "hero_frame_times_s": {
+      "hero_raw": 35.786,
+      "hero_raw2": 13.906
+    },
+    "hero_median_s": 13.906,
+    "hero_median_budget_s": 60.0,
+    "compositor_s": 35.897,
+    "wall_s": 121.898,
+    "wall_budget_s": 900.0,
+    "peak_rss_mib": 1168.8,
+    "rss_budget_mib": 1350.0
+  },
+  "budget_ok": true,
+  "files": [
+    "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_a14_hero_1080p.png",
+    "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_a14_raw_1080p.png",
+    "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_a14_contact_1080p.png",
+    "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_a14_vs_original_1080p.png",
+    "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_a14_world.hdr"
+  ],
+  "honest_limits": [
+    "Beauty is judged by eye; metrics are supporting evidence, not a substitute for looking at the hero PNG.",
+    "HDRI is procedural (make_hdri -> .hdr -> loaded back), not a photographed environment.",
+    "Glass is core screen-space transmission, not ray-traced refraction; water is planar reflection + normal ripple.",
+    "llvmpipe software GL timing; a real GPU will differ."
+  ]
+}

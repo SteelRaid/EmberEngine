@@ -1,0 +1,64 @@
+{
+  "frames": [
+    0,
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    28,
+    32,
+    36,
+    40,
+    44,
+    48
+  ],
+  "fps": 24,
+  "hero_x": [
+    -4.0,
+    -3.333,
+    -2.667,
+    -2.0,
+    -1.333,
+    -0.667,
+    0.0,
+    0.667,
+    1.333,
+    2.0,
+    2.667,
+    3.333,
+    4.0
+  ],
+  "cam_z_capped_at": 3.4,
+  "piston_z_range": [
+    0.61,
+    1.39
+  ],
+  "wheel_final_deg": 720.0,
+  "arrow_yaw_first_last": [
+    -90.0,
+    90.0
+  ],
+  "drivers": [
+    "Hero.props.u",
+    "Wheel.rotation.x",
+    "Piston.location.z"
+  ],
+  "stacks": {
+    "Hero": [
+      "follow_path",
+      "floor"
+    ],
+    "Cam": [
+      "copy_location",
+      "limit_location"
+    ],
+    "Arrow": [
+      "track_to"
+    ],
+    "Crate": [
+      "child_of"
+    ]
+  }
+}

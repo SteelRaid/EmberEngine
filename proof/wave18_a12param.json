@@ -1,0 +1,76 @@
+{
+  "rust": {
+    "available": true,
+    "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/libashen_rust_core.so",
+    "version": 3,
+    "disabled_by_env": false
+  },
+  "video": {
+    "duration_s": 4.5,
+    "width": 1280,
+    "height": 720,
+    "frames": 135,
+    "fps": 30,
+    "mean_frame_diff": 0.004787435583859028
+  },
+  "params_changed_live": [
+    {
+      "t": 1.5,
+      "param": "wind",
+      "from": [
+        1.2,
+        0.8,
+        0.0
+      ],
+      "to": [
+        7.0,
+        4.5,
+        1.0
+      ]
+    },
+    {
+      "t": 3.0,
+      "param": "compliance (set_compliance)",
+      "to": {
+        "structural": 0.02,
+        "shear": 0.02,
+        "bend": 0.05
+      }
+    }
+  ],
+  "pre_change_divergence_mean_m": 2.7947794072760453e-13,
+  "divergence_at_2.9s_m": 0.27907415849456935,
+  "final": {
+    "t": 4.467,
+    "div_mean": 0.29874408948774034,
+    "div_max": 0.8841541651357102,
+    "strain_control": 0.004487857075010547,
+    "strain_changed": 0.017521082211861935
+  },
+  "strain_ratio_final": 3.904108780429635,
+  "extreme_sweep": {
+    "steps": 300,
+    "max_abs_coord_m": 3.8369934343743024,
+    "pins_moved_m": 0.0,
+    "finite": true,
+    "bounded_20m": true
+  },
+  "validation": {
+    "errors": [
+      "structural_compliance must be >= 0, got -0.001",
+      "bend_compliance must be finite, got nan",
+      "set_compliance needs at least one of structural=/shear=/bend="
+    ],
+    "state_unchanged": true,
+    "all_rejected": true
+  },
+  "soft_twin": {
+    "max_divergence_m": 0.8086702306006747
+  },
+  "rust_vs_python": {
+    "max_diff_m": 0.0
+  },
+  "wall_s": 49.71507167816162,
+  "peak_rss_mib": 170.45703125,
+  "pass": true
+}

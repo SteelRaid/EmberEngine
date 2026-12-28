@@ -1,0 +1,173 @@
+{
+  "wave": "wave20_breadth1",
+  "already_pass_check": "all 12 API+TEST NO INSPECTED PROOF in CHECKLIST-FINAL; named tests absent from wave14/16/17/18/19 breadth",
+  "rows_candidate_flip": [
+    {
+      "parent": "One-call scene build",
+      "row": "make_scene from item dicts",
+      "api": "make_scene",
+      "named_test": "test_make_scene_builds_real_scene_and_camera",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "One-call scene build",
+      "row": "empty scene ground only",
+      "api": "make_scene([])",
+      "named_test": "test_empty_scene_is_ground_only",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Primitive objects",
+      "row": "every shape builds",
+      "api": "make_scene per shape",
+      "named_test": "test_every_shape_builds",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Object placement",
+      "row": "add returns height",
+      "api": "EasyScene.add",
+      "named_test": "test_add_returns_height",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Scene save/load",
+      "row": "JSON scene spec load",
+      "api": "cli_easy.load_spec",
+      "named_test": "test_check_valid_json_and_bare_list_and_preset",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Scene save/load",
+      "row": "normalize defaults",
+      "api": "cli_easy.normalize_spec",
+      "named_test": "test_normalize_defaults_and_raises",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Scene save/load",
+      "row": "preset cannot mix items",
+      "api": "cli_easy.validate_spec",
+      "named_test": "test_preset_cannot_mix_with_items_or_lighting",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Scene validation check()",
+      "row": "all errors reported",
+      "api": "cli_easy.validate_spec",
+      "named_test": "test_check_reports_all_errors_with_suggestions",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Lens parameters",
+      "row": "dolly zoom subject size",
+      "api": "dolly_zoom",
+      "named_test": "test_subject_size_preserved_while_dollying_in",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Lens parameters",
+      "row": "impossible zoom rejected",
+      "api": "dolly_zoom",
+      "named_test": "test_impossible_zoom_rejected_up_front",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Lens parameters",
+      "row": "manual fov",
+      "api": "dolly_zoom fov pair",
+      "named_test": "test_eye_start_subject_height_and_manual_fov",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Camera animation paths",
+      "row": "azimuth wraps short way",
+      "api": "orbit",
+      "named_test": "test_azimuth_wraps_short_way",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    }
+  ],
+  "row_count": 12,
+  "metrics": {
+    "scene_build": {
+      "make_scene_objects": 3,
+      "camera_eye": [
+        4.466,
+        -7.204,
+        3.726
+      ],
+      "empty_objects": 1,
+      "shape_counts": {
+        "box": 2,
+        "cube": 2,
+        "cylinder": 2,
+        "cone": 2,
+        "sphere": 2,
+        "ball": 2,
+        "torus": 2,
+        "ring": 2,
+        "vase": 2,
+        "column": 4,
+        "prism": 2,
+        "roof": 2
+      },
+      "add_heights": [
+        2.5,
+        1.5
+      ]
+    },
+    "scene_spec": {
+      "loaded_items": 2,
+      "normalize": {
+        "lighting": "noon",
+        "ground": "sage",
+        "width": 1280,
+        "height": 720,
+        "output": "ashen.png"
+      },
+      "preset_mix_errors": 1,
+      "preset_alone_errors": 0,
+      "all_errors_count": 9
+    },
+    "camera": {
+      "dolly_sizes": [
+        6.305975778,
+        6.305975778,
+        6.305975778,
+        6.305975778,
+        6.305975778
+      ],
+      "dolly_fovs": [
+        35.0,
+        41.83,
+        51.75,
+        67.15,
+        92.85
+      ],
+      "impossible_raised": 2,
+      "manual_fovs": [
+        30.0,
+        45.0,
+        60.0
+      ],
+      "derived_fov": 11.4212,
+      "azimuth_mid_eye": [
+        10.0,
+        -0.0,
+        0.0
+      ]
+    }
+  },
+  "files": {
+    "scene": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave20_breadth1_scene.png",
+    "spec": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave20_breadth1_spec.png",
+    "camera": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave20_breadth1_camera.png",
+    "contact": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave20_breadth1_contact.png"
+  },
+  "checks_all_true": true,
+  "seconds": 0.28,
+  "started_ist": "2026-12-28T05:47:19.042683+05:30",
+  "finished_ist": "2026-12-28T05:47:19.322515+05:30",
+  "freeze_heavy_before_0715_ist": true,
+  "note": "Candidates only; CHECKLIST-FINAL not edited. Recount decides."
+}

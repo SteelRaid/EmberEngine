@@ -1,0 +1,209 @@
+{
+  "transfers_1s": {
+    "pic": {
+      "kinetic_energy": 17.948077880331073,
+      "max_speed": 1.3558914419147567,
+      "centroid": [
+        0.7869867422003103,
+        0.2966694361319796,
+        0.13166026878032736
+      ],
+      "divergence_rms": 5.1271019736917786e-05
+    },
+    "flip": {
+      "kinetic_energy": 62.2837288292208,
+      "max_speed": 2.4434412355793023,
+      "centroid": [
+        0.8702749509446881,
+        0.29845023255745423,
+        0.19143880450972087
+      ],
+      "divergence_rms": 3.68114419120571e-05
+    },
+    "apic": {
+      "kinetic_energy": 26.880774932903826,
+      "max_speed": 1.5816147288988203,
+      "centroid": [
+        0.8386950444887216,
+        0.2986241531684257,
+        0.19279754496284446
+      ],
+      "divergence_rms": 5.664987749879665e-05
+    }
+  },
+  "apic_secondaries": {
+    "foam": 612,
+    "spray": 3,
+    "bubble": 0,
+    "total": 615,
+    "spawned": {
+      "foam": 447,
+      "spray": 164,
+      "bubble": 4
+    },
+    "converted_spray_to_foam": 161,
+    "converted_bubble_to_foam": 4,
+    "mean_speed": 0.23032058689404702,
+    "time": 0.9999999999999996
+  },
+  "apic_sdf_surface": {
+    "vertices": 2857,
+    "faces": 5758,
+    "volume": 0.08214734833646402,
+    "area": 2.5877471927607303,
+    "bbox_min": [
+      0.044374764123953615,
+      0.006266222113683361,
+      0.001820979547508417
+    ],
+    "bbox_max": [
+      1.1962045073502754,
+      0.5918838917911745,
+      0.8953122731605547
+    ],
+    "watertight": true,
+    "mean_vertex_speed": 0.5370393664765335,
+    "max_vertex_speed": 1.5649393220747472
+  },
+  "apic_density_surface": {
+    "vertices": 2440,
+    "faces": 4876,
+    "volume": 0.14777322465856926,
+    "area": 2.744403823923379,
+    "bbox_min": [
+      -0.01211732744322324,
+      -0.012997623632054657,
+      -0.015576702600542584
+    ],
+    "bbox_max": [
+      1.2110237802144823,
+      0.6141488573740241,
+      0.9067335275978498
+    ],
+    "watertight": true
+  },
+  "apic_particle_volume": 0.133931875,
+  "flip_viscosity_frame8": {
+    "0.0": {
+      "front_x": 1.0744643113315275,
+      "kinetic_energy": 175.72820770797145
+    },
+    "0.02": {
+      "front_x": 0.9627793383832908,
+      "kinetic_energy": 126.38111067556012
+    },
+    "0.1": {
+      "front_x": 0.7678881645947424,
+      "kinetic_energy": 47.775851052347264
+    }
+  },
+  "surface_tension_droplet_1s": {
+    "sph_gamma0.0": {
+      "aspect_before": 2.5567249146167765,
+      "aspect_after": 2.44687834440318,
+      "max_speed": 0.004014304839720234,
+      "centroid": [
+        0.5990368478525373,
+        0.5974672334044102,
+        0.5976705755402456
+      ]
+    },
+    "sph_gamma0.5": {
+      "aspect_before": 2.5567249146167765,
+      "aspect_after": 1.217594040518635,
+      "max_speed": 0.25601636685368995,
+      "centroid": [
+        0.6013554289581808,
+        0.5981556588474631,
+        0.6099219050319991
+      ]
+    },
+    "flip_gamma0.072": {
+      "aspect_before": 2.5567249146167765,
+      "aspect_after": 1.6928179091728157,
+      "max_speed": 1.250329097409586,
+      "centroid": [
+        0.6031147682549911,
+        0.6005106303512086,
+        0.6097308980542272
+      ]
+    }
+  },
+  "moving_obstacle": {
+    "obstacle_final": [
+      [
+        0.5999999999999989,
+        0.0,
+        0.0
+      ],
+      [
+        0.6999999999999985,
+        0.6,
+        0.6
+      ]
+    ],
+    "centroid_before": [
+      0.5863171437033401,
+      0.29751705892634733,
+      0.15748455920067309
+    ],
+    "centroid_after": [
+      0.7617368303790055,
+      0.3018340714224359,
+      0.11772444683495609
+    ]
+  },
+  "outflow": {
+    "particles_before": 6440,
+    "particles_after": 2184,
+    "removed": 4256
+  },
+  "reseed": {
+    "before": 6440,
+    "added": 732,
+    "removed": 56,
+    "after": 7116
+  },
+  "state_resume": {
+    "max_position_diff": 0.0,
+    "particles": 6539,
+    "time": 0.3333333333333331
+  },
+  "disk_cache": {
+    "frames": 4,
+    "all_surfaces_watertight": true,
+    "frame3_time": 0.25000000000000006,
+    "frame3_particles": 6440
+  },
+  "sdf_sphere": {
+    "exact_volume": 0.17959438003021644,
+    "sdf_volume": 0.1817397469863109,
+    "sdf_volume_error_pct": 1.194562410991652,
+    "density_volume_error_pct": 9.556431003988196,
+    "watertight": true,
+    "mean_curvature": 1.4187450402153314,
+    "mean_vertex_speed": 1.0
+  },
+  "drop_secondaries_1p5s": {
+    "foam": 559,
+    "spray": 0,
+    "bubble": 6,
+    "total": 565,
+    "spawned": {
+      "foam": 196,
+      "spray": 6,
+      "bubble": 363
+    },
+    "converted_spray_to_foam": 6,
+    "converted_bubble_to_foam": 357,
+    "mean_speed": 0.2592751237107423,
+    "time": 1.5000000000000004
+  },
+  "limits": [
+    "APIC/viscosity/tension/moving obstacles run the Python solver (Rust core is plain FLIP/SPH); same API, slower",
+    "surface tension is Akinci cohesion, not a curvature pressure-jump solve; pure FLIP at gamma >> 0.1 breaks droplets up, PIC/APIC stay stable",
+    "SDF surface is reconstructed at export, not an advected narrow-band level set (thin sheets read low volume: SDF 0.082 vs particle 0.134 m3 on the APIC dam, density mesh closer there); curvature is a cotan estimate, noisy on the scalloped SDF mesh",
+    "obstacles are kinematic one-way (no two-way rigid coupling); foam/bubbles are points, not a volume mesh"
+  ],
+  "wall_seconds": 50.12010383605957
+}

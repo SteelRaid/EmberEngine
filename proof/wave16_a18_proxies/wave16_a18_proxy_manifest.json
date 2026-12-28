@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "wave": "wave16_a18",
+  "spec": {
+    "percent": 50.0,
+    "crf": 23,
+    "preset": "veryfast",
+    "all_intra": false,
+    "content_hash": false
+  },
+  "proxy_dir": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a18_proxies",
+  "entries": [
+    {
+      "strip": "wave16_a18_a",
+      "kind": "movie",
+      "source": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a18_work/wave16_a18_a.mp4",
+      "source_resolved": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a18_work/wave16_a18_a.mp4",
+      "proxy": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a18_proxies/wave16_a18_a.proxy50.mp4",
+      "status": "cached",
+      "fingerprint": "95fa877233e562fe",
+      "source_bytes": 1075980,
+      "proxy_bytes": 111094,
+      "source_width": 1280,
+      "source_height": 720,
+      "proxy_width": 640,
+      "proxy_height": 360,
+      "fps": 24.0,
+      "duration_s": 2.5,
+      "frames": 60,
+      "estimated_bytes": 268995
+    },
+    {
+      "strip": "wave16_a18_b",
+      "kind": "movie",
+      "source": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a18_work/wave16_a18_b.mp4",
+      "source_resolved": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a18_work/wave16_a18_b.mp4",
+      "proxy": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a18_proxies/wave16_a18_b.proxy50.mp4",
+      "status": "cached",
+      "fingerprint": "cb8f5c8846b5a1c1",
+      "source_bytes": 6018,
+      "proxy_bytes": 11843,
+      "source_width": 1280,
+      "source_height": 720,
+      "proxy_width": 640,
+      "proxy_height": 360,
+      "fps": 24.0,
+      "duration_s": 2.5,
+      "frames": 60,
+      "estimated_bytes": 1504
+    },
+    {
+      "strip": "wave16_a18_c",
+      "kind": "movie",
+      "source": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a18_work/wave16_a18_c.mp4",
+      "source_resolved": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a18_work/wave16_a18_c.mp4",
+      "proxy": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a18_proxies/wave16_a18_c.proxy50.mp4",
+      "status": "cached",
+      "fingerprint": "70dcccee03d90707",
+      "source_bytes": 64516,
+      "proxy_bytes": 21720,
+      "source_width": 1280,
+      "source_height": 720,
+      "proxy_width": 640,
+      "proxy_height": 360,
+      "fps": 24.0,
+      "duration_s": 2.5,
+      "frames": 60,
+      "estimated_bytes": 16129
+    }
+  ],
+  "totals": {
+    "sources": 3,
+    "built": 0,
+    "cached": 3,
+    "source_bytes": 1146514,
+    "proxy_bytes": 144657,
+    "byte_ratio": 0.1262,
+    "pixel_ratio": 0.25
+  },
+  "budget": {
+    "max_total_bytes": null,
+    "within": true
+  },
+  "wall_s": 2.871,
+  "peak_rss_mb": {
+    "self": 40.3,
+    "children": 298.9
+  }
+}

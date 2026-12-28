@@ -1,0 +1,193 @@
+{
+  "bridge": {
+    "available": true,
+    "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/_wave21_rust_hot.abi3.so",
+    "version": 1,
+    "disabled_by_env": false,
+    "min_bytes": 32768,
+    "min_faces": 1024,
+    "min_morton": 8192,
+    "calls": {
+      "computed_normals": 11,
+      "pack_obj": 11,
+      "parse_obj": 11,
+      "pack_ply": 22,
+      "parse_ply": 22,
+      "pack_off": 11,
+      "parse_off": 11,
+      "pack_ascii_stl": 11,
+      "parse_ascii_stl": 11,
+      "pack_expanded": 10,
+      "morton_order": 36
+    }
+  },
+  "model": {
+    "vertices": 25600,
+    "faces": 50562
+  },
+  "rows": [
+    {
+      "path": "save obj (5302KiB)",
+      "python_ms_min": 203.694,
+      "rust_ms_min": 39.907,
+      "speedup_min": 5.1,
+      "python_ms_median": 214.355,
+      "rust_ms_median": 88.375,
+      "speedup_median": 2.43
+    },
+    {
+      "path": "load obj (5302KiB)",
+      "python_ms_min": 634.708,
+      "rust_ms_min": 107.77,
+      "speedup_min": 5.89,
+      "python_ms_median": 692.136,
+      "rust_ms_median": 112.921,
+      "speedup_median": 6.13
+    },
+    {
+      "path": "save ply (2884KiB)",
+      "python_ms_min": 118.823,
+      "rust_ms_min": 28.845,
+      "speedup_min": 4.12,
+      "python_ms_median": 121.727,
+      "rust_ms_median": 80.173,
+      "speedup_median": 1.52
+    },
+    {
+      "path": "load ply (2884KiB)",
+      "python_ms_min": 388.623,
+      "rust_ms_min": 37.047,
+      "speedup_min": 10.49,
+      "python_ms_median": 403.648,
+      "rust_ms_median": 96.01,
+      "speedup_median": 4.2
+    },
+    {
+      "path": "save ply-bin (1442KiB)",
+      "python_ms_min": 30.804,
+      "rust_ms_min": 3.284,
+      "speedup_min": 9.38,
+      "python_ms_median": 88.83,
+      "rust_ms_median": 4.378,
+      "speedup_median": 20.29
+    },
+    {
+      "path": "load ply-bin (1442KiB)",
+      "python_ms_min": 292.313,
+      "rust_ms_min": 23.121,
+      "speedup_min": 12.64,
+      "python_ms_median": 300.157,
+      "rust_ms_median": 77.996,
+      "speedup_median": 3.85
+    },
+    {
+      "path": "save off (2531KiB)",
+      "python_ms_min": 106.782,
+      "rust_ms_min": 22.8,
+      "speedup_min": 4.68,
+      "python_ms_median": 111.148,
+      "rust_ms_median": 73.258,
+      "speedup_median": 1.52
+    },
+    {
+      "path": "load off (2531KiB)",
+      "python_ms_min": 201.718,
+      "rust_ms_min": 25.214,
+      "speedup_min": 8.0,
+      "python_ms_median": 209.346,
+      "rust_ms_median": 54.927,
+      "speedup_median": 3.81
+    },
+    {
+      "path": "save stl-ascii (9615KiB)",
+      "python_ms_min": 326.056,
+      "rust_ms_min": 101.576,
+      "speedup_min": 3.21,
+      "python_ms_median": 481.29,
+      "rust_ms_median": 129.568,
+      "speedup_median": 3.71
+    },
+    {
+      "path": "load stl-ascii (9615KiB)",
+      "python_ms_min": 334.097,
+      "rust_ms_min": 91.65,
+      "speedup_min": 3.65,
+      "python_ms_median": 365.145,
+      "rust_ms_median": 96.288,
+      "speedup_median": 3.79
+    },
+    {
+      "path": "computed_normals 50562f",
+      "python_ms_min": 106.685,
+      "rust_ms_min": 5.441,
+      "speedup_min": 19.61,
+      "python_ms_median": 129.336,
+      "rust_ms_median": 6.853,
+      "speedup_median": 18.87
+    },
+    {
+      "path": "to_ashen_mesh 50562f",
+      "python_ms_min": 136.874,
+      "rust_ms_min": 6.043,
+      "speedup_min": 22.65,
+      "python_ms_median": 162.543,
+      "rust_ms_median": 6.172,
+      "speedup_median": 26.34
+    },
+    {
+      "path": "visible_mask 10000",
+      "python_ms_min": 0.352,
+      "rust_ms_min": 0.037,
+      "speedup_min": 9.56,
+      "python_ms_median": 0.365,
+      "rust_ms_median": 0.041,
+      "speedup_median": 8.81
+    },
+    {
+      "path": "shadow_relevant_mask 10000",
+      "python_ms_min": 0.334,
+      "rust_ms_min": 0.052,
+      "speedup_min": 6.39,
+      "python_ms_median": 0.346,
+      "rust_ms_median": 0.068,
+      "speedup_median": 5.09
+    },
+    {
+      "path": "morton_order 10000",
+      "python_ms_min": 1.409,
+      "rust_ms_min": 0.335,
+      "speedup_min": 4.21,
+      "python_ms_median": 1.438,
+      "rust_ms_median": 0.366,
+      "speedup_median": 3.93
+    },
+    {
+      "path": "visible_mask 100000",
+      "python_ms_min": 3.728,
+      "rust_ms_min": 0.859,
+      "speedup_min": 4.34,
+      "python_ms_median": 3.872,
+      "rust_ms_median": 1.015,
+      "speedup_median": 3.81
+    },
+    {
+      "path": "shadow_relevant_mask 100000",
+      "python_ms_min": 3.525,
+      "rust_ms_min": 1.167,
+      "speedup_min": 3.02,
+      "python_ms_median": 4.203,
+      "rust_ms_median": 1.857,
+      "speedup_median": 2.26
+    },
+    {
+      "path": "morton_order 100000",
+      "python_ms_min": 16.041,
+      "rust_ms_min": 4.267,
+      "speedup_min": 3.76,
+      "python_ms_median": 16.846,
+      "rust_ms_median": 4.43,
+      "speedup_median": 3.8
+    }
+  ],
+  "note": "end-to-end via unchanged API incl. file IO; python = same code, bridges forced off; ABBA. Render vs upstream main: wave15 standing 3.06-4.41x median (proof/wave15_speed_abba.md), not re-measured in wave21."
+}

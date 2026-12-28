@@ -1,0 +1,842 @@
+"""ashen_easy.output -- easy, AI-friendly output planning for Ashen films.
+
+Stdlib only. No GUI, no 2D, no modelling: this module only decides *how a
+finished render leaves the machine* -- output presets (9:16 Shorts, 16:9
+film), safe areas, compositing looks (glow / vignette / grade), an ffmpeg
+mux command builder, and a resumable batch queue with a JSON manifest.
+
+Everything is callable with plain strings/dicts so an AI agent (or a human)
+needs no ceremony::
+
+    from contrib.ashen_easy.output import plan, BatchQueue
+
+    p = plan(frames="frames/%06d.png", audio="voice.wav",
+             out="short.mp4", preset="shorts_4k", look="soft_glow",
+             duration_s=30)
+    print(p["command_str"])          # ffmpeg argv, ready to run
+    print(p["safe_area"], p["caption_area"])
+
+    q = BatchQueue("renders/manifest.json")
+    q.add(frames="frames/%06d.png", out="short.mp4", preset="shorts")
+    q.resume()                       # crash recovery: running -> pending
+    q.run_all()                      # renders pending jobs, skips done ones
+
+Call :func:`describe` for a JSON-serialisable catalogue of every preset,
+look and safe-area kind.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import os
+import re
+import shlex
+import shutil
+import subprocess
+from dataclasses import asdict, dataclass, field, replace
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Callable, Iterable, Mapping, Optional, Sequence, Union
+
+__all__ = [
+    "OutputPreset", "Rect", "SafeArea", "Look", "BatchJob", "BatchQueue",
+    "PRESETS", "LOOKS", "SAFE_AREA_KINDS",
+    "list_presets", "get_preset", "custom_preset",
+    "safe_area", "caption_area", "clamp_rect_to_safe",
+    "list_looks", "get_look", "filter_complex",
+    "mux_command", "mux_command_str", "run_mux",
+    "plan", "describe",
+]
+
+PathLike = Union[str, os.PathLike]
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _fmt_num(value: float) -> str:
+    """60.0 -> '60', 23.976 -> '23.976' (ffmpeg-friendly)."""
+    if float(value) == int(value):
+        return str(int(value))
+    return f"{float(value):.6f}".rstrip("0").rstrip(".")
+
+
+# --------------------------------------------------------------------------
+# Output presets
+# --------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class OutputPreset:
+    """One delivery format: frame size, frame rate and encoder defaults."""
+
+    name: str
+    width: int
+    height: int
+    fps: float
+    crf: int = 18
+    video_codec: str = "libx264"
+    pix_fmt: str = "yuv420p"
+    audio_codec: str = "aac"
+    audio_bitrate: str = "192k"
+    container: str = "mp4"
+    description: str = ""
+
+    def __post_init__(self) -> None:
+        if self.width < 16 or self.height < 16:
+            raise ValueError(f"preset {self.name!r}: width/height must be >= 16, "
+                             f"got {self.width}x{self.height}")
+        if self.pix_fmt == "yuv420p" and (self.width % 2 or self.height % 2):
+            raise ValueError(f"preset {self.name!r}: yuv420p needs even "
+                             f"dimensions, got {self.width}x{self.height}")
+        if not 1 <= self.fps <= 240:
+            raise ValueError(f"preset {self.name!r}: fps must be 1..240, got {self.fps}")
+        if not 0 <= self.crf <= 51:
+            raise ValueError(f"preset {self.name!r}: crf must be 0..51, got {self.crf}")
+
+    @property
+    def aspect_ratio(self) -> float:
+        return self.width / self.height
+
+    @property
+    def aspect_label(self) -> str:
+        g = math.gcd(self.width, self.height)
+        return f"{self.width // g}:{self.height // g}"
+
+    @property
+    def orientation(self) -> str:
+        if self.height > self.width:
+            return "portrait"
+        if self.width > self.height:
+            return "landscape"
+        return "square"
+
+    @property
+    def megapixels(self) -> float:
+        return round(self.width * self.height / 1_000_000, 3)
+
+    def frames_for(self, duration_s: float) -> int:
+        """Whole frames needed for a duration at this preset's fps."""
+        if duration_s <= 0:
+            raise ValueError(f"duration_s must be > 0, got {duration_s}")
+        return int(round(duration_s * self.fps))
+
+    def duration_for(self, frames: int) -> float:
+        if frames < 0:
+            raise ValueError(f"frames must be >= 0, got {frames}")
+        return frames / self.fps
+
+    def to_dict(self) -> dict[str, Any]:
+        d = asdict(self)
+        d.update(aspect=self.aspect_label, orientation=self.orientation,
+                 megapixels=self.megapixels)
+        return d
+
+
+PRESETS: dict[str, OutputPreset] = {
+    p.name: p for p in [
+        OutputPreset("shorts", 1080, 1920, 60, crf=18,
+                     description="9:16 Shorts/Reels/TikTok, 1080x1920 @ 60fps"),
+        OutputPreset("shorts_4k", 2160, 3840, 60, crf=18,
+                     description="9:16 Shorts master, 2160x3840 @ 60fps "
+                                 "(upload master; platforms downscale)"),
+        OutputPreset("film", 1920, 1080, 24, crf=16,
+                     description="16:9 film, 1920x1080 @ 24fps"),
+        OutputPreset("film_4k", 3840, 2160, 24, crf=16,
+                     description="16:9 film master, 3840x2160 @ 24fps"),
+        OutputPreset("film_60", 1920, 1080, 60, crf=18,
+                     description="16:9 smooth/YouTube, 1920x1080 @ 60fps"),
+        OutputPreset("square", 1080, 1080, 30, crf=18,
+                     description="1:1 feed post, 1080x1080 @ 30fps"),
+    ]
+}
+
+_PRESET_ALIASES = {
+    "shorts_1080": "shorts", "short": "shorts", "vertical": "shorts",
+    "9:16": "shorts", "reels": "shorts", "tiktok": "shorts",
+    "shorts_2160": "shorts_4k", "vertical_4k": "shorts_4k",
+    "film_1080": "film", "16:9": "film", "youtube": "film_60",
+    "uhd": "film_4k", "4k": "film_4k",
+}
+
+
+def list_presets() -> list[dict[str, Any]]:
+    return [p.to_dict() for p in PRESETS.values()]
+
+
+def custom_preset(width: int, height: int, fps: float = 30,
+                  name: str = "custom", **kw: Any) -> OutputPreset:
+    return OutputPreset(name=name, width=int(width), height=int(height),
+                        fps=float(fps), **kw)
+
+
+def get_preset(preset: Union[str, Mapping[str, Any], OutputPreset, None] = "shorts"
+               ) -> OutputPreset:
+    """Resolve a preset name/alias, a ``{width,height,fps}`` dict, or a preset."""
+    if preset is None:
+        preset = "shorts"
+    if isinstance(preset, OutputPreset):
+        return preset
+    if isinstance(preset, Mapping):
+        data = dict(preset)
+        # to_dict() output round-trips: drop the computed keys.
+        for computed in ("aspect", "orientation", "megapixels"):
+            data.pop(computed, None)
+        if "width" not in data or "height" not in data:
+            raise ValueError(f"preset dict needs width and height, got {sorted(data)}")
+        data.setdefault("name", "custom")
+        data.setdefault("fps", 30)
+        return OutputPreset(**data)
+    key = str(preset).strip().lower()
+    key = _PRESET_ALIASES.get(key, key)
+    if key not in PRESETS:
+        raise ValueError(f"unknown preset {preset!r}; choose from "
+                         f"{sorted(PRESETS)} or aliases {sorted(_PRESET_ALIASES)}")
+    return PRESETS[key]
+
+
+# --------------------------------------------------------------------------
+# Safe areas
+# --------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Rect:
+    x: int
+    y: int
+    width: int
+    height: int
+
+    @property
+    def right(self) -> int:
+        return self.x + self.width
+
+    @property
+    def bottom(self) -> int:
+        return self.y + self.height
+
+    @property
+    def center(self) -> tuple[float, float]:
+        return (self.x + self.width / 2, self.y + self.height / 2)
+
+    def contains_point(self, x: float, y: float) -> bool:
+        return self.x <= x < self.right and self.y <= y < self.bottom
+
+    def contains_rect(self, other: "Rect") -> bool:
+        return (self.x <= other.x and self.y <= other.y
+                and other.right <= self.right and other.bottom <= self.bottom)
+
+    def to_dict(self) -> dict[str, int]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class SafeArea:
+    """A rectangle (in output pixels) that stays clear of platform UI."""
+
+    kind: str
+    preset: str
+    frame_width: int
+    frame_height: int
+    rect: Rect
+    margins: dict[str, int]          # left / top / right / bottom, pixels
+    note: str = ""
+
+    def contains_point(self, x: float, y: float) -> bool:
+        return self.rect.contains_point(x, y)
+
+    def contains_rect(self, rect: Rect) -> bool:
+        return self.rect.contains_rect(rect)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"kind": self.kind, "preset": self.preset,
+                "frame": [self.frame_width, self.frame_height],
+                "rect": self.rect.to_dict(), "margins": dict(self.margins),
+                "note": self.note}
+
+
+# Margin fractions (left, top, right, bottom) of frame size.
+# action/title are the classic broadcast safe areas; shorts_ui is a
+# conservative estimate of the Shorts/Reels/TikTok overlay (top bar, right
+# action rail, bottom title/channel block) -- platforms do not publish exact
+# numbers, so keep important content inside it, not on its edge.
+_SAFE_FRACTIONS: dict[str, tuple[float, float, float, float, str]] = {
+    "action": (0.035, 0.035, 0.035, 0.035,
+               "Broadcast action-safe (93% of frame)."),
+    "title": (0.05, 0.05, 0.05, 0.05,
+              "Broadcast title/graphics-safe (90% of frame)."),
+    "shorts_ui": (0.04, 0.07, 0.15, 0.20,
+                  "Conservative Shorts/Reels/TikTok UI overlay estimate: "
+                  "top bar, right action rail, bottom title block."),
+}
+_SAFE_ALIASES = {"graphics": "title", "ui": "shorts_ui", "shorts": "shorts_ui"}
+SAFE_AREA_KINDS = sorted([*_SAFE_FRACTIONS, "captions"])
+
+
+def safe_area(preset: Union[str, Mapping[str, Any], OutputPreset, None] = "shorts",
+              kind: str = "shorts_ui") -> SafeArea:
+    """Safe rectangle for a preset. Kinds: action, title, shorts_ui, captions."""
+    p = get_preset(preset)
+    kind = _SAFE_ALIASES.get(str(kind).strip().lower(), str(kind).strip().lower())
+    if kind == "captions":
+        return caption_area(p)
+    if kind not in _SAFE_FRACTIONS:
+        raise ValueError(f"unknown safe-area kind {kind!r}; choose from {SAFE_AREA_KINDS}")
+    lf, tf, rf, bf, note = _SAFE_FRACTIONS[kind]
+    margins = {"left": round(p.width * lf), "top": round(p.height * tf),
+               "right": round(p.width * rf), "bottom": round(p.height * bf)}
+    rect = Rect(margins["left"], margins["top"],
+                p.width - margins["left"] - margins["right"],
+                p.height - margins["top"] - margins["bottom"])
+    return SafeArea(kind, p.name, p.width, p.height, rect, margins, note)
+
+
+def caption_area(preset: Union[str, Mapping[str, Any], OutputPreset, None] = "shorts"
+                 ) -> SafeArea:
+    """Band where burned-in captions stay readable and clear of platform UI.
+
+    Portrait: lower-middle band above the Shorts title block, left of the
+    action rail. Landscape: classic lower-third band.
+    """
+    p = get_preset(preset)
+    if p.orientation == "portrait":
+        rect = Rect(round(p.width * 0.06), round(p.height * 0.62),
+                    round(p.width * 0.79), round(p.height * 0.13))
+        note = "Caption band above the Shorts bottom UI, left of the action rail."
+    else:
+        rect = Rect(round(p.width * 0.10), round(p.height * 0.78),
+                    round(p.width * 0.80), round(p.height * 0.14))
+        note = "Caption band in the lower third."
+    margins = {"left": rect.x, "top": rect.y,
+               "right": p.width - rect.right, "bottom": p.height - rect.bottom}
+    return SafeArea("captions", p.name, p.width, p.height, rect, margins, note)
+
+
+def clamp_rect_to_safe(rect: Union[Rect, Mapping[str, int], Sequence[int]],
+                       area: SafeArea) -> Rect:
+    """Move/shrink ``rect`` (x, y, w, h) so it lies fully inside ``area``."""
+    if isinstance(rect, Mapping):
+        r = Rect(int(rect["x"]), int(rect["y"]), int(rect["width"]), int(rect["height"]))
+    elif isinstance(rect, Rect):
+        r = rect
+    else:
+        x, y, w, h = (int(v) for v in rect)
+        r = Rect(x, y, w, h)
+    s = area.rect
+    w, h = min(r.width, s.width), min(r.height, s.height)
+    x = min(max(r.x, s.x), s.right - w)
+    y = min(max(r.y, s.y), s.bottom - h)
+    return Rect(x, y, w, h)
+
+
+# --------------------------------------------------------------------------
+# Compositing looks (glow / vignette / grade) as plain parameters
+# --------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Look:
+    """Compositing look parameters. All strengths are 0..1 unless noted.
+
+    ``glow_radius_px`` is measured on a 1080-wide frame and scaled to the
+    output width by :func:`filter_complex`, so a look survives a preset
+    change (1080x1920 -> 2160x3840 doubles the blur sigma).
+    """
+
+    name: str = "custom"
+    glow_strength: float = 0.0       # screen-blend opacity of the blurred copy
+    glow_radius_px: float = 24.0     # gaussian sigma at 1080px frame width
+    glow_threshold: float = 0.35     # luminance below this does not glow
+    vignette_strength: float = 0.0   # 0 = none, 1 = strong corner falloff
+    saturation: float = 1.0          # 0..3
+    contrast: float = 1.0            # 0.5..2
+    brightness: float = 0.0          # -0.5..0.5
+    grain: float = 0.0               # film grain amount
+
+    def __post_init__(self) -> None:
+        for name in ("glow_strength", "glow_threshold", "vignette_strength", "grain"):
+            v = getattr(self, name)
+            if not 0.0 <= v <= 1.0:
+                raise ValueError(f"look {self.name!r}: {name} must be 0..1, got {v}")
+        if not 0 < self.glow_radius_px <= 500:
+            raise ValueError(f"look {self.name!r}: glow_radius_px must be 0..500, "
+                             f"got {self.glow_radius_px}")
+        if not 0.0 <= self.saturation <= 3.0:
+            raise ValueError(f"look {self.name!r}: saturation must be 0..3, got {self.saturation}")
+        if not 0.5 <= self.contrast <= 2.0:
+            raise ValueError(f"look {self.name!r}: contrast must be 0.5..2, got {self.contrast}")
+        if not -0.5 <= self.brightness <= 0.5:
+            raise ValueError(f"look {self.name!r}: brightness must be -0.5..0.5, got {self.brightness}")
+
+    @property
+    def is_identity(self) -> bool:
+        return (self.glow_strength == 0 and self.vignette_strength == 0
+                and self.saturation == 1 and self.contrast == 1
+                and self.brightness == 0 and self.grain == 0)
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+LOOKS: dict[str, Look] = {
+    look.name: look for look in [
+        Look("clean"),
+        Look("soft_glow", glow_strength=0.35, glow_radius_px=28,
+             glow_threshold=0.40, vignette_strength=0.25, saturation=1.05),
+        Look("glow", glow_strength=0.55, glow_radius_px=36,
+             glow_threshold=0.30, vignette_strength=0.35, saturation=1.12,
+             contrast=1.05),
+        Look("neon_glow", glow_strength=0.80, glow_radius_px=48,
+             glow_threshold=0.20, vignette_strength=0.45, saturation=1.25,
+             contrast=1.08),
+        Look("cinematic", glow_strength=0.15, glow_radius_px=20,
+             glow_threshold=0.55, vignette_strength=0.55, saturation=0.92,
+             contrast=1.08, grain=0.18),
+        Look("vignette", vignette_strength=0.6),
+    ]
+}
+
+
+def list_looks() -> list[dict[str, Any]]:
+    return [look.to_dict() for look in LOOKS.values()]
+
+
+def get_look(look: Union[str, Mapping[str, Any], Look, None] = None,
+             **overrides: Any) -> Look:
+    """Resolve a look name, a parameter dict, or a Look; apply overrides."""
+    if look is None:
+        base = LOOKS["clean"]
+    elif isinstance(look, Look):
+        base = look
+    elif isinstance(look, Mapping):
+        data = dict(look)
+        name = data.pop("name", "custom")
+        if set(data) <= set(Look.__dataclass_fields__) - {"name"} and name in LOOKS \
+                and not data:
+            base = LOOKS[name]
+        else:
+            base = Look(name=name, **data) if data or name not in LOOKS else LOOKS[name]
+    else:
+        key = str(look).strip().lower()
+        if key not in LOOKS:
+            raise ValueError(f"unknown look {look!r}; choose from {sorted(LOOKS)} "
+                             f"or pass a parameter dict")
+        base = LOOKS[key]
+    if overrides:
+        base = replace(base, **overrides)
+    return base
+
+
+def _grade_filters(look: Look, preset: OutputPreset) -> list[str]:
+    """Single-input filters applied after any glow composite, before format."""
+    parts: list[str] = []
+    if look.vignette_strength > 0:
+        angle = round(look.vignette_strength * 1.1, 4)  # ffmpeg range 0..PI/2
+        parts.append(f"vignette=angle={angle}")
+    if (look.saturation, look.contrast, look.brightness) != (1.0, 1.0, 0.0):
+        parts.append("eq=saturation={}:contrast={}:brightness={}".format(
+            _fmt_num(look.saturation), _fmt_num(look.contrast),
+            _fmt_num(look.brightness)))
+    if look.grain > 0:
+        parts.append(f"noise=alls={max(1, round(look.grain * 40))}:allf=t")
+    return parts
+
+
+def filter_complex(preset: Union[str, Mapping[str, Any], OutputPreset, None] = "shorts",
+                   look: Union[str, Mapping[str, Any], Look, None] = None,
+                   *, input_label: str = "0:v", output_label: str = "vout",
+                   fit: str = "pad") -> str:
+    """ffmpeg ``-filter_complex`` graph: fit to preset, apply look, tag format.
+
+    Glow is a real composite: split, threshold the bright parts (curves),
+    gaussian-blur them, screen-blend back at ``glow_strength`` opacity.
+    ``fit`` is ``pad`` (letterbox, default), ``crop`` (fill, centre-crop)
+    or ``stretch``.
+    """
+    p = get_preset(preset)
+    lk = get_look(look)
+    if fit == "pad":
+        fit_chain = (f"scale={p.width}:{p.height}:force_original_aspect_ratio=decrease,"
+                     f"pad={p.width}:{p.height}:(ow-iw)/2:(oh-ih)/2")
+    elif fit == "crop":
+        fit_chain = (f"scale={p.width}:{p.height}:force_original_aspect_ratio=increase,"
+                     f"crop={p.width}:{p.height}")
+    elif fit == "stretch":
+        fit_chain = f"scale={p.width}:{p.height}"
+    else:
+        raise ValueError(f"fit must be 'pad', 'crop' or 'stretch', got {fit!r}")
+    tail = ",".join([fit_chain, "setsar=1", f"fps={_fmt_num(p.fps)}",
+                     *_grade_filters(lk, p), f"format={p.pix_fmt}"])
+    if lk.glow_strength <= 0:
+        return f"[{input_label}]{tail}[{output_label}]"
+    sigma = max(0.1, lk.glow_radius_px * p.width / 1080.0)
+    threshold = _fmt_num(round(lk.glow_threshold, 4))
+    return (
+        f"[{input_label}]split=2[ashen_base][ashen_glow_src];"
+        f"[ashen_glow_src]format=rgb24,"
+        f"curves=all='0/0 {threshold}/0 1/1',gblur=sigma={_fmt_num(round(sigma, 3))}"
+        f"[ashen_glow];"
+        f"[ashen_base]format=rgb24[ashen_base_rgb];"
+        f"[ashen_base_rgb][ashen_glow]blend=all_mode=screen:"
+        f"all_opacity={_fmt_num(round(lk.glow_strength, 4))}[ashen_comp];"
+        f"[ashen_comp]{tail}[{output_label}]"
+    )
+
+
+# --------------------------------------------------------------------------
+# ffmpeg mux command builder
+# --------------------------------------------------------------------------
+
+_VIDEO_EXTS = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}
+_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff", ".exr"}
+_PATTERN_RE = re.compile(r"%0?\d*d")
+
+
+def mux_command(*, frames: PathLike, out: PathLike,
+                preset: Union[str, Mapping[str, Any], OutputPreset, None] = "shorts",
+                audio: Optional[PathLike] = None,
+                look: Union[str, Mapping[str, Any], Look, None] = None,
+                duration_s: Optional[float] = None,
+                start_number: int = 1, fit: str = "pad",
+                crf: Optional[int] = None, overwrite: bool = False,
+                normalize_audio: bool = False,
+                ffmpeg: str = "ffmpeg") -> list[str]:
+    """Build an ffmpeg argv (list, no shell) that muxes frames + audio to ``out``.
+
+    ``frames`` may be an image-sequence pattern (``frames/%06d.png``), a
+    video file, or a single still image (then ``duration_s`` is required).
+    Audio is optional; ``normalize_audio`` adds YouTube-style loudnorm
+    (-14 LUFS). The output is scaled/padded (or cropped) to the preset,
+    tagged bt709, and given ``+faststart`` for mp4/mov.
+    """
+    p = get_preset(preset)
+    frames_s, out_s = str(frames), str(out)
+    if duration_s is not None and duration_s <= 0:
+        raise ValueError(f"duration_s must be > 0, got {duration_s}")
+    if start_number < 0:
+        raise ValueError(f"start_number must be >= 0, got {start_number}")
+    out_ext = Path(out_s).suffix.lower()
+    if out_ext not in {".mp4", ".mov", ".mkv", ".webm", ".m4v"}:
+        raise ValueError(f"out must end in .mp4/.mov/.mkv/.webm/.m4v, got {out_s!r}")
+
+    cmd = [ffmpeg, "-hide_banner", "-y" if overwrite else "-n"]
+    frames_ext = Path(_PATTERN_RE.sub("000000", frames_s)).suffix.lower()
+    if _PATTERN_RE.search(frames_s):
+        if frames_ext not in _IMAGE_EXTS:
+            raise ValueError(f"frame pattern should end in an image extension, got {frames_s!r}")
+        cmd += ["-framerate", _fmt_num(p.fps), "-start_number", str(start_number),
+                "-i", frames_s]
+    elif frames_ext in _VIDEO_EXTS:
+        cmd += ["-i", frames_s]
+    elif frames_ext in _IMAGE_EXTS:
+        if duration_s is None:
+            raise ValueError("a single still image needs duration_s")
+        cmd += ["-loop", "1", "-framerate", _fmt_num(p.fps), "-i", frames_s]
+    else:
+        raise ValueError(f"frames must be a %06d-style image pattern, a video, "
+                         f"or a still image; got {frames_s!r}")
+    if audio is not None:
+        cmd += ["-i", str(audio)]
+
+    cmd += ["-filter_complex", filter_complex(p, look, fit=fit),
+            "-map", "[vout]"]
+    if audio is not None:
+        cmd += ["-map", "1:a:0"]
+        if normalize_audio:
+            cmd += ["-af", "loudnorm=I=-14:TP=-1:LRA=11"]
+        cmd += ["-c:a", p.audio_codec, "-b:a", p.audio_bitrate, "-ar", "48000"]
+    if duration_s is not None:
+        cmd += ["-t", _fmt_num(duration_s)]
+    elif audio is not None and frames_ext in _VIDEO_EXTS:
+        cmd += ["-shortest"]
+    cmd += ["-c:v", p.video_codec, "-preset", "medium",
+            "-crf", str(p.crf if crf is None else crf),
+            "-pix_fmt", p.pix_fmt, "-r", _fmt_num(p.fps),
+            "-color_primaries", "bt709", "-color_trc", "bt709",
+            "-colorspace", "bt709"]
+    if out_ext in {".mp4", ".mov", ".m4v"}:
+        cmd += ["-movflags", "+faststart"]
+    cmd.append(out_s)
+    return cmd
+
+
+def mux_command_str(**kw: Any) -> str:
+    """Shell-quoted form of :func:`mux_command`, for display/logging only."""
+    return shlex.join(mux_command(**kw))
+
+
+def run_mux(*, timeout_s: Optional[float] = None, **kw: Any) -> dict[str, Any]:
+    """Run :func:`mux_command` and report the result (never raises on ffmpeg failure)."""
+    cmd = mux_command(**kw)
+    if shutil.which(cmd[0]) is None:
+        return {"ok": False, "returncode": None, "command": cmd,
+                "out": str(kw["out"]), "error": f"{cmd[0]} not found on PATH"}
+    Path(str(kw["out"])).parent.mkdir(parents=True, exist_ok=True)
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_s)
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "returncode": None, "command": cmd,
+                "out": str(kw["out"]), "error": f"ffmpeg timed out after {timeout_s}s"}
+    result: dict[str, Any] = {"ok": proc.returncode == 0,
+                              "returncode": proc.returncode, "command": cmd,
+                              "out": str(kw["out"])}
+    if proc.returncode != 0:
+        result["error"] = (proc.stderr or proc.stdout or "").strip()[-2000:]
+    elif Path(str(kw["out"])).exists():
+        result["output_bytes"] = Path(str(kw["out"])).stat().st_size
+    return result
+
+
+# --------------------------------------------------------------------------
+# One-call plan + catalogue (the easy AI surface)
+# --------------------------------------------------------------------------
+
+def plan(*, frames: PathLike, out: PathLike,
+         preset: Union[str, Mapping[str, Any], OutputPreset, None] = "shorts",
+         audio: Optional[PathLike] = None,
+         look: Union[str, Mapping[str, Any], Look, None] = None,
+         duration_s: Optional[float] = None, **mux_kw: Any) -> dict[str, Any]:
+    """Everything needed to render one output, as one JSON-serialisable dict."""
+    p, lk = get_preset(preset), get_look(look)
+    cmd = mux_command(frames=frames, out=out, preset=p, audio=audio, look=lk,
+                      duration_s=duration_s, **mux_kw)
+    return {
+        "preset": p.to_dict(),
+        "look": lk.to_dict(),
+        "safe_area": safe_area(p, "shorts_ui" if p.orientation == "portrait"
+                               else "title").to_dict(),
+        "caption_area": caption_area(p).to_dict(),
+        "duration_s": duration_s,
+        "frame_count": p.frames_for(duration_s) if duration_s else None,
+        "command": cmd,
+        "command_str": shlex.join(cmd),
+        "out": str(out),
+    }
+
+
+def describe() -> dict[str, Any]:
+    """Catalogue of presets, looks and safe areas, for AI/human discovery."""
+    return {
+        "presets": list_presets(),
+        "preset_aliases": dict(_PRESET_ALIASES),
+        "looks": list_looks(),
+        "safe_area_kinds": SAFE_AREA_KINDS,
+        "functions": ["plan", "mux_command", "run_mux", "safe_area",
+                      "caption_area", "filter_complex", "BatchQueue"],
+    }
+
+
+# --------------------------------------------------------------------------
+# Batch queue with resume manifest
+# --------------------------------------------------------------------------
+
+_JOB_STATUSES = ("pending", "running", "done", "failed", "skipped")
+_MANIFEST_VERSION = 1
+
+
+@dataclass
+class BatchJob:
+    id: str
+    frames: str
+    out: str
+    preset: Any = "shorts"              # preset name, or dict for a custom size
+    audio: Optional[str] = None
+    look: Any = None                    # look name or parameter dict
+    duration_s: Optional[float] = None
+    status: str = "pending"
+    attempts: int = 0
+    created_at: str = field(default_factory=_now)
+    updated_at: str = field(default_factory=_now)
+    error: Optional[str] = None
+    output_bytes: Optional[int] = None
+    extra: dict[str, Any] = field(default_factory=dict)  # mux kwargs: fit, crf...
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> "BatchJob":
+        known = set(cls.__dataclass_fields__)
+        return cls(**{k: v for k, v in data.items() if k in known})
+
+    def command(self) -> list[str]:
+        return mux_command(frames=self.frames, out=self.out, preset=self.preset,
+                           audio=self.audio, look=self.look,
+                           duration_s=self.duration_s, overwrite=True, **self.extra)
+
+
+def _job_id(spec: Mapping[str, Any]) -> str:
+    """Deterministic id: re-adding the same job is a no-op (resume-safe)."""
+    slug = re.sub(r"[^a-z0-9]+", "-", Path(str(spec["out"])).stem.lower()).strip("-")
+    digest = hashlib.sha1(json.dumps(spec, sort_keys=True, default=str)
+                          .encode()).hexdigest()[:8]
+    return f"{slug or 'job'}-{digest}"
+
+
+class BatchQueue:
+    """A render queue persisted as a JSON manifest next to the outputs.
+
+    The manifest is rewritten atomically after every state change, so a
+    crash mid-render loses nothing: call :meth:`resume` on restart and
+    ``running`` jobs go back to ``pending``, ``done`` jobs whose output
+    file vanished are re-queued, and finished work is never re-rendered.
+    """
+
+    def __init__(self, manifest_path: PathLike):
+        self.path = Path(manifest_path)
+        self.jobs: list[BatchJob] = []
+        if self.path.exists():
+            try:
+                data = json.loads(self.path.read_text(encoding="utf-8"))
+            except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+                raise ValueError(f"manifest {self.path} is not valid JSON: {exc}") from exc
+            if data.get("version") != _MANIFEST_VERSION:
+                raise ValueError(f"manifest {self.path}: unsupported version "
+                                 f"{data.get('version')!r} (expected {_MANIFEST_VERSION})")
+            self.jobs = [BatchJob.from_dict(j) for j in data.get("jobs", [])]
+
+    # -- persistence -------------------------------------------------------
+    def save(self) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        payload = {"version": _MANIFEST_VERSION, "updated_at": _now(),
+                   "jobs": [j.to_dict() for j in self.jobs]}
+        tmp = self.path.with_suffix(self.path.suffix + ".tmp")
+        tmp.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+        os.replace(tmp, self.path)      # atomic: never a half-written manifest
+
+    # -- queueing ----------------------------------------------------------
+    def add(self, *, frames: PathLike, out: PathLike,
+            preset: Union[str, Mapping[str, Any], OutputPreset] = "shorts",
+            audio: Optional[PathLike] = None,
+            look: Union[str, Mapping[str, Any], Look, None] = None,
+            duration_s: Optional[float] = None, **extra: Any) -> BatchJob:
+        """Queue one job. Adding the identical job again returns the existing one."""
+        resolved = get_preset(preset)
+        # Named presets store by name; a custom size must store its dimensions
+        # or the manifest could not rebuild the command after a restart.
+        preset_name: Any = (resolved.name if PRESETS.get(resolved.name) == resolved
+                            else resolved.to_dict())
+        look_value = look.to_dict() if isinstance(look, Look) else look
+        spec = {"frames": str(frames), "out": str(out), "preset": preset_name,
+                "audio": str(audio) if audio is not None else None,
+                "look": look_value, "duration_s": duration_s, "extra": extra}
+        job_id = _job_id(spec)
+        for job in self.jobs:
+            if job.id == job_id:
+                return job
+            if job.out == spec["out"] and job.status not in ("failed", "skipped"):
+                raise ValueError(f"output {spec['out']!r} is already queued by job "
+                                 f"{job.id!r} with different inputs; refusing to "
+                                 f"overwrite it silently")
+        job = BatchJob(id=job_id, frames=spec["frames"], out=spec["out"],
+                       preset=preset_name, audio=spec["audio"], look=look_value,
+                       duration_s=duration_s, extra=extra)
+        job.command()                   # validate now, not at render time
+        self.jobs.append(job)
+        self.save()
+        return job
+
+    def add_many(self, specs: Iterable[Mapping[str, Any]]) -> list[BatchJob]:
+        return [self.add(**dict(spec)) for spec in specs]
+
+    def get(self, job_id: str) -> BatchJob:
+        for job in self.jobs:
+            if job.id == job_id:
+                return job
+        raise KeyError(f"no job {job_id!r} in {self.path}")
+
+    def pending(self) -> list[BatchJob]:
+        return [j for j in self.jobs if j.status == "pending"]
+
+    def next_pending(self) -> Optional[BatchJob]:
+        pending = self.pending()
+        return pending[0] if pending else None
+
+    def summary(self) -> dict[str, int]:
+        counts = {status: 0 for status in _JOB_STATUSES}
+        for job in self.jobs:
+            counts[job.status] = counts.get(job.status, 0) + 1
+        counts["total"] = len(self.jobs)
+        return counts
+
+    # -- state transitions (each persists immediately) ---------------------
+    def _set(self, job_id: str, status: str, error: Optional[str] = None) -> BatchJob:
+        if status not in _JOB_STATUSES:
+            raise ValueError(f"status must be one of {_JOB_STATUSES}, got {status!r}")
+        job = self.get(job_id)
+        job.status, job.error, job.updated_at = status, error, _now()
+        if status == "running":
+            job.attempts += 1
+        if status == "done" and Path(job.out).exists():
+            job.output_bytes = Path(job.out).stat().st_size
+        self.save()
+        return job
+
+    def mark_running(self, job_id: str) -> BatchJob:
+        return self._set(job_id, "running")
+
+    def mark_done(self, job_id: str) -> BatchJob:
+        return self._set(job_id, "done")
+
+    def mark_failed(self, job_id: str, error: str) -> BatchJob:
+        return self._set(job_id, "failed", error=str(error)[-2000:])
+
+    def mark_skipped(self, job_id: str) -> BatchJob:
+        return self._set(job_id, "skipped")
+
+    # -- resume ------------------------------------------------------------
+    def resume(self, *, check_outputs: bool = True,
+               retry_failed: bool = False) -> list[BatchJob]:
+        """Recover after a crash/interruption; returns the jobs now pending.
+
+        ``running`` -> ``pending`` (it never finished); with
+        ``check_outputs``, ``done`` jobs whose file is gone -> ``pending``;
+        ``failed`` jobs only retry when ``retry_failed`` is set.
+        """
+        changed = False
+        for job in self.jobs:
+            if job.status == "running":
+                job.status, changed = "pending", True
+            elif job.status == "done" and check_outputs and not Path(job.out).exists():
+                job.status, job.output_bytes, changed = "pending", None, True
+            elif job.status == "failed" and retry_failed:
+                job.status, job.error, changed = "pending", None, True
+            if changed:
+                job.updated_at = _now()
+        if changed:
+            self.save()
+        return self.pending()
+
+    # -- running -----------------------------------------------------------
+    def run_all(self, *, limit: Optional[int] = None,
+                runner: Optional[Callable[[BatchJob], Any]] = None,
+                stop_on_error: bool = False) -> dict[str, Any]:
+        """Render pending jobs in order; done/skipped/failed jobs are untouched.
+
+        ``runner(job)`` defaults to running the job's ffmpeg command; it may
+        raise or return ``{"ok": False, "error": ...}`` to fail the job.
+        Returns the queue summary plus the ids rendered/failed this call.
+        """
+        rendered: list[str] = []
+        failed: list[str] = []
+        for job in self.pending()[:limit]:
+            self.mark_running(job.id)
+            try:
+                if runner is not None:
+                    result = runner(job)
+                else:
+                    result = run_mux(frames=job.frames, out=job.out,
+                                     preset=job.preset, audio=job.audio,
+                                     look=job.look, duration_s=job.duration_s,
+                                     overwrite=True, **job.extra)
+                if isinstance(result, Mapping) and result.get("ok") is False:
+                    raise RuntimeError(result.get("error") or "render failed")
+            except Exception as exc:    # one bad job must not kill the batch
+                self.mark_failed(job.id, str(exc))
+                failed.append(job.id)
+                if stop_on_error:
+                    break
+            else:
+                self.mark_done(job.id)
+                rendered.append(job.id)
+        return {**self.summary(), "rendered": rendered, "failed_now": failed}

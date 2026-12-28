@@ -1,0 +1,27 @@
+{
+  "ok": true,
+  "tests_run": 11,
+  "failures": 0,
+  "errors": 0,
+  "wave17_modules": [
+    "wave17_a03vol",
+    "wave17_a06phys",
+    "wave17_a10_rig",
+    "wave17_a12hair",
+    "wave17_a16_4k_graph",
+    "wave17_easy_film",
+    "wave17_speed_abba",
+    "wave17_speed_tests"
+  ],
+  "wave17_named_in_cheat_sheet": [
+    "wave17_a03vol",
+    "wave17_a06phys",
+    "wave17_a10_rig",
+    "wave17_a12hair",
+    "wave17_a16_4k_graph",
+    "wave17_easy_film",
+    "wave17_speed_abba",
+    "wave17_speed_tests"
+  ],
+  "cheat_sheet_bytes": 42053
+}

@@ -1,0 +1,102 @@
+{
+  "feature": "light linking + light passes + ray visibility (depth)",
+  "resolution": [
+    320,
+    180
+  ],
+  "groups": [
+    "cool",
+    "environment",
+    "ungrouped",
+    "warm"
+  ],
+  "group_reconstruction": "color.rgb = environment + sum(raw_group * intensity * tint)",
+  "group_reconstruction_max_err": 4.76837158203125e-07,
+  "lobe_reconstruction_max_err": 4.76837158203125e-07,
+  "per_object_mean": {
+    "ground": {
+      "pixels": 36863,
+      "group_cool": 0.1612,
+      "group_environment": 0.1518,
+      "group_ungrouped": 0.2184,
+      "group_warm": 0.0,
+      "diffuse": 0.4854,
+      "glossy": 0.0001
+    },
+    "hero": {
+      "pixels": 1096,
+      "group_cool": 0.3596,
+      "group_environment": 0.2567,
+      "group_ungrouped": 0.2397,
+      "group_warm": 0.428,
+      "diffuse": 1.4465,
+      "glossy": 0.0096
+    },
+    "backdrop": {
+      "pixels": 4177,
+      "group_cool": 0.0,
+      "group_environment": 0.1104,
+      "group_ungrouped": 0.0783,
+      "group_warm": 0.0,
+      "diffuse": 0.147,
+      "glossy": 0.0
+    },
+    "blocker": {
+      "pixels": 1608,
+      "group_cool": 0.0451,
+      "group_environment": 0.0808,
+      "group_ungrouped": 0.0389,
+      "group_warm": 0.0,
+      "diffuse": 0.1261,
+      "glossy": 0.0
+    }
+  },
+  "ground_mean_beauty": 0.6485,
+  "ground_mean_shadow_unlinked": 0.6546,
+  "ground_mean_camera_hidden_blocker": 0.6451,
+  "checks": {
+    "group_reconstruction_exact": true,
+    "lobe_reconstruction_exact": true,
+    "warm_only_on_hero": true,
+    "cool_excluded_from_backdrop": true,
+    "camera_hidden_blocker_gone_but_shadows": true,
+    "shadow_unlink_brightens_ground": true,
+    "relight_warm_off_darkens_hero": true
+  },
+  "exr_channels": [
+    "color.A",
+    "color.B",
+    "color.G",
+    "color.R",
+    "depth.Z",
+    "diffuse.B",
+    "diffuse.G",
+    "diffuse.R",
+    "emission.B",
+    "emission.G",
+    "emission.R",
+    "glossy.B",
+    "glossy.G",
+    "glossy.R",
+    "lightgroup.cool.B",
+    "lightgroup.cool.G",
+    "lightgroup.cool.R",
+    "lightgroup.environment.B",
+    "lightgroup.environment.G",
+    "lightgroup.environment.R",
+    "lightgroup.ungrouped.B",
+    "lightgroup.ungrouped.G",
+    "lightgroup.ungrouped.R",
+    "lightgroup.warm.B",
+    "lightgroup.warm.G",
+    "lightgroup.warm.R",
+    "object_id.ID",
+    "transmission.B",
+    "transmission.G",
+    "transmission.R",
+    "volume.B",
+    "volume.G",
+    "volume.R"
+  ],
+  "seconds": 8.49
+}

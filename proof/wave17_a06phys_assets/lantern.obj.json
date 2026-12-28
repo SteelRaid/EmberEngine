@@ -1,0 +1,14 @@
+{
+ "author": "wave17 procedural (CC0-style)",
+ "bounciness": 0.08,
+ "footprint_r": 0.3,
+ "friction": 0.65,
+ "height": 2.25,
+ "license": "CC0-1.0",
+ "mass": 22.0,
+ "parts": 11,
+ "source_uri": "external://cc0-pack/props/lantern_post.obj",
+ "triangles": 288,
+ "version": "1.0",
+ "vertices": 165
+}

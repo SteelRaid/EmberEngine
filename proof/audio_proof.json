@@ -1,0 +1,129 @@
+{
+  "checks": [
+    {
+      "name": "unducked music does not dip",
+      "ok": true,
+      "detail": "{'voice_off_db': -15.1, 'voice_on_db': -15.0, 'dip_db': -0.1}"
+    },
+    {
+      "name": "duck -6 dB measured dip 3.5..9.5",
+      "ok": true,
+      "detail": "{'voice_off_db': -15.1, 'voice_on_db': -21.7, 'dip_db': 6.6}"
+    },
+    {
+      "name": "duck -12 dB measured dip 9..16",
+      "ok": true,
+      "detail": "{'voice_off_db': -15.1, 'voice_on_db': -27.8, 'dip_db': 12.7}"
+    },
+    {
+      "name": "calibrated ratio reported",
+      "ok": true,
+      "detail": "{'trigger_role': 'voice', 'target_role': 'music', 'reduction_db': -12.0, 'threshold_db': -24.0, 'effective_ratio': 5.0, 'calibrated': True, 'assumed_trigger_rms_db': -9.0, 'attack_ms': 20.0, 'release_ms': 300.0, 'ffmpeg_filter': 'sidechaincompress=threshold=0.063096:ratio=5.0000:attack=20:release=300:makeup=1.000000:link=average:detection=rms:knee=1'}"
+    },
+    {
+      "name": "loudnorm output -14 LUFS +-0.6",
+      "ok": true,
+      "detail": "-13.97"
+    },
+    {
+      "name": "loudnorm true peak <= -0.7 dBTP",
+      "ok": true,
+      "detail": "-12.91"
+    },
+    {
+      "name": "loudnorm two-pass linear",
+      "ok": true,
+      "detail": "loudnorm=I=-14:TP=-1:LRA=11:measured_I=-6.86:measured_TP=-5.77:measured_LRA=3.5:measured_thresh=-20.74:offset=-0.55:linear=true"
+    },
+    {
+      "name": "final duration 6s",
+      "ok": true,
+      "detail": "6.0"
+    },
+    {
+      "name": "final peak not clipping",
+      "ok": true,
+      "detail": "-12.9"
+    }
+  ],
+  "music_levels": {
+    "unducked": {
+      "voice_off_db": -15.1,
+      "voice_on_db": -15.0,
+      "dip_db": -0.1
+    },
+    "duck_-6db": {
+      "voice_off_db": -15.1,
+      "voice_on_db": -21.7,
+      "dip_db": 6.6
+    },
+    "duck_-12db": {
+      "voice_off_db": -15.1,
+      "voice_on_db": -27.8,
+      "dip_db": 12.7
+    }
+  },
+  "ducking": [
+    {
+      "trigger_role": "voice",
+      "target_role": "music",
+      "reduction_db": -12.0,
+      "threshold_db": -24.0,
+      "effective_ratio": 5.0,
+      "calibrated": true,
+      "assumed_trigger_rms_db": -9.0,
+      "attack_ms": 20.0,
+      "release_ms": 300.0,
+      "ffmpeg_filter": "sidechaincompress=threshold=0.063096:ratio=5.0000:attack=20:release=300:makeup=1.000000:link=average:detection=rms:knee=1"
+    }
+  ],
+  "loudnorm": {
+    "preset": "youtube",
+    "target_lufs": -14.0,
+    "target_true_peak_dbtp": -1.0,
+    "two_pass": true,
+    "normalization_type": "linear",
+    "measured_before": {
+      "integrated_lufs": -6.86,
+      "true_peak_dbtp": -5.77,
+      "range_lu": 3.5,
+      "threshold_lufs": -20.74,
+      "target_offset_db": -0.55
+    },
+    "output_lufs": -13.97,
+    "output_true_peak_dbtp": -12.91,
+    "ffmpeg_filter": "loudnorm=I=-14:TP=-1:LRA=11:measured_I=-6.86:measured_TP=-5.77:measured_LRA=3.5:measured_thresh=-20.74:offset=-0.55:linear=true"
+  },
+  "final": {
+    "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/audio_final_youtube.wav",
+    "duration_s": 6.0,
+    "mean_db": -20.9,
+    "peak_db": -12.9,
+    "strips": [
+      {
+        "name": "voice",
+        "role": "voice",
+        "source": "/tmp/tmp6urdx1g_/voice.wav",
+        "start_s": 0.0,
+        "duration_s": 6.0,
+        "volume_db": 0.0,
+        "pan": 0.0,
+        "mute": false
+      },
+      {
+        "name": "music",
+        "role": "music",
+        "source": "/tmp/tmp6urdx1g_/music.wav",
+        "start_s": 0.0,
+        "duration_s": 6.0,
+        "volume_db": -18.0,
+        "pan": 0.0,
+        "mute": false
+      }
+    ]
+  },
+  "summary": {
+    "checks_passed": 9,
+    "checks_total": 9
+  }
+}

@@ -1,0 +1,82 @@
+{
+ "cube_edges": 12,
+ "cube_silhouette": 6,
+ "cube_visible_segments": 9,
+ "cube_hidden_segments": 3,
+ "sphere_silhouette_strokes": 1,
+ "sphere_silhouette_points": 101,
+ "sphere_radius_spread_frac": 0.1006,
+ "cylinder_crease_segments": {
+  "10": 47,
+  "30": 35
+ },
+ "toon": {
+  "strokes": 20,
+  "strokes_by_material": {
+   "0": 20
+  },
+  "points": 274,
+  "length_px": 2641.7,
+  "strokes_by_type": {
+   "silhouette": 14,
+   "ridge": 6,
+   "crease": 6
+  },
+  "edges_total": 3600,
+  "edges_selected": 304,
+  "segments_kept": 254,
+  "segments_hidden": 71
+ },
+ "silhouette": {
+  "strokes": 14,
+  "strokes_by_material": {
+   "0": 14
+  },
+  "points": 216,
+  "length_px": 1743.0,
+  "strokes_by_type": {
+   "contour": 14
+  },
+  "edges_total": 3600,
+  "edges_selected": 220,
+  "segments_kept": 202,
+  "segments_hidden": 33
+ },
+ "hidden_dashed": {
+  "strokes": 32,
+  "strokes_by_material": {
+   "0": 32
+  },
+  "points": 309,
+  "length_px": 2673.1,
+  "strokes_by_type": {
+   "ridge": 13,
+   "silhouette": 29,
+   "crease": 13
+  },
+  "edges_total": 3600,
+  "edges_selected": 524,
+  "segments_kept": 277,
+  "segments_hidden": 277
+ },
+ "custom": {
+  "strokes": 20,
+  "strokes_by_material": {
+   "0": 20
+  },
+  "points": 274,
+  "length_px": 2641.7,
+  "strokes_by_type": {
+   "contour": 14,
+   "ridge": 6,
+   "crease": 6
+  },
+  "edges_total": 3600,
+  "edges_selected": 304,
+  "segments_kept": 254,
+  "segments_hidden": 71
+ },
+ "ring_contour_strokes": 9,
+ "svg_paths": 32,
+ "seconds": 4.4
+}

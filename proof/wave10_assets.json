@@ -1,0 +1,104 @@
+{
+  "assets": 5,
+  "tree_root_count": 5,
+  "tree_text": "library/  [5 assets, 542 B]\n  audio/  [1 assets, 9 B]\n    - rain (audio, 9 B)\n  furniture/  [3 assets, 401 B]\n    - table (model, 180 B)\n    chairs/  [2 assets, 221 B]\n      - chair (model, 145 B)\n      - chair_mat (material, 76 B)\n  textures/  [1 assets, 132 B]\n    - wood (texture, 132 B)",
+  "dependency_report": {
+    "assets": 5,
+    "edges": 3,
+    "with_dependencies": 3,
+    "missing": {
+      "chair-mat-eba17c26": [
+        "missing_spec.png"
+      ]
+    },
+    "external_refs": 1,
+    "unreferenced": [
+      "chair-9101959c",
+      "rain-62f65cbd",
+      "table-0ee2c46f"
+    ]
+  },
+  "chair_closure": [
+    "chair-mat-eba17c26",
+    "wood-906b88c1"
+  ],
+  "chair_missing": [
+    "missing_spec.png"
+  ],
+  "instance": {
+    "id": "inst-0001",
+    "name": "chair",
+    "asset_id": "chair-9101959c",
+    "path": "furniture/chairs/chair.obj",
+    "type": "model",
+    "location": [
+      10.0,
+      0.0,
+      0.0
+    ],
+    "rotation": [
+      0.0,
+      0.0,
+      90.0
+    ],
+    "scale": [
+      2.0,
+      2.0,
+      2.0
+    ],
+    "collection": "Dining",
+    "linked": true,
+    "dependencies": [
+      "chair-mat-eba17c26",
+      "wood-906b88c1"
+    ],
+    "missing_dependencies": [
+      "missing_spec.png"
+    ],
+    "summary": {
+      "vertices": 8,
+      "faces": 12,
+      "format": "obj",
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          1.0,
+          1.0
+        ]
+      ]
+    },
+    "metadata": {}
+  },
+  "world_bounds": [
+    [
+      8.0,
+      0.0,
+      0.0
+    ],
+    [
+      10.0,
+      2.0,
+      2.0
+    ]
+  ],
+  "thumbnails_by_method": {
+    "preview": 1,
+    "placeholder": 3,
+    "image": 1
+  },
+  "contact_sheet": {
+    "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave10_contact_sheet.png",
+    "count": 5,
+    "columns": 5,
+    "rows": 1,
+    "width": 640,
+    "height": 128
+  },
+  "pack_assets": 2,
+  "seconds": 0.065
+}

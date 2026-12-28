@@ -1,0 +1,225 @@
+{
+  "wave": "wave16_breadth2",
+  "rows": [
+    {
+      "area": "8 Animation",
+      "parent": "Easing library",
+      "sub_feature": "back elastic overshoot",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "back_out_max": 1.1,
+        "elastic_out_max": 1.3731,
+        "linear_max": 1.0
+      },
+      "proof_png": "wave16_breadth2_a1_easing_overshoot.png"
+    },
+    {
+      "area": "8 Animation",
+      "parent": "Keyframe tracks",
+      "sub_feature": "extrapolation modes",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "clamp": {
+          "sample_-1": 0.0,
+          "sample_3": 10.0,
+          "sample_6": 10.0
+        },
+        "loop": {
+          "sample_-1": 5.0,
+          "sample_3": 5.0,
+          "sample_6": 0.0
+        },
+        "pingpong": {
+          "sample_-1": 5.0,
+          "sample_3": 5.0,
+          "sample_6": 10.0
+        },
+        "extend": {
+          "sample_-1": -5.0,
+          "sample_3": 15.0,
+          "sample_6": 30.0
+        }
+      },
+      "proof_png": "wave16_breadth2_a2_extrapolation_modes.png"
+    },
+    {
+      "area": "9 NLA",
+      "parent": "NLA strips",
+      "sub_feature": "strip speed repeat reverse",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "speed2_at_0.25": 5.0,
+        "speed2_duration": 0.5,
+        "repeat2_at_1.5": 5.0,
+        "repeat2_at_2.0_end": 10.0,
+        "reverse_at_0.25": 7.5
+      },
+      "proof_png": "wave16_breadth2_a3_nla_strip_speed_repeat_reverse.png"
+    },
+    {
+      "area": "10 Rigging",
+      "parent": "Two-bone IK",
+      "sub_feature": "pole elbow side",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "pole y=-1": {
+          "elbow": [
+            0.2344,
+            -0.1873,
+            1.4
+          ],
+          "end": [
+            0.4,
+            -0.0,
+            1.4
+          ],
+          "reached": true
+        },
+        "pole y=+1": {
+          "elbow": [
+            0.2344,
+            0.1873,
+            1.4
+          ],
+          "end": [
+            0.4,
+            0.0,
+            1.4
+          ],
+          "reached": true
+        }
+      },
+      "proof_png": "wave16_breadth2_a4_ik_pole_elbow_side.png"
+    },
+    {
+      "area": "11 Rigid/Particles",
+      "parent": "Colliders",
+      "sub_feature": "wall plane bounce",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "max_x_with_wall": 1.5,
+        "final_vx": -3.0,
+        "final_x_no_wall": 3.0,
+        "wall_events": 1
+      },
+      "proof_png": "wave16_breadth2_p1_wall_plane_bounce.png"
+    },
+    {
+      "area": "11 Rigid/Particles",
+      "parent": "Body-body collision",
+      "sub_feature": "heavy pushes light",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "heavy_vx": 1.6364,
+        "light_vx": 3.6364,
+        "momentum_before": 20,
+        "momentum_after": 20.0,
+        "light_final_x": 5.455
+      },
+      "proof_png": "wave16_breadth2_p2_heavy_pushes_light.png"
+    },
+    {
+      "area": "11 Rigid/Particles",
+      "parent": "Particle emitter core",
+      "sub_feature": "wind pushes",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "particles": 40,
+        "mean_x_shift": 2.0,
+        "min_x_shift": 2.0,
+        "max_x_shift": 2.0
+      },
+      "proof_png": "wave16_breadth2_p3_wind_pushes_particles.png"
+    },
+    {
+      "area": "11 Rigid/Particles",
+      "parent": "Rain/snow/sparks presets",
+      "sub_feature": "snow settles slow",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "flakes": 120,
+        "max_airborne_abs_vz": 1.025,
+        "settled_after_prewarm": 0,
+        "settled_after_6s_rate0": 116,
+        "remaining_after_6s": 116
+      },
+      "proof_png": "wave16_breadth2_p4_snow_settles_slow.png"
+    },
+    {
+      "area": "18 Output",
+      "parent": "Output presets",
+      "sub_feature": "shorts 9:16 exact",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "width": 1080,
+        "height": 1920,
+        "fps": 60,
+        "aspect_label": "9:16",
+        "shorts_4k": [
+          2160,
+          3840
+        ],
+        "exact_file": "wave16_breadth2_shorts_exact_1080x1920.png"
+      },
+      "proof_png": "wave16_breadth2_o1_shorts_9x16_exact.png"
+    },
+    {
+      "area": "18 Output",
+      "parent": "Safe areas / captions",
+      "sub_feature": "caption clear ui",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "caption_rect": {
+          "x": 65,
+          "y": 1190,
+          "width": 853,
+          "height": 250
+        },
+        "shorts_ui_rect": {
+          "x": 43,
+          "y": 134,
+          "width": 875,
+          "height": 1402
+        },
+        "caption_inside_ui": true
+      },
+      "proof_png": "wave16_breadth2_o2_caption_clear_ui.png"
+    },
+    {
+      "area": "18 Output",
+      "parent": "Looks / grade on output",
+      "sub_feature": "filter complex glow",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "halo_ring_mean_clean": 9.0,
+        "halo_ring_mean_glow": 18.01,
+        "sigma_at_270w": 9
+      },
+      "proof_png": "wave16_breadth2_o3_filter_complex_glow.png"
+    },
+    {
+      "area": "18 Output",
+      "parent": "ffmpeg mux builder",
+      "sub_feature": "shorts sequence audio",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "output_bytes": 19777,
+        "video": {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 1080,
+          "height": 1920
+        },
+        "audio_codec": "aac",
+        "duration_s": 0.3,
+        "frames_in": 18
+      },
+      "proof_png": "wave16_breadth2_o4_mux_shorts_sequence_audio.png"
+    }
+  ],
+  "row_count": 12,
+  "contact_sheet": "wave16_breadth2_contact.png",
+  "checklist_final_edited": false,
+  "seconds": 1.55,
+  "checks_all_true": true
+}

@@ -1,0 +1,87 @@
+{
+  "panels": {
+    "1 Noise ridged": {
+      "centre": [
+        0.0343,
+        0.0823,
+        0.6026
+      ],
+      "unique_row_colours": 48
+    },
+    "2 Voronoi edge 4D": {
+      "centre": [
+        0.7905,
+        0.0752,
+        0.0948
+      ],
+      "unique_row_colours": 48
+    },
+    "3 wave_rings_bump": {
+      "centre": [
+        0.2303,
+        0.3031,
+        0.3246
+      ],
+      "unique_row_colours": 47
+    },
+    "4 gradient_mix": {
+      "centre": [
+        0.2558,
+        0.0314,
+        0.0156
+      ],
+      "unique_row_colours": 47
+    },
+    "5 Wave bands saw": {
+      "centre": [
+        0.464,
+        0.4209,
+        0.4789
+      ],
+      "unique_row_colours": 48
+    },
+    "6 Gradient radial": {
+      "centre": [
+        0.0748,
+        0.2538,
+        0.5979
+      ],
+      "unique_row_colours": 48
+    },
+    "7 Mix overlay": {
+      "centre": [
+        0.0459,
+        0.1236,
+        0.5379
+      ],
+      "unique_row_colours": 48
+    },
+    "8 NormalMap invG": {
+      "centre": [
+        0.0539,
+        0.042,
+        0.0227
+      ],
+      "unique_row_colours": 47
+    }
+  },
+  "kernel_truths": {
+    "wave_period_1": 0.0,
+    "gradient_spherical_centre": 1.0,
+    "mix_multiply": [
+      0.125,
+      0.25,
+      0.375
+    ],
+    "ramp_alpha_mid": 0.5,
+    "voronoi_radius_eq_f1": 0.0,
+    "noise_types_fac": {
+      "fbm": 0.4004,
+      "multifractal": 0.0477,
+      "hybrid_multifractal": 0.2273,
+      "ridged_multifractal": 0.3773,
+      "heterogeneous_terrain": 0.277
+    }
+  },
+  "seconds": 92.8
+}

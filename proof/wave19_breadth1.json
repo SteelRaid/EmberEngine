@@ -1,0 +1,268 @@
+{
+  "wave": "wave19_breadth1",
+  "rows_candidate_flip": [
+    {
+      "parent": "Texture sampling",
+      "row": "wrap modes",
+      "api": "Texture.sample/with_params",
+      "named_test": "test_wrap_modes",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave14_16_17_18": true
+    },
+    {
+      "parent": "Texture sampling",
+      "row": "bilinear midpoint",
+      "api": "Texture.sample filter=linear",
+      "named_test": "test_bilinear_midpoint",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave14_16_17_18": true
+    },
+    {
+      "parent": "Texture sampling",
+      "row": "checker pattern",
+      "api": "checker",
+      "named_test": "test_checker_pattern",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave14_16_17_18": true
+    },
+    {
+      "parent": "Texture sampling",
+      "row": "gradient directions stops",
+      "api": "gradient",
+      "named_test": "test_gradient_directions_and_stops",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave14_16_17_18": true
+    },
+    {
+      "parent": "Curve geometry",
+      "row": "sample evenly spacing",
+      "api": "BezierCurve.sample_evenly",
+      "named_test": "test_sample_evenly_equal_spacing",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave14_16_17_18": true
+    },
+    {
+      "parent": "Curve geometry",
+      "row": "point at distance clamps",
+      "api": "BezierCurve.point_at_distance",
+      "named_test": "test_point_at_distance_clamps_and_midpoint",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave14_16_17_18": true
+    },
+    {
+      "parent": "Curve geometry",
+      "row": "bounds contain samples",
+      "api": "BezierCurve.bounds",
+      "named_test": "test_bounds_contain_samples",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave14_16_17_18": true
+    },
+    {
+      "parent": "Curve geometry",
+      "row": "dashes dash gap",
+      "api": "RouteLine.dashes",
+      "named_test": "test_dashes_cover_dash_gap_pattern",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave14_16_17_18": true
+    },
+    {
+      "parent": "Scatter placement",
+      "row": "scatter rect determinism",
+      "api": "physics.scatter",
+      "named_test": "test_scatter_rect_bounds_count_determinism",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave14_16_17_18": true
+    },
+    {
+      "parent": "Scatter placement",
+      "row": "scatter disc ring shape",
+      "api": "physics.scatter shape",
+      "named_test": "test_scatter_disc_and_ring_shape",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave14_16_17_18": true
+    },
+    {
+      "parent": "Scatter placement",
+      "row": "min distance respected",
+      "api": "physics.scatter min_distance",
+      "named_test": "test_min_distance_respected",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave14_16_17_18": true
+    },
+    {
+      "parent": "Scatter placement",
+      "row": "avoid clearing rect",
+      "api": "physics.scatter avoid/avoid_rects",
+      "named_test": "test_avoid_clearing_and_rect",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave14_16_17_18": true
+    }
+  ],
+  "row_count": 12,
+  "metrics": {
+    "texture_sampling": {
+      "repeat": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "clamp": [
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "mirrored": [
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "bilinear_mid": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "nearest_mid": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "checker_corners": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          255,
+          255,
+          255
+        ],
+        [
+          255,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "rect_checker_size": [
+        64,
+        32
+      ],
+      "gradient_ends_mid": [
+        1,
+        128,
+        254
+      ],
+      "stops_mid": [
+        255,
+        0,
+        0
+      ],
+      "radial_centre_corner": [
+        0,
+        255
+      ]
+    },
+    "curve_geometry": {
+      "even_gap_ratio": 1.01,
+      "raw_t_gap_ratio": 1.7976,
+      "curve_length": 19.9999,
+      "clamp_low": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "clamp_high": [
+        10.0,
+        0.0,
+        0.0
+      ],
+      "at_2p5": [
+        2.5,
+        0.0,
+        0.0
+      ],
+      "bounds": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          10.0,
+          4.999873740562107,
+          1.9999494962248427
+        ]
+      ],
+      "samples_checked": 101,
+      "max_excursion_sampled_bounds": 0.000126,
+      "dash_spans": [
+        [
+          0.0,
+          2.0
+        ],
+        [
+          3.0,
+          5.0
+        ],
+        [
+          6.0,
+          8.0
+        ],
+        [
+          9.0,
+          10.0
+        ]
+      ],
+      "bent_corner_kept": true
+    },
+    "scatter_placement": {
+      "rect_count": 50,
+      "seed5_identical": true,
+      "seed6_differs": true,
+      "disc_max_r": 4.9703,
+      "ring_r_exact": 5.0,
+      "min_pair_distance": 2.2398,
+      "pairs_checked": 780,
+      "avoid_count": 80,
+      "avoid_min_r": 4.0583
+    }
+  },
+  "files": {
+    "textures": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_breadth1_textures.png",
+    "curves": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_breadth1_curves.png",
+    "scatter": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_breadth1_scatter.png",
+    "contact": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_breadth1_contact.png"
+  },
+  "checks_all_true": true,
+  "seconds": 1.61,
+  "started_ist": "2026-12-28T04:50:12.237054+05:30",
+  "finished_ist": "2026-12-28T04:50:13.847846+05:30",
+  "freeze_heavy_before_0800_ist": true,
+  "note": "Candidates only; CHECKLIST-FINAL not edited. Recount decides."
+}

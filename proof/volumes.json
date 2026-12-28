@@ -1,0 +1,85 @@
+{
+  "seed": 7,
+  "panels": {
+    "fog": {
+      "size": [
+        11.0,
+        11.0,
+        5.0
+      ],
+      "resolution": [
+        36,
+        36,
+        18
+      ],
+      "sim_seconds": 2.0,
+      "cells": 23328,
+      "filled": 23328,
+      "max_density": 0.912,
+      "max_temperature_K": 293.2,
+      "centroid": [
+        0.034,
+        0.143,
+        1.358
+      ],
+      "column_top_m": 4.03,
+      "mean_opacity": 0.4069,
+      "top_quarter_opacity": 0.0736,
+      "bottom_quarter_opacity": 0.749
+    },
+    "smoke": {
+      "size": [
+        5.0,
+        5.0,
+        7.0
+      ],
+      "resolution": [
+        22,
+        22,
+        28
+      ],
+      "sim_seconds": 4.0,
+      "cells": 13552,
+      "filled": 955,
+      "max_density": 0.808,
+      "max_temperature_K": 508.4,
+      "centroid": [
+        0.528,
+        -0.01,
+        1.585
+      ],
+      "column_top_m": 3.88,
+      "mean_opacity": 0.0626,
+      "top_quarter_opacity": 0.0,
+      "bottom_quarter_opacity": 0.1405
+    },
+    "fire": {
+      "size": [
+        4.0,
+        4.0,
+        5.5
+      ],
+      "resolution": [
+        24,
+        24,
+        30
+      ],
+      "sim_seconds": 2.5,
+      "cells": 17280,
+      "filled": 2576,
+      "max_density": 1.043,
+      "max_temperature_K": 1201.8,
+      "centroid": [
+        0.102,
+        -0.047,
+        1.73
+      ],
+      "column_top_m": 4.49,
+      "mean_opacity": 0.1748,
+      "top_quarter_opacity": 0.0077,
+      "bottom_quarter_opacity": 0.2727
+    }
+  },
+  "fire_orange_pixels": 1519,
+  "render_seconds": 37.95
+}

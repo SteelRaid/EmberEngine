@@ -1,0 +1,238 @@
+{
+  "wave": "wave21_breadth2",
+  "base_breadth": 481,
+  "already_pass_check": "none of the 12 rows PASS in CHECKLIST-FINAL (457) nor in wave20 breadth1/2 candidate flips (=481), nor wave21 breadth1; HDRI spec preset excluded (wave21 breadth3 claims it); overlap asserted empty in this script",
+  "rows_candidate_flip": [
+    {
+      "parent": "Depth of field",
+      "row": "bad depth rejected",
+      "api": "Defocus",
+      "named_test": "test_w21_dof_bad_depth_rejected (+test_bad_depth_rejected)",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "parent_before": "5/6",
+      "proof_png": "wave21_breadth2_01_dof_bad_depth.png"
+    },
+    {
+      "parent": "Area light",
+      "row": "spread angle",
+      "api": "AreaLight.spread_deg",
+      "named_test": "test_w21_area_spread_angle",
+      "prior_status": "GAP",
+      "parent_before": "5/6 (after wave20)",
+      "proof_png": "wave21_breadth2_02_area_spread.png"
+    },
+    {
+      "parent": "Lens parameters",
+      "row": "sensor size",
+      "api": "sensor_size/SENSOR_PRESETS",
+      "named_test": "test_w21_lens_sensor_size",
+      "prior_status": "GAP",
+      "parent_before": "4/6 (after wave20)",
+      "proof_png": "wave21_breadth2_03_lens_sensor.png"
+    },
+    {
+      "parent": "Lens parameters",
+      "row": "fov from lens",
+      "api": "fov_from_lens",
+      "named_test": "test_w21_lens_fov_from_lens",
+      "prior_status": "GAP",
+      "parent_before": "5/6 (this wave)",
+      "proof_png": "wave21_breadth2_04_lens_fov.png"
+    },
+    {
+      "parent": "Sun light",
+      "row": "sun direction normalized",
+      "api": "SunLight.direction",
+      "named_test": "test_w21_sun_direction_normalized",
+      "prior_status": "GAP",
+      "parent_before": "4/6 (after wave20)",
+      "proof_png": "wave21_breadth2_05_sun_normalized.png"
+    },
+    {
+      "parent": "Sun light",
+      "row": "sun color kelvin",
+      "api": "SunLight(kelvin=)",
+      "named_test": "test_w21_sun_color_kelvin",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "parent_before": "5/6 (this wave)",
+      "proof_png": "wave21_breadth2_06_sun_kelvin.png"
+    },
+    {
+      "parent": "Light color / kelvin",
+      "row": "bad kelvin explains",
+      "api": "kelvin_to_rgb error",
+      "named_test": "test_w21_bad_kelvin_explains (+test_bad_kelvin_explains)",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "parent_before": "4/6",
+      "proof_png": "wave21_breadth2_07_bad_kelvin.png"
+    },
+    {
+      "parent": "Light color / kelvin",
+      "row": "hex name tuple forms",
+      "api": "resolve_color",
+      "named_test": "test_w21_hex_name_tuple_forms",
+      "prior_status": "GAP",
+      "parent_before": "5/6 (this wave)",
+      "proof_png": "wave21_breadth2_08_color_forms.png"
+    },
+    {
+      "parent": "Shadows",
+      "row": "shadow quality presets",
+      "api": "ShadowParams.quality",
+      "named_test": "test_w21_shadow_quality_presets (+test_quality_presets_and_core_kwargs)",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "parent_before": "4/6",
+      "proof_png": "wave21_breadth2_09_shadow_quality.png"
+    },
+    {
+      "parent": "Shadows",
+      "row": "contact shadow",
+      "api": "contact_shadow_factor/ShadowParams.contact_shadow",
+      "named_test": "test_w21_contact_shadow",
+      "prior_status": "GAP",
+      "parent_before": "5/6 (this wave)",
+      "proof_png": "wave21_breadth2_10_contact_shadow.png"
+    },
+    {
+      "parent": "Point light",
+      "row": "facing away dark",
+      "api": "PointLight.irradiance_at",
+      "named_test": "test_w21_point_facing_away_dark (+test_point_normal_facing_away_is_dark)",
+      "prior_status": "TEST ONLY",
+      "parent_before": "2/6",
+      "proof_png": "wave21_breadth2_11_point_facing_away.png"
+    },
+    {
+      "parent": "Light rigs",
+      "row": "all rigs build",
+      "api": "light_rig/RIGS",
+      "named_test": "test_w21_all_rigs_build (+test_all_rigs_build)",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "parent_before": "2/6",
+      "proof_png": "wave21_breadth2_12_all_rigs.png"
+    }
+  ],
+  "row_count": 12,
+  "parents_closing_to_6_of_6": [
+    "Depth of field",
+    "Area light",
+    "Lens parameters",
+    "Sun light",
+    "Light color / kelvin",
+    "Shadows"
+  ],
+  "metrics": {
+    "bad_depth_rejected": 4,
+    "area_spread": {
+      "centre": 1.1937,
+      "side60": 0.0,
+      "side180": 0.422
+    },
+    "sensor": {
+      "full_frame": [
+        36.0,
+        24.0
+      ],
+      "aps_c": [
+        23.6,
+        15.7
+      ]
+    },
+    "fov_from_lens": {
+      "50mm_vert": 26.991,
+      "50mm_horiz": 39.598,
+      "aps_c_50mm": 17.845
+    },
+    "sun_unit": [
+      0.6,
+      0.0,
+      0.8
+    ],
+    "sun_kelvin_hex": {
+      "2700": "#ffa757",
+      "3200": "#ffb87b",
+      "6500": "#fffefa",
+      "10000": "#cadaff"
+    },
+    "bad_kelvin_msgs": [
+      "Unknown Kelvin preset 'warmish'. Did you mean 'warm_home'? Valid: blue_sky, candle, daylig",
+      "kelvin must be finite and >= 1000 and <= 20000, got 500.0. Typical: 1900 candle, 2700 warm",
+      "kelvin must be finite and >= 1000 and <= 20000, got 99999.0. Typical: 1900 candle, 2700 wa"
+    ],
+    "color_forms": {
+      "hex #ff8000": [
+        1.0,
+        0.216,
+        0.0
+      ],
+      "name amber": [
+        1.0,
+        0.65,
+        0.2
+      ],
+      "tuple (1,.5,0)": [
+        1.0,
+        0.5,
+        0.0
+      ]
+    },
+    "shadow_quality": {
+      "low": 1024,
+      "medium": 2048,
+      "high": 4096,
+      "ultra": 8192
+    },
+    "contact_curve": [
+      [
+        0,
+        1.0
+      ],
+      [
+        0.05,
+        1.0
+      ],
+      [
+        0.1,
+        0.741
+      ],
+      [
+        0.125,
+        0.5
+      ],
+      [
+        0.15,
+        0.259
+      ],
+      [
+        0.2,
+        0.0
+      ],
+      [
+        0.4,
+        0.0
+      ]
+    ],
+    "point_facing": {
+      "facing": 3.33,
+      "away": 0.0,
+      "side": 0.0
+    },
+    "rig_light_counts": {
+      "three_point": 3,
+      "studio": 4,
+      "sunset": 2,
+      "noon": 1,
+      "overcast": 1,
+      "night": 2,
+      "neon": 3,
+      "product": 3
+    }
+  },
+  "contact_sheet": "wave21_breadth2_contact.png",
+  "checklist_final_edited": false,
+  "checks_all_true": true,
+  "seconds": 4.2,
+  "started_ist": "2026-12-28T06:19:46.930929+05:30",
+  "finished_ist": "2026-12-28T06:19:51.128940+05:30",
+  "freeze_heavy_before_0715_ist": true
+}

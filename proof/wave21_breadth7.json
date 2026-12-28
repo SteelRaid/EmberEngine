@@ -1,0 +1,212 @@
+{
+  "wave": "wave21_breadth7",
+  "baseline_breadth": "481/1038",
+  "rows": [
+    {
+      "parent": "Mesh data core",
+      "sub_feature": "custom attributes",
+      "checklist_status_before": "GAP (new API)",
+      "parent_tally_if_flipped": "5/6 -> 6/6",
+      "named_test": "test_wave21_custom_attributes",
+      "metrics": {
+        "heat": [
+          0.0,
+          0.5,
+          1.0,
+          0.25
+        ],
+        "zone": [
+          "a",
+          "b"
+        ]
+      },
+      "proof_png": "wave21_breadth7_01_custom_attributes.png"
+    },
+    {
+      "parent": "Instance on points",
+      "sub_feature": "color per instance",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "5/6 -> 6/6",
+      "named_test": "test_wave21_color_per_instance",
+      "metrics": {
+        "instances": 20,
+        "distinct_colors": 5
+      },
+      "proof_png": "wave21_breadth7_02_color_per_instance.png"
+    },
+    {
+      "parent": "Forest preset",
+      "sub_feature": "add_forest one call",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "5/6 -> 6/6",
+      "named_test": "test_wave21_add_forest_one_call",
+      "metrics": {
+        "trees": 20,
+        "scene_objects": 55,
+        "variants": {
+          "birch": 6,
+          "pine": 11,
+          "oak": 3
+        }
+      },
+      "proof_png": "wave21_breadth7_03_add_forest_one_call.png"
+    },
+    {
+      "parent": "Instancing performance",
+      "sub_feature": "moved object repack",
+      "checklist_status_before": "TEST ONLY",
+      "parent_tally_if_flipped": "4/6 -> 5/6",
+      "named_test": "test_wave21_moved_object_repack",
+      "metrics": {
+        "hits": 0,
+        "chunk_hits": 9
+      },
+      "proof_png": "wave21_breadth7_04_moved_object_repack.png"
+    },
+    {
+      "parent": "Instancing performance",
+      "sub_feature": "material change miss",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "5/6 -> 6/6",
+      "named_test": "test_wave21_material_change_miss",
+      "metrics": {
+        "hits": 0,
+        "after_rgb": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "proof_png": "wave21_breadth7_05_material_change_miss.png"
+    },
+    {
+      "parent": "Raster instancing / culling",
+      "sub_feature": "occlusion culling",
+      "checklist_status_before": "GAP (new API)",
+      "parent_tally_if_flipped": "4/6 -> 5/6",
+      "named_test": "test_wave21_occlusion_culling",
+      "metrics": {
+        "keep": [
+          true,
+          false,
+          true,
+          true
+        ]
+      },
+      "proof_png": "wave21_breadth7_06_occlusion_culling.png"
+    },
+    {
+      "parent": "Raster instancing / culling",
+      "sub_feature": "lod switching",
+      "checklist_status_before": "GAP (new API)",
+      "parent_tally_if_flipped": "5/6 -> 6/6",
+      "named_test": "test_wave21_lod_switching",
+      "metrics": {
+        "distances": [
+          0,
+          5,
+          9.9,
+          10,
+          20,
+          25,
+          40,
+          60,
+          90
+        ],
+        "levels": [
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          2,
+          3,
+          3
+        ]
+      },
+      "proof_png": "wave21_breadth7_07_lod_switching.png"
+    },
+    {
+      "parent": "Grid/ring/line distributions",
+      "sub_feature": "grid distribution",
+      "checklist_status_before": "GAP",
+      "parent_tally_if_flipped": "2/6 -> 3/6",
+      "named_test": "test_wave21_grid_distribution",
+      "metrics": {
+        "points": 12,
+        "xs": [
+          -3.0,
+          -1.0,
+          1.0,
+          3.0
+        ]
+      },
+      "proof_png": "wave21_breadth7_08_grid_distribution.png"
+    },
+    {
+      "parent": "Grid/ring/line distributions",
+      "sub_feature": "distribution errors",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "3/6 -> 4/6",
+      "named_test": "test_wave21_distribution_errors",
+      "metrics": {
+        "errors": [
+          "Unknown distribution shape 'hexagon'. Valid shapes: rect, di",
+          "ring inner_radius (6.0) must be smaller than radius (5.0). E",
+          "spacing must be > 0, got 0.0. Example: spacing=2."
+        ]
+      },
+      "proof_png": "wave21_breadth7_09_distribution_errors.png"
+    },
+    {
+      "parent": "Grid/ring/line distributions",
+      "sub_feature": "spacing control",
+      "checklist_status_before": "GAP",
+      "parent_tally_if_flipped": "4/6 -> 5/6",
+      "named_test": "test_wave21_spacing_control",
+      "metrics": {
+        "wide_xs": [
+          -3.0,
+          0.0,
+          3.0
+        ],
+        "tall_ys": [
+          -1.5,
+          1.5
+        ]
+      },
+      "proof_png": "wave21_breadth7_10_spacing_control.png"
+    },
+    {
+      "parent": "Grid/ring/line distributions",
+      "sub_feature": "jitter amount",
+      "checklist_status_before": "GAP",
+      "parent_tally_if_flipped": "5/6 -> 6/6",
+      "named_test": "test_wave21_jitter_amount",
+      "metrics": {
+        "max_displacement": 0.4442,
+        "jitter": 0.45
+      },
+      "proof_png": "wave21_breadth7_11_jitter_amount.png"
+    },
+    {
+      "parent": "Rocks preset",
+      "sub_feature": "rock color variation",
+      "checklist_status_before": "GAP (new API)",
+      "parent_tally_if_flipped": "3/6 -> 4/6",
+      "named_test": "test_wave21_rock_color_variation",
+      "metrics": {
+        "rocks": 40,
+        "distinct_colors": 8
+      },
+      "proof_png": "wave21_breadth7_12_rock_color_variation.png"
+    }
+  ],
+  "checks_all_true": true,
+  "contact_png": "wave21_breadth7_contact.png",
+  "generated_ist": "2026-12-28T06:24:12+05:30",
+  "freeze_ist": "07:40",
+  "seconds": 3.89,
+  "note": "CHECKLIST-FINAL not edited; parent tallies count wave20 flips (481 baseline)"
+}

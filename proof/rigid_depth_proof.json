@@ -1,0 +1,73 @@
+{
+  "point_spherical_pendulum": {
+    "length_m": 1.0,
+    "out_of_plane_y_m": 0.716
+  },
+  "point_cone": {
+    "limit_deg": 20,
+    "max_swing_deg": 20.0
+  },
+  "rope": {
+    "slack_speed_m_s": 1.0,
+    "taut_length_m": 2.0,
+    "taut": true
+  },
+  "piston": {
+    "travel_m": 1.0,
+    "twist_deg": 180.0,
+    "z_held_m": 2.0
+  },
+  "generic_spring": {
+    "z_offset_m": -0.1963,
+    "expected_mg_over_k_m": -0.1962,
+    "free_axis_vx": 0.5
+  },
+  "voronoi": {
+    "cells": 25,
+    "total_volume_m3": 12.0,
+    "box_volume_m3": 12.0,
+    "total_mass_kg": 30.0,
+    "vertices": 412,
+    "faces": 256
+  },
+  "voronoi_impact": {
+    "mean_cell_volume_near_m3": 0.1534,
+    "mean_cell_volume_far_m3": 2.3788
+  },
+  "bonded_wall_collapse": {
+    "bonds": 54,
+    "chunks": 27,
+    "detached_by_collapse": 18,
+    "base_row_attached": 9,
+    "global_health_left": 970.0
+  },
+  "refracture": {
+    "sub_chunks": 5,
+    "mass_kg": 0.791974451,
+    "parent_mass_kg": 0.791974451,
+    "momentum_error": 2.220446049250313e-16
+  },
+  "harmonic": {
+    "period_measured_s": 3.1417,
+    "period_theory_s": 3.1416
+  },
+  "charge": {
+    "a_at_1m": 10.0,
+    "a_at_2m": 2.5,
+    "inverse_square_ratio": 4.0
+  },
+  "lennard_jones": {
+    "a_at_equilibrium": 0.0,
+    "a_inside_0.8m": 67.108,
+    "a_outside_1.5m": -0.267
+  },
+  "curve_guide": {
+    "path_length_m": 12.0,
+    "travelled_m": 10.56,
+    "final_distance_to_path_m": 0.0
+  },
+  "boid_arrival": {
+    "final_distance_m": 0.199,
+    "final_speed_m_s": 0.172
+  }
+}

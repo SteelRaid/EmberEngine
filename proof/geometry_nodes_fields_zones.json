@@ -1,0 +1,44 @@
+{
+ "fields": {
+  "scale_attribute": [
+   0.5,
+   1.5,
+   2.5,
+   3.5,
+   4.5
+  ],
+  "instance_heights": [
+   0.5,
+   1.5,
+   2.5,
+   3.5,
+   4.5
+  ]
+ },
+ "repeat_zone": {
+  "iterations": 3,
+  "faces": 24,
+  "bounds": [
+   [
+    -0.5,
+    -0.5,
+    0.0
+   ],
+   [
+    2.5,
+    0.5,
+    3.0
+   ]
+  ]
+ },
+ "simulation_zone": {
+  "frames": 24,
+  "dt": 0.041667,
+  "final_z": 4.895833,
+  "expected_z": 4.895833,
+  "final_velocity": -9.8
+ },
+ "json_round_trip_identical": true,
+ "deterministic": true,
+ "total_s": 0.019
+}

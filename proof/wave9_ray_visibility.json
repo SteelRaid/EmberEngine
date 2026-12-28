@@ -1,0 +1,323 @@
+{
+  "panels": [
+    "base",
+    "camera=False",
+    "shadow=False",
+    "diffuse=False",
+    "diffuse_cap0",
+    "diffuse_cap1",
+    "direct_only",
+    "mirror_base",
+    "mirror_glossy=False",
+    "mirror_glossy_cap0",
+    "glass_base",
+    "glass_transmission=False"
+  ],
+  "width": 48,
+  "height": 27,
+  "spp": 48,
+  "seed": 3,
+  "elapsed_s": 28.87,
+  "metrics": {
+    "base": {
+      "centre_rgb": [
+        0.5101,
+        0.0698,
+        0.0647
+      ],
+      "left_floor_rgb": [
+        0.6134,
+        0.5798,
+        0.538
+      ],
+      "floor_rgb": [
+        0.6619,
+        0.6138,
+        0.5695
+      ],
+      "mirror_rgb": [
+        0.5312,
+        0.05,
+        0.0464
+      ],
+      "rays": 192470,
+      "backend": "python"
+    },
+    "camera=False": {
+      "centre_rgb": [
+        0.5115,
+        0.4352,
+        0.4038
+      ],
+      "left_floor_rgb": [
+        0.6134,
+        0.5798,
+        0.538
+      ],
+      "floor_rgb": [
+        0.6619,
+        0.6138,
+        0.5695
+      ],
+      "mirror_rgb": [
+        0.5704,
+        0.516,
+        0.4788
+      ],
+      "rays": 191063,
+      "backend": "python"
+    },
+    "shadow=False": {
+      "centre_rgb": [
+        0.6197,
+        0.1226,
+        0.1138
+      ],
+      "left_floor_rgb": [
+        0.6557,
+        0.6139,
+        0.5696
+      ],
+      "floor_rgb": [
+        0.6647,
+        0.614,
+        0.5697
+      ],
+      "mirror_rgb": [
+        0.5487,
+        0.0572,
+        0.053
+      ],
+      "rays": 192470,
+      "backend": "python"
+    },
+    "diffuse=False": {
+      "centre_rgb": [
+        0.4539,
+        0.0617,
+        0.0573
+      ],
+      "left_floor_rgb": [
+        0.5977,
+        0.5787,
+        0.5369
+      ],
+      "floor_rgb": [
+        0.6338,
+        0.6118,
+        0.5676
+      ],
+      "mirror_rgb": [
+        0.5045,
+        0.0471,
+        0.0437
+      ],
+      "rays": 183991,
+      "backend": "python"
+    },
+    "diffuse_cap0": {
+      "centre_rgb": [
+        0.1777,
+        0.0513,
+        0.0476
+      ],
+      "left_floor_rgb": [
+        0.5962,
+        0.5783,
+        0.5366
+      ],
+      "floor_rgb": [
+        0.6314,
+        0.6116,
+        0.5675
+      ],
+      "mirror_rgb": [
+        0.246,
+        0.0337,
+        0.0313
+      ],
+      "rays": 122720,
+      "backend": "python"
+    },
+    "diffuse_cap1": {
+      "centre_rgb": [
+        0.4629,
+        0.0669,
+        0.062
+      ],
+      "left_floor_rgb": [
+        0.5999,
+        0.5801,
+        0.5382
+      ],
+      "floor_rgb": [
+        0.6439,
+        0.6131,
+        0.5689
+      ],
+      "mirror_rgb": [
+        0.5178,
+        0.051,
+        0.0473
+      ],
+      "rays": 182999,
+      "backend": "python"
+    },
+    "direct_only": {
+      "centre_rgb": [
+        0.1573,
+        0.0315,
+        0.0293
+      ],
+      "left_floor_rgb": [
+        0.5971,
+        0.5792,
+        0.5374
+      ],
+      "floor_rgb": [
+        0.6304,
+        0.6115,
+        0.5674
+      ],
+      "mirror_rgb": [
+        0.2311,
+        0.0193,
+        0.0179
+      ],
+      "rays": 120334,
+      "backend": "python"
+    },
+    "mirror_base": {
+      "centre_rgb": [
+        0.1679,
+        0.0766,
+        0.0732
+      ],
+      "left_floor_rgb": [
+        0.1231,
+        0.0994,
+        0.0942
+      ],
+      "floor_rgb": [
+        0.1297,
+        0.0985,
+        0.0934
+      ],
+      "mirror_rgb": [
+        0.1526,
+        0.0762,
+        0.0733
+      ],
+      "rays": 216787,
+      "backend": "python"
+    },
+    "mirror_glossy=False": {
+      "centre_rgb": [
+        0.1027,
+        0.0785,
+        0.0751
+      ],
+      "left_floor_rgb": [
+        0.1223,
+        0.0994,
+        0.0942
+      ],
+      "floor_rgb": [
+        0.1273,
+        0.0986,
+        0.0934
+      ],
+      "mirror_rgb": [
+        0.0965,
+        0.0778,
+        0.0749
+      ],
+      "rays": 216466,
+      "backend": "python"
+    },
+    "mirror_glossy_cap0": {
+      "centre_rgb": [
+        0.0029,
+        0.0016,
+        0.0016
+      ],
+      "left_floor_rgb": [
+        0.1172,
+        0.0934,
+        0.0883
+      ],
+      "floor_rgb": [
+        0.122,
+        0.0934,
+        0.0883
+      ],
+      "mirror_rgb": [
+        0.0006,
+        0.0004,
+        0.0004
+      ],
+      "rays": 196340,
+      "backend": "python"
+    },
+    "glass_base": {
+      "centre_rgb": [
+        1.4262,
+        0.114,
+        0.1508
+      ],
+      "left_floor_rgb": [
+        0.3172,
+        0.4074,
+        0.5265
+      ],
+      "floor_rgb": [
+        0.308,
+        0.3998,
+        0.5157
+      ],
+      "mirror_rgb": [
+        1.5924,
+        0.0737,
+        0.0985
+      ],
+      "rays": 235710,
+      "backend": "python"
+    },
+    "glass_transmission=False": {
+      "centre_rgb": [
+        0.3704,
+        0.484,
+        0.6478
+      ],
+      "left_floor_rgb": [
+        0.3157,
+        0.4075,
+        0.5267
+      ],
+      "floor_rgb": [
+        0.3032,
+        0.4006,
+        0.5167
+      ],
+      "mirror_rgb": [
+        0.4231,
+        0.4199,
+        0.5656
+      ],
+      "rays": 232501,
+      "backend": "python"
+    }
+  },
+  "checks": {
+    "camera_off_sphere_gone_centre_green_up": true,
+    "camera_off_shadow_and_bleed_identical_floor": true,
+    "shadow_off_left_floor_brighter": true,
+    "diffuse_vis_off_bleed_down": true,
+    "diffuse_cap_bleed_monotonic": true,
+    "direct_only_fewer_rays": true,
+    "glossy_vis_off_mirror_red_down": true,
+    "glossy_cap0_mirror_dark": true,
+    "transmission_vis_off_glass_red_gone": true
+  },
+  "all_checks_pass": true
+}

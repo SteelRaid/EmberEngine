@@ -1,0 +1,191 @@
+{
+  "format": "ashen-catalog",
+  "version": 1,
+  "name": "library",
+  "created": "2026-12-27T15:06:00Z",
+  "updated": "2026-12-27T15:06:00Z",
+  "assets": [
+    {
+      "id": "chair-9101959c",
+      "name": "chair",
+      "path": "furniture/chairs/chair.obj",
+      "type": "model",
+      "size": 145,
+      "modified": 1798383960.967524,
+      "sha256": "",
+      "tags": [
+        "chair",
+        "furniture",
+        "chairs"
+      ],
+      "description": "",
+      "author": "",
+      "license": "",
+      "category": "furniture/chairs",
+      "preview": "furniture/chairs/chair.png",
+      "metadata": {}
+    },
+    {
+      "id": "chair-mat-eba17c26",
+      "name": "chair_mat",
+      "path": "furniture/chairs/chair_mat.mtl",
+      "type": "material",
+      "size": 76,
+      "modified": 1798383960.9676108,
+      "sha256": "",
+      "tags": [
+        "chair",
+        "mat",
+        "furniture",
+        "chairs"
+      ],
+      "description": "",
+      "author": "",
+      "license": "",
+      "category": "furniture/chairs",
+      "preview": "",
+      "metadata": {}
+    },
+    {
+      "id": "rain-62f65cbd",
+      "name": "rain",
+      "path": "audio/rain.wav",
+      "type": "audio",
+      "size": 9,
+      "modified": 1798383960.9678967,
+      "sha256": "",
+      "tags": [
+        "rain",
+        "audio"
+      ],
+      "description": "",
+      "author": "",
+      "license": "",
+      "category": "audio",
+      "preview": "",
+      "metadata": {}
+    },
+    {
+      "id": "table-0ee2c46f",
+      "name": "table",
+      "path": "furniture/table.gltf",
+      "type": "model",
+      "size": 180,
+      "modified": 1798383960.9677246,
+      "sha256": "",
+      "tags": [
+        "table",
+        "furniture"
+      ],
+      "description": "",
+      "author": "",
+      "license": "",
+      "category": "furniture",
+      "preview": "",
+      "metadata": {}
+    },
+    {
+      "id": "wood-906b88c1",
+      "name": "wood",
+      "path": "textures/wood.png",
+      "type": "texture",
+      "size": 132,
+      "modified": 1798383960.967265,
+      "sha256": "",
+      "tags": [
+        "wood",
+        "textures"
+      ],
+      "description": "",
+      "author": "",
+      "license": "",
+      "category": "textures",
+      "preview": "textures/wood.png",
+      "metadata": {}
+    }
+  ],
+  "instances": [
+    {
+      "id": "inst-0001",
+      "name": "chair",
+      "asset_id": "chair-9101959c",
+      "path": "furniture/chairs/chair.obj",
+      "type": "model",
+      "location": [
+        10.0,
+        0.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        2.0,
+        2.0,
+        2.0
+      ],
+      "collection": "Dining",
+      "linked": true,
+      "dependencies": [
+        "chair-mat-eba17c26",
+        "wood-906b88c1"
+      ],
+      "missing_dependencies": [
+        "missing_spec.png"
+      ],
+      "summary": {
+        "vertices": 8,
+        "faces": 12,
+        "format": "obj",
+        "bounds": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            1.0,
+            1.0
+          ]
+        ]
+      },
+      "metadata": {}
+    },
+    {
+      "id": "inst-0002",
+      "name": "chair.001",
+      "asset_id": "chair-9101959c",
+      "path": "furniture/chairs/chair.obj",
+      "type": "model",
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "collection": "",
+      "linked": true,
+      "dependencies": [
+        "chair-mat-eba17c26",
+        "wood-906b88c1"
+      ],
+      "missing_dependencies": [
+        "missing_spec.png"
+      ],
+      "summary": {},
+      "metadata": {}
+    }
+  ]
+}

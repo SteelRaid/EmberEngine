@@ -1,0 +1,89 @@
+{
+  "source": "real frames /tmp/meridian720",
+  "width": 1280,
+  "height": 720,
+  "frames_per_run": 18,
+  "rounds": 3,
+  "fps": 30,
+  "encode": "libx264 crf18 yuv420p",
+  "frame_gen_ms_per_frame": 0.374,
+  "paths": {
+    "png_sequence_medium": {
+      "ms_per_frame_runs": [
+        242.46,
+        237.04,
+        232.9
+      ],
+      "ms_per_frame_median": 237.04,
+      "ms_per_frame_max": 242.46,
+      "out_bytes": 312035,
+      "quality": {
+        "frames_decoded": 18,
+        "psnr_db": 38.09,
+        "rmse": 3.178
+      },
+      "save_ms_per_frame_runs": [
+        183.33,
+        177.99,
+        174.89
+      ],
+      "save_ms_per_frame_median": 177.99,
+      "mux_ms_per_frame_runs": [
+        59.12,
+        59.05,
+        58.01
+      ],
+      "mux_ms_per_frame_median": 59.05,
+      "png_bytes_per_frame": 554036
+    },
+    "pipe_medium": {
+      "ms_per_frame_runs": [
+        40.44,
+        44.87,
+        39.79
+      ],
+      "ms_per_frame_median": 40.44,
+      "ms_per_frame_max": 44.87,
+      "out_bytes": 312018,
+      "quality": {
+        "frames_decoded": 18,
+        "psnr_db": 38.09,
+        "rmse": 3.178
+      },
+      "speedup_vs_png_median": 5.86,
+      "saved_ms_per_frame_median": 196.6
+    },
+    "pipe_veryfast": {
+      "ms_per_frame_runs": [
+        17.39,
+        21.32,
+        18.33
+      ],
+      "ms_per_frame_median": 18.33,
+      "ms_per_frame_max": 21.32,
+      "out_bytes": 298956,
+      "quality": {
+        "frames_decoded": 18,
+        "psnr_db": 37.76,
+        "rmse": 3.302
+      },
+      "speedup_vs_png_median": 12.93,
+      "saved_ms_per_frame_median": 218.71
+    }
+  },
+  "scene": "meridian (Ashen Core examples), t=2.5+i/24, llvmpipe LP_NUM_THREADS=2, pre-rendered frames for output-path bench",
+  "end_to_end_12_frames_abba": {
+    "render_plus_pipe_medium_ms_per_frame_runs": [
+      523.22,
+      508.03
+    ],
+    "render_plus_png_sequence_ms_per_frame_runs": [
+      648.41,
+      621.83
+    ],
+    "median_pipe": 515.63,
+    "median_png_sequence": 635.12,
+    "saved_ms_per_frame_median": 119.49,
+    "note": "PNG sequence still needs mux (+59.05 ms/frame median above) to reach mp4; pipe result is finished mp4. Renderer creation included in both."
+  }
+}

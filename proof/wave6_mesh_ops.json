@@ -1,0 +1,57 @@
+{
+  "boolean_union": {
+    "volume": 1.5059,
+    "expected": 1.5,
+    "faces": 5778,
+    "closed": true,
+    "seconds": 5.32
+  },
+  "boolean_difference": {
+    "volume": 0.4985,
+    "expected": 0.5,
+    "faces": 6400,
+    "closed": true,
+    "seconds": 5.15
+  },
+  "boolean_intersect": {
+    "volume": 0.4985,
+    "expected": 0.5,
+    "faces": 6400,
+    "closed": true,
+    "seconds": 4.83
+  },
+  "node_difference": {
+    "volume": 6.083,
+    "faces": 12976,
+    "slots_used": [
+      0,
+      1
+    ],
+    "json_round_trip": true
+  },
+  "smooth_union": {
+    "volume": 1.348,
+    "plain_volume": 1.31,
+    "faces": 4044
+  },
+  "subdivision": {
+    "catmull_clark_faces": 96,
+    "catmull_clark_volume": 1.434,
+    "loop_faces": 48,
+    "simple_volume_exact": 4.096
+  },
+  "voxel_remesh": {
+    "volume": 2.094,
+    "source_volume": 2.1,
+    "faces": 7440
+  },
+  "errors": {
+    "open_mesh_boolean": "mesh_a 'P' is not a closed solid (4 boundary edges, 0 non-manifold) -- boolean/remesh need",
+    "bad_operation": "operation must be one of ('union', 'difference', 'intersect'), got 'xor'. Example: operati",
+    "disjoint_intersect": "intersect: the meshes' bounds do not overlap, so the result is empty. Fix: move them toget",
+    "grid_cap": "boolean: grid (404, 404, 404) = 65,939,264 samples is over the 2,200,000 cap (cost is cubi",
+    "bad_levels": "levels must be a whole number 1..4, got 9 (each level roughly quadruples faces).",
+    "node_open_boolean": "boolean: mesh_a 'Plane' is not a closed solid (4 boundary edges, 0 non-manifold) -- boolea"
+  },
+  "total_seconds": 67.01
+}

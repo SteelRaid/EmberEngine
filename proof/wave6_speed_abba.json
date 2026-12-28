@@ -1,0 +1,2646 @@
+{
+  "task": "wave6 SPEED quiet ABBA vs main meridian/colonnade/mobile",
+  "main": "upstream HEAD 5a0eb6f extracted to /tmp, unmodified",
+  "fork": "working tree, git diff sha256 a4826956fab040482d2e93c42024ecc6fd59b8b9ba55e9ea3ba201e71af364c1 (unchanged before/after all runs); core = main + UV texture grouping (15-float verts), fast_geometry cache NOT in core render path",
+  "settings": "1280x720 shadow1536 samples4 llvmpipe LP_NUM_THREADS=2, sequential single process, ABBA x2 blocks/scene, t=2.5+i/24",
+  "verdict": "NO reliable speed claim either way: machine never quiet (load 0.3-8.2, mem avail 211MB-3.7GB, absolute times 3-10x prior 459/138/130ms), ratios flip sign between runs. Pixel-identical all scenes/runs (single sha256 per scene). Rerun on quiet machine / N3060 before any faster-than-main claim.",
+  "runs": {
+    "run1": {
+      "started_ist": "2026-12-27T19:44:56.768968+05:30",
+      "res": "1280x720",
+      "shadow": 1536,
+      "samples": 4,
+      "lp_threads": 2,
+      "protocol": "ABBA x2 blocks/scene, 5 timed + 2 warmup frames/block, same t=2.5+i/24 sequence, sequential single process",
+      "scenes": {
+        "meridian": {
+          "blocks": [
+            {
+              "scene": "meridian",
+              "samples_ms": [
+                493.852,
+                459.529,
+                534.546,
+                517.18,
+                439.812
+              ],
+              "sha256_first_frame": "57e627ba6b0f67c685995059c409cb44a7fb9d375fb48716d1bb6613ac244efd",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                2.0322265625,
+                1.59423828125,
+                2.04150390625
+              ],
+              "mode": "A_main",
+              "cycle": 0,
+              "wall_s": 4.12,
+              "at_ist": "2026-12-27T19:45:00.889512+05:30"
+            },
+            {
+              "scene": "meridian",
+              "samples_ms": [
+                547.349,
+                481.255,
+                461.398,
+                429.58,
+                433.613
+              ],
+              "sha256_first_frame": "57e627ba6b0f67c685995059c409cb44a7fb9d375fb48716d1bb6613ac244efd",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                2.029296875,
+                1.60107421875,
+                2.041015625
+              ],
+              "mode": "B_fork",
+              "cycle": 0,
+              "wall_s": 4.01,
+              "at_ist": "2026-12-27T19:45:04.898824+05:30"
+            },
+            {
+              "scene": "meridian",
+              "samples_ms": [
+                444.709,
+                482.68,
+                475.314,
+                444.495,
+                453.927
+              ],
+              "sha256_first_frame": "57e627ba6b0f67c685995059c409cb44a7fb9d375fb48716d1bb6613ac244efd",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                2.029296875,
+                1.60107421875,
+                2.041015625
+              ],
+              "mode": "B_fork",
+              "cycle": 0,
+              "wall_s": 3.71,
+              "at_ist": "2026-12-27T19:45:08.612374+05:30"
+            },
+            {
+              "scene": "meridian",
+              "samples_ms": [
+                421.983,
+                470.147,
+                442.503,
+                482.238,
+                496.18
+              ],
+              "sha256_first_frame": "57e627ba6b0f67c685995059c409cb44a7fb9d375fb48716d1bb6613ac244efd",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                2.02685546875,
+                1.60791015625,
+                2.04052734375
+              ],
+              "mode": "A_main",
+              "cycle": 0,
+              "wall_s": 3.73,
+              "at_ist": "2026-12-27T19:45:12.338282+05:30"
+            },
+            {
+              "scene": "meridian",
+              "samples_ms": [
+                486.397,
+                491.297,
+                436.26,
+                455.631,
+                523.059
+              ],
+              "sha256_first_frame": "57e627ba6b0f67c685995059c409cb44a7fb9d375fb48716d1bb6613ac244efd",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                2.10498046875,
+                1.63134765625,
+                2.0458984375
+              ],
+              "mode": "A_main",
+              "cycle": 1,
+              "wall_s": 3.86,
+              "at_ist": "2026-12-27T19:45:16.193592+05:30"
+            },
+            {
+              "scene": "meridian",
+              "samples_ms": [
+                486.717,
+                560.25,
+                513.24,
+                453.113,
+                468.943
+              ],
+              "sha256_first_frame": "57e627ba6b0f67c685995059c409cb44a7fb9d375fb48716d1bb6613ac244efd",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                2.1767578125,
+                1.654296875,
+                2.05126953125
+              ],
+              "mode": "B_fork",
+              "cycle": 1,
+              "wall_s": 4.34,
+              "at_ist": "2026-12-27T19:45:20.536862+05:30"
+            },
+            {
+              "scene": "meridian",
+              "samples_ms": [
+                473.322,
+                506.814,
+                710.908,
+                793.766,
+                823.282
+              ],
+              "sha256_first_frame": "57e627ba6b0f67c685995059c409cb44a7fb9d375fb48716d1bb6613ac244efd",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                2.2431640625,
+                1.6767578125,
+                2.056640625
+              ],
+              "mode": "B_fork",
+              "cycle": 1,
+              "wall_s": 4.86,
+              "at_ist": "2026-12-27T19:45:25.394028+05:30"
+            },
+            {
+              "scene": "meridian",
+              "samples_ms": [
+                576.121,
+                601.45,
+                1299.064,
+                1111.852,
+                1560.688
+              ],
+              "sha256_first_frame": "57e627ba6b0f67c685995059c409cb44a7fb9d375fb48716d1bb6613ac244efd",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                2.86474609375,
+                1.81494140625,
+                2.099609375
+              ],
+              "mode": "A_main",
+              "cycle": 1,
+              "wall_s": 7.27,
+              "at_ist": "2026-12-27T19:45:32.661650+05:30"
+            }
+          ],
+          "agg": {
+            "A_main": {
+              "n": 20,
+              "median_ms": 492.57,
+              "max_ms": 1560.688,
+              "min_ms": 421.983,
+              "mean_ms": 614.99,
+              "block_medians_ms": [
+                493.85,
+                470.15,
+                486.4,
+                1111.85
+              ]
+            },
+            "B_fork": {
+              "n": 20,
+              "median_ms": 478.28,
+              "max_ms": 823.282,
+              "min_ms": 429.58,
+              "mean_ms": 522.23,
+              "block_medians_ms": [
+                461.4,
+                453.93,
+                486.72,
+                710.91
+              ]
+            },
+            "speedup_fork_vs_main_median": 1.03,
+            "hashes": [
+              "57e627ba6b0f67c685995059c409cb44a7fb9d375fb48716d1bb6613ac244efd"
+            ]
+          }
+        },
+        "colonnade": {
+          "blocks": [
+            {
+              "scene": "colonnade",
+              "samples_ms": [
+                329.603,
+                398.361,
+                485.406,
+                685.329,
+                508.646
+              ],
+              "sha256_first_frame": "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                3.1962890625,
+                1.9013671875,
+                2.1259765625
+              ],
+              "mode": "A_main",
+              "cycle": 0,
+              "wall_s": 5.0,
+              "at_ist": "2026-12-27T19:45:37.661440+05:30"
+            },
+            {
+              "scene": "colonnade",
+              "samples_ms": [
+                493.745,
+                480.917,
+                700.415,
+                395.303,
+                513.427
+              ],
+              "sha256_first_frame": "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                3.7412109375,
+                2.0361328125,
+                2.16845703125
+              ],
+              "mode": "B_fork",
+              "cycle": 0,
+              "wall_s": 6.21,
+              "at_ist": "2026-12-27T19:45:43.868887+05:30"
+            },
+            {
+              "scene": "colonnade",
+              "samples_ms": [
+                687.869,
+                591.96,
+                701.568,
+                614.009,
+                391.345
+              ],
+              "sha256_first_frame": "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                4.53759765625,
+                2.26513671875,
+                2.2421875
+              ],
+              "mode": "B_fork",
+              "cycle": 0,
+              "wall_s": 5.59,
+              "at_ist": "2026-12-27T19:45:49.462881+05:30"
+            },
+            {
+              "scene": "colonnade",
+              "samples_ms": [
+                489.099,
+                517.571,
+                604.142,
+                606.818,
+                561.867
+              ],
+              "sha256_first_frame": "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                5.13525390625,
+                2.4267578125,
+                2.294921875
+              ],
+              "mode": "A_main",
+              "cycle": 0,
+              "wall_s": 5.5,
+              "at_ist": "2026-12-27T19:45:54.966093+05:30"
+            },
+            {
+              "scene": "colonnade",
+              "samples_ms": [
+                789.142,
+                520.194,
+                566.177,
+                411.838,
+                597.661
+              ],
+              "sha256_first_frame": "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                5.52490234375,
+                2.552734375,
+                2.33642578125
+              ],
+              "mode": "A_main",
+              "cycle": 1,
+              "wall_s": 5.51,
+              "at_ist": "2026-12-27T19:46:00.472043+05:30"
+            },
+            {
+              "scene": "colonnade",
+              "samples_ms": [
+                823.085,
+                702.513,
+                570.961,
+                622.242,
+                906.371
+              ],
+              "sha256_first_frame": "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                5.80322265625,
+                2.66015625,
+                2.37255859375
+              ],
+              "mode": "B_fork",
+              "cycle": 1,
+              "wall_s": 8.8,
+              "at_ist": "2026-12-27T19:46:09.269010+05:30"
+            },
+            {
+              "scene": "colonnade",
+              "samples_ms": [
+                659.531,
+                828.542,
+                883.204,
+                814.927,
+                894.146
+              ],
+              "sha256_first_frame": "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                6.30810546875,
+                2.8701171875,
+                2.44384765625
+              ],
+              "mode": "B_fork",
+              "cycle": 1,
+              "wall_s": 8.3,
+              "at_ist": "2026-12-27T19:46:17.569079+05:30"
+            },
+            {
+              "scene": "colonnade",
+              "samples_ms": [
+                821.282,
+                682.322,
+                800.691,
+                796.043,
+                828.099
+              ],
+              "sha256_first_frame": "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                6.9560546875,
+                3.1220703125,
+                2.53076171875
+              ],
+              "mode": "A_main",
+              "cycle": 1,
+              "wall_s": 10.8,
+              "at_ist": "2026-12-27T19:46:28.364719+05:30"
+            }
+          ],
+          "agg": {
+            "A_main": {
+              "n": 20,
+              "median_ms": 581.92,
+              "max_ms": 828.099,
+              "min_ms": 329.603,
+              "mean_ms": 600.01,
+              "block_medians_ms": [
+                485.41,
+                561.87,
+                566.18,
+                800.69
+              ]
+            },
+            "B_fork": {
+              "n": 20,
+              "median_ms": 673.7,
+              "max_ms": 906.371,
+              "min_ms": 391.345,
+              "mean_ms": 663.8,
+              "block_medians_ms": [
+                493.75,
+                614.01,
+                702.51,
+                828.54
+              ]
+            },
+            "speedup_fork_vs_main_median": 0.864,
+            "hashes": [
+              "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf"
+            ]
+          }
+        },
+        "mobile": {
+          "blocks": [
+            {
+              "scene": "mobile",
+              "samples_ms": [
+                788.774,
+                593.687,
+                518.125,
+                580.932,
+                695.301
+              ],
+              "sha256_first_frame": "8a166e42f1df843e0261d505a903c88be4f9218434cac7b3a5d8a70eb5f6ca6f",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                6.80859375,
+                3.21728515625,
+                2.568359375
+              ],
+              "mode": "A_main",
+              "cycle": 0,
+              "wall_s": 8.0,
+              "at_ist": "2026-12-27T19:46:36.366777+05:30"
+            },
+            {
+              "scene": "mobile",
+              "samples_ms": [
+                787.237,
+                720.099,
+                798.08,
+                774.816,
+                725.42
+              ],
+              "sha256_first_frame": "8a166e42f1df843e0261d505a903c88be4f9218434cac7b3a5d8a70eb5f6ca6f",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                6.83837890625,
+                3.34228515625,
+                2.6162109375
+              ],
+              "mode": "B_fork",
+              "cycle": 0,
+              "wall_s": 8.2,
+              "at_ist": "2026-12-27T19:46:44.568203+05:30"
+            },
+            {
+              "scene": "mobile",
+              "samples_ms": [
+                893.68,
+                1309.613,
+                1001.466,
+                1176.324,
+                1320.005
+              ],
+              "sha256_first_frame": "8a166e42f1df843e0261d505a903c88be4f9218434cac7b3a5d8a70eb5f6ca6f",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                6.783203125,
+                3.44677734375,
+                2.658203125
+              ],
+              "mode": "B_fork",
+              "cycle": 0,
+              "wall_s": 10.4,
+              "at_ist": "2026-12-27T19:46:54.969846+05:30"
+            },
+            {
+              "scene": "mobile",
+              "samples_ms": [
+                806.695,
+                1281.046,
+                790.46,
+                1020.17,
+                892.046
+              ],
+              "sha256_first_frame": "8a166e42f1df843e0261d505a903c88be4f9218434cac7b3a5d8a70eb5f6ca6f",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                6.39990234375,
+                3.42236328125,
+                2.654296875
+              ],
+              "mode": "A_main",
+              "cycle": 0,
+              "wall_s": 9.2,
+              "at_ist": "2026-12-27T19:47:04.169132+05:30"
+            },
+            {
+              "scene": "mobile",
+              "samples_ms": [
+                810.417,
+                985.41,
+                622.501,
+                766.989,
+                619.662
+              ],
+              "sha256_first_frame": "8a166e42f1df843e0261d505a903c88be4f9218434cac7b3a5d8a70eb5f6ca6f",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                5.41552734375,
+                3.30908203125,
+                2.625
+              ],
+              "mode": "A_main",
+              "cycle": 1,
+              "wall_s": 8.42,
+              "at_ist": "2026-12-27T19:47:12.591020+05:30"
+            },
+            {
+              "scene": "mobile",
+              "samples_ms": [
+                631.697,
+                794.173,
+                1007.625,
+                1084.126,
+                1095.795
+              ],
+              "sha256_first_frame": "8a166e42f1df843e0261d505a903c88be4f9218434cac7b3a5d8a70eb5f6ca6f",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                4.58251953125,
+                3.19970703125,
+                2.5966796875
+              ],
+              "mode": "B_fork",
+              "cycle": 1,
+              "wall_s": 9.48,
+              "at_ist": "2026-12-27T19:47:22.070908+05:30"
+            },
+            {
+              "scene": "mobile",
+              "samples_ms": [
+                450.428,
+                864.309,
+                391.075,
+                516.324,
+                591.741
+              ],
+              "sha256_first_frame": "8a166e42f1df843e0261d505a903c88be4f9218434cac7b3a5d8a70eb5f6ca6f",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                3.87744140625,
+                3.09423828125,
+                2.568359375
+              ],
+              "mode": "B_fork",
+              "cycle": 1,
+              "wall_s": 7.62,
+              "at_ist": "2026-12-27T19:47:29.686610+05:30"
+            },
+            {
+              "scene": "mobile",
+              "samples_ms": [
+                501.76,
+                417.039,
+                580.958,
+                403.798,
+                492.81
+              ],
+              "sha256_first_frame": "8a166e42f1df843e0261d505a903c88be4f9218434cac7b3a5d8a70eb5f6ca6f",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                3.56689453125,
+                3.04248046875,
+                2.55419921875
+              ],
+              "mode": "A_main",
+              "cycle": 1,
+              "wall_s": 5.7,
+              "at_ist": "2026-12-27T19:47:35.385207+05:30"
+            }
+          ],
+          "agg": {
+            "A_main": {
+              "n": 20,
+              "median_ms": 658.9,
+              "max_ms": 1281.046,
+              "min_ms": 403.798,
+              "mean_ms": 708.43,
+              "block_medians_ms": [
+                593.69,
+                892.05,
+                766.99,
+                492.81
+              ]
+            },
+            "B_fork": {
+              "n": 20,
+              "median_ms": 796.13,
+              "max_ms": 1320.005,
+              "min_ms": 391.075,
+              "mean_ms": 846.7,
+              "block_medians_ms": [
+                774.82,
+                1176.32,
+                1007.62,
+                516.32
+              ]
+            },
+            "speedup_fork_vs_main_median": 0.828,
+            "hashes": [
+              "8a166e42f1df843e0261d505a903c88be4f9218434cac7b3a5d8a70eb5f6ca6f"
+            ]
+          }
+        }
+      },
+      "finished_ist": "2026-12-27T19:47:35.385436+05:30"
+    },
+    "run2": {
+      "started_ist": "2026-12-27T19:47:43.068809+05:30",
+      "res": "1280x720",
+      "shadow": 1536,
+      "samples": 4,
+      "lp_threads": 2,
+      "protocol": "ABBA x2 blocks/scene, 5 timed + 2 warmup frames/block, same t=2.5+i/24 sequence, sequential single process",
+      "scenes": {
+        "meridian": {
+          "blocks": [
+            {
+              "scene": "meridian",
+              "samples_ms": [
+                1794.324,
+                1107.878,
+                985.779,
+                914.214
+              ],
+              "sha256_first_frame": "57e627ba6b0f67c685995059c409cb44a7fb9d375fb48716d1bb6613ac244efd",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                2.02490234375,
+                2.77880859375,
+                2.5048828125
+              ],
+              "mode": "A_main",
+              "cycle": 0,
+              "gate_wait_s": 60,
+              "wall_s": 10.6,
+              "at_ist": "2026-12-27T19:48:53.668663+05:30"
+            },
+            {
+              "scene": "meridian",
+              "samples_ms": [
+                1294.584,
+                2016.184,
+                1612.878,
+                1490.289
+              ],
+              "sha256_first_frame": "57e627ba6b0f67c685995059c409cb44a7fb9d375fb48716d1bb6613ac244efd",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                2.16162109375,
+                2.78564453125,
+                2.51025390625
+              ],
+              "mode": "B_fork",
+              "cycle": 0,
+              "gate_wait_s": 0,
+              "wall_s": 9.49,
+              "at_ist": "2026-12-27T19:49:03.163289+05:30"
+            },
+            {
+              "scene": "meridian",
+              "samples_ms": [
+                1019.6,
+                806.454,
+                892.681,
+                1384.269
+              ],
+              "sha256_first_frame": "57e627ba6b0f67c685995059c409cb44a7fb9d375fb48716d1bb6613ac244efd",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                1.82861328125,
+                2.693359375,
+                2.48291015625
+              ],
+              "mode": "B_fork",
+              "cycle": 0,
+              "gate_wait_s": 0,
+              "wall_s": 8.51,
+              "at_ist": "2026-12-27T19:49:11.668675+05:30"
+            },
+            {
+              "scene": "meridian",
+              "samples_ms": [
+                870.882,
+                897.917,
+                827.567,
+                982.34
+              ],
+              "sha256_first_frame": "57e627ba6b0f67c685995059c409cb44a7fb9d375fb48716d1bb6613ac244efd",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                1.9228515625,
+                2.69873046875,
+                2.48583984375
+              ],
+              "mode": "A_main",
+              "cycle": 0,
+              "gate_wait_s": 0,
+              "wall_s": 6.63,
+              "at_ist": "2026-12-27T19:49:18.296565+05:30"
+            },
+            {
+              "scene": "meridian",
+              "samples_ms": [
+                996.296,
+                1016.453,
+                1203.053,
+                1098.679
+              ],
+              "sha256_first_frame": "57e627ba6b0f67c685995059c409cb44a7fb9d375fb48716d1bb6613ac244efd",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                1.7744140625,
+                2.64208984375,
+                2.46923828125
+              ],
+              "mode": "A_main",
+              "cycle": 1,
+              "gate_wait_s": 0,
+              "wall_s": 6.71,
+              "at_ist": "2026-12-27T19:49:25.006096+05:30"
+            },
+            {
+              "scene": "meridian",
+              "samples_ms": [
+                902.939,
+                1007.649,
+                1405.524,
+                1318.831
+              ],
+              "sha256_first_frame": "57e627ba6b0f67c685995059c409cb44a7fb9d375fb48716d1bb6613ac244efd",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                1.6318359375,
+                2.59814453125,
+                2.45556640625
+              ],
+              "mode": "B_fork",
+              "cycle": 1,
+              "gate_wait_s": 0,
+              "wall_s": 7.49,
+              "at_ist": "2026-12-27T19:49:32.498726+05:30"
+            },
+            {
+              "scene": "meridian",
+              "samples_ms": [
+                2190.099,
+                2515.88,
+                2998.483,
+                2600.657
+              ],
+              "sha256_first_frame": "57e627ba6b0f67c685995059c409cb44a7fb9d375fb48716d1bb6613ac244efd",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                1.349609375,
+                2.48681640625,
+                2.4208984375
+              ],
+              "mode": "B_fork",
+              "cycle": 1,
+              "gate_wait_s": 0,
+              "wall_s": 16.47,
+              "at_ist": "2026-12-27T19:49:48.967604+05:30"
+            },
+            {
+              "scene": "meridian",
+              "samples_ms": [
+                1132.512,
+                1084.762,
+                1004.187,
+                1118.527
+              ],
+              "sha256_first_frame": "57e627ba6b0f67c685995059c409cb44a7fb9d375fb48716d1bb6613ac244efd",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                1.1416015625,
+                2.404296875,
+                2.39453125
+              ],
+              "mode": "A_main",
+              "cycle": 1,
+              "gate_wait_s": 0,
+              "wall_s": 8.41,
+              "at_ist": "2026-12-27T19:49:57.380691+05:30"
+            }
+          ],
+          "agg": {
+            "A_main": {
+              "n": 16,
+              "median_ms": 1010.32,
+              "max_ms": 1794.324,
+              "min_ms": 827.567,
+              "mean_ms": 1064.71,
+              "block_medians_ms": [
+                1046.83,
+                884.4,
+                1057.57,
+                1101.64
+              ]
+            },
+            "B_fork": {
+              "n": 16,
+              "median_ms": 1394.9,
+              "max_ms": 2998.483,
+              "min_ms": 806.454,
+              "mean_ms": 1591.06,
+              "block_medians_ms": [
+                1551.58,
+                956.14,
+                1163.24,
+                2558.27
+              ]
+            },
+            "speedup_fork_vs_main_median": 0.724,
+            "hashes": [
+              "57e627ba6b0f67c685995059c409cb44a7fb9d375fb48716d1bb6613ac244efd"
+            ]
+          }
+        },
+        "colonnade": {
+          "blocks": [
+            {
+              "scene": "colonnade",
+              "samples_ms": [
+                388.451,
+                331.558,
+                451.356,
+                296.036
+              ],
+              "sha256_first_frame": "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                1.1298828125,
+                2.380859375,
+                2.38671875
+              ],
+              "mode": "A_main",
+              "cycle": 0,
+              "gate_wait_s": 0,
+              "wall_s": 3.18,
+              "at_ist": "2026-12-27T19:50:00.562688+05:30"
+            },
+            {
+              "scene": "colonnade",
+              "samples_ms": [
+                291.692,
+                584.594,
+                813.959,
+                579.934
+              ],
+              "sha256_first_frame": "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                1.119140625,
+                2.35791015625,
+                2.37890625
+              ],
+              "mode": "B_fork",
+              "cycle": 0,
+              "gate_wait_s": 0,
+              "wall_s": 4.1,
+              "at_ist": "2026-12-27T19:50:04.665578+05:30"
+            },
+            {
+              "scene": "colonnade",
+              "samples_ms": [
+                380.029,
+                311.318,
+                409.336,
+                598.002
+              ],
+              "sha256_first_frame": "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                1.119140625,
+                2.35791015625,
+                2.37890625
+              ],
+              "mode": "B_fork",
+              "cycle": 0,
+              "gate_wait_s": 0,
+              "wall_s": 4.09,
+              "at_ist": "2026-12-27T19:50:08.758649+05:30"
+            },
+            {
+              "scene": "colonnade",
+              "samples_ms": [
+                538.791,
+                684.7,
+                874.41,
+                735.449
+              ],
+              "sha256_first_frame": "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                1.0205078125,
+                2.2958984375,
+                2.35791015625
+              ],
+              "mode": "A_main",
+              "cycle": 0,
+              "gate_wait_s": 0,
+              "wall_s": 6.81,
+              "at_ist": "2026-12-27T19:50:15.569612+05:30"
+            },
+            {
+              "scene": "colonnade",
+              "samples_ms": [
+                726.795,
+                588.899,
+                581.933,
+                595.69
+              ],
+              "sha256_first_frame": "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                0.9384765625,
+                2.25732421875,
+                2.34521484375
+              ],
+              "mode": "A_main",
+              "cycle": 1,
+              "gate_wait_s": 0,
+              "wall_s": 6.1,
+              "at_ist": "2026-12-27T19:50:21.666159+05:30"
+            },
+            {
+              "scene": "colonnade",
+              "samples_ms": [
+                444.593,
+                583.495,
+                993.437,
+                909.996
+              ],
+              "sha256_first_frame": "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                0.7939453125,
+                2.1826171875,
+                2.31982421875
+              ],
+              "mode": "B_fork",
+              "cycle": 1,
+              "gate_wait_s": 0,
+              "wall_s": 8.89,
+              "at_ist": "2026-12-27T19:50:30.557889+05:30"
+            },
+            {
+              "scene": "colonnade",
+              "samples_ms": [
+                690.857,
+                510.006,
+                591.067,
+                574.749
+              ],
+              "sha256_first_frame": "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                0.72998046875,
+                2.14599609375,
+                2.30712890625
+              ],
+              "mode": "B_fork",
+              "cycle": 1,
+              "gate_wait_s": 0,
+              "wall_s": 5.22,
+              "at_ist": "2026-12-27T19:50:35.775450+05:30"
+            },
+            {
+              "scene": "colonnade",
+              "samples_ms": [
+                494.336,
+                697.078,
+                924.059,
+                777.824
+              ],
+              "sha256_first_frame": "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                0.67138671875,
+                2.1103515625,
+                2.29443359375
+              ],
+              "mode": "A_main",
+              "cycle": 1,
+              "gate_wait_s": 0,
+              "wall_s": 6.71,
+              "at_ist": "2026-12-27T19:50:42.483673+05:30"
+            }
+          ],
+          "agg": {
+            "A_main": {
+              "n": 16,
+              "median_ms": 592.29,
+              "max_ms": 924.059,
+              "min_ms": 296.036,
+              "mean_ms": 605.46,
+              "block_medians_ms": [
+                360.0,
+                710.07,
+                592.29,
+                737.45
+              ]
+            },
+            "B_fork": {
+              "n": 16,
+              "median_ms": 581.71,
+              "max_ms": 993.437,
+              "min_ms": 291.692,
+              "mean_ms": 579.19,
+              "block_medians_ms": [
+                582.26,
+                394.68,
+                746.75,
+                582.91
+              ]
+            },
+            "speedup_fork_vs_main_median": 1.018,
+            "hashes": [
+              "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf"
+            ]
+          }
+        },
+        "mobile": {
+          "blocks": [
+            {
+              "scene": "mobile",
+              "samples_ms": [
+                582.517,
+                715.112,
+                1501.419,
+                1405.245
+              ],
+              "sha256_first_frame": "8a166e42f1df843e0261d505a903c88be4f9218434cac7b3a5d8a70eb5f6ca6f",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                0.521484375,
+                2.00634765625,
+                2.2568359375
+              ],
+              "mode": "A_main",
+              "cycle": 0,
+              "gate_wait_s": 0,
+              "wall_s": 12.98,
+              "at_ist": "2026-12-27T19:50:55.467800+05:30"
+            },
+            {
+              "scene": "mobile",
+              "samples_ms": [
+                768.555,
+                627.301,
+                575.105,
+                601.982
+              ],
+              "sha256_first_frame": "8a166e42f1df843e0261d505a903c88be4f9218434cac7b3a5d8a70eb5f6ca6f",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                0.44091796875,
+                1.939453125,
+                2.232421875
+              ],
+              "mode": "B_fork",
+              "cycle": 0,
+              "gate_wait_s": 0,
+              "wall_s": 9.71,
+              "at_ist": "2026-12-27T19:51:05.178046+05:30"
+            },
+            {
+              "scene": "mobile",
+              "samples_ms": [
+                1351.072,
+                1105.93,
+                1197.132,
+                1126.984
+              ],
+              "sha256_first_frame": "8a166e42f1df843e0261d505a903c88be4f9218434cac7b3a5d8a70eb5f6ca6f",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                2.68701171875,
+                2.37548828125,
+                2.3701171875
+              ],
+              "mode": "B_fork",
+              "cycle": 0,
+              "gate_wait_s": 0,
+              "wall_s": 21.19,
+              "at_ist": "2026-12-27T19:51:26.369063+05:30"
+            },
+            {
+              "scene": "mobile",
+              "samples_ms": [
+                1199.714,
+                1597.324,
+                2226.706,
+                1716.99
+              ],
+              "sha256_first_frame": "8a166e42f1df843e0261d505a903c88be4f9218434cac7b3a5d8a70eb5f6ca6f",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                1.923828125,
+                2.220703125,
+                2.31884765625
+              ],
+              "mode": "A_main",
+              "cycle": 0,
+              "gate_wait_s": 10,
+              "wall_s": 12.8,
+              "at_ist": "2026-12-27T19:51:49.164957+05:30"
+            },
+            {
+              "scene": "mobile",
+              "samples_ms": [
+                1229.159,
+                1013.923,
+                804.099,
+                804.869
+              ],
+              "sha256_first_frame": "8a166e42f1df843e0261d505a903c88be4f9218434cac7b3a5d8a70eb5f6ca6f",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                1.6328125,
+                2.14306640625,
+                2.29150390625
+              ],
+              "mode": "A_main",
+              "cycle": 1,
+              "gate_wait_s": 0,
+              "wall_s": 12.3,
+              "at_ist": "2026-12-27T19:52:01.467759+05:30"
+            },
+            {
+              "scene": "mobile",
+              "samples_ms": [
+                2799.458,
+                2599.285,
+                2095.023,
+                1292.969
+              ],
+              "sha256_first_frame": "8a166e42f1df843e0261d505a903c88be4f9218434cac7b3a5d8a70eb5f6ca6f",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                5.68310546875,
+                3.01806640625,
+                2.57568359375
+              ],
+              "mode": "B_fork",
+              "cycle": 1,
+              "gate_wait_s": 0,
+              "wall_s": 17.91,
+              "at_ist": "2026-12-27T19:52:19.380094+05:30"
+            },
+            {
+              "scene": "mobile",
+              "samples_ms": [
+                502.071,
+                505.261,
+                598.182,
+                902.525
+              ],
+              "sha256_first_frame": "8a166e42f1df843e0261d505a903c88be4f9218434cac7b3a5d8a70eb5f6ca6f",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                4.68359375,
+                6.51611328125,
+                4.34423828125
+              ],
+              "mode": "B_fork",
+              "cycle": 1,
+              "gate_wait_s": 240,
+              "wall_s": 11.49,
+              "at_ist": "2026-12-27T19:56:30.957938+05:30"
+            },
+            {
+              "scene": "mobile",
+              "samples_ms": [
+                1706.117,
+                1301.717,
+                1681.19,
+                1523.876
+              ],
+              "sha256_first_frame": "8a166e42f1df843e0261d505a903c88be4f9218434cac7b3a5d8a70eb5f6ca6f",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                1.66259765625,
+                5.267578125,
+                4.0576171875
+              ],
+              "mode": "A_main",
+              "cycle": 1,
+              "gate_wait_s": 50,
+              "wall_s": 14.02,
+              "at_ist": "2026-12-27T19:57:34.974922+05:30"
+            }
+          ],
+          "agg": {
+            "A_main": {
+              "n": 16,
+              "median_ms": 1353.48,
+              "max_ms": 2226.706,
+              "min_ms": 582.517,
+              "mean_ms": 1313.12,
+              "block_medians_ms": [
+                1060.18,
+                1657.16,
+                909.4,
+                1602.53
+              ]
+            },
+            "B_fork": {
+              "n": 16,
+              "median_ms": 1004.23,
+              "max_ms": 2799.458,
+              "min_ms": 502.071,
+              "mean_ms": 1165.55,
+              "block_medians_ms": [
+                614.64,
+                1162.06,
+                2347.15,
+                551.72
+              ]
+            },
+            "speedup_fork_vs_main_median": 1.348,
+            "hashes": [
+              "8a166e42f1df843e0261d505a903c88be4f9218434cac7b3a5d8a70eb5f6ca6f"
+            ]
+          }
+        }
+      },
+      "finished_ist": "2026-12-27T19:57:34.975162+05:30"
+    },
+    "run3": {
+      "started_ist": "2026-12-27T19:57:43.375122+05:30",
+      "res": "1280x720",
+      "shadow": 1536,
+      "samples": 4,
+      "lp_threads": 2,
+      "protocol": "ABBA x2 blocks/scene, 5 timed + 2 warmup frames/block, same t=2.5+i/24 sequence, sequential single process",
+      "scenes": {
+        "meridian": {
+          "blocks": [
+            {
+              "scene": "meridian",
+              "samples_ms": [
+                3215.214,
+                6111.86,
+                5496.674
+              ],
+              "sha256_first_frame": "57e627ba6b0f67c685995059c409cb44a7fb9d375fb48716d1bb6613ac244efd",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                0.9931640625,
+                4.69873046875,
+                3.9111328125
+              ],
+              "mode": "A_main",
+              "cycle": 0,
+              "gate_wait_s": 0,
+              "wall_s": 27.2,
+              "at_ist": "2026-12-27T19:58:10.575932+05:30"
+            },
+            {
+              "scene": "meridian",
+              "samples_ms": [
+                4696.8,
+                3983.815,
+                4115.018
+              ],
+              "sha256_first_frame": "57e627ba6b0f67c685995059c409cb44a7fb9d375fb48716d1bb6613ac244efd",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                0.71630859375,
+                4.3359375,
+                3.81103515625
+              ],
+              "mode": "B_fork",
+              "cycle": 0,
+              "gate_wait_s": 0,
+              "wall_s": 25.78,
+              "at_ist": "2026-12-27T19:58:36.357275+05:30"
+            },
+            {
+              "scene": "meridian",
+              "samples_ms": [
+                5093.53,
+                4095.606,
+                3602.309
+              ],
+              "sha256_first_frame": "57e627ba6b0f67c685995059c409cb44a7fb9d375fb48716d1bb6613ac244efd",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                0.470703125,
+                3.98681640625,
+                3.70849609375
+              ],
+              "mode": "B_fork",
+              "cycle": 0,
+              "gate_wait_s": 0,
+              "wall_s": 25.41,
+              "at_ist": "2026-12-27T19:59:01.768326+05:30"
+            },
+            {
+              "scene": "meridian",
+              "samples_ms": [
+                3402.443,
+                5500.815,
+                3813.835
+              ],
+              "sha256_first_frame": "57e627ba6b0f67c685995059c409cb44a7fb9d375fb48716d1bb6613ac244efd",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                0.44482421875,
+                3.697265625,
+                3.619140625
+              ],
+              "mode": "A_main",
+              "cycle": 0,
+              "gate_wait_s": 0,
+              "wall_s": 23.6,
+              "at_ist": "2026-12-27T19:59:25.371181+05:30"
+            },
+            {
+              "scene": "meridian",
+              "samples_ms": [
+                2906.988,
+                2488.793,
+                2288.239
+              ],
+              "sha256_first_frame": "57e627ba6b0f67c685995059c409cb44a7fb9d375fb48716d1bb6613ac244efd",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                0.345703125,
+                3.515625,
+                3.560546875
+              ],
+              "mode": "A_main",
+              "cycle": 1,
+              "gate_wait_s": 0,
+              "wall_s": 18.2,
+              "at_ist": "2026-12-27T19:59:43.568024+05:30"
+            },
+            {
+              "scene": "meridian",
+              "samples_ms": [
+                3909.406,
+                4015.023,
+                2597.937
+              ],
+              "sha256_first_frame": "57e627ba6b0f67c685995059c409cb44a7fb9d375fb48716d1bb6613ac244efd",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                0.314453125,
+                3.302734375,
+                3.4892578125
+              ],
+              "mode": "B_fork",
+              "cycle": 1,
+              "gate_wait_s": 0,
+              "wall_s": 20.4,
+              "at_ist": "2026-12-27T20:00:03.969235+05:30"
+            },
+            {
+              "scene": "meridian",
+              "samples_ms": [
+                2693.746,
+                2114.627,
+                1882.411
+              ],
+              "sha256_first_frame": "57e627ba6b0f67c685995059c409cb44a7fb9d375fb48716d1bb6613ac244efd",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                0.4228515625,
+                3.1357421875,
+                3.4296875
+              ],
+              "mode": "B_fork",
+              "cycle": 1,
+              "gate_wait_s": 0,
+              "wall_s": 17.9,
+              "at_ist": "2026-12-27T20:00:21.869768+05:30"
+            },
+            {
+              "scene": "meridian",
+              "samples_ms": [
+                3005.349,
+                2980.685,
+                4828.874
+              ],
+              "sha256_first_frame": "57e627ba6b0f67c685995059c409cb44a7fb9d375fb48716d1bb6613ac244efd",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                3.64208984375,
+                3.6953125,
+                3.60791015625
+              ],
+              "mode": "A_main",
+              "cycle": 1,
+              "gate_wait_s": 0,
+              "wall_s": 21.0,
+              "at_ist": "2026-12-27T20:00:42.866692+05:30"
+            }
+          ],
+          "agg": {
+            "A_main": {
+              "n": 12,
+              "median_ms": 3308.83,
+              "max_ms": 6111.86,
+              "min_ms": 2288.239,
+              "mean_ms": 3836.65,
+              "block_medians_ms": [
+                5496.67,
+                3813.84,
+                2488.79,
+                3005.35
+              ]
+            },
+            "B_fork": {
+              "n": 12,
+              "median_ms": 3946.61,
+              "max_ms": 5093.53,
+              "min_ms": 1882.411,
+              "mean_ms": 3566.69,
+              "block_medians_ms": [
+                4115.02,
+                4095.61,
+                3909.41,
+                2114.63
+              ]
+            },
+            "speedup_fork_vs_main_median": 0.838,
+            "hashes": [
+              "57e627ba6b0f67c685995059c409cb44a7fb9d375fb48716d1bb6613ac244efd"
+            ]
+          }
+        },
+        "colonnade": {
+          "blocks": [
+            {
+              "scene": "colonnade",
+              "samples_ms": [
+                910.814,
+                705.426,
+                796.358
+              ],
+              "sha256_first_frame": "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                8.20361328125,
+                5.6435546875,
+                4.35693359375
+              ],
+              "mode": "A_main",
+              "cycle": 0,
+              "gate_wait_s": 120,
+              "wall_s": 8.8,
+              "at_ist": "2026-12-27T20:02:51.675117+05:30"
+            },
+            {
+              "scene": "colonnade",
+              "samples_ms": [
+                827.046,
+                580.661,
+                588.511
+              ],
+              "sha256_first_frame": "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                3.17236328125,
+                4.7646484375,
+                4.2119140625
+              ],
+              "mode": "B_fork",
+              "cycle": 0,
+              "gate_wait_s": 120,
+              "wall_s": 6.5,
+              "at_ist": "2026-12-27T20:04:58.179308+05:30"
+            },
+            {
+              "scene": "colonnade",
+              "samples_ms": [
+                337.597,
+                385.835,
+                303.054
+              ],
+              "sha256_first_frame": "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                2.0888671875,
+                4.380859375,
+                4.0986328125
+              ],
+              "mode": "B_fork",
+              "cycle": 0,
+              "gate_wait_s": 20,
+              "wall_s": 3.49,
+              "at_ist": "2026-12-27T20:05:21.672693+05:30"
+            },
+            {
+              "scene": "colonnade",
+              "samples_ms": [
+                614.453,
+                1005.694,
+                891.297
+              ],
+              "sha256_first_frame": "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                1.92138671875,
+                4.30810546875,
+                4.076171875
+              ],
+              "mode": "A_main",
+              "cycle": 0,
+              "gate_wait_s": 0,
+              "wall_s": 4.22,
+              "at_ist": "2026-12-27T20:05:25.890712+05:30"
+            },
+            {
+              "scene": "colonnade",
+              "samples_ms": [
+                813.129,
+                709.995,
+                508.047
+              ],
+              "sha256_first_frame": "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                1.76708984375,
+                4.236328125,
+                4.05419921875
+              ],
+              "mode": "A_main",
+              "cycle": 1,
+              "gate_wait_s": 0,
+              "wall_s": 6.79,
+              "at_ist": "2026-12-27T20:05:32.679842+05:30"
+            },
+            {
+              "scene": "colonnade",
+              "samples_ms": [
+                794.588,
+                821.613,
+                796.315
+              ],
+              "sha256_first_frame": "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                1.62548828125,
+                4.16552734375,
+                4.0322265625
+              ],
+              "mode": "B_fork",
+              "cycle": 1,
+              "gate_wait_s": 0,
+              "wall_s": 5.68,
+              "at_ist": "2026-12-27T20:05:38.360822+05:30"
+            },
+            {
+              "scene": "colonnade",
+              "samples_ms": [
+                727.974,
+                782.338,
+                324.435
+              ],
+              "sha256_first_frame": "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                1.4951171875,
+                4.09619140625,
+                4.01025390625
+              ],
+              "mode": "B_fork",
+              "cycle": 1,
+              "gate_wait_s": 0,
+              "wall_s": 4.2,
+              "at_ist": "2026-12-27T20:05:42.563874+05:30"
+            },
+            {
+              "scene": "colonnade",
+              "samples_ms": [
+                1096.764,
+                818.213,
+                997.264
+              ],
+              "sha256_first_frame": "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                1.2646484375,
+                3.9609375,
+                3.966796875
+              ],
+              "mode": "A_main",
+              "cycle": 1,
+              "gate_wait_s": 0,
+              "wall_s": 7.31,
+              "at_ist": "2026-12-27T20:05:49.872961+05:30"
+            }
+          ],
+          "agg": {
+            "A_main": {
+              "n": 12,
+              "median_ms": 815.67,
+              "max_ms": 1096.764,
+              "min_ms": 508.047,
+              "mean_ms": 822.29,
+              "block_medians_ms": [
+                796.36,
+                891.3,
+                710.0,
+                997.26
+              ]
+            },
+            "B_fork": {
+              "n": 12,
+              "median_ms": 658.24,
+              "max_ms": 827.046,
+              "min_ms": 303.054,
+              "mean_ms": 605.83,
+              "block_medians_ms": [
+                588.51,
+                337.6,
+                796.32,
+                727.97
+              ]
+            },
+            "speedup_fork_vs_main_median": 1.239,
+            "hashes": [
+              "bdb78111da06ab965d474d1ac4cc37895d4272a99ee9b9f1d8e3e5cf37599baf"
+            ]
+          }
+        },
+        "mobile": {
+          "blocks": [
+            {
+              "scene": "mobile",
+              "samples_ms": [
+                1102.054,
+                1219.266,
+                1169.583
+              ],
+              "sha256_first_frame": "8a166e42f1df843e0261d505a903c88be4f9218434cac7b3a5d8a70eb5f6ca6f",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                1.1630859375,
+                3.89501953125,
+                3.9453125
+              ],
+              "mode": "A_main",
+              "cycle": 0,
+              "gate_wait_s": 0,
+              "wall_s": 8.1,
+              "at_ist": "2026-12-27T20:05:57.971694+05:30"
+            },
+            {
+              "scene": "mobile",
+              "samples_ms": [
+                895.903,
+                776.671,
+                713.015
+              ],
+              "sha256_first_frame": "8a166e42f1df843e0261d505a903c88be4f9218434cac7b3a5d8a70eb5f6ca6f",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                0.98388671875,
+                3.76611328125,
+                3.90234375
+              ],
+              "mode": "B_fork",
+              "cycle": 0,
+              "gate_wait_s": 0,
+              "wall_s": 6.71,
+              "at_ist": "2026-12-27T20:06:04.681905+05:30"
+            },
+            {
+              "scene": "mobile",
+              "samples_ms": [
+                885.317,
+                1078.525,
+                1109.752
+              ],
+              "sha256_first_frame": "8a166e42f1df843e0261d505a903c88be4f9218434cac7b3a5d8a70eb5f6ca6f",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                0.90478515625,
+                3.703125,
+                3.88134765625
+              ],
+              "mode": "B_fork",
+              "cycle": 0,
+              "gate_wait_s": 0,
+              "wall_s": 8.59,
+              "at_ist": "2026-12-27T20:06:13.267642+05:30"
+            },
+            {
+              "scene": "mobile",
+              "samples_ms": [
+                1094.691,
+                775.021,
+                719.575
+              ],
+              "sha256_first_frame": "8a166e42f1df843e0261d505a903c88be4f9218434cac7b3a5d8a70eb5f6ca6f",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                0.76513671875,
+                3.5810546875,
+                3.83935546875
+              ],
+              "mode": "A_main",
+              "cycle": 0,
+              "gate_wait_s": 0,
+              "wall_s": 7.32,
+              "at_ist": "2026-12-27T20:06:20.590737+05:30"
+            },
+            {
+              "scene": "mobile",
+              "samples_ms": [
+                802.924,
+                781.434,
+                787.306
+              ],
+              "sha256_first_frame": "8a166e42f1df843e0261d505a903c88be4f9218434cac7b3a5d8a70eb5f6ca6f",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                0.70361328125,
+                3.521484375,
+                3.818359375
+              ],
+              "mode": "A_main",
+              "cycle": 1,
+              "gate_wait_s": 0,
+              "wall_s": 6.51,
+              "at_ist": "2026-12-27T20:06:27.102725+05:30"
+            },
+            {
+              "scene": "mobile",
+              "samples_ms": [
+                787.457,
+                791.365,
+                788.428
+              ],
+              "sha256_first_frame": "8a166e42f1df843e0261d505a903c88be4f9218434cac7b3a5d8a70eb5f6ca6f",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                0.64697265625,
+                3.462890625,
+                3.79736328125
+              ],
+              "mode": "B_fork",
+              "cycle": 1,
+              "gate_wait_s": 0,
+              "wall_s": 6.89,
+              "at_ist": "2026-12-27T20:06:33.989668+05:30"
+            },
+            {
+              "scene": "mobile",
+              "samples_ms": [
+                797.285,
+                791.541,
+                903.627
+              ],
+              "sha256_first_frame": "8a166e42f1df843e0261d505a903c88be4f9218434cac7b3a5d8a70eb5f6ca6f",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                0.69482421875,
+                3.38134765625,
+                3.76708984375
+              ],
+              "mode": "B_fork",
+              "cycle": 1,
+              "gate_wait_s": 0,
+              "wall_s": 6.58,
+              "at_ist": "2026-12-27T20:06:40.565758+05:30"
+            },
+            {
+              "scene": "mobile",
+              "samples_ms": [
+                590.362,
+                886.121,
+                900.2
+              ],
+              "sha256_first_frame": "8a166e42f1df843e0261d505a903c88be4f9218434cac7b3a5d8a70eb5f6ca6f",
+              "shape": [
+                720,
+                1280,
+                3
+              ],
+              "device": {
+                "GL_VENDOR": "Mesa",
+                "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+                "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+                "GL_MAX_TEXTURE_SIZE": 16384,
+                "GL_MAX_SAMPLES": 4
+              },
+              "loadavg": [
+                0.63916015625,
+                3.3251953125,
+                3.74658203125
+              ],
+              "mode": "A_main",
+              "cycle": 1,
+              "gate_wait_s": 0,
+              "wall_s": 6.63,
+              "at_ist": "2026-12-27T20:06:47.198590+05:30"
+            }
+          ],
+          "agg": {
+            "A_main": {
+              "n": 12,
+              "median_ms": 844.52,
+              "max_ms": 1219.266,
+              "min_ms": 590.362,
+              "mean_ms": 902.38,
+              "block_medians_ms": [
+                1169.58,
+                775.02,
+                787.31,
+                886.12
+              ]
+            },
+            "B_fork": {
+              "n": 12,
+              "median_ms": 794.41,
+              "max_ms": 1109.752,
+              "min_ms": 713.015,
+              "mean_ms": 859.91,
+              "block_medians_ms": [
+                776.67,
+                1078.53,
+                788.43,
+                797.28
+              ]
+            },
+            "speedup_fork_vs_main_median": 1.063,
+            "hashes": [
+              "8a166e42f1df843e0261d505a903c88be4f9218434cac7b3a5d8a70eb5f6ca6f"
+            ]
+          }
+        }
+      },
+      "finished_ist": "2026-12-27T20:06:47.198816+05:30"
+    }
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "scene": "core PBR hero (normal/AO stone, transmission glass, emissive, alpha blend/mask) + 5-sphere metal/dielectric row",
+  "lights": [
+    "sun:key_sun power=1.1",
+    "point:warm_left power=30.0",
+    "spot:cool_right power=120.0",
+    "area:soft_top power=18.0",
+    "point:magenta_back power=10.0"
+  ],
+  "agx": "GLSL twin of color_management.agx, exposure 0 stops; sky shader + fog/transmission/mirror blend stay display-referred as stock",
+  "render_ms": {
+    "stock": 1313,
+    "multilight": 5077,
+    "hero": 5091
+  },
+  "device": {
+    "GL_VENDOR": "Mesa",
+    "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+    "GL_MAX_TEXTURE_SIZE": "16384",
+    "GL_MAX_SAMPLES": "4"
+  },
+  "frames": {
+    "stock": {
+      "size": [
+        1280,
+        720
+      ],
+      "unique_colours": 23298,
+      "mean_rgb": [
+        144.8,
+        136.5,
+        121.9
+      ],
+      "clipped_frac": 0.0,
+      "black_frac": 0.0
+    },
+    "multilight": {
+      "size": [
+        1280,
+        720
+      ],
+      "unique_colours": 130112,
+      "mean_rgb": [
+        151.0,
+        131.0,
+        119.1
+      ],
+      "clipped_frac": 0.0,
+      "black_frac": 0.0
+    },
+    "hero": {
+      "size": [
+        1280,
+        720
+      ],
+      "unique_colours": 119477,
+      "mean_rgb": [
+        159.1,
+        140.6,
+        130.9
+      ],
+      "clipped_frac": 0.0,
+      "black_frac": 0.0
+    }
+  },
+  "mean_abs_diff": {
+    "multilight_vs_stock": 13.68,
+    "agx_vs_multilight": 10.9
+  },
+  "bright_saturation": {
+    "multilight": 145.8,
+    "agx": 78.1
+  },
+  "hero_left_right_RminusB": [
+    69.9,
+    38.0
+  ],
+  "stock_left_right_RminusB": [
+    49.0,
+    41.8
+  ],
+  "checks": {
+    "all_1280x720": true,
+    "multilight_changes_frame": true,
+    "agx_changes_frame": true,
+    "agx_highlight_desat_cpu": true,
+    "agx_highlight_desaturates": true,
+    "warm_left_cool_right_vs_stock": true,
+    "emissive_core_through_glass": true,
+    "hero_rich_not_black": true,
+    "hero_no_black_blobs": true,
+    "cpu_agx_mid_grey": true
+  },
+  "all_checks_pass": true
+}

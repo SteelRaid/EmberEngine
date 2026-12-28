@@ -1,0 +1,467 @@
+{
+  "wave": "wave16_a18",
+  "checks": {
+    "final_720p": true,
+    "final_duration_ge_2s": true,
+    "final_frames_120": true,
+    "final_audio": true,
+    "final_chapters": true,
+    "effects_applied": true,
+    "effect_kinds": true,
+    "compositor_all_frames": true,
+    "proxy_used": true,
+    "proxy_dims_half": true,
+    "preview_360p": true,
+    "budget_within": true,
+    "contact_sheet": true
+  },
+  "all_checks_pass": true,
+  "timeline": {
+    "name": "wave16_a18",
+    "fps": 24.0,
+    "width": 1280,
+    "height": 720,
+    "strips": 5,
+    "channels": [
+      1,
+      2,
+      4
+    ],
+    "transitions": 2,
+    "markers": 3,
+    "duration_frames": 120,
+    "duration_seconds": 5.0,
+    "duration_timecode": "00:00:05:00",
+    "issues": []
+  },
+  "proxy_manifest": {
+    "version": 1,
+    "wave": "wave16_a18",
+    "spec": {
+      "percent": 50.0,
+      "crf": 23,
+      "preset": "veryfast",
+      "all_intra": false,
+      "content_hash": false
+    },
+    "proxy_dir": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a18_proxies",
+    "entries": [
+      {
+        "strip": "wave16_a18_a",
+        "kind": "movie",
+        "source": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a18_work/wave16_a18_a.mp4",
+        "source_resolved": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a18_work/wave16_a18_a.mp4",
+        "proxy": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a18_proxies/wave16_a18_a.proxy50.mp4",
+        "status": "rebuilt_stale",
+        "fingerprint": "95fa877233e562fe",
+        "source_bytes": 1075980,
+        "proxy_bytes": 111094,
+        "source_width": 1280,
+        "source_height": 720,
+        "proxy_width": 640,
+        "proxy_height": 360,
+        "fps": 24.0,
+        "duration_s": 2.5,
+        "frames": 60,
+        "estimated_bytes": 268995
+      },
+      {
+        "strip": "wave16_a18_b",
+        "kind": "movie",
+        "source": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a18_work/wave16_a18_b.mp4",
+        "source_resolved": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a18_work/wave16_a18_b.mp4",
+        "proxy": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a18_proxies/wave16_a18_b.proxy50.mp4",
+        "status": "rebuilt_stale",
+        "fingerprint": "cb8f5c8846b5a1c1",
+        "source_bytes": 6018,
+        "proxy_bytes": 11843,
+        "source_width": 1280,
+        "source_height": 720,
+        "proxy_width": 640,
+        "proxy_height": 360,
+        "fps": 24.0,
+        "duration_s": 2.5,
+        "frames": 60,
+        "estimated_bytes": 1504
+      },
+      {
+        "strip": "wave16_a18_c",
+        "kind": "movie",
+        "source": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a18_work/wave16_a18_c.mp4",
+        "source_resolved": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a18_work/wave16_a18_c.mp4",
+        "proxy": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a18_proxies/wave16_a18_c.proxy50.mp4",
+        "status": "rebuilt_stale",
+        "fingerprint": "70dcccee03d90707",
+        "source_bytes": 64516,
+        "proxy_bytes": 21720,
+        "source_width": 1280,
+        "source_height": 720,
+        "proxy_width": 640,
+        "proxy_height": 360,
+        "fps": 24.0,
+        "duration_s": 2.5,
+        "frames": 60,
+        "estimated_bytes": 16129
+      }
+    ],
+    "totals": {
+      "sources": 3,
+      "built": 3,
+      "cached": 0,
+      "source_bytes": 1146514,
+      "proxy_bytes": 144657,
+      "byte_ratio": 0.1262,
+      "pixel_ratio": 0.25
+    },
+    "budget": {
+      "max_total_bytes": null,
+      "within": true
+    },
+    "wall_s": 6.835,
+    "peak_rss_mb": {
+      "self": 40.3,
+      "children": 298.9
+    }
+  },
+  "preview": {
+    "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a18_preview_360p.mp4",
+    "bytes": 289940,
+    "duration_s": 5.0,
+    "width": 640,
+    "height": 360,
+    "fps": 24.0,
+    "video_codec": "h264",
+    "frames": 120,
+    "has_audio": true,
+    "audio_codec": "aac",
+    "chapters": [
+      "Intro",
+      "Bars",
+      "Gradient"
+    ],
+    "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a18_preview_360p.mp4",
+    "mode": "compose",
+    "effects": [
+      {
+        "name": "glow:wave16_a18_a->wave16_a18_b",
+        "kind": "glow",
+        "start_frame": 36,
+        "duration_frames": 12,
+        "end_frame": 48,
+        "params": {
+          "threshold": 0.55,
+          "radius": 18.0,
+          "strength": 0.9
+        },
+        "easing": "smoothstep",
+        "envelope": "transition",
+        "frames_applied": 10
+      },
+      {
+        "name": "blur:wave16_a18_b->wave16_a18_c",
+        "kind": "blur",
+        "start_frame": 72,
+        "duration_frames": 12,
+        "end_frame": 84,
+        "params": {
+          "sigma": 14.0
+        },
+        "easing": "smoothstep",
+        "envelope": "transition",
+        "frames_applied": 10
+      },
+      {
+        "name": "speed_ramp",
+        "kind": "speed",
+        "start_frame": 52,
+        "duration_frames": 16,
+        "end_frame": 68,
+        "params": {
+          "speed_from": 0.3,
+          "speed_to": 2.0
+        },
+        "easing": "smoothstep",
+        "envelope": "transition",
+        "frames_applied": 16
+      },
+      {
+        "name": "title",
+        "kind": "text",
+        "start_frame": 88,
+        "duration_frames": 28,
+        "end_frame": 116,
+        "params": {
+          "text": "Wave16 A18",
+          "size": 64.0,
+          "y_frac": 0.82,
+          "slide_px": 60.0,
+          "color": "#FFFFFF"
+        },
+        "easing": "smoothstep",
+        "envelope": "in_out",
+        "frames_applied": 26
+      }
+    ],
+    "compositor": null,
+    "proxy": {
+      "used": true,
+      "strips_swapped": [
+        "wave16_a18_a",
+        "wave16_a18_b",
+        "wave16_a18_c"
+      ],
+      "spec": {
+        "percent": 50.0,
+        "crf": 23,
+        "preset": "veryfast",
+        "all_intra": false,
+        "content_hash": false
+      },
+      "totals": {
+        "sources": 3,
+        "built": 0,
+        "cached": 3,
+        "source_bytes": 1146514,
+        "proxy_bytes": 144657,
+        "byte_ratio": 0.1262,
+        "pixel_ratio": 0.25
+      }
+    },
+    "transitions_replaced_with_crossfade": [
+      "glow:wave16_a18_a->wave16_a18_b",
+      "blur:wave16_a18_b->wave16_a18_c"
+    ],
+    "base": {
+      "bytes": 303903,
+      "audio": {
+        "strips": [
+          "wave16_a18_vo",
+          "wave16_a18_bed"
+        ],
+        "loudnorm": {
+          "preset": "youtube",
+          "target_lufs": -14.0,
+          "target_true_peak_dbtp": -1.0,
+          "two_pass": true,
+          "normalization_type": "dynamic",
+          "measured_before": {
+            "integrated_lufs": -14.47,
+            "true_peak_dbtp": -11.65,
+            "range_lu": 0.0,
+            "threshold_lufs": -24.95,
+            "target_offset_db": -0.37
+          },
+          "output_lufs": -14.11,
+          "output_true_peak_dbtp": -11.1,
+          "ffmpeg_filter": "loudnorm=I=-14:TP=-1:LRA=11:measured_I=-14.47:measured_TP=-11.65:measured_LRA=0:measured_thresh=-24.95:offset=-0.37:linear=true"
+        }
+      },
+      "chapters": [
+        "Intro",
+        "Bars",
+        "Gradient"
+      ]
+    },
+    "frames_read": 120,
+    "frames_written": 120,
+    "requested": {
+      "width": 640,
+      "height": 360,
+      "fps": 24.0,
+      "duration_s": 5.0,
+      "frames": 120
+    },
+    "wall_s": 13.012,
+    "peak_rss_mb": {
+      "self": 60.1,
+      "children": 298.9
+    },
+    "budget": {
+      "seconds": 600,
+      "rss_mb": null,
+      "within": true
+    },
+    "preview": {
+      "percent": 50,
+      "width": 640,
+      "height": 360
+    }
+  },
+  "final": {
+    "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a18_compose_720p.mp4",
+    "bytes": 786292,
+    "duration_s": 5.0,
+    "width": 1280,
+    "height": 720,
+    "fps": 24.0,
+    "video_codec": "h264",
+    "frames": 120,
+    "has_audio": true,
+    "audio_codec": "aac",
+    "chapters": [
+      "Intro",
+      "Bars",
+      "Gradient"
+    ],
+    "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a18_compose_720p.mp4",
+    "mode": "compose",
+    "effects": [
+      {
+        "name": "glow:wave16_a18_a->wave16_a18_b",
+        "kind": "glow",
+        "start_frame": 36,
+        "duration_frames": 12,
+        "end_frame": 48,
+        "params": {
+          "threshold": 0.55,
+          "radius": 18.0,
+          "strength": 0.9
+        },
+        "easing": "smoothstep",
+        "envelope": "transition",
+        "frames_applied": 10
+      },
+      {
+        "name": "blur:wave16_a18_b->wave16_a18_c",
+        "kind": "blur",
+        "start_frame": 72,
+        "duration_frames": 12,
+        "end_frame": 84,
+        "params": {
+          "sigma": 14.0
+        },
+        "easing": "smoothstep",
+        "envelope": "transition",
+        "frames_applied": 10
+      },
+      {
+        "name": "speed_ramp",
+        "kind": "speed",
+        "start_frame": 52,
+        "duration_frames": 16,
+        "end_frame": 68,
+        "params": {
+          "speed_from": 0.3,
+          "speed_to": 2.0
+        },
+        "easing": "smoothstep",
+        "envelope": "transition",
+        "frames_applied": 16
+      },
+      {
+        "name": "title",
+        "kind": "text",
+        "start_frame": 88,
+        "duration_frames": 28,
+        "end_frame": 116,
+        "params": {
+          "text": "Wave16 A18",
+          "size": 64.0,
+          "y_frac": 0.82,
+          "slide_px": 60.0,
+          "color": "#FFFFFF"
+        },
+        "easing": "smoothstep",
+        "envelope": "in_out",
+        "frames_applied": 26
+      }
+    ],
+    "compositor": {
+      "nodes": [
+        {
+          "type": "vignette",
+          "strength": 0.35
+        },
+        {
+          "type": "color_balance",
+          "gain": [
+            1.08,
+            1.0,
+            0.92
+          ]
+        }
+      ],
+      "frames_applied": 120
+    },
+    "proxy": {
+      "used": true,
+      "strips_swapped": [
+        "wave16_a18_a",
+        "wave16_a18_b",
+        "wave16_a18_c"
+      ],
+      "spec": {
+        "percent": 50.0,
+        "crf": 23,
+        "preset": "veryfast",
+        "all_intra": false,
+        "content_hash": false
+      },
+      "totals": {
+        "sources": 3,
+        "built": 3,
+        "cached": 0,
+        "source_bytes": 1146514,
+        "proxy_bytes": 144657,
+        "byte_ratio": 0.1262,
+        "pixel_ratio": 0.25
+      }
+    },
+    "transitions_replaced_with_crossfade": [
+      "glow:wave16_a18_a->wave16_a18_b",
+      "blur:wave16_a18_b->wave16_a18_c"
+    ],
+    "base": {
+      "bytes": 725066,
+      "audio": {
+        "strips": [
+          "wave16_a18_vo",
+          "wave16_a18_bed"
+        ],
+        "loudnorm": {
+          "preset": "youtube",
+          "target_lufs": -14.0,
+          "target_true_peak_dbtp": -1.0,
+          "two_pass": true,
+          "normalization_type": "dynamic",
+          "measured_before": {
+            "integrated_lufs": -14.47,
+            "true_peak_dbtp": -11.65,
+            "range_lu": 0.0,
+            "threshold_lufs": -24.95,
+            "target_offset_db": -0.37
+          },
+          "output_lufs": -14.11,
+          "output_true_peak_dbtp": -11.1,
+          "ffmpeg_filter": "loudnorm=I=-14:TP=-1:LRA=11:measured_I=-14.47:measured_TP=-11.65:measured_LRA=0:measured_thresh=-24.95:offset=-0.37:linear=true"
+        }
+      },
+      "chapters": [
+        "Intro",
+        "Bars",
+        "Gradient"
+      ]
+    },
+    "frames_read": 120,
+    "frames_written": 120,
+    "requested": {
+      "width": 1280,
+      "height": 720,
+      "fps": 24.0,
+      "duration_s": 5.0,
+      "frames": 120
+    },
+    "wall_s": 69.402,
+    "peak_rss_mb": {
+      "self": 199.0,
+      "children": 298.9
+    },
+    "budget": {
+      "seconds": 600,
+      "rss_mb": 4096,
+      "within": true
+    }
+  },
+  "contact_sheet": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a18_contact.png",
+  "proof_wall_s": 107.22
+}

@@ -1,0 +1,880 @@
+{
+ "patches_scene_linear": [
+  [
+   0.0028125,
+   0.0028125,
+   0.0028125
+  ],
+  [
+   0.01125,
+   0.01125,
+   0.01125
+  ],
+  [
+   0.045,
+   0.045,
+   0.045
+  ],
+  [
+   0.18,
+   0.18,
+   0.18
+  ],
+  [
+   0.72,
+   0.72,
+   0.72
+  ],
+  [
+   2.88,
+   2.88,
+   2.88
+  ],
+  [
+   11.52,
+   11.52,
+   11.52
+  ],
+  [
+   8.0,
+   0.05,
+   0.02
+  ],
+  [
+   0.05,
+   8.0,
+   0.1
+  ],
+  [
+   0.05,
+   0.2,
+   8.0
+  ],
+  [
+   4.0,
+   2.0,
+   0.05
+  ],
+  [
+   0.02,
+   1.0,
+   2.0
+  ],
+  [
+   2.0,
+   0.05,
+   1.0
+  ]
+ ],
+ "views_rows_top_to_bottom": [
+  "AgX",
+  "Filmic",
+  "Standard",
+  "ACES",
+  "False Color",
+  "Raw"
+ ],
+ "display_values": {
+  "AgX": [
+   [
+    0.0339,
+    0.0339,
+    0.0339
+   ],
+   [
+    0.107,
+    0.107,
+    0.107
+   ],
+   [
+    0.2657,
+    0.2657,
+    0.2657
+   ],
+   [
+    0.4967,
+    0.4967,
+    0.4967
+   ],
+   [
+    0.7374,
+    0.7375,
+    0.7375
+   ],
+   [
+    0.9088,
+    0.909,
+    0.909
+   ],
+   [
+    0.9845,
+    0.9847,
+    0.9847
+   ],
+   [
+    1.0,
+    0.6161,
+    0.6021
+   ],
+   [
+    0.7035,
+    1.0,
+    0.715
+   ],
+   [
+    0.7054,
+    0.7365,
+    0.9984
+   ],
+   [
+    0.9602,
+    0.8913,
+    0.5863
+   ],
+   [
+    0.5053,
+    0.7973,
+    0.888
+   ],
+   [
+    0.901,
+    0.479,
+    0.8035
+   ]
+  ],
+  "Filmic": [
+   [
+    0.083,
+    0.083,
+    0.083
+   ],
+   [
+    0.1749,
+    0.1749,
+    0.1749
+   ],
+   [
+    0.316,
+    0.316,
+    0.316
+   ],
+   [
+    0.5,
+    0.5,
+    0.5
+   ],
+   [
+    0.6951,
+    0.6951,
+    0.6951
+   ],
+   [
+    0.8612,
+    0.8612,
+    0.8612
+   ],
+   [
+    0.9783,
+    0.9783,
+    0.9783
+   ],
+   [
+    0.9523,
+    0.3287,
+    0.2273
+   ],
+   [
+    0.3287,
+    0.9523,
+    0.4183
+   ],
+   [
+    0.3287,
+    0.515,
+    0.9523
+   ],
+   [
+    0.8935,
+    0.8219,
+    0.3287
+   ],
+   [
+    0.2273,
+    0.7383,
+    0.8219
+   ],
+   [
+    0.8219,
+    0.3287,
+    0.7383
+   ]
+  ],
+  "Standard": [
+   [
+    0.0363,
+    0.0363,
+    0.0363
+   ],
+   [
+    0.1076,
+    0.1076,
+    0.1076
+   ],
+   [
+    0.2348,
+    0.2348,
+    0.2348
+   ],
+   [
+    0.4614,
+    0.4614,
+    0.4614
+   ],
+   [
+    0.865,
+    0.865,
+    0.865
+   ],
+   [
+    1.0,
+    1.0,
+    1.0
+   ],
+   [
+    1.0,
+    1.0,
+    1.0
+   ],
+   [
+    1.0,
+    0.2478,
+    0.1517
+   ],
+   [
+    0.2478,
+    1.0,
+    0.3492
+   ],
+   [
+    0.2478,
+    0.4845,
+    1.0
+   ],
+   [
+    1.0,
+    1.0,
+    0.2478
+   ],
+   [
+    0.1517,
+    1.0,
+    1.0
+   ],
+   [
+    1.0,
+    0.2478,
+    1.0
+   ]
+  ],
+  "ACES": [
+   [
+    0.0095,
+    0.0095,
+    0.0095
+   ],
+   [
+    0.0556,
+    0.0556,
+    0.0556
+   ],
+   [
+    0.2136,
+    0.2136,
+    0.2136
+   ],
+   [
+    0.5535,
+    0.5535,
+    0.5535
+   ],
+   [
+    0.8677,
+    0.8677,
+    0.8677
+   ],
+   [
+    0.9779,
+    0.9779,
+    0.9779
+   ],
+   [
+    1.0,
+    1.0,
+    1.0
+   ],
+   [
+    1.0,
+    0.2329,
+    0.103
+   ],
+   [
+    0.2329,
+    1.0,
+    0.3898
+   ],
+   [
+    0.2329,
+    0.5834,
+    1.0
+   ],
+   [
+    0.9882,
+    0.9616,
+    0.2329
+   ],
+   [
+    0.103,
+    0.9082,
+    0.9616
+   ],
+   [
+    0.9616,
+    0.2329,
+    0.9082
+   ]
+  ],
+  "False Color": [
+   [
+    0.0,
+    0.0,
+    0.5
+   ],
+   [
+    0.0,
+    0.0,
+    1.0
+   ],
+   [
+    0.0,
+    0.7333,
+    0.7333
+   ],
+   [
+    0.2,
+    0.9,
+    0.2
+   ],
+   [
+    1.0,
+    0.5,
+    0.0
+   ],
+   [
+    1.0,
+    1.0,
+    1.0
+   ],
+   [
+    1.0,
+    1.0,
+    1.0
+   ],
+   [
+    1.0,
+    0.0,
+    0.2714
+   ],
+   [
+    1.0,
+    1.0,
+    1.0
+   ],
+   [
+    1.0,
+    0.4888,
+    0.0
+   ],
+   [
+    1.0,
+    0.0,
+    0.6658
+   ],
+   [
+    1.0,
+    0.3686,
+    0.0
+   ],
+   [
+    0.9567,
+    0.6734,
+    0.0
+   ]
+  ],
+  "Raw": [
+   [
+    0.0028,
+    0.0028,
+    0.0028
+   ],
+   [
+    0.0112,
+    0.0112,
+    0.0112
+   ],
+   [
+    0.045,
+    0.045,
+    0.045
+   ],
+   [
+    0.18,
+    0.18,
+    0.18
+   ],
+   [
+    0.72,
+    0.72,
+    0.72
+   ],
+   [
+    2.88,
+    2.88,
+    2.88
+   ],
+   [
+    11.52,
+    11.52,
+    11.52
+   ],
+   [
+    8.0,
+    0.05,
+    0.02
+   ],
+   [
+    0.05,
+    8.0,
+    0.1
+   ],
+   [
+    0.05,
+    0.2,
+    8.0
+   ],
+   [
+    4.0,
+    2.0,
+    0.05
+   ],
+   [
+    0.02,
+    1.0,
+    2.0
+   ],
+   [
+    2.0,
+    0.05,
+    1.0
+   ]
+  ]
+ },
+ "mid_grey_0.18": {
+  "AgX": [
+   0.4967,
+   0.4967,
+   0.4967
+  ],
+  "Filmic": [
+   0.5,
+   0.5,
+   0.5
+  ],
+  "Standard": [
+   0.4614,
+   0.4614,
+   0.4614
+  ],
+  "ACES": [
+   0.5535,
+   0.5535,
+   0.5535
+  ],
+  "False Color": [
+   0.2,
+   0.9,
+   0.2
+  ],
+  "Raw": [
+   0.18,
+   0.18,
+   0.18
+  ]
+ },
+ "exposure_plus1_agx_grey": [
+  0.6209915240762722,
+  0.6210879265198576,
+  0.6210939250198254
+ ],
+ "acescg_grey_to_srgb": [
+  0.46135612950044164,
+  0.46135612950044175,
+  0.46135612950044175
+ ],
+ "rec2020_red_to_linear_rec709": [
+  1.6604910021084347,
+  -0.12455047452159052,
+  -0.01815076335490522
+ ],
+ "pq_1000_nits": 0.751827096247041,
+ "cdl_roundtrip": {
+  "id": "proof",
+  "slope": [
+   1.1,
+   1.1,
+   1.1
+  ],
+  "offset": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "power": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "saturation": 0.85
+ },
+ "ocio_export": {
+  "config": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/color_management_ocio/config.ocio",
+  "agx_lut": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/color_management_ocio/luts/agx_contrast.spi1d",
+  "filmic_lut": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/color_management_ocio/luts/filmic_contrast.spi1d",
+  "luts": [
+   "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/color_management_ocio/luts/aces_curve.spi1d",
+   "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/color_management_ocio/luts/agx_base_contrast.spi1d",
+   "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/color_management_ocio/luts/agx_contrast.spi1d",
+   "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/color_management_ocio/luts/agx_high_contrast.spi1d",
+   "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/color_management_ocio/luts/agx_low_contrast.spi1d",
+   "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/color_management_ocio/luts/agx_medium_high_contrast.spi1d",
+   "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/color_management_ocio/luts/agx_medium_low_contrast.spi1d",
+   "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/color_management_ocio/luts/agx_very_high_contrast.spi1d",
+   "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/color_management_ocio/luts/agx_very_low_contrast.spi1d",
+   "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/color_management_ocio/luts/filmic_base_contrast.spi1d",
+   "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/color_management_ocio/luts/filmic_contrast.spi1d",
+   "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/color_management_ocio/luts/filmic_high_contrast.spi1d",
+   "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/color_management_ocio/luts/filmic_low_contrast.spi1d",
+   "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/color_management_ocio/luts/filmic_medium_high_contrast.spi1d",
+   "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/color_management_ocio/luts/filmic_medium_low_contrast.spi1d",
+   "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/color_management_ocio/luts/filmic_very_high_contrast.spi1d",
+   "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/color_management_ocio/luts/filmic_very_low_contrast.spi1d",
+   "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/color_management_ocio/luts/hlg_decode.spi1d",
+   "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/color_management_ocio/luts/logc3_decode.spi1d",
+   "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/color_management_ocio/luts/rec709_decode.spi1d",
+   "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/color_management_ocio/luts/reinhard_curve.spi1d"
+  ],
+  "displays": [
+   "sRGB",
+   "Rec.709",
+   "Display P3",
+   "Rec.2020 PQ",
+   "XYZ"
+  ],
+  "views": [
+   "AgX",
+   "Filmic",
+   "Standard",
+   "ACES",
+   "Reinhard",
+   "Raw"
+  ],
+  "note": "Analytic AgX/Filmic approximation; loadable by PyOpenColorIO (verified in proof when available), not Blender's config."
+ },
+ "ocio_parsed": {
+  "version": "2.1",
+  "looks": [],
+  "file_rules": [
+   "EXR",
+   "HDR",
+   "PNG",
+   "JPEG",
+   "Default"
+  ],
+  "colorspaces": [
+   "sRGB Display",
+   "Rec.709 Display",
+   "Display P3 Display",
+   "Rec.2020 PQ Display",
+   "XYZ Display",
+   "Linear Rec.709",
+   "sRGB",
+   "Rec.709",
+   "Linear Rec.2020",
+   "Rec.2020 PQ",
+   "Rec.2020 HLG",
+   "Display P3",
+   "Linear P3",
+   "ACEScg",
+   "ACES2065-1",
+   "ACEScct",
+   "XYZ",
+   "Filmic Log",
+   "AgX Log",
+   "ARRI LogC3",
+   "Gamma 2.2",
+   "Rec.1886",
+   "Linear CIE-XYZ E",
+   "Non-Color"
+  ],
+  "view_transforms": [
+   "AgX",
+   "Filmic",
+   "Standard",
+   "ACES",
+   "Reinhard",
+   "Raw",
+   "AgX (linear out)",
+   "Filmic (linear out)",
+   "Standard (linear out)",
+   "ACES (linear out)",
+   "Reinhard (linear out)",
+   "AgX (Very Low Contrast)",
+   "Filmic (Very Low Contrast)",
+   "AgX (Low Contrast)",
+   "Filmic (Low Contrast)",
+   "AgX (Medium Low Contrast)",
+   "Filmic (Medium Low Contrast)",
+   "AgX (Base Contrast)",
+   "Filmic (Base Contrast)",
+   "AgX (Medium High Contrast)",
+   "Filmic (Medium High Contrast)",
+   "AgX (High Contrast)",
+   "Filmic (High Contrast)",
+   "AgX (Very High Contrast)",
+   "Filmic (Very High Contrast)",
+   "AgX (Punchy)",
+   "AgX (Greyscale)",
+   "Filmic (Punchy)",
+   "Filmic (Greyscale)"
+  ],
+  "displays": [
+   "sRGB",
+   "Rec.709",
+   "Display P3",
+   "Rec.2020 PQ",
+   "XYZ"
+  ],
+  "views": [
+   "AgX",
+   "Filmic",
+   "Standard",
+   "ACES",
+   "Reinhard",
+   "Raw",
+   "AgX (Very Low Contrast)",
+   "Filmic (Very Low Contrast)",
+   "AgX (Low Contrast)",
+   "Filmic (Low Contrast)",
+   "AgX (Medium Low Contrast)",
+   "Filmic (Medium Low Contrast)",
+   "AgX (Base Contrast)",
+   "Filmic (Base Contrast)",
+   "AgX (Medium High Contrast)",
+   "Filmic (Medium High Contrast)",
+   "AgX (High Contrast)",
+   "Filmic (High Contrast)",
+   "AgX (Very High Contrast)",
+   "Filmic (Very High Contrast)",
+   "AgX (Punchy)",
+   "AgX (Greyscale)",
+   "Filmic (Punchy)",
+   "Filmic (Greyscale)",
+   "AgX",
+   "Filmic",
+   "Standard",
+   "ACES",
+   "Reinhard",
+   "Raw",
+   "AgX",
+   "Filmic",
+   "Standard",
+   "ACES",
+   "Reinhard",
+   "Raw",
+   "AgX",
+   "Filmic",
+   "Standard",
+   "ACES",
+   "Reinhard",
+   "Raw",
+   "AgX",
+   "Filmic",
+   "Standard",
+   "ACES",
+   "Reinhard",
+   "Raw"
+  ],
+  "roles": {
+   "default": "Linear Rec.709",
+   "scene_linear": "Linear Rec.709",
+   "compositing_log": "Filmic Log",
+   "color_picking": "sRGB",
+   "texture_paint": "sRGB",
+   "default_byte": "sRGB",
+   "default_float": "Linear Rec.709",
+   "default_sequencer": "sRGB",
+   "data": "Non-Color",
+   "aces_interchange": "ACES2065-1",
+   "cie_xyz_d65_interchange": "XYZ",
+   "color_timing": "ACEScct"
+  }
+ },
+ "describe_counts": {
+  "color_spaces": 19,
+  "views": 7,
+  "looks": 10,
+  "displays": 6
+ },
+ "depth": {
+  "inverse_view_max_err": 1.2910872371207915e-09,
+  "cube33_domain4_max_err": 0.08194178193163948,
+  "out_of_gamut_rec2020_red_in_srgb": [
+   1.2482198281917627,
+   -1.6091921308189494,
+   -0.23450786254537545
+  ],
+  "out_of_gamut_roundtrip": [
+   1.0000000000000004,
+   7.074419175467916e-17,
+   2.0816681711721685e-17
+  ],
+  "timing": {
+   "agx_2000px_s": 0.0839,
+   "filmic_2000px_s": 0.0121
+  },
+  "looks_agx_grey_0.01_0.18_2.0": {
+   "None": [
+    0.09769963479031388,
+    0.496676189399007,
+    0.8737272536491618
+   ],
+   "Very Low Contrast": [
+    0.14379774151776795,
+    0.496670632614748,
+    0.8222840100797253
+   ],
+   "Low Contrast": [
+    0.12700483792836795,
+    0.49667248487569693,
+    0.8405696017810388
+   ],
+   "Medium Low Contrast": [
+    0.1116452377152954,
+    0.49667433713711806,
+    0.8577292240105758
+   ],
+   "Base Contrast": [
+    0.09769963479031388,
+    0.496676189399007,
+    0.8737272536491618
+   ],
+   "Medium High Contrast": [
+    0.08317282634079004,
+    0.49667835037180447,
+    0.8908937873038637
+   ],
+   "High Contrast": [
+    0.07045272785276116,
+    0.49668051134523983,
+    0.9064369745396246
+   ],
+   "Very High Contrast": [
+    0.05800534510384392,
+    0.49668298102994807,
+    0.9222367106539102
+   ],
+   "Punchy": [
+    0.09769835528188435,
+    0.49665715725932197,
+    0.8736811704470075
+   ],
+   "Greyscale": [
+    0.09770329052868394,
+    0.4967305669409642,
+    0.8738589199410312
+   ]
+  },
+  "displays_saturated_4_0.2_0.05_agx": {
+   "sRGB": [
+    0.9899340099965626,
+    0.6068337166149455,
+    0.512670870789192
+   ],
+   "Rec.709": [
+    0.9890475491304047,
+    0.5712498080043739,
+    0.46820225419209627
+   ],
+   "Display P3": [
+    0.9374289322357414,
+    0.6299573850222018,
+    0.5373076687070523
+   ],
+   "Rec.2020 PQ": [
+    0.9673381447189978,
+    0.8960779361538063,
+    0.8522694026458925
+   ],
+   "XYZ": [
+    0.5639764848593056,
+    0.4628803008890828,
+    0.27720614679795463
+   ],
+   "None": [
+    0.9899340099965626,
+    0.6068337166149455,
+    0.512670870789192
+   ]
+  }
+ },
+ "ocio_real": {
+  "pyopencolorio_version": "2.6.0",
+  "config_loaded": true,
+  "displays": [
+   "sRGB",
+   "Rec.709",
+   "Display P3",
+   "Rec.2020 PQ",
+   "XYZ"
+  ],
+  "srgb_views": [
+   "AgX",
+   "Filmic",
+   "Standard",
+   "ACES",
+   "Reinhard",
+   "Raw",
+   "AgX (Very Low Contrast)",
+   "Filmic (Very Low Contrast)",
+   "AgX (Low Contrast)",
+   "Filmic (Low Contrast)",
+   "AgX (Medium Low Contrast)",
+   "Filmic (Medium Low Contrast)",
+   "AgX (Base Contrast)",
+   "Filmic (Base Contrast)",
+   "AgX (Medium High Contrast)",
+   "Filmic (Medium High Contrast)",
+   "AgX (High Contrast)",
+   "Filmic (High Contrast)",
+   "AgX (Very High Contrast)",
+   "Filmic (Very High Contrast)",
+   "AgX (Punchy)",
+   "AgX (Greyscale)",
+   "Filmic (Punchy)",
+   "Filmic (Greyscale)"
+  ],
+  "max_view_display_err_vs_python": 2.6159228524891276e-05,
+  "max_look_err_vs_python": 3.22357902193815e-06,
+  "max_colorspace_err_vs_python_in_gamut": 0.000337933249399347,
+  "excluded": "Rec.709/Raw HDR (decode LUT clamps encode)"
+ }
+}

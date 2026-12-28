@@ -1,0 +1,31 @@
+{
+  "scene": "3 graph spheres (noise_ramp_bump, voronoi_cells, image+normalmap) on noise_ramp_bump floor; flat control in shader_nodes_flat.png",
+  "size": [
+    160,
+    90
+  ],
+  "spp": 6,
+  "max_depth": 2,
+  "seed": 7,
+  "backend": "python",
+  "rays": 245396,
+  "render_s": 42.12,
+  "unique_colours_total": 11480,
+  "unique_colours_left_sphere": 1018,
+  "unique_colours_centre_sphere": 1019,
+  "unique_colours_right_sphere": 1008,
+  "mean_abs_pixel_diff_vs_flat": 0.1098,
+  "graph_eval_ms_per_hit_noise_bump": 0.703,
+  "nodes_exercised": [
+    "tex_coord",
+    "mapping",
+    "image",
+    "noise",
+    "voronoi",
+    "color_ramp",
+    "math",
+    "bump",
+    "normal_map",
+    "principled"
+  ]
+}

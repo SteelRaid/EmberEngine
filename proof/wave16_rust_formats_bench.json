@@ -1,0 +1,80 @@
+{
+  "bridge": {
+    "available": true,
+    "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/_wave16_rust_formats.abi3.so",
+    "version": 1,
+    "disabled_by_env": false,
+    "min_faces": 256,
+    "calls": {
+      "parse_binary_stl": 86,
+      "pack_binary_stl": 86
+    }
+  },
+  "rows": [
+    {
+      "path": "save_model binary STL 256 tri",
+      "python_ms_min": 0.719,
+      "rust_ms_min": 0.054,
+      "speedup_min": 13.32,
+      "python_ms_median": 0.765,
+      "rust_ms_median": 0.063
+    },
+    {
+      "path": "load_model binary STL 256 tri",
+      "python_ms_min": 0.148,
+      "rust_ms_min": 0.077,
+      "speedup_min": 1.91,
+      "python_ms_median": 0.161,
+      "rust_ms_median": 0.083
+    },
+    {
+      "path": "save_model binary STL 1000 tri",
+      "python_ms_min": 3.865,
+      "rust_ms_min": 0.169,
+      "speedup_min": 22.93,
+      "python_ms_median": 6.016,
+      "rust_ms_median": 0.216
+    },
+    {
+      "path": "load_model binary STL 1000 tri",
+      "python_ms_min": 0.702,
+      "rust_ms_min": 0.44,
+      "speedup_min": 1.59,
+      "python_ms_median": 0.748,
+      "rust_ms_median": 0.467
+    },
+    {
+      "path": "save_model binary STL 10000 tri",
+      "python_ms_min": 112.593,
+      "rust_ms_min": 2.203,
+      "speedup_min": 51.1,
+      "python_ms_median": 178.649,
+      "rust_ms_median": 5.788
+    },
+    {
+      "path": "load_model binary STL 10000 tri",
+      "python_ms_min": 6.729,
+      "rust_ms_min": 4.188,
+      "speedup_min": 1.61,
+      "python_ms_median": 7.072,
+      "rust_ms_median": 4.384
+    },
+    {
+      "path": "save_model binary STL 100000 tri",
+      "python_ms_min": 622.357,
+      "rust_ms_min": 27.245,
+      "speedup_min": 22.84,
+      "python_ms_median": 883.65,
+      "rust_ms_median": 105.732
+    },
+    {
+      "path": "load_model binary STL 100000 tri",
+      "python_ms_min": 218.329,
+      "rust_ms_min": 199.263,
+      "speedup_min": 1.1,
+      "python_ms_median": 319.904,
+      "rust_ms_median": 211.256
+    }
+  ],
+  "note": "end-to-end via load_model/save_model incl. file IO; python = same code, bridge disabled; ABBA, min/median"
+}

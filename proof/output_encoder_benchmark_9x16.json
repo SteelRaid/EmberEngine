@@ -1,0 +1,92 @@
+{
+  "source": "synthetic deterministic scene",
+  "width": 1080,
+  "height": 1920,
+  "frames_per_run": 24,
+  "rounds": 3,
+  "fps": 60.0,
+  "encode": "libx264 crf18 yuv420p",
+  "frame_gen_ms_per_frame": 0.447,
+  "paths": {
+    "png_sequence_medium": {
+      "ms_per_frame_runs": [
+        1849.61,
+        4254.48,
+        3420.35
+      ],
+      "ms_per_frame_median": 3420.35,
+      "ms_per_frame_max": 4254.48,
+      "out_bytes": 271893,
+      "quality": {
+        "frames_decoded": 24,
+        "psnr_db": 40.18,
+        "rmse": 2.497
+      },
+      "save_ms_per_frame_runs": [
+        1556.6,
+        3908.89,
+        3233.12
+      ],
+      "save_ms_per_frame_median": 3233.12,
+      "mux_ms_per_frame_runs": [
+        293.01,
+        345.59,
+        187.23
+      ],
+      "mux_ms_per_frame_median": 293.01,
+      "png_bytes_per_frame": 1877218
+    },
+    "pipe_medium": {
+      "ms_per_frame_runs": [
+        287.63,
+        194.66,
+        148.79
+      ],
+      "ms_per_frame_median": 194.66,
+      "ms_per_frame_max": 287.63,
+      "out_bytes": 271876,
+      "quality": {
+        "frames_decoded": 24,
+        "psnr_db": 40.18,
+        "rmse": 2.497
+      },
+      "speedup_vs_png_median": 17.57,
+      "saved_ms_per_frame_median": 3225.69
+    },
+    "pipe_veryfast": {
+      "ms_per_frame_runs": [
+        119.58,
+        104.71,
+        38.49
+      ],
+      "ms_per_frame_median": 104.71,
+      "ms_per_frame_max": 119.58,
+      "out_bytes": 231754,
+      "quality": {
+        "frames_decoded": 24,
+        "psnr_db": 39.31,
+        "rmse": 2.762
+      },
+      "speedup_vs_png_median": 32.66,
+      "saved_ms_per_frame_median": 3315.64
+    },
+    "pipe_resumable_medium": {
+      "ms_per_frame_runs": [
+        329.36,
+        412.92,
+        140.86
+      ],
+      "ms_per_frame_median": 329.36,
+      "ms_per_frame_max": 412.92,
+      "out_bytes": 589161,
+      "quality": {
+        "frames_decoded": 24,
+        "psnr_db": 39.46,
+        "rmse": 2.713
+      },
+      "speedup_vs_png_median": 10.38,
+      "saved_ms_per_frame_median": 3090.99,
+      "overhead_vs_direct_pipe_pct": 69.2
+    }
+  }
+}

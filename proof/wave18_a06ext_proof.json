@@ -1,0 +1,1134 @@
+{
+ "wave": "wave18 A06 external CC0 asset physics scatter",
+ "external_asset": {
+  "asset": "Barrel 03 (1K glTF set)",
+  "asset_id": "barrel_03",
+  "source": "Poly Haven",
+  "author": "Serhii Khromov",
+  "licence": "CC0 1.0 (public domain, no attribution required)",
+  "licence_url": "https://polyhaven.com/license",
+  "asset_url": "https://polyhaven.com/a/barrel_03",
+  "info_api": "https://api.polyhaven.com/info/barrel_03",
+  "files_api": "https://api.polyhaven.com/files/barrel_03",
+  "files_hash": "c57f576af2df8ce2cfefe1190365213b5cb4f1ea",
+  "polycount_api": 1473,
+  "downloaded": "2026-12-28 ~04:11 IST",
+  "external": true,
+  "procedural": false,
+  "licence_record": "proof/wave18_a06ext_LICENSE.md",
+  "files": [
+   {
+    "path": "barrel_03_1k.gltf",
+    "bytes": 2638,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/barrel_03/barrel_03_1k.gltf",
+    "md5": "204eec2159a38a1dc4b826ef255f9468",
+    "sha256": "80e2faf48b7423bb522b573e459d99c5656a16763285ec8268e957fc7d41f9b8"
+   },
+   {
+    "path": "barrel_03.bin",
+    "bytes": 44872,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/barrel_03/barrel_03.bin",
+    "md5": "6993587e3ef8e0603334e615ab292288",
+    "sha256": "10f3202e9ac9acf8dd896f1562c64db58311ffef89efb402d8433e03ad486427"
+   },
+   {
+    "path": "textures/barrel_03_diff_1k.jpg",
+    "bytes": 149997,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/barrel_03/barrel_03_diff_1k.jpg",
+    "md5": "6e77dc1af60c48787fd80dbbcf125040",
+    "sha256": "62feb27dfa9a0daf3f323fdc1ddc2d8e4a5996cf2c72fe50197b55c2b9cba7f3"
+   },
+   {
+    "path": "textures/barrel_03_nor_gl_1k.jpg",
+    "bytes": 126707,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/barrel_03/barrel_03_nor_gl_1k.jpg",
+    "md5": "fd181365eb7397d55773987d145f0420",
+    "sha256": "ade97c52985047858a4f38226a9b8a888e3a766ba0434700b4618fb25424c4b6"
+   },
+   {
+    "path": "textures/barrel_03_arm_1k.jpg",
+    "bytes": 249922,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/barrel_03/barrel_03_arm_1k.jpg",
+    "md5": "3520338e30b4d257745db34848098688",
+    "sha256": "2cec2338b36d7322bef55e6a1d0884b223c5ed383cf986a58bfa461478c64c7e"
+   }
+  ]
+ },
+ "verification": {
+  "files": {
+   "barrel_03_1k.gltf": {
+    "bytes": 2638,
+    "md5_ok": true,
+    "sha256_ok": true,
+    "size_ok": true
+   },
+   "barrel_03.bin": {
+    "bytes": 44872,
+    "md5_ok": true,
+    "sha256_ok": true,
+    "size_ok": true
+   },
+   "textures/barrel_03_diff_1k.jpg": {
+    "bytes": 149997,
+    "md5_ok": true,
+    "sha256_ok": true,
+    "size_ok": true
+   },
+   "textures/barrel_03_nor_gl_1k.jpg": {
+    "bytes": 126707,
+    "md5_ok": true,
+    "sha256_ok": true,
+    "size_ok": true
+   },
+   "textures/barrel_03_arm_1k.jpg": {
+    "bytes": 249922,
+    "md5_ok": true,
+    "sha256_ok": true,
+    "size_ok": true
+   }
+  },
+  "vertices": 1126,
+  "triangles": 1473,
+  "normals": 1126,
+  "uvs": 1126,
+  "bounds_min": [
+   -0.317,
+   -0.0,
+   -0.3193
+  ],
+  "bounds_max": [
+   0.317,
+   0.9305,
+   0.3193
+  ],
+  "materials": [
+   {
+    "name": "barrel_03",
+    "base_color": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallic": 1.0,
+    "roughness": 1.0,
+    "emissive": [
+     0,
+     0,
+     0
+    ],
+    "alpha_mode": "OPAQUE",
+    "alpha_cutoff": 0.5,
+    "emissive_strength": 1.0,
+    "double_sided": true,
+    "has_base_color_texture": true
+   }
+  ],
+  "textures": {
+   "diff": {
+    "size": [
+     1024,
+     1024
+    ],
+    "mode": "RGB"
+   },
+   "nor_gl": {
+    "size": [
+     1024,
+     1024
+    ],
+    "mode": "RGB"
+   },
+   "arm": {
+    "size": [
+     1024,
+     1024
+    ],
+    "mode": "RGB"
+   }
+  },
+  "all_ok": true
+ },
+ "scene": "36 instances of the external Barrel 03 mesh+maps (30 scattered + 6 stacked) over local ground + 2 stone plinths; procedural sky/sun",
+ "budget_predeclared": {
+  "declared_before_hero_render": true,
+  "max_instances": 40,
+  "max_triangles": 60000,
+  "scatter_s_max": 5.0,
+  "physics_s_max": 20.0,
+  "hero_render_s_max": 300.0,
+  "script_s_max": 900.0,
+  "peak_rss_mib_max": 1024.0,
+  "width": 1280,
+  "height": 720,
+  "freeze_heavy_before": "08:00 IST"
+ },
+ "placement": {
+  "instances": 36,
+  "supports": {
+   "ground": 17,
+   "plinth_east": 7,
+   "plinth_west": 6,
+   "stacked": 6
+  },
+  "sleeping": 34,
+  "collision_events": 979,
+  "max_speed": 0.08136,
+  "max_moved_xy": 0.0001,
+  "worst_static_penetration": 0.00155,
+  "worst_pair_penetration": 0.0,
+  "flat_z0_buried_in_plinths": 12,
+  "base_z_min": -0.0014,
+  "base_z_max": 2.3456,
+  "triangles": 53054,
+  "scatter_s": 0.0003,
+  "physics_s": 0.0218,
+  "sim_s": 5.1
+ },
+ "plinths": [
+  {
+   "name": "plinth_west",
+   "center": [
+    -3.1,
+    -1.6
+   ],
+   "size": [
+    4.8,
+    3.9
+   ],
+   "top": 0.62,
+   "color": "#9a8f7d"
+  },
+  {
+   "name": "plinth_east",
+   "center": [
+    3.0,
+    1.8
+   ],
+   "size": [
+    4.4,
+    3.6
+   ],
+   "top": 1.05,
+   "color": "#8d8271"
+  }
+ ],
+ "instances": [
+  {
+   "index": 0,
+   "scatter_xy": [
+    -3.8248,
+    1.2914
+   ],
+   "yaw_deg": 282.67,
+   "scale": 1.1953,
+   "drop_base_z": 1.634,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    -3.8248,
+    1.2914,
+    0.0
+   ],
+   "moved_xy": 0.0,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 2,
+   "support": "ground"
+  },
+  {
+   "index": 1,
+   "scatter_xy": [
+    -3.6247,
+    -0.0839
+   ],
+   "yaw_deg": 147.5,
+   "scale": 1.3767,
+   "drop_base_z": 2.106,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    -3.6247,
+    -0.0839,
+    0.62
+   ],
+   "moved_xy": 0.0,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 2,
+   "support": "plinth_west"
+  },
+  {
+   "index": 2,
+   "scatter_xy": [
+    -0.2427,
+    -0.3334
+   ],
+   "yaw_deg": 173.61,
+   "scale": 1.4229,
+   "drop_base_z": 2.547,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    -0.2427,
+    -0.3334,
+    0.0
+   ],
+   "moved_xy": 0.0001,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 2,
+   "support": "ground"
+  },
+  {
+   "index": 3,
+   "scatter_xy": [
+    -2.1067,
+    1.3986
+   ],
+   "yaw_deg": 188.69,
+   "scale": 1.32,
+   "drop_base_z": 3.0,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    -2.1067,
+    1.3986,
+    0.0
+   ],
+   "moved_xy": 0.0001,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 2,
+   "support": "ground"
+  },
+  {
+   "index": 4,
+   "scatter_xy": [
+    4.3913,
+    3.5522
+   ],
+   "yaw_deg": 110.64,
+   "scale": 1.224,
+   "drop_base_z": 3.44,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    4.3913,
+    3.5522,
+    1.05
+   ],
+   "moved_xy": 0.0001,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 2,
+   "support": "plinth_east"
+  },
+  {
+   "index": 5,
+   "scatter_xy": [
+    0.9065,
+    -2.385
+   ],
+   "yaw_deg": 113.71,
+   "scale": 1.4493,
+   "drop_base_z": 3.916,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    0.9065,
+    -2.385,
+    0.0
+   ],
+   "moved_xy": 0.0,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 3,
+   "support": "ground"
+  },
+  {
+   "index": 6,
+   "scatter_xy": [
+    -3.4068,
+    -1.6084
+   ],
+   "yaw_deg": 122.2,
+   "scale": 1.1574,
+   "drop_base_z": 1.65,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    -3.4068,
+    -1.6084,
+    0.62
+   ],
+   "moved_xy": 0.0,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 2,
+   "support": "plinth_west"
+  },
+  {
+   "index": 7,
+   "scatter_xy": [
+    5.7082,
+    -2.2365
+   ],
+   "yaw_deg": 203.46,
+   "scale": 1.1104,
+   "drop_base_z": 2.115,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    5.7082,
+    -2.2365,
+    0.0
+   ],
+   "moved_xy": 0.0001,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 2,
+   "support": "ground"
+  },
+  {
+   "index": 8,
+   "scatter_xy": [
+    0.4548,
+    0.7477
+   ],
+   "yaw_deg": 279.89,
+   "scale": 1.3326,
+   "drop_base_z": 2.718,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    0.4548,
+    0.7477,
+    1.05
+   ],
+   "moved_xy": 0.0,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 2,
+   "support": "plinth_east"
+  },
+  {
+   "index": 9,
+   "scatter_xy": [
+    3.9063,
+    0.7994
+   ],
+   "yaw_deg": 213.08,
+   "scale": 1.3617,
+   "drop_base_z": 3.071,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    3.9063,
+    0.7994,
+    1.05
+   ],
+   "moved_xy": 0.0001,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 2,
+   "support": "plinth_east"
+  },
+  {
+   "index": 10,
+   "scatter_xy": [
+    2.2072,
+    1.0489
+   ],
+   "yaw_deg": 291.05,
+   "scale": 1.2756,
+   "drop_base_z": 3.483,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    2.2072,
+    1.0489,
+    1.05
+   ],
+   "moved_xy": 0.0,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 2,
+   "support": "plinth_east"
+  },
+  {
+   "index": 11,
+   "scatter_xy": [
+    -0.2359,
+    -3.1902
+   ],
+   "yaw_deg": 57.1,
+   "scale": 1.1656,
+   "drop_base_z": 3.916,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    -0.2359,
+    -3.1902,
+    0.0
+   ],
+   "moved_xy": 0.0,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 3,
+   "support": "ground"
+  },
+  {
+   "index": 12,
+   "scatter_xy": [
+    -4.9358,
+    -2.8167
+   ],
+   "yaw_deg": 309.97,
+   "scale": 1.2692,
+   "drop_base_z": 1.673,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    -4.9358,
+    -2.8167,
+    0.62
+   ],
+   "moved_xy": 0.0,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 2,
+   "support": "plinth_west"
+  },
+  {
+   "index": 13,
+   "scatter_xy": [
+    3.506,
+    2.5443
+   ],
+   "yaw_deg": 342.29,
+   "scale": 1.393,
+   "drop_base_z": 2.075,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    3.506,
+    2.5443,
+    1.0494
+   ],
+   "moved_xy": 0.0001,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 6,
+   "support": "plinth_east"
+  },
+  {
+   "index": 14,
+   "scatter_xy": [
+    0.3213,
+    3.8779
+   ],
+   "yaw_deg": 117.62,
+   "scale": 1.0611,
+   "drop_base_z": 2.631,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    0.3213,
+    3.8779,
+    -0.0014
+   ],
+   "moved_xy": 0.0,
+   "sleeping": false,
+   "speed": 0.08136,
+   "collisions": 887,
+   "support": "ground"
+  },
+  {
+   "index": 15,
+   "scatter_xy": [
+    2.2713,
+    3.0739
+   ],
+   "yaw_deg": 328.08,
+   "scale": 1.2859,
+   "drop_base_z": 3.083,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    2.2713,
+    3.0739,
+    1.05
+   ],
+   "moved_xy": 0.0,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 2,
+   "support": "plinth_east"
+  },
+  {
+   "index": 16,
+   "scatter_xy": [
+    3.8063,
+    -2.5491
+   ],
+   "yaw_deg": 232.57,
+   "scale": 1.3664,
+   "drop_base_z": 3.446,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    3.8063,
+    -2.5491,
+    0.0
+   ],
+   "moved_xy": 0.0,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 3,
+   "support": "ground"
+  },
+  {
+   "index": 17,
+   "scatter_xy": [
+    2.4225,
+    -2.8518
+   ],
+   "yaw_deg": 319.06,
+   "scale": 1.185,
+   "drop_base_z": 3.924,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    2.4225,
+    -2.8518,
+    0.0
+   ],
+   "moved_xy": 0.0,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 3,
+   "support": "ground"
+  },
+  {
+   "index": 18,
+   "scatter_xy": [
+    -4.4873,
+    3.9549
+   ],
+   "yaw_deg": 217.05,
+   "scale": 1.3499,
+   "drop_base_z": 1.746,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    -4.4873,
+    3.9549,
+    0.0
+   ],
+   "moved_xy": 0.0,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 2,
+   "support": "ground"
+  },
+  {
+   "index": 19,
+   "scatter_xy": [
+    -5.7825,
+    0.5704
+   ],
+   "yaw_deg": 212.38,
+   "scale": 1.1504,
+   "drop_base_z": 2.197,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    -5.7825,
+    0.5704,
+    0.62
+   ],
+   "moved_xy": 0.0,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 2,
+   "support": "plinth_west"
+  },
+  {
+   "index": 20,
+   "scatter_xy": [
+    1.8262,
+    -0.5889
+   ],
+   "yaw_deg": 134.16,
+   "scale": 1.2962,
+   "drop_base_z": 2.668,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    1.8262,
+    -0.5889,
+    -0.0009
+   ],
+   "moved_xy": 0.0,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 8,
+   "support": "ground"
+  },
+  {
+   "index": 21,
+   "scatter_xy": [
+    -4.7855,
+    2.1493
+   ],
+   "yaw_deg": 142.12,
+   "scale": 1.2738,
+   "drop_base_z": 3.06,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    -4.7855,
+    2.1493,
+    0.0
+   ],
+   "moved_xy": 0.0,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 2,
+   "support": "ground"
+  },
+  {
+   "index": 22,
+   "scatter_xy": [
+    -1.0161,
+    3.0092
+   ],
+   "yaw_deg": 335.92,
+   "scale": 1.3089,
+   "drop_base_z": 3.564,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    -1.0161,
+    3.0092,
+    0.0
+   ],
+   "moved_xy": 0.0,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 3,
+   "support": "ground"
+  },
+  {
+   "index": 23,
+   "scatter_xy": [
+    2.7632,
+    -1.6248
+   ],
+   "yaw_deg": 228.94,
+   "scale": 1.4395,
+   "drop_base_z": 3.914,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    2.7632,
+    -1.6248,
+    0.0
+   ],
+   "moved_xy": 0.0,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 3,
+   "support": "ground"
+  },
+  {
+   "index": 24,
+   "scatter_xy": [
+    5.6728,
+    0.1895
+   ],
+   "yaw_deg": 328.93,
+   "scale": 1.4263,
+   "drop_base_z": 1.638,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    5.6728,
+    0.1895,
+    -0.0004
+   ],
+   "moved_xy": 0.0,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 6,
+   "support": "ground"
+  },
+  {
+   "index": 25,
+   "scatter_xy": [
+    -2.8529,
+    -3.3888
+   ],
+   "yaw_deg": 301.09,
+   "scale": 1.1038,
+   "drop_base_z": 2.219,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    -2.8529,
+    -3.3888,
+    0.6184
+   ],
+   "moved_xy": 0.0,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 11,
+   "support": "plinth_west"
+  },
+  {
+   "index": 26,
+   "scatter_xy": [
+    5.2421,
+    1.7547
+   ],
+   "yaw_deg": 174.05,
+   "scale": 1.1497,
+   "drop_base_z": 2.503,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    5.2421,
+    1.7547,
+    1.05
+   ],
+   "moved_xy": 0.0,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 2,
+   "support": "plinth_east"
+  },
+  {
+   "index": 27,
+   "scatter_xy": [
+    -5.8676,
+    3.4042
+   ],
+   "yaw_deg": 124.12,
+   "scale": 1.2723,
+   "drop_base_z": 3.147,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    -5.8676,
+    3.4042,
+    0.0
+   ],
+   "moved_xy": 0.0,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 2,
+   "support": "ground"
+  },
+  {
+   "index": 28,
+   "scatter_xy": [
+    -4.8777,
+    -1.0902
+   ],
+   "yaw_deg": 357.16,
+   "scale": 1.3049,
+   "drop_base_z": 3.429,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    -4.8777,
+    -1.0902,
+    0.62
+   ],
+   "moved_xy": 0.0,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 2,
+   "support": "plinth_west"
+  },
+  {
+   "index": 29,
+   "scatter_xy": [
+    5.0135,
+    -3.8866
+   ],
+   "yaw_deg": 288.66,
+   "scale": 1.358,
+   "drop_base_z": 4.016,
+   "stacked_phase": false,
+   "host": null,
+   "base": [
+    5.0135,
+    -3.8866,
+    -0.0005
+   ],
+   "moved_xy": 0.0,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 7,
+   "support": "ground"
+  },
+  {
+   "index": 30,
+   "scatter_xy": [
+    5.0124,
+    -3.8797
+   ],
+   "yaw_deg": 329.08,
+   "scale": 0.9727,
+   "drop_base_z": 1.764,
+   "stacked_phase": true,
+   "host": 29,
+   "base": [
+    5.0124,
+    -3.8797,
+    1.2631
+   ],
+   "moved_xy": 0.0,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 2,
+   "support": "stacked"
+  },
+  {
+   "index": 31,
+   "scatter_xy": [
+    1.7798,
+    -0.5308
+   ],
+   "yaw_deg": 104.83,
+   "scale": 1.0869,
+   "drop_base_z": 1.706,
+   "stacked_phase": true,
+   "host": 20,
+   "base": [
+    1.7798,
+    -0.5308,
+    1.2052
+   ],
+   "moved_xy": 0.0,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 3,
+   "support": "stacked"
+  },
+  {
+   "index": 32,
+   "scatter_xy": [
+    -2.8441,
+    -3.4216
+   ],
+   "yaw_deg": 90.35,
+   "scale": 0.9953,
+   "drop_base_z": 2.147,
+   "stacked_phase": true,
+   "host": 25,
+   "base": [
+    -2.8441,
+    -3.4216,
+    1.6455
+   ],
+   "moved_xy": 0.0,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 5,
+   "support": "stacked"
+  },
+  {
+   "index": 33,
+   "scatter_xy": [
+    3.4937,
+    2.5118
+   ],
+   "yaw_deg": 122.54,
+   "scale": 1.0267,
+   "drop_base_z": 2.846,
+   "stacked_phase": true,
+   "host": 13,
+   "base": [
+    3.4937,
+    2.5118,
+    2.3456
+   ],
+   "moved_xy": 0.0,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 2,
+   "support": "stacked"
+  },
+  {
+   "index": 34,
+   "scatter_xy": [
+    5.71,
+    0.2459
+   ],
+   "yaw_deg": 17.67,
+   "scale": 0.9852,
+   "drop_base_z": 1.827,
+   "stacked_phase": true,
+   "host": 24,
+   "base": [
+    5.71,
+    0.2459,
+    1.3268
+   ],
+   "moved_xy": 0.0001,
+   "sleeping": true,
+   "speed": 0.0,
+   "collisions": 2,
+   "support": "stacked"
+  },
+  {
+   "index": 35,
+   "scatter_xy": [
+    0.306,
+    3.9342
+   ],
+   "yaw_deg": 246.38,
+   "scale": 1.0594,
+   "drop_base_z": 1.487,
+   "stacked_phase": true,
+   "host": 14,
+   "base": [
+    0.306,
+    3.9342,
+    0.986
+   ],
+   "moved_xy": 0.0,
+   "sleeping": false,
+   "speed": 0.08136,
+   "collisions": 443,
+   "support": "stacked"
+  }
+ ],
+ "renders": {
+  "hero": {
+   "mode": "physics",
+   "render_s": 32.35,
+   "triangles": 53054,
+   "size": [
+    1280,
+    720
+   ],
+   "unique_colours": 41370,
+   "mean_rgb": [
+    142.3,
+    147.9,
+    152.9
+   ],
+   "clipped_frac": 0.0,
+   "black_frac": 0.0
+  },
+  "base_640": {
+   "mode": "physics",
+   "render_s": 27.4,
+   "triangles": 53054,
+   "size": [
+    640,
+    360
+   ],
+   "unique_colours": 19575,
+   "mean_rgb": [
+    142.4,
+    147.9,
+    152.9
+   ],
+   "clipped_frac": 0.0,
+   "black_frac": 0.0
+  },
+  "flat_640": {
+   "mode": "flat",
+   "render_s": 25.62,
+   "triangles": 53054,
+   "size": [
+    640,
+    360
+   ],
+   "unique_colours": 16185,
+   "mean_rgb": [
+    148.6,
+    151.9,
+    154.1
+   ],
+   "clipped_frac": 0.0,
+   "black_frac": 0.0
+  },
+  "untextured_640": {
+   "mode": "untextured",
+   "render_s": 20.76,
+   "triangles": 53054,
+   "size": [
+    640,
+    360
+   ],
+   "unique_colours": 6152,
+   "mean_rgb": [
+    161.9,
+    153.6,
+    142.5
+   ],
+   "clipped_frac": 0.0,
+   "black_frac": 0.0
+  }
+ },
+ "hero_albedo_std": 0.0503,
+ "diff_base_vs_flat": {
+  "changed_px_gt12": 23694,
+  "changed_frac_gt12": 0.1028,
+  "mean_abs_diff": 5.35
+ },
+ "diff_base_vs_untextured": {
+  "changed_px_gt12": 47911,
+  "changed_frac_gt12": 0.2079,
+  "mean_abs_diff": 12.04
+ },
+ "measured": {
+  "wall_s": 109.6,
+  "peak_rss_mib": 840.2,
+  "started_ist": "2026-12-28T04:35:54+05:30",
+  "finished_ist": "2026-12-28T04:37:44+05:30"
+ },
+ "honest_limits": [
+  "external asset is the barrel mesh + 1K maps; ground, plinths and sky are local Ashen",
+  "physics proxy is an AABB footprint x height; yaw-only, no tipping (physics.World documented limit); 2/36 bodies keep a <=0.09 m/s solver limit-cycle instead of sleeping",
+  "ARM R channel (AO) not applied; diffuse/rough/metal/normal maps are. 1K maps, CPU raster, no SSR in proof",
+  "instance scale 0.95-1.45x varies the real 0.93 m barrel"
+ ],
+ "files": [
+  "proof/wave18_a06ext_hero_720p.png",
+  "proof/wave18_a06ext_flat_640x360.png",
+  "proof/wave18_a06ext_untextured_640x360.png",
+  "proof/wave18_a06ext_contact.png",
+  "proof/wave18_a06ext_LICENSE.md",
+  "proof/wave18_a06ext_assets/"
+ ],
+ "checks": {
+  "asset_hashes_match_licence_record": true,
+  "asset_counts_1126v_1473t": true,
+  "instances_within_budget": true,
+  "triangles_within_budget": true,
+  "scatter_within_budget": true,
+  "physics_within_budget": true,
+  "supports_ground_plinth_stacked": true,
+  "penetration_le_0.01m": true,
+  "settled": true,
+  "flat_buries_plinth_barrels": true,
+  "hero_1280x720": true,
+  "hero_rich_not_black": true,
+  "hero_not_blown_out": true,
+  "textured_far_richer_than_untextured": true,
+  "flat_moves_pixels": true,
+  "untextured_moves_pixels": true,
+  "hero_render_within_budget": true,
+  "wall_within_budget": true,
+  "peak_rss_within_budget": true,
+  "freeze_heavy_before_0800_ist": true
+ },
+ "all_checks_pass": true
+}

@@ -1,0 +1,19 @@
+[package]
+name = "wave21_rust_hot"
+version = "1.0.0"
+edition = "2021"
+description = "Wave21 PyO3 hot paths: OBJ/PLY/OFF/ascii-STL, normals, expanded packing, Morton order"
+license = "MIT OR Apache-2.0"
+
+[lib]
+name = "_wave21_rust_hot"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = { version = "0.25", features = ["extension-module", "abi3-py310"] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true

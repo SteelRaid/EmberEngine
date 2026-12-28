@@ -1,0 +1,260 @@
+{
+  "wave": "wave18_breadth1",
+  "rows_candidate_flip": [
+    {
+      "parent": "Object placement",
+      "row": "position at xyz",
+      "api": "EasyScene.add/at",
+      "named_test": "test_bad_position",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave13_14_16_17": true
+    },
+    {
+      "parent": "Object placement",
+      "row": "base sits on ground",
+      "api": "EasyScene.__init__",
+      "named_test": "test_torus_base_sits_at_at",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave13_14_16_17": true
+    },
+    {
+      "parent": "Object placement",
+      "row": "stack on top",
+      "api": "EasyScene.stack",
+      "named_test": "test_stack_places_on_top",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave13_14_16_17": true
+    },
+    {
+      "parent": "Object placement",
+      "row": "row grid circle layouts",
+      "api": "EasyScene.row/grid/circle",
+      "named_test": "test_row_grid_circle_counts",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave13_14_16_17": true
+    },
+    {
+      "parent": "Color spaces",
+      "row": "srgb linear roundtrip",
+      "api": "srgb_to_linear/linear_to_srgb",
+      "named_test": "test_srgb_linear_roundtrip_and_known_value",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave13_14_16_17": true
+    },
+    {
+      "parent": "Color spaces",
+      "row": "role color spaces",
+      "api": "color_space_for_role",
+      "named_test": "test_role_color_spaces",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave13_14_16_17": true
+    },
+    {
+      "parent": "Color spaces",
+      "row": "convert color space",
+      "api": "Texture.convert_color_space",
+      "named_test": "test_convert_channels_and_space",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave13_14_16_17": true
+    },
+    {
+      "parent": "Color spaces",
+      "row": "average material color",
+      "api": "Texture.average_color/material_color",
+      "named_test": "test_average_and_material_color",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave13_14_16_17": true
+    },
+    {
+      "parent": "Profile extrusion",
+      "row": "rectangle extrusion volume",
+      "api": "extrude_profile/rectangle_profile",
+      "named_test": "test_rectangle_extrusion_volume_bounds_counts",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave13_14_16_17": true
+    },
+    {
+      "parent": "Profile extrusion",
+      "row": "concave L profile",
+      "api": "extrude_profile",
+      "named_test": "test_concave_l_profile",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave13_14_16_17": true
+    },
+    {
+      "parent": "Profile extrusion",
+      "row": "circle profile disc",
+      "api": "circle_profile/extrude_profile",
+      "named_test": "test_circle_profile_extrudes_to_disc",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave13_14_16_17": true
+    },
+    {
+      "parent": "Profile extrusion",
+      "row": "sweep along route",
+      "api": "sweep_profile/route",
+      "named_test": "test_sweep_along_route_and_vertical_path",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave13_14_16_17": true
+    }
+  ],
+  "row_count": 12,
+  "metrics": {
+    "placement": {
+      "positions": [
+        [
+          3.0,
+          -2.0,
+          1.5
+        ],
+        [
+          -2.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          3.0,
+          2.0
+        ]
+      ],
+      "bad_at_raises": true,
+      "base_z": {
+        "box": 0.0,
+        "sphere": 0.0,
+        "cylinder": 0.0,
+        "torus": 0.009789
+      },
+      "top_z": {
+        "box": 1.0,
+        "sphere": 1.2,
+        "cylinder": 1.6,
+        "torus": 0.390211
+      },
+      "stack_bases": [
+        0.0,
+        1.0,
+        3.0
+      ],
+      "stack_tops": [
+        1.0,
+        3.0,
+        4.0
+      ],
+      "row_xs": [
+        -3.0,
+        -1.0,
+        1.0,
+        3.0
+      ],
+      "grid_xy": [
+        [
+          -1.0,
+          -0.5
+        ],
+        [
+          -1.0,
+          0.5
+        ],
+        [
+          0.0,
+          -0.5
+        ],
+        [
+          0.0,
+          0.5
+        ],
+        [
+          1.0,
+          -0.5
+        ],
+        [
+          1.0,
+          0.5
+        ]
+      ],
+      "circle_count": 8,
+      "circle_radius": 4.0
+    },
+    "color_spaces": {
+      "srgb_half_to_linear": 0.214041,
+      "roundtrip_max_err": 1.1102230246251565e-16,
+      "role_spaces": {
+        "albedo": "srgb",
+        "emissive": "srgb",
+        "roughness": "non-color",
+        "metallic": "non-color",
+        "normal": "non-color",
+        "ao": "non-color",
+        "height": "non-color"
+      },
+      "bad_role_raises": true,
+      "convert_128_linear_pixel": 55,
+      "convert_back_pixel": 128,
+      "alpha_preserved": 77,
+      "checker_average": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "checker_material_color": "#808080",
+      "solid_material_color": "#ff8000"
+    },
+    "profiles": {
+      "rect_verts": 8,
+      "rect_faces": 12,
+      "rect_volume": 3.0,
+      "rect_bounds": [
+        [
+          -1.0,
+          -0.25,
+          0.0
+        ],
+        [
+          1.0,
+          0.25,
+          3.0
+        ]
+      ],
+      "l_volume": 10.000000000000002,
+      "l_cap_normals_pm_y": true,
+      "disc_volume": 0.313655,
+      "disc_exact_pi_depth": 0.314159,
+      "disc_bounds": [
+        [
+          -1.0,
+          -0.05,
+          -1.0
+        ],
+        [
+          1.0,
+          0.05,
+          1.0
+        ]
+      ],
+      "bent_sweep_volume": 10.191669,
+      "bent_sweep_bounds": [
+        [
+          -0.024803860407250834,
+          -0.8691571742129676,
+          0.0
+        ],
+        [
+          5.869157174212968,
+          5.024803860407251,
+          1.0000000000000002
+        ]
+      ],
+      "pole_sweep_volume": 0.734752
+    }
+  },
+  "files": {
+    "placement": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_breadth1_placement.png",
+    "colorspaces": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_breadth1_colorspaces.png",
+    "profiles": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_breadth1_profiles.png",
+    "contact": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_breadth1_contact.png"
+  },
+  "checks_all_true": true,
+  "seconds": 2.4,
+  "note": "Candidates only; CHECKLIST-FINAL not edited. Recount decides."
+}

@@ -1,0 +1,659 @@
+{
+  "format": "ashen-catalog",
+  "version": 1,
+  "name": "wave19_a19_library",
+  "created": "2026-12-27T23:23:22Z",
+  "updated": "2026-12-27T23:23:23Z",
+  "assets": [
+    {
+      "id": "autumn-field-1k-038cc06f",
+      "name": "autumn_field_1k",
+      "path": "hdri/autumn_field_1k.hdr",
+      "type": "environment",
+      "size": 1550713,
+      "modified": 1798413332.8148046,
+      "sha256": "449f471f638fb26452e4384653884e2f7898270dfb00b832ad31e5e6b1e85b5b",
+      "tags": [
+        "autumn",
+        "field",
+        "1k",
+        "hdri",
+        "cc0",
+        "polyhaven",
+        "external",
+        "wave19-a19"
+      ],
+      "description": "Autumn Field (Poly Haven, CC0) - external HDRI environment 1K",
+      "author": "Sergej Majboroda",
+      "license": "CC0 1.0",
+      "category": "hdri",
+      "preview": "",
+      "metadata": {
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/autumn_field_1k.hdr",
+        "slug": "autumn_field",
+        "md5": "424c1545dead0f041d47dae561cb8b0d"
+      },
+      "catalog": "Hero/Environment",
+      "copyright": "",
+      "favorite": false,
+      "rating": 0.0,
+      "use_count": 0,
+      "last_used": 0.0
+    },
+    {
+      "id": "brass-pot-01-1k-6d808711",
+      "name": "brass_pot_01_1k",
+      "path": "models/brass_pot_01/brass_pot_01_1k.gltf",
+      "type": "model",
+      "size": 2681,
+      "modified": 1798413317.1977515,
+      "sha256": "972fa20a81e322159a79cadf3812e1513a0001424198c7d9b423ced4cbf84473",
+      "tags": [
+        "brass",
+        "pot",
+        "1k",
+        "models",
+        "cc0",
+        "polyhaven",
+        "external",
+        "wave19-a19"
+      ],
+      "description": "Brass Pot 01 (Poly Haven, CC0) - external hero model, glTF 1K bundle",
+      "author": "Rico Cilliers",
+      "license": "CC0 1.0",
+      "category": "models/brass_pot_01",
+      "preview": "",
+      "metadata": {
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/brass_pot_01/brass_pot_01_1k.gltf",
+        "slug": "brass_pot_01",
+        "md5": "f7494994ac15f801c5a9e4d2d4bb22dc"
+      },
+      "catalog": "Hero/Models",
+      "copyright": "",
+      "favorite": false,
+      "rating": 0.0,
+      "use_count": 1,
+      "last_used": 1798413802.93231
+    },
+    {
+      "id": "brass-pot-01-arm-1k-20f1027d",
+      "name": "brass_pot_01_arm_1k",
+      "path": "models/brass_pot_01/textures/brass_pot_01_arm_1k.jpg",
+      "type": "texture",
+      "size": 463572,
+      "modified": 1798413321.6584277,
+      "sha256": "c99e0f27b65919eb1f378bcbce897114f3907d2f6175a120466b119bfa3825e6",
+      "tags": [
+        "brass",
+        "pot",
+        "arm",
+        "1k",
+        "models",
+        "textures",
+        "cc0",
+        "polyhaven",
+        "external",
+        "wave19-a19"
+      ],
+      "description": "Brass Pot 01 (Poly Haven, CC0) - external hero model, glTF 1K bundle",
+      "author": "Rico Cilliers",
+      "license": "CC0 1.0",
+      "category": "models/brass_pot_01/textures",
+      "preview": "models/brass_pot_01/textures/brass_pot_01_arm_1k.jpg",
+      "metadata": {
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/brass_pot_01/brass_pot_01_arm_1k.jpg",
+        "slug": "brass_pot_01",
+        "md5": "6416768f2c7012fb1ad15513d6f345c3"
+      },
+      "catalog": "models/brass_pot_01/textures",
+      "copyright": "",
+      "favorite": false,
+      "rating": 0.0,
+      "use_count": 0,
+      "last_used": 0.0
+    },
+    {
+      "id": "brass-pot-01-diff-1k-91ec09f4",
+      "name": "brass_pot_01_diff_1k",
+      "path": "models/brass_pot_01/textures/brass_pot_01_diff_1k.jpg",
+      "type": "texture",
+      "size": 648842,
+      "modified": 1798413319.2475598,
+      "sha256": "6694da42ed8df023265a8245e125fb5048ea6ff998fdc8fc0ece6d61ca359780",
+      "tags": [
+        "brass",
+        "pot",
+        "diff",
+        "1k",
+        "models",
+        "textures",
+        "cc0",
+        "polyhaven",
+        "external",
+        "wave19-a19"
+      ],
+      "description": "Brass Pot 01 (Poly Haven, CC0) - external hero model, glTF 1K bundle",
+      "author": "Rico Cilliers",
+      "license": "CC0 1.0",
+      "category": "models/brass_pot_01/textures",
+      "preview": "models/brass_pot_01/textures/brass_pot_01_diff_1k.jpg",
+      "metadata": {
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/brass_pot_01/brass_pot_01_diff_1k.jpg",
+        "slug": "brass_pot_01",
+        "md5": "dd37598e39de2c9415329868e6d5c8dd"
+      },
+      "catalog": "models/brass_pot_01/textures",
+      "copyright": "",
+      "favorite": false,
+      "rating": 0.0,
+      "use_count": 0,
+      "last_used": 0.0
+    },
+    {
+      "id": "brass-pot-01-nor-gl-1k-af969aff",
+      "name": "brass_pot_01_nor_gl_1k",
+      "path": "models/brass_pot_01/textures/brass_pot_01_nor_gl_1k.jpg",
+      "type": "texture",
+      "size": 313819,
+      "modified": 1798413319.9089556,
+      "sha256": "1de8554794d82812bd35b68655c38d81bea1554736d3cba4b1b28bdd911c6c5f",
+      "tags": [
+        "brass",
+        "pot",
+        "nor",
+        "gl",
+        "1k",
+        "models",
+        "textures",
+        "cc0",
+        "polyhaven",
+        "external",
+        "wave19-a19"
+      ],
+      "description": "Brass Pot 01 (Poly Haven, CC0) - external hero model, glTF 1K bundle",
+      "author": "Rico Cilliers",
+      "license": "CC0 1.0",
+      "category": "models/brass_pot_01/textures",
+      "preview": "models/brass_pot_01/textures/brass_pot_01_nor_gl_1k.jpg",
+      "metadata": {
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/brass_pot_01/brass_pot_01_nor_gl_1k.jpg",
+        "slug": "brass_pot_01",
+        "md5": "77c56abc2eec2e40aa45eaad12ff76c5"
+      },
+      "catalog": "models/brass_pot_01/textures",
+      "copyright": "",
+      "favorite": false,
+      "rating": 0.0,
+      "use_count": 0,
+      "last_used": 0.0
+    },
+    {
+      "id": "marble-01-diff-1k-f6fe5388",
+      "name": "marble_01_diff_1k",
+      "path": "textures/marble_01/marble_01_diff_1k.jpg",
+      "type": "texture",
+      "size": 305029,
+      "modified": 1798413329.0741415,
+      "sha256": "b10dabea976d68baa976a0d4e8dac58789df8d26a1b50697f320106f1b00a229",
+      "tags": [
+        "marble",
+        "diff",
+        "1k",
+        "textures",
+        "cc0",
+        "polyhaven",
+        "external",
+        "wave19-a19"
+      ],
+      "description": "Marble 01 (Poly Haven, CC0) - external floor texture set 1K",
+      "author": "Rob Tuytel",
+      "license": "CC0 1.0",
+      "category": "textures/marble_01",
+      "preview": "textures/marble_01/marble_01_diff_1k.jpg",
+      "metadata": {
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_01/marble_01_diff_1k.jpg",
+        "slug": "marble_01",
+        "md5": "04325ced5018eb8a2e598a4ef69cb176"
+      },
+      "catalog": "Hero/Surfaces",
+      "copyright": "",
+      "favorite": false,
+      "rating": 0.0,
+      "use_count": 0,
+      "last_used": 0.0
+    },
+    {
+      "id": "marble-01-nor-gl-1k-ea325bf7",
+      "name": "marble_01_nor_gl_1k",
+      "path": "textures/marble_01/marble_01_nor_gl_1k.jpg",
+      "type": "texture",
+      "size": 110230,
+      "modified": 1798413329.6003392,
+      "sha256": "77c2a9b549a6a408659f8197be91945aeb0abc33e697f1dd2ce24ee8dc7c2bc0",
+      "tags": [
+        "marble",
+        "nor",
+        "gl",
+        "1k",
+        "textures",
+        "cc0",
+        "polyhaven",
+        "external",
+        "wave19-a19"
+      ],
+      "description": "Marble 01 (Poly Haven, CC0) - external floor texture set 1K",
+      "author": "Rob Tuytel",
+      "license": "CC0 1.0",
+      "category": "textures/marble_01",
+      "preview": "textures/marble_01/marble_01_nor_gl_1k.jpg",
+      "metadata": {
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_01/marble_01_nor_gl_1k.jpg",
+        "slug": "marble_01",
+        "md5": "fa073d722cde733c1bd6cc6e8897c8e3"
+      },
+      "catalog": "Hero/Surfaces",
+      "copyright": "",
+      "favorite": false,
+      "rating": 0.0,
+      "use_count": 0,
+      "last_used": 0.0
+    },
+    {
+      "id": "marble-01-rough-1k-67db6a5c",
+      "name": "marble_01_rough_1k",
+      "path": "textures/marble_01/marble_01_rough_1k.jpg",
+      "type": "texture",
+      "size": 91848,
+      "modified": 1798413330.3154647,
+      "sha256": "a3e9f373d22aebc449af73f6a18c9817e2146f17e567a083609ba8fbb62a72f5",
+      "tags": [
+        "marble",
+        "rough",
+        "1k",
+        "textures",
+        "cc0",
+        "polyhaven",
+        "external",
+        "wave19-a19"
+      ],
+      "description": "Marble 01 (Poly Haven, CC0) - external floor texture set 1K",
+      "author": "Rob Tuytel",
+      "license": "CC0 1.0",
+      "category": "textures/marble_01",
+      "preview": "textures/marble_01/marble_01_rough_1k.jpg",
+      "metadata": {
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_01/marble_01_rough_1k.jpg",
+        "slug": "marble_01",
+        "md5": "59cef1be1b7376c9d0dcc7a64adf7882"
+      },
+      "catalog": "Hero/Surfaces",
+      "copyright": "",
+      "favorite": false,
+      "rating": 0.0,
+      "use_count": 0,
+      "last_used": 0.0
+    },
+    {
+      "id": "wooden-stool-02-1k-fbe12588",
+      "name": "wooden_stool_02_1k",
+      "path": "models/wooden_stool_02/wooden_stool_02_1k.gltf",
+      "type": "model",
+      "size": 4077,
+      "modified": 1798413323.5096018,
+      "sha256": "8bb8bc3e420db0f69cee3d2ee74eccad7cabd1110a864a7d945549684e6f32cf",
+      "tags": [
+        "wooden",
+        "stool",
+        "1k",
+        "models",
+        "cc0",
+        "polyhaven",
+        "external",
+        "wave19-a19"
+      ],
+      "description": "Wooden Stool 02 (Poly Haven, CC0) - external model, glTF 1K bundle",
+      "author": "Kuutti Siitonen",
+      "license": "CC0 1.0",
+      "category": "models/wooden_stool_02",
+      "preview": "",
+      "metadata": {
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wooden_stool_02/wooden_stool_02_1k.gltf",
+        "slug": "wooden_stool_02",
+        "md5": "44db244a27f82a7a8536c689e2995e79"
+      },
+      "catalog": "Hero/Models",
+      "copyright": "",
+      "favorite": false,
+      "rating": 0.0,
+      "use_count": 1,
+      "last_used": 1798413803.4252043
+    },
+    {
+      "id": "wooden-stool-02-arm-1k-110ba21c",
+      "name": "wooden_stool_02_arm_1k",
+      "path": "models/wooden_stool_02/textures/wooden_stool_02_arm_1k.jpg",
+      "type": "texture",
+      "size": 699298,
+      "modified": 1798413327.3068044,
+      "sha256": "dc346290637bc0ae074e8662b62b00a70d0852f2b1857bc03a751998ad69cf2c",
+      "tags": [
+        "wooden",
+        "stool",
+        "arm",
+        "1k",
+        "models",
+        "textures",
+        "cc0",
+        "polyhaven",
+        "external",
+        "wave19-a19"
+      ],
+      "description": "Wooden Stool 02 (Poly Haven, CC0) - external model, glTF 1K bundle",
+      "author": "Kuutti Siitonen",
+      "license": "CC0 1.0",
+      "category": "models/wooden_stool_02/textures",
+      "preview": "models/wooden_stool_02/textures/wooden_stool_02_arm_1k.jpg",
+      "metadata": {
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_stool_02/wooden_stool_02_arm_1k.jpg",
+        "slug": "wooden_stool_02",
+        "md5": "09abba658e10d55597bde0b7a1cd6912"
+      },
+      "catalog": "models/wooden_stool_02/textures",
+      "copyright": "",
+      "favorite": false,
+      "rating": 0.0,
+      "use_count": 0,
+      "last_used": 0.0
+    },
+    {
+      "id": "wooden-stool-02-diff-1k-056e8c09",
+      "name": "wooden_stool_02_diff_1k",
+      "path": "models/wooden_stool_02/textures/wooden_stool_02_diff_1k.jpg",
+      "type": "texture",
+      "size": 829284,
+      "modified": 1798413325.1571105,
+      "sha256": "591d92444c37bc2e7ba106e4f4e267f55d43cea517ac8ea6f54cd5bfadd5cbca",
+      "tags": [
+        "wooden",
+        "stool",
+        "diff",
+        "1k",
+        "models",
+        "textures",
+        "cc0",
+        "polyhaven",
+        "external",
+        "wave19-a19"
+      ],
+      "description": "Wooden Stool 02 (Poly Haven, CC0) - external model, glTF 1K bundle",
+      "author": "Kuutti Siitonen",
+      "license": "CC0 1.0",
+      "category": "models/wooden_stool_02/textures",
+      "preview": "models/wooden_stool_02/textures/wooden_stool_02_diff_1k.jpg",
+      "metadata": {
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_stool_02/wooden_stool_02_diff_1k.jpg",
+        "slug": "wooden_stool_02",
+        "md5": "5a4c15920d70db2a54f98160bf65b32b"
+      },
+      "catalog": "models/wooden_stool_02/textures",
+      "copyright": "",
+      "favorite": false,
+      "rating": 0.0,
+      "use_count": 0,
+      "last_used": 0.0
+    },
+    {
+      "id": "wooden-stool-02-nor-gl-1k-45f62ef8",
+      "name": "wooden_stool_02_nor_gl_1k",
+      "path": "models/wooden_stool_02/textures/wooden_stool_02_nor_gl_1k.jpg",
+      "type": "texture",
+      "size": 854910,
+      "modified": 1798413326.3620572,
+      "sha256": "463af01cee188aaaeb2b89298b6f3b814ef3991315fafa5ea2e66c2e8402c570",
+      "tags": [
+        "wooden",
+        "stool",
+        "nor",
+        "gl",
+        "1k",
+        "models",
+        "textures",
+        "cc0",
+        "polyhaven",
+        "external",
+        "wave19-a19"
+      ],
+      "description": "Wooden Stool 02 (Poly Haven, CC0) - external model, glTF 1K bundle",
+      "author": "Kuutti Siitonen",
+      "license": "CC0 1.0",
+      "category": "models/wooden_stool_02/textures",
+      "preview": "models/wooden_stool_02/textures/wooden_stool_02_nor_gl_1k.jpg",
+      "metadata": {
+        "source_url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_stool_02/wooden_stool_02_nor_gl_1k.jpg",
+        "slug": "wooden_stool_02",
+        "md5": "0ca081d4d50b73f0e4e02b8586c7638d"
+      },
+      "catalog": "models/wooden_stool_02/textures",
+      "copyright": "",
+      "favorite": false,
+      "rating": 0.0,
+      "use_count": 0,
+      "last_used": 0.0
+    }
+  ],
+  "catalogs": [
+    {
+      "id": "6bf0bbb0-3351-5a9a-a81b-5b218cc27040",
+      "name": "hdri",
+      "path": "hdri",
+      "parent": "",
+      "description": "",
+      "color": ""
+    },
+    {
+      "id": "fb7508ad-705a-53ea-a8f4-3351d1bc38a5",
+      "name": "Hero",
+      "path": "Hero",
+      "parent": "",
+      "description": "",
+      "color": ""
+    },
+    {
+      "id": "3aefccc7-18ac-5dbf-87cc-37579056710d",
+      "name": "Environment",
+      "path": "Hero/Environment",
+      "parent": "Hero",
+      "description": "",
+      "color": ""
+    },
+    {
+      "id": "d4ace836-df41-54cc-8653-c1d949bb9469",
+      "name": "Models",
+      "path": "Hero/Models",
+      "parent": "Hero",
+      "description": "wave19 A19 hero models",
+      "color": ""
+    },
+    {
+      "id": "95f7ca8b-0ea9-5c1d-ab19-2eedbb5fa640",
+      "name": "Surfaces",
+      "path": "Hero/Surfaces",
+      "parent": "Hero",
+      "description": "",
+      "color": ""
+    },
+    {
+      "id": "fc07a1f0-4afd-5354-8394-09f7a83cb585",
+      "name": "models",
+      "path": "models",
+      "parent": "",
+      "description": "",
+      "color": ""
+    },
+    {
+      "id": "e1a99dad-32f1-57fc-8ea5-74226b019481",
+      "name": "brass_pot_01",
+      "path": "models/brass_pot_01",
+      "parent": "models",
+      "description": "",
+      "color": ""
+    },
+    {
+      "id": "51abbdc4-3572-5975-9356-574426533ac9",
+      "name": "textures",
+      "path": "models/brass_pot_01/textures",
+      "parent": "models/brass_pot_01",
+      "description": "",
+      "color": ""
+    },
+    {
+      "id": "e4671c9e-a17a-524c-b03d-f87942299024",
+      "name": "wooden_stool_02",
+      "path": "models/wooden_stool_02",
+      "parent": "models",
+      "description": "",
+      "color": ""
+    },
+    {
+      "id": "00f80bb0-9f30-55fb-8236-1640012ea7d5",
+      "name": "textures",
+      "path": "models/wooden_stool_02/textures",
+      "parent": "models/wooden_stool_02",
+      "description": "",
+      "color": ""
+    },
+    {
+      "id": "8fc22209-e8e0-52a9-9a58-d070c7a08307",
+      "name": "textures",
+      "path": "textures",
+      "parent": "",
+      "description": "",
+      "color": ""
+    },
+    {
+      "id": "a608f8ef-de95-5bb4-aaec-d35546f47338",
+      "name": "marble_01",
+      "path": "textures/marble_01",
+      "parent": "textures",
+      "description": "",
+      "color": ""
+    }
+  ],
+  "collections": [
+    {
+      "name": "CC0 hero set",
+      "query": "",
+      "type": null,
+      "tags": [
+        "cc0",
+        "external"
+      ],
+      "any_tags": [],
+      "category": null,
+      "catalog": null,
+      "extension": null,
+      "favorites_only": false,
+      "min_rating": null,
+      "sort": "relevance",
+      "description": ""
+    }
+  ],
+  "instances": [
+    {
+      "id": "inst-0001",
+      "name": "brass_pot_01_1k",
+      "asset_id": "brass-pot-01-1k-6d808711",
+      "path": "models/brass_pot_01/brass_pot_01_1k.gltf",
+      "type": "model",
+      "location": [
+        -0.55,
+        0.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        20.0
+      ],
+      "scale": [
+        3.0,
+        3.0,
+        3.0
+      ],
+      "collection": "Hero",
+      "linked": true,
+      "dependencies": [
+        "brass-pot-01-nor-gl-1k-af969aff",
+        "brass-pot-01-diff-1k-91ec09f4",
+        "brass-pot-01-arm-1k-20f1027d"
+      ],
+      "missing_dependencies": [],
+      "summary": {
+        "vertices": 2250,
+        "faces": 3760,
+        "format": "gltf",
+        "bounds": [
+          [
+            -0.15101325511932373,
+            -0.0008529216283932328,
+            -0.15089081227779388
+          ],
+          [
+            0.1509324014186859,
+            0.2900947332382202,
+            0.15080177783966064
+          ]
+        ]
+      },
+      "metadata": {}
+    },
+    {
+      "id": "inst-0002",
+      "name": "wooden_stool_02_1k",
+      "asset_id": "wooden-stool-02-1k-fbe12588",
+      "path": "models/wooden_stool_02/wooden_stool_02_1k.gltf",
+      "type": "model",
+      "location": [
+        0.72,
+        0.18,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -18.0
+      ],
+      "scale": [
+        3.2,
+        3.2,
+        3.2
+      ],
+      "collection": "Hero",
+      "linked": true,
+      "dependencies": [
+        "wooden-stool-02-nor-gl-1k-45f62ef8",
+        "wooden-stool-02-diff-1k-056e8c09",
+        "wooden-stool-02-arm-1k-110ba21c"
+      ],
+      "missing_dependencies": [],
+      "summary": {
+        "vertices": 6299,
+        "faces": 11146,
+        "format": "gltf",
+        "bounds": [
+          [
+            -0.13356663286685944,
+            0.00016927937394939363,
+            -0.09568127989768982
+          ],
+          [
+            0.13161049783229828,
+            0.18209776282310486,
+            0.08744602650403976
+          ]
+        ]
+      },
+      "metadata": {}
+    }
+  ]
+}

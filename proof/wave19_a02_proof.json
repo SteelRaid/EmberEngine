@@ -1,0 +1,103 @@
+{
+  "wave": "wave19",
+  "agent": "A02",
+  "feature": "camera DOF + lens shift + overscan in render_camera",
+  "spec": {
+    "fov_deg": 34,
+    "shift_x": 0.05,
+    "shift_y": 0.1,
+    "focus_distance_m": 4.0,
+    "f_stop": 1.0,
+    "blades": 6,
+    "overscan": 0.08,
+    "aperture_diameter_m": 0.03925023142180969
+  },
+  "hero": {
+    "window": [
+      1280,
+      720
+    ],
+    "spp": 8,
+    "workers": 3,
+    "max_depth": 3,
+    "file": "wave19_a02_hero720p.png",
+    "overscan_full_file": "wave19_a02_overscan_full.png",
+    "contact_file": "wave19_a02_contact.png"
+  },
+  "checks": {
+    "hero_size_1280x720": true,
+    "hero_finite": true,
+    "overscan_full_size": [
+      1484,
+      836
+    ],
+    "overscan_crop_box": [
+      102,
+      58,
+      1382,
+      778
+    ],
+    "overscan_crop_vs_plain_maxdiff": 7.855494033037758e-12,
+    "overscan_crop_exact": true,
+    "shift_xcorr_delta_px": [
+      -16,
+      18
+    ],
+    "shift_expected_px": [
+      -16.0,
+      18.0
+    ],
+    "shift_ok": true,
+    "vertical_column_px_drift": 0.0,
+    "verticals_parallel": true,
+    "dof_focus_grad_ratio": 0.901,
+    "dof_fg_grad_ratio": 0.736,
+    "dof_ok": true,
+    "f8_fg_grad_ratio_vs_f14": 1.171,
+    "aperture_diameter_m": 0.03925,
+    "hero_unique_colours": 74954,
+    "hero_mean_luminance": 0.2482
+  },
+  "budget": {
+    "hero_s": 281.9,
+    "wall_s": 372.2,
+    "peak_rss_mib": 193.8,
+    "hero_budget_s": 1500.0,
+    "wall_budget_s": 2100.0,
+    "rss_budget_mib": 900.0,
+    "within_budget": true,
+    "preview": false
+  },
+  "started_ist": "2026-12-28T05:25:19.513390+05:30",
+  "finished_ist": "2026-12-28T05:31:31.723893+05:30",
+  "finished_before_0800_ist": true,
+  "freeze_0800_ist": "2026-12-28T08:00:00+05:30",
+  "limits": [
+    "DOF is aperture-sampled: spp8 bokeh still shows sampling grain; no denoiser applied (would smear the hex discs)",
+    "pathtrace Python estimator (no Rust camera slots for shift/DOF/overscan yet); workers=3 row strips",
+    "overscan pad rounds to whole pixels (102x58 at 720p)"
+  ],
+  "describe": {
+    "module": "camera_projection",
+    "types": [
+      "perspective",
+      "orthographic",
+      "panoramic: equirectangular / fisheye_equidistant / fisheye_equisolid / mirrorball"
+    ],
+    "features": [
+      "lens shift_x/shift_y (fractions of frame)",
+      "stereo off_axis/parallel/toe_in, pivot, side_by_side/cross_eye/top_bottom/anaglyph",
+      "project() exact inverse of camera_rays()",
+      "render_camera/render_stereo via pathtrace._trace",
+      "DOF in render: focus_distance + f_stop (or aperture_diameter_m), blades, aperture_ratio -- thin-lens aperture sampling, focus plane sharp",
+      "overscan in render: border fraction per side at identical pixel angular size; crop_overscan() reproduces the plain window"
+    ],
+    "limits": [
+      "panoramic stereo is parallel-eye (VR style); off_axis frustum shift applies to perspective/orthographic",
+      "fisheye circle is inscribed in the smaller frame dimension; outside it renders black",
+      "render is the Python pathtrace path (no Rust backend): DOF bokeh is sampled, so it needs spp>=8 to look clean",
+      "overscan is perspective/orthographic only (panoramic already captures 360); pad rounds to whole pixels",
+      "DOF focus plane is perpendicular to the view axis at focus_distance; rays >~87deg off-axis stay pinhole"
+    ]
+  }
+}

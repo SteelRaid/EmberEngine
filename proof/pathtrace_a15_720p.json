@@ -1,0 +1,148 @@
+{
+  "area": "A15 pathtrace advanced",
+  "scene": "unseen dusk glass pavilion: copper torus mesh + glass sphere/box, gold mesh sphere, SSS/coat/sheen/thin-film/anisotropy spheres, 2 emissive MIS lamps, columns/steps/backdrop, 90 scattered spheres, checker, fog",
+  "preview": false,
+  "size": [
+    1280,
+    720
+  ],
+  "budget_predeclared": {
+    "declared_before_hero_render": true,
+    "basis": "320x180 adaptive cap64 denoised 8.6s (pathtrace_rust.json) x16 pixels = ~138s, + margin for heavier scene/shared CPU",
+    "hero_wall_s_max": 300.0,
+    "peak_rss_mib_max": 768.0,
+    "script_wall_s_max": 420.0,
+    "width": 1280,
+    "height": 720,
+    "spp_cap": 64,
+    "adaptive": true,
+    "adaptive_threshold": 0.02,
+    "adaptive_min_spp": 8,
+    "max_depth": 6,
+    "clamp": 8.0,
+    "seed": 20261228,
+    "denoiser": "high",
+    "backend": "rust",
+    "threads": 4
+  },
+  "backend_info": {
+    "rust_available": true,
+    "rust_path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/_ashen_pathtrace.so",
+    "rust_version": 1,
+    "rust_features": [
+      "sah_bvh",
+      "batch_intersect",
+      "aovs",
+      "clamp",
+      "cone_mis",
+      "any_hit"
+    ],
+    "rust_error": null,
+    "env_backend": "auto",
+    "build_hint": "cd rust/ashen_pathtrace && cargo build --release && cp target/release/libashen_pathtrace.so ../../_ashen_pathtrace.so"
+  },
+  "bvh_stats": {
+    "backend": "rust",
+    "bvh_nodes": 2495,
+    "bvh_leaves": 1248,
+    "bvh_max_depth": 15,
+    "primitives": 7371,
+    "planes": 1,
+    "mis_lights": 2,
+    "light_power_total": 6.79654265827879,
+    "use_bvh": 1
+  },
+  "counts": {
+    "spheres": 99,
+    "meshes": 16,
+    "triangles": 7272,
+    "primitives": 7371,
+    "planes": 1,
+    "mis_lights": 2
+  },
+  "rss_mib_at_start": 34.4,
+  "render": {
+    "backend": "rust",
+    "threads": 4,
+    "wall_s": 171.52,
+    "elapsed_ms_reported": 171519,
+    "rays": 285054986,
+    "rays_per_second": 1661931,
+    "mean_spp": 53.56,
+    "spp_min_p50_max": [
+      8,
+      64,
+      64
+    ],
+    "pixels_at_cap_pct": 78.7,
+    "rss_mib_after_render": 260.4
+  },
+  "noisy_stats": {
+    "finite": true,
+    "mean_rgb": [
+      0.2889,
+      0.2857,
+      0.273
+    ],
+    "luminance_p1_p50_p99": [
+      0.0149,
+      0.1667,
+      0.7739
+    ],
+    "clipped_pct_any_channel_gt1": 0.74,
+    "unique_colours_gamma_quantised": 222706,
+    "noise_residual_median_abs_log_diff": 0.01736
+  },
+  "aovs": {
+    "wall_s": 6.18,
+    "backend": "rust",
+    "depth_finite_pct": 92.49,
+    "rss_mib_after_aovs": 536.6
+  },
+  "denoise": {
+    "quality": "high",
+    "wall_s": 27.2,
+    "rss_mib_after_denoise": 536.6
+  },
+  "denoised_stats": {
+    "finite": true,
+    "mean_rgb": [
+      0.2842,
+      0.281,
+      0.2672
+    ],
+    "luminance_p1_p50_p99": [
+      0.0248,
+      0.1572,
+      0.5563
+    ],
+    "clipped_pct_any_channel_gt1": 0.65,
+    "unique_colours_gamma_quantised": 56888,
+    "noise_residual_median_abs_log_diff": 0.00035
+  },
+  "noise_residual_reduction_pct": 98.0,
+  "hero_wall_s_render_plus_aov_plus_denoise": 216.22,
+  "script_wall_s": 227.7,
+  "peak_rss_mib": 536.6,
+  "files": {
+    "hero": "pathtrace_a15_720p.png",
+    "noisy": "pathtrace_a15_720p_noisy.png",
+    "contact": "pathtrace_a15_720p_contact.png"
+  },
+  "checks": {
+    "size_1280x720": true,
+    "backend_rust": true,
+    "hero_wall_within_budget": true,
+    "peak_rss_within_budget": true,
+    "script_wall_within_budget": true,
+    "denoised_finite": true,
+    "noise_residual_reduced": true,
+    "mean_spp_below_cap_adaptive_working": true
+  },
+  "honest_limits": [
+    "No independent high-spp 720p reference, so no PSNR-vs-reference claim at 720p (prior 320x180 ladder: denoised 8spp 23.66 dB, adaptive cap64 23.84 dB vs 384spp reference).",
+    "No texture/HDRI/shader-graph materials: they force the Python loop, so a Rust hero cannot claim them.",
+    "Denoiser is classical a-trous + AOVs, not OIDN/neural; caustics are plain path tracing at cap 64 spp.",
+    "RAM is measured, not reduced (RAM phase is last); budget is for this process on this shared VM."
+  ]
+}

@@ -1,0 +1,192 @@
+{
+  "budget_predeclared": {
+    "width": 1280,
+    "height": 720,
+    "fps": 12,
+    "max_wall_s": 300.0,
+    "max_peak_rss_mib": 1536.0,
+    "min_video_s": 2.0,
+    "min_frames": 25,
+    "min_sim_s": 2.0,
+    "min_cloth_verts": 1200,
+    "min_liquid_particles": 10000,
+    "min_hair_strands": 3000,
+    "min_hair_guides": 200,
+    "min_frame_diff": 0.004,
+    "min_cloth_travel_m": 0.2,
+    "min_hair_tip_travel_m": 0.05,
+    "min_liquid_top_range_m": 0.15,
+    "min_coverage_frac": 0.004,
+    "max_scalar_err": 1e-09
+  },
+  "resolution": [
+    1280,
+    720
+  ],
+  "frames": 31,
+  "fps": 12,
+  "video_s": 2.5833333333333335,
+  "wall_s": 37.02,
+  "peak_rss_mib": 952.0,
+  "timings": {
+    "simulate_all_s": 22.19,
+    "static_pbr_s": 6.47,
+    "compose_frames_s": 8.2
+  },
+  "cloth": {
+    "verts": 1519,
+    "constraints": {
+      "structural": 2958,
+      "shear": 2880,
+      "bend": 2878
+    },
+    "pinned": 31,
+    "self_collision": true,
+    "sim_s": 2.4999999999999996,
+    "mean_strain": 0.028545540469961973,
+    "free_edge_travel_m": 2.3419974263487577
+  },
+  "liquid": {
+    "particles": 13287,
+    "sim_s": 2.5000000000000036,
+    "divergence_rms": 4.24939244654127e-05,
+    "max_speed": 0.9392896829968093,
+    "foam": {
+      "foam": 1137,
+      "spray": 0,
+      "bubble": 45,
+      "total": 1182,
+      "spawned": {
+        "foam": 368,
+        "spray": 52,
+        "bubble": 781
+      },
+      "converted_spray_to_foam": 52,
+      "converted_bubble_to_foam": 736,
+      "mean_speed": 0.1435178074228966,
+      "time": 2.4999999999999996
+    },
+    "surface_dropped_faces_mean": 122.64516129032258,
+    "surface_watertight_all_frames": true,
+    "surface_top_range_m": 1.044107643893776,
+    "surface_top_m": [
+      1.365,
+      1.359,
+      1.335,
+      1.312,
+      1.31,
+      0.708,
+      0.821,
+      0.6,
+      0.592,
+      0.557,
+      0.508,
+      0.505,
+      0.485,
+      0.434,
+      0.413,
+      0.56,
+      0.677,
+      0.71,
+      0.684,
+      0.604,
+      0.486,
+      0.44,
+      0.43,
+      0.411,
+      0.355,
+      0.321,
+      0.333,
+      0.355,
+      0.367,
+      0.365,
+      0.357
+    ]
+  },
+  "hair": {
+    "guides": 260,
+    "segments": 16,
+    "strands_rendered": 3120,
+    "sim_s": 2.4999999999999996,
+    "mean_tip_travel_m": 1.2196054512532297
+  },
+  "motion": {
+    "mean_frame_diff": 0.009614407027278504,
+    "min_frame_diff": 0.0044531760620915035,
+    "max_frame_diff": 0.017926585477941175
+  },
+  "coverage_hero": {
+    "cloth": 0.02987087673611111,
+    "liquid": 0.028803168402777777,
+    "hair": 0.009129774305555555
+  },
+  "coverage_mean": {
+    "cloth": 0.049961707549283155,
+    "liquid": 0.02807015148969534,
+    "hair": 0.008485033042114697
+  },
+  "image": {
+    "unique_colours": 18347,
+    "mean": [
+      133.7,
+      139.3,
+      146.6
+    ]
+  },
+  "strand_shading": {
+    "scalar_max_err": 1.1102230246251565e-16,
+    "front_R_mean": 0.01506772484641457,
+    "front_TT_mean": 1.544249704020756e-06,
+    "back_TT_mean": 0.28332701691152906,
+    "back_rim_mean": 0.036225240189500844,
+    "kajiya_kay_mean": 0.018513398043217003,
+    "root_mean": 0.059471872022443084,
+    "tip_mean": 0.12068029171432487,
+    "dry_mean": 0.10447109653451966,
+    "wet_mean": 0.0642047709641944,
+    "grey_strands": 3,
+    "grey_fraction_setting": 0.06,
+    "occlusion_min": 0.3555289744646614,
+    "occlusion_mean": 0.584058947880542
+  },
+  "limits": [
+    "direct-lighting strand model: no strand shadow maps",
+    "multiple scattering is the Chiang-style fill lobe + density occlusion, not volumetric inter-strand transport",
+    "Kajiya-Kay bands are an art-direction layer over Marschner, not part of the physical BSDF",
+    "only guide strands are simulated upstream; children are interpolated geometry shaded as real strands",
+    "dynamic cloth/liquid triangles are painter-sorted flat shading composited into the PBR HDR buffer; static set is full pbr_raster GGX/IBL/shadows",
+    "liquid has no refraction in the video path (wave16_a12liquid covers refraction stills)",
+    "12 fps output from a 24 Hz sim clock; children strands interpolated, only guides simulated"
+  ],
+  "video_file": {
+    "width": 1280,
+    "height": 720,
+    "fps": 12.0,
+    "nb_frames": 31,
+    "duration_s": 2.583333,
+    "bytes": 536429
+  },
+  "checks": {
+    "resolution_720p": true,
+    "wall_in_budget": true,
+    "rss_in_budget": true,
+    "video_duration": true,
+    "sim_time_all": true,
+    "cloth_scale": true,
+    "liquid_scale": true,
+    "liquid_watertight": true,
+    "hair_scale": true,
+    "motion_pixels": true,
+    "motion_cloth": true,
+    "motion_hair": true,
+    "motion_liquid": true,
+    "coverage": true,
+    "strand_scalar_parity": true,
+    "strand_backlit_tt": true,
+    "strand_root_darker": true,
+    "strand_wet_darker": true,
+    "strand_grey_present": true,
+    "mp4_720p_duration": true
+  },
+  "all_checks_pass": true
+}

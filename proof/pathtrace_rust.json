@@ -1,0 +1,159 @@
+{
+  "scene": "unseen: copper mesh sphere, glass box+sphere, MIS lamp, 96-sphere grid, checker, fog",
+  "size": [
+    320,
+    180
+  ],
+  "backend_info": {
+    "rust_available": true,
+    "rust_path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/_ashen_pathtrace.so",
+    "rust_version": 1,
+    "rust_features": [
+      "sah_bvh",
+      "batch_intersect",
+      "aovs",
+      "clamp",
+      "cone_mis",
+      "any_hit"
+    ],
+    "rust_error": null,
+    "env_backend": "auto",
+    "build_hint": "cd rust/ashen_pathtrace && cargo build --release && cp target/release/libashen_pathtrace.so ../../_ashen_pathtrace.so"
+  },
+  "bvh_stats": {
+    "backend": "rust",
+    "bvh_nodes": 555,
+    "bvh_leaves": 278,
+    "bvh_max_depth": 11,
+    "primitives": 1632,
+    "planes": 1,
+    "mis_lights": 1,
+    "light_power_total": 4.667725585947134,
+    "use_bvh": 1
+  },
+  "renders": {
+    "noisy_8spp": {
+      "psnr_db": 18.52,
+      "elapsed_ms": 2590,
+      "rays": 2032720,
+      "mean_spp": 8.0,
+      "denoiser": null,
+      "backend": "rust"
+    },
+    "denoised_8spp": {
+      "psnr_db": 23.66,
+      "elapsed_ms": 3793,
+      "rays": 2032720,
+      "mean_spp": 8.0,
+      "denoiser": "balanced",
+      "backend": "rust"
+    },
+    "mis_off_8spp": {
+      "psnr_db": 18.56,
+      "elapsed_ms": 1099,
+      "rays": 1614513,
+      "mean_spp": 8.0,
+      "denoiser": null,
+      "backend": "rust"
+    },
+    "adaptive_cap64": {
+      "psnr_db": 23.84,
+      "elapsed_ms": 8607,
+      "rays": 13938091,
+      "mean_spp": 53.5,
+      "denoiser": "balanced",
+      "backend": "rust"
+    }
+  },
+  "reference": {
+    "spp": 384,
+    "seed": 99,
+    "elapsed_ms": 42688,
+    "rays": 97614850
+  },
+  "rust_python_parity": {
+    "rays_python": 45762,
+    "rays_rust": 45787,
+    "median_pixel_diff": 0.0,
+    "p99_pixel_diff": 4.540582122680714e-06
+  },
+  "benchmark_bvh_rust": {
+    "primitives": 1632,
+    "triangles": 1532,
+    "spheres": 100,
+    "rays": 20000,
+    "hits": 19139,
+    "hits_match": true,
+    "brute_ms": 639.28,
+    "bvh_ms": 107.81,
+    "speedup": 5.93,
+    "brute_rays_per_second": 31285,
+    "bvh_rays_per_second": 185515,
+    "backend": "rust"
+  },
+  "benchmark_rust_vs_python": {
+    "scene_primitives": 1632,
+    "triangles": 1532,
+    "spheres": 100,
+    "planes": 1,
+    "width": 96,
+    "height": 54,
+    "spp": 4,
+    "max_depth": 6,
+    "intersect": {
+      "rays": 5000,
+      "hits": 4781,
+      "hits_match": true,
+      "python_ms": 396.03,
+      "rust_ms": 16.19,
+      "python_rays_per_second": 12625,
+      "rust_rays_per_second": 308833,
+      "speedup": 24.5
+    },
+    "render": {
+      "python": {
+        "backend": "python",
+        "threads": 1,
+        "elapsed_ms": 4680.3,
+        "rays": 91636,
+        "rays_per_second": 19579,
+        "mean_pixel": [
+          0.333,
+          0.3904,
+          0.4663
+        ]
+      },
+      "rust_1_thread": {
+        "backend": "rust",
+        "threads": 1,
+        "elapsed_ms": 119.8,
+        "rays": 91676,
+        "rays_per_second": 764936,
+        "mean_pixel": [
+          0.3664,
+          0.4133,
+          0.4834
+        ],
+        "speedup_vs_python": 39.1
+      },
+      "rust_threads": {
+        "backend": "rust",
+        "threads": 4,
+        "elapsed_ms": 109.4,
+        "rays": 91676,
+        "rays_per_second": 838133,
+        "mean_pixel": [
+          0.3664,
+          0.4133,
+          0.4834
+        ],
+        "speedup_vs_python": 42.8
+      }
+    }
+  },
+  "upstream_raster": {
+    "available": false,
+    "error": "ModuleNotFoundError: No module named 'moderngl'"
+  },
+  "contact_sheet": "proof/pathtrace_rust_contact.png"
+}

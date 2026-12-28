@@ -1,0 +1,915 @@
+"""Mesh ops wave 6: Boolean, (voxel) Remesh, Subdivision -- for agents.
+
+The three Blender mesh operations geometry_nodes.py used to list as
+missing, as plain functions over ``scene_graph.IndexedMesh`` (and as
+geometry nodes: ``g.boolean(a, b, operation="difference")``,
+``g.remesh(geo, voxel_size=0.08)``, ``g.subdivision(geo, levels=2)``)::
+
+    from ashen_easy.mesh_ops import boolean, remesh, subdivide
+    from ashen_easy.scene_graph import box_mesh, sphere_mesh
+    from ashen_easy.geometry_nodes import transform_geometry, Geometry
+
+    cube = box_mesh("Cube", size=(2, 2, 2))            # base at z=0
+    ball = sphere_mesh("Ball", radius=0.8, segments=24, rings=16)
+    ball = transform_geometry(Geometry(mesh=ball),
+                              translate=(0, 0, 0.7)).mesh
+    carved = boolean(cube, ball, operation="difference", resolution=48)
+    print(mesh_volume(carved), is_closed(carved))
+
+How Boolean / voxel Remesh work (honest version): both meshes are
+sampled as signed-distance fields on a regular grid (sign exact by
+scanline ray casting; distance to a dense surface sampling, scipy
+cKDTree when importable else numpy chunks -- numpy is required for
+boolean/remesh, as in liquid.py), the fields
+are combined (union=min, intersect=max, difference=max(a,-b), optional
+smooth-union blend), and the zero surface is extracted with naive
+surface nets (one vertex per sign-changing cell, quads around
+sign-changing grid edges).  That is a REAL watertight result whose
+accuracy is bounded by the grid: sharp edges come back slightly
+rounded at about one voxel, thin features thinner than a voxel can
+vanish, and the output is all-quads with box-projected UVs and the two
+input material slots (each face takes the slot of whichever input
+surface it lies on).  It is NOT Blender's exact (Manifold) boolean:
+no exact intersection curves, no preserved sharp edges / original
+topology.  Raise ``resolution`` (or lower ``voxel_size``) for detail;
+cost is roughly cubic, so a hard cap refuses silly grids loudly.
+
+Subdivision is exact topology, no grid: Catmull-Clark (quads/ngons,
+the Blender default), Loop (triangles; ngons are fan-triangulated
+first), and Simple (midpoint, shape-preserving).  Inputs are welded
+by position first (box_mesh/sphere_mesh split corners for UVs), UVs
+are interpolated per corner, child faces inherit the parent material
+slot.  No creases / edge sharpness yet.  Everything stdlib-only,
+deterministic, never mutates its inputs.
+"""
+from __future__ import annotations
+
+import math
+
+from .scene_graph import IndexedMesh, MaterialSlot
+
+__all__ = [
+    "MeshOpError", "boolean", "remesh", "subdivide", "weld",
+    "mesh_volume", "mesh_area", "is_closed", "manifold_report",
+    "smooth_mesh", "BOOLEAN_OPERATIONS", "SUBDIVISION_MODES",
+]
+
+BOOLEAN_OPERATIONS = ("union", "difference", "intersect")
+SUBDIVISION_MODES = ("catmull_clark", "loop", "simple")
+_MAX_SAMPLES = 2_200_000          # ~130^3 grid points, python-speed guard
+_MAX_FACES = 1_500_000
+
+
+class MeshOpError(ValueError):
+    """A mesh-op mistake with the fix written into the message."""
+
+
+# --------------------------------------------------------------------------
+# small vector helpers
+# --------------------------------------------------------------------------
+def _sub(a, b):
+    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+
+def _add(a, b):
+    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
+
+
+def _scale(a, s):
+    return (a[0] * s, a[1] * s, a[2] * s)
+
+
+def _dot(a, b):
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+def _cross(a, b):
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2],
+            a[0] * b[1] - a[1] * b[0])
+
+
+def _avg(points):
+    n = len(points)
+    return tuple(sum(p[i] for p in points) / n for i in range(3))
+
+
+def _check_mesh(mesh, what="mesh"):
+    if not isinstance(mesh, IndexedMesh):
+        raise MeshOpError(
+            f"{what} must be a scene_graph.IndexedMesh, got {mesh!r}. "
+            "Example: boolean(box_mesh('Cube'), sphere_mesh('Ball')).")
+    return mesh
+
+
+# --------------------------------------------------------------------------
+# weld / measure / manifold
+# --------------------------------------------------------------------------
+def weld(mesh, tolerance=1e-6):
+    """Merge vertices closer than ``tolerance``; drop degenerate faces.
+
+    Split corners (box_mesh has 24 verts for 8 corners) become shared,
+    which every topology op here needs.  Corner UVs and face
+    attributes/materials survive; point/corner attributes are dropped
+    (they cannot survive a merge unambiguously)."""
+    _check_mesh(mesh)
+    if not isinstance(tolerance, (int, float)) or tolerance <= 0:
+        raise MeshOpError(f"weld tolerance must be > 0, got {tolerance!r}.")
+    index, vertices, remap = {}, [], []
+    for v in mesh.vertices:
+        key = tuple(round(c / tolerance) for c in v)
+        if key not in index:
+            index[key] = len(vertices)
+            vertices.append(v)
+        remap.append(index[key])
+    corner_start, start = [], 0
+    for face in mesh.faces:
+        corner_start.append(start)
+        start += len(face)
+    faces, face_materials, uv_layers = [], [], {k: [] for k in mesh.uv_layers}
+    face_attrs = {k: [] for k in mesh.attributes.get("face", {})}
+    for fi, face in enumerate(mesh.faces):
+        # collapse corners that welded together (sphere poles: a quad
+        # with two pole corners becomes the triangle it really is)
+        kept = [k for k, i in enumerate(face)
+                if remap[i] != remap[face[k - 1]]]
+        new_face = tuple(remap[face[k]] for k in kept)
+        if len(new_face) < 3 or len(set(new_face)) != len(new_face):
+            continue                      # degenerate after welding
+        pts = [vertices[i] for i in new_face]
+        if _polygon_area2(pts) < 1e-14:
+            continue
+        faces.append(new_face)
+        face_materials.append(mesh.face_materials[fi])
+        for layer, uvs in mesh.uv_layers.items():
+            base = corner_start[fi]
+            uv_layers[layer].extend(uvs[base + k] for k in kept)
+        for name, values in mesh.attributes.get("face", {}).items():
+            face_attrs[name].append(values[fi])
+    if not faces:
+        raise MeshOpError(
+            f"weld({mesh.name!r}) left no faces -- the mesh is degenerate "
+            "or tolerance is larger than the mesh. Fix: smaller tolerance.")
+    used = sorted({i for f in faces for i in f})
+    compact = {old: new for new, old in enumerate(used)}
+    return IndexedMesh(
+        mesh.name, [vertices[i] for i in used],
+        [tuple(compact[i] for i in f) for f in faces],
+        uv_layers=uv_layers or None, face_materials=face_materials,
+        material_slots=[s.copy() for s in mesh.material_slots],
+        attributes={"face": face_attrs} if face_attrs else None)
+
+
+def _polygon_area2(pts):
+    nx = ny = nz = 0.0
+    for k, p in enumerate(pts):
+        q = pts[(k + 1) % len(pts)]
+        nx += (p[1] - q[1]) * (p[2] + q[2])
+        ny += (p[2] - q[2]) * (p[0] + q[0])
+        nz += (p[0] - q[0]) * (p[1] + q[1])
+    return math.sqrt(nx * nx + ny * ny + nz * nz)
+
+
+def mesh_volume(mesh):
+    """Signed volume (positive = outward winding, closed mesh)."""
+    _check_mesh(mesh)
+    total = 0.0
+    for _fi, (a, b, c) in mesh.triangulate():
+        total += _dot(mesh.vertices[a],
+                      _cross(mesh.vertices[b], mesh.vertices[c])) / 6.0
+    return total
+
+
+def mesh_area(mesh):
+    _check_mesh(mesh)
+    total = 0.0
+    for _fi, tri in mesh.triangulate():
+        a, b, c = (mesh.vertices[i] for i in tri)
+        total += 0.5 * math.sqrt(_dot(_cross(_sub(b, a), _sub(c, a)),
+                                      _cross(_sub(b, a), _sub(c, a))))
+    return total
+
+
+def manifold_report(mesh):
+    """Edge census after welding: closed / boundary / non-manifold."""
+    welded = weld(mesh)
+    edges = {}
+    for face in welded.faces:
+        for k, a in enumerate(face):
+            b = face[(k + 1) % len(face)]
+            edges.setdefault((min(a, b), max(a, b)), []).append((a, b))
+    boundary = sum(1 for v in edges.values() if len(v) == 1)
+    nonmanifold = sum(1 for v in edges.values() if len(v) > 2)
+    flipped = sum(1 for v in edges.values()
+                  if len(v) == 2 and v[0] == v[1])
+    return {"vertices": len(welded.vertices), "faces": len(welded.faces),
+            "edges": len(edges), "boundary_edges": boundary,
+            "nonmanifold_edges": nonmanifold, "flipped_edges": flipped,
+            "closed": boundary == 0 and nonmanifold == 0,
+            "euler": len(welded.vertices) - len(edges) + len(welded.faces)}
+
+
+def is_closed(mesh):
+    return manifold_report(mesh)["closed"]
+
+
+def smooth_mesh(mesh, iterations=1, factor=0.5):
+    """Taubin smoothing (lambda/mu pair, so volume barely shrinks)."""
+    _check_mesh(mesh)
+    if not isinstance(iterations, int) or iterations < 0:
+        raise MeshOpError(
+            f"smooth iterations must be a whole number >= 0, got "
+            f"{iterations!r}. Example: smooth_mesh(mesh, iterations=3).")
+    welded = weld(mesh)
+    neighbours = [set() for _ in welded.vertices]
+    for face in welded.faces:
+        for k, a in enumerate(face):
+            neighbours[a].add(face[(k + 1) % len(face)])
+            neighbours[a].add(face[k - 1])
+    verts = list(welded.vertices)
+    for _ in range(iterations):
+        for lam in (factor, -factor - 0.03):
+            verts = [
+                _add(v, _scale(_sub(_avg([verts[j] for j in neighbours[i]]),
+                                    v), lam)) if neighbours[i] else v
+                for i, v in enumerate(verts)]
+    return IndexedMesh(
+        welded.name, verts, welded.faces,
+        uv_layers={k: list(v) for k, v in welded.uv_layers.items()} or None,
+        face_materials=list(welded.face_materials),
+        material_slots=[s.copy() for s in welded.material_slots])
+
+
+# --------------------------------------------------------------------------
+# signed distance field (numpy scanline sign + sampled distance)
+# --------------------------------------------------------------------------
+def _triangles(mesh):
+    welded = weld(mesh)
+    tris = []
+    for _fi, tri in welded.triangulate():
+        a, b, c = (welded.vertices[i] for i in tri)
+        if _polygon_area2([a, b, c]) > 1e-14:
+            tris.append((a, b, c))
+    if not tris:
+        raise MeshOpError(f"mesh {mesh.name!r} has no non-degenerate faces.")
+    return welded, tris
+
+
+# --------------------------------------------------------------------------
+# grid sampling + surface nets extraction
+# --------------------------------------------------------------------------
+def _grid(lo, hi, resolution, voxel_size, what):
+    size = [hi[a] - lo[a] for a in range(3)]
+    if max(size) <= 0:
+        raise MeshOpError(f"{what}: empty bounds {lo}..{hi}.")
+    if voxel_size is not None:
+        if not isinstance(voxel_size, (int, float)) or voxel_size <= 0:
+            raise MeshOpError(
+                f"voxel_size must be > 0, got {voxel_size!r}. "
+                "Example: voxel_size=0.08 (smaller = finer, slower).")
+        step = float(voxel_size)
+    else:
+        if not isinstance(resolution, int) or isinstance(resolution, bool) \
+                or resolution < 8:
+            raise MeshOpError(
+                f"resolution must be a whole number >= 8, got "
+                f"{resolution!r}. Example: resolution=48 (cells along "
+                "the longest axis).")
+        step = max(size) / resolution
+    pad = step * 1.5
+    origin = tuple(lo[a] - pad for a in range(3))
+    dims = tuple(max(3, int(math.ceil((size[a] + 2 * pad) / step)) + 1)
+                 for a in range(3))
+    samples = dims[0] * dims[1] * dims[2]
+    if samples > _MAX_SAMPLES:
+        raise MeshOpError(
+            f"{what}: grid {dims} = {samples:,} samples is over the "
+            f"{_MAX_SAMPLES:,} cap (cost is cubic). Fix: lower "
+            "resolution / raise voxel_size, or shrink the meshes.")
+    return origin, step, dims
+
+
+def _surface_samples(tris, spacing):
+    """Dense points on the triangles (barycentric lattice per tri)."""
+    import numpy as np
+    chunks = []
+    for a, b, c in tris:
+        longest = max(math.dist(a, b), math.dist(b, c), math.dist(c, a))
+        n = min(48, max(1, int(math.ceil(longest / spacing))))
+        if n == 1:
+            chunks.append(np.array([a, b, c, _avg([a, b, c])]))
+            continue
+        ii, jj = np.meshgrid(np.arange(n + 1), np.arange(n + 1),
+                             indexing="ij")
+        keep = (ii + jj) <= n
+        u = (ii[keep] / n)[:, None]
+        v = (jj[keep] / n)[:, None]
+        chunks.append(np.array(a) + u * (np.array(b) - a)
+                      + v * (np.array(c) - a))
+    samples = np.vstack(chunks)
+    if len(samples) > 600_000:            # keep the query bounded
+        samples = samples[:: int(math.ceil(len(samples) / 600_000))]
+    return samples
+
+
+def _sample_field(tris, origin, step, dims, cap=None):
+    """Signed-distance field on the grid: exact sign, sampled distance.
+
+    Sign: per (y, z) scanline, +x ray crossings against every triangle
+    (vectorized), parity fills the row.  Distance: nearest dense
+    surface sample (spacing ~0.7 voxel, so the magnitude error near
+    the surface is a fraction of a voxel and the zero crossing --
+    where surface nets puts the surface -- is barely moved)."""
+    try:
+        import numpy as np
+    except ImportError as exc:
+        raise MeshOpError(
+            "boolean/remesh need numpy (an Ashen Core dependency); "
+            "install numpy, or use subdivide()/weld() which are "
+            "stdlib-only") from exc
+    nx, ny, nz = dims
+    xs = origin[0] + step * np.arange(nx)
+    ys = origin[1] + step * np.arange(ny)
+    zs = origin[2] + step * np.arange(nz)
+    grid = np.stack(np.meshgrid(xs, ys, zs, indexing="ij"), axis=-1)
+    points = grid.reshape(-1, 3)          # index (i*ny + j)*nz + k
+    samples = _surface_samples(tris, step * 0.85)
+    cap = cap or step * 4          # magnitude past this changes nothing
+    try:                           # (sign is exact; crossing is local)
+        from scipy.spatial import cKDTree
+        dist = cKDTree(samples).query(
+            points, workers=1, distance_upper_bound=cap)[0]
+        dist = np.minimum(dist, cap)
+    except ImportError:
+        dist = np.empty(len(points))
+        for start in range(0, len(points), 2048):
+            chunk = points[start:start + 2048]
+            d2 = ((chunk[:, None, :] - samples[None]) ** 2).sum(-1)
+            dist[start:start + 2048] = np.minimum(
+                np.sqrt(d2.min(axis=1)), cap)
+    # exact sign by scanline crossings (rows perturbed a hair so a ray
+    # never runs exactly along a face/edge of an axis-aligned mesh)
+    tri = np.array(tris)                  # (T, 3, 3)
+    a, e1, e2 = tri[:, 0], tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]
+    det = -e1[:, 1] * e2[:, 2] + e1[:, 2] * e2[:, 1]
+    ok = np.abs(det) > 1e-12
+    a, e1, e2, det = a[ok], e1[ok], e2[ok], det[ok]
+    inside = np.zeros((ny, nz, nx), dtype=bool)
+    rows_y, rows_z = np.meshgrid(ys + step * 0.00137,
+                                 zs + step * 0.00211, indexing="ij")
+    row_pts = np.stack([np.full(rows_y.size, origin[0] - step),
+                        rows_y.ravel(), rows_z.ravel()], axis=1)
+    for start in range(0, len(row_pts), 256):
+        rows = row_pts[start:start + 256]
+        tvec = rows[:, None, :] - a[None]             # (R, T, 3)
+        u = (-tvec[..., 1] * e2[None, :, 2]
+             + tvec[..., 2] * e2[None, :, 1]) / det
+        v = (tvec[..., 1] * e1[None, :, 2]
+             - tvec[..., 2] * e1[None, :, 1]) / det
+        qx = tvec[..., 1] * e1[None, :, 2] - tvec[..., 2] * e1[None, :, 1]
+        qy = tvec[..., 2] * e1[None, :, 0] - tvec[..., 0] * e1[None, :, 2]
+        qz = tvec[..., 0] * e1[None, :, 1] - tvec[..., 1] * e1[None, :, 0]
+        t = (e2[None, :, 0] * qx + e2[None, :, 1] * qy
+             + e2[None, :, 2] * qz) / det
+        valid = (u >= -1e-9) & (v >= -1e-9) & (u + v <= 1 + 1e-9) & (t > 0)
+        for r in range(len(rows)):
+            crossings = np.sort(rows[r, 0] + t[r][valid[r]])
+            if len(crossings) > 1:        # shared-edge double hits
+                keep = np.ones(len(crossings), dtype=bool)
+                keep[1:] = np.diff(crossings) > step * 1e-4
+                crossings = crossings[keep]
+            j, k = divmod(start + r, nz)
+            ahead = len(crossings) - np.searchsorted(crossings, xs,
+                                                     side="right")
+            inside[j, k] = (ahead % 2) == 1
+    signed = np.where(inside.transpose(2, 0, 1).reshape(-1), -dist, dist)
+    # reorder (i, j, k) -> field index (k*ny + j)*nx + i
+    field = signed.reshape(nx, ny, nz).transpose(2, 1, 0).ravel()
+    return [float(v) for v in field]
+
+
+def _surface_nets(field, origin, step, dims, name, slots, slot_fields):
+    """Naive surface nets: vertex per mixed cell, quad per crossed edge.
+
+    ``slot_fields`` (optional list of fields) picks each face's material
+    slot: the input whose surface the face centroid lies closest to."""
+    import numpy as np
+    nx, ny, nz = dims
+    values = np.asarray(field, dtype=float).reshape(nz, ny, nx)
+    inside = values < 0
+    # mixed cells: any inside corner and any outside corner
+    corners_in = [inside[dk:dk + nz - 1, dj:dj + ny - 1, di:di + nx - 1]
+                  for dk in (0, 1) for dj in (0, 1) for di in (0, 1)]
+    mixed = np.zeros((nz - 1, ny - 1, nx - 1), dtype=bool)
+    any_in = np.zeros_like(mixed)
+    any_out = np.zeros_like(mixed)
+    for c in corners_in:
+        any_in |= c
+        any_out |= ~c
+    mixed = any_in & any_out
+    cell_vertex = {}
+    vertices = []
+    corner_offsets = [(di, dj, dk) for dk in (0, 1) for dj in (0, 1)
+                      for di in (0, 1)]
+    for k, j, i in np.argwhere(mixed):
+        crossings = []
+        for a in range(8):
+            ca = corner_offsets[a]
+            va = values[k + ca[2], j + ca[1], i + ca[0]]
+            for b in range(a + 1, 8):
+                cb = corner_offsets[b]
+                if sum(abs(ca[t] - cb[t]) for t in range(3)) != 1:
+                    continue
+                vb = values[k + cb[2], j + cb[1], i + cb[0]]
+                if (va < 0) == (vb < 0):
+                    continue
+                t = va / (va - vb) if va != vb else 0.5
+                crossings.append(tuple(
+                    origin[t2] + (idx + ca[t2]
+                                  + (cb[t2] - ca[t2]) * t) * step
+                    for t2, idx in enumerate((i, j, k))))
+        cell_vertex[(int(i), int(j), int(k))] = len(vertices)
+        vertices.append(_avg(crossings))
+    if not vertices:
+        raise MeshOpError(
+            "the result is empty (no surface in the grid). Fix: check "
+            "the meshes actually overlap for intersect/difference, or "
+            "raise resolution if the feature is thinner than a voxel.")
+    faces = []
+    # one quad per sign-changing grid edge, joining its 4 neighbour cells.
+    # Base quad order (in the other two axes b, c) has normal sign
+    # s = +1 when (axis, b, c) is an even permutation, else -1, along
+    # +axis; outward is +axis when p is inside, -axis when p is outside.
+    for axis in range(3):
+        others = [a for a in range(3) if a != axis]
+        even = (axis, others[0], others[1]) in ((0, 1, 2), (1, 2, 0),
+                                                (2, 0, 1))
+        base_sign = 1 if even else -1
+        # sign-change edges along this axis, as (k, j, i) of point p
+        lo_slices = [slice(None)] * 3
+        hi_slices = [slice(None)] * 3
+        np_axis = 2 - axis                    # array axes are (z, y, x)
+        lo_slices[np_axis] = slice(0, -1)
+        hi_slices[np_axis] = slice(1, None)
+        crossed = inside[tuple(lo_slices)] != inside[tuple(hi_slices)]
+        for k, j, i in np.argwhere(crossed):
+            p = [int(i), int(j), int(k)]
+            cells = []
+            for d1, d2 in ((0, 0), (1, 0), (1, 1), (0, 1)):
+                cell = list(p)
+                cell[others[0]] -= 1 - d1
+                cell[others[1]] -= 1 - d2
+                cells.append(tuple(cell))
+            if any(c not in cell_vertex for c in cells):
+                continue      # edge on grid skin (padding prevents)
+            quad = [cell_vertex[c] for c in cells]
+            want_sign = 1 if inside[k, j, i] else -1
+            if base_sign != want_sign:
+                quad.reverse()
+            if len(set(quad)) != 4:
+                continue
+            faces.append(tuple(quad))
+    if not faces:
+        raise MeshOpError("surface extraction produced no faces.")
+    face_materials = [0] * len(faces)
+    if slot_fields and len(slots) > 1:
+        centres = np.array([_avg([vertices[v] for v in face])
+                            for face in faces])
+        dists = np.stack([np.abs(_trilinear_many(f, origin, step, dims,
+                                                 centres))
+                          for f in slot_fields], axis=1)
+        face_materials = [int(s) for s in np.argmin(dists, axis=1)]
+    # box-projected UVs from the dominant face axis
+    lo = tuple(min(v[a] for v in vertices) for a in range(3))
+    hi = tuple(max(v[a] for v in vertices) for a in range(3))
+    span = [max(hi[a] - lo[a], 1e-9) for a in range(3)]
+    uvs = []
+    for face in faces:
+        pts = [vertices[v] for v in face]
+        normal = _cross(_sub(pts[1], pts[0]), _sub(pts[2], pts[0]))
+        axis = max(range(3), key=lambda a: abs(normal[a]))
+        u_axis, v_axis = [a for a in range(3) if a != axis]
+        for p in pts:
+            uvs.append(((p[u_axis] - lo[u_axis]) / span[u_axis],
+                        (p[v_axis] - lo[v_axis]) / span[v_axis]))
+    return IndexedMesh(name, vertices, faces, uv_layers={"UVMap": uvs},
+                       face_materials=face_materials,
+                       material_slots=slots)
+
+
+def _trilinear_many(field, origin, step, dims, points):
+    import numpy as np
+    nx, ny, nz = dims
+    values = np.asarray(field, dtype=float).reshape(nz, ny, nx)
+    coords = (points - np.array(origin)) / step      # (N, 3) x, y, z
+    coords = np.clip(coords, 0, np.array(dims) - 1.001)
+    base = np.floor(coords).astype(int)
+    frac = coords - base
+    total = np.zeros(len(points))
+    for dk in (0, 1):
+        for dj in (0, 1):
+            for di in (0, 1):
+                weight = ((frac[:, 0] if di else 1 - frac[:, 0])
+                          * (frac[:, 1] if dj else 1 - frac[:, 1])
+                          * (frac[:, 2] if dk else 1 - frac[:, 2]))
+                total += weight * values[base[:, 2] + dk,
+                                         base[:, 1] + dj,
+                                         base[:, 0] + di]
+    return total
+
+
+def _require_closed(mesh, what):
+    report = manifold_report(mesh)
+    if not report["closed"]:
+        raise MeshOpError(
+            f"{what} {mesh.name!r} is not a closed solid "
+            f"({report['boundary_edges']} boundary edges, "
+            f"{report['nonmanifold_edges']} non-manifold) -- boolean/"
+            "remesh need watertight input or inside/outside is "
+            "undefined. Fix: use a solid (cube/sphere/cylinder), or "
+            "close the holes first.")
+
+
+# --------------------------------------------------------------------------
+# Boolean + voxel remesh
+# --------------------------------------------------------------------------
+def boolean(mesh_a, mesh_b, operation="difference", resolution=48,
+            voxel_size=None, smooth=0.0, name=None):
+    """Boolean union / difference / intersect of two closed meshes.
+
+    Grid-SDF boolean (see module docstring for the honest limits):
+    ``resolution`` cells along the longest axis, or ``voxel_size`` in
+    world units.  ``smooth`` > 0 blends a union (smooth-min radius,
+    world units; union only).  Result keeps both material slots."""
+    _check_mesh(mesh_a, "mesh_a")
+    _check_mesh(mesh_b, "mesh_b")
+    op = str(operation).lower()
+    op = {"subtract": "difference", "intersection": "intersect",
+          "add": "union"}.get(op, op)
+    if op not in BOOLEAN_OPERATIONS:
+        raise MeshOpError(
+            f"operation must be one of {BOOLEAN_OPERATIONS}, got "
+            f"{operation!r}. Example: operation='difference' cuts B "
+            "out of A.")
+    if smooth and op != "union":
+        raise MeshOpError(
+            "smooth>0 only blends a union. Fix: operation='union' or "
+            "smooth=0.")
+    if not isinstance(smooth, (int, float)) or smooth < 0:
+        raise MeshOpError(f"smooth must be >= 0, got {smooth!r}.")
+    _require_closed(mesh_a, "mesh_a")
+    _require_closed(mesh_b, "mesh_b")
+    _wa, tris_a = _triangles(mesh_a)
+    _wb, tris_b = _triangles(mesh_b)
+    lo_a, hi_a = mesh_a.bounds()
+    lo_b, hi_b = mesh_b.bounds()
+    if op == "intersect":
+        lo = tuple(max(lo_a[a], lo_b[a]) for a in range(3))
+        hi = tuple(min(hi_a[a], hi_b[a]) for a in range(3))
+        if any(hi[a] <= lo[a] for a in range(3)):
+            raise MeshOpError(
+                "intersect: the meshes' bounds do not overlap, so the "
+                "result is empty. Fix: move them together, or use "
+                "operation='union'.")
+    elif op == "difference":
+        lo, hi = lo_a, hi_a           # result is a subset of A
+    else:
+        lo = tuple(min(lo_a[a], lo_b[a]) for a in range(3))
+        hi = tuple(max(hi_a[a], hi_b[a]) for a in range(3))
+    origin, step, dims = _grid(lo, hi, resolution, voxel_size, "boolean")
+    cap = (float(smooth) + step * 2) if smooth else None
+    field_a = _sample_field(tris_a, origin, step, dims, cap=cap)
+    field_b = _sample_field(tris_b, origin, step, dims, cap=cap)
+    if op == "union" and smooth:
+        k = float(smooth)
+        field = []
+        for va, vb in zip(field_a, field_b):
+            h = min(max(0.5 + 0.5 * (vb - va) / k, 0.0), 1.0)
+            field.append(vb * (1 - h) + va * h - k * h * (1 - h))
+    elif op == "union":
+        field = [min(va, vb) for va, vb in zip(field_a, field_b)]
+    elif op == "intersect":
+        field = [max(va, vb) for va, vb in zip(field_a, field_b)]
+    else:
+        field = [max(va, -vb) for va, vb in zip(field_a, field_b)]
+    slots = [mesh_a.material_slots[0].copy(),
+             mesh_b.material_slots[0].copy()]
+    return _surface_nets(
+        field, origin, step, dims,
+        name or f"{mesh_a.name}_{op}_{mesh_b.name}", slots,
+        [field_a, field_b])
+
+
+def remesh(mesh, voxel_size=None, resolution=48, mode="voxel",
+           smooth_iterations=0, name=None):
+    """Remesh a closed mesh: Blender-style voxel remesh, or cleanup.
+
+    ``mode='voxel'`` rebuilds the surface on a grid (``voxel_size`` in
+    world units, else ``resolution`` cells along the longest axis) --
+    uniform quads, holes/self-intersections healed, sharp edges
+    rounded by ~a voxel, UVs box-projected.  ``mode='cleanup'`` keeps
+    the original surface exactly: weld split corners, drop degenerate
+    faces (works on open meshes too).  ``smooth_iterations`` applies
+    Taubin smoothing after a voxel remesh."""
+    _check_mesh(mesh)
+    mode = str(mode).lower()
+    if mode == "cleanup":
+        out = weld(mesh)
+        out.name = name or f"{mesh.name}_remeshed"
+        return out
+    if mode != "voxel":
+        raise MeshOpError(
+            f"remesh mode must be 'voxel' or 'cleanup', got {mode!r}. "
+            "Example: remesh(mesh, voxel_size=0.08).")
+    _require_closed(mesh, "mesh")
+    _w, tris = _triangles(mesh)
+    lo, hi = mesh.bounds()
+    origin, step, dims = _grid(lo, hi, resolution, voxel_size, "remesh")
+    field = _sample_field(tris, origin, step, dims)
+    out = _surface_nets(field, origin, step, dims,
+                        name or f"{mesh.name}_remeshed",
+                        [mesh.material_slots[0].copy()], None)
+    if smooth_iterations:
+        out = smooth_mesh(out, iterations=smooth_iterations)
+        out.name = name or f"{mesh.name}_remeshed"
+    return out
+
+
+# --------------------------------------------------------------------------
+# Subdivision: Catmull-Clark / Loop / Simple
+# --------------------------------------------------------------------------
+def subdivide(mesh, levels=1, mode="catmull_clark", name=None):
+    """Subdivide ``levels`` times (1..4).  Exact topology, UVs kept.
+
+    Catmull-Clark is Blender's default (quads/ngons in, quads out,
+    smooth limit surface); Loop is the triangle scheme (ngons are
+    fan-triangulated first); Simple splits without moving the surface
+    (shape-preserving, for more density).  Boundary edges/vertices use
+    the standard boundary rules, so open meshes subdivide too."""
+    _check_mesh(mesh)
+    mode = str(mode).lower().replace("-", "_").replace(" ", "_")
+    mode = {"cc": "catmull_clark", "catmullclark": "catmull_clark",
+            "subsurf": "catmull_clark"}.get(mode, mode)
+    if mode not in SUBDIVISION_MODES:
+        raise MeshOpError(
+            f"subdivision mode must be one of {SUBDIVISION_MODES}, got "
+            f"{mode!r}. Example: subdivide(mesh, levels=2).")
+    if not isinstance(levels, int) or isinstance(levels, bool) \
+            or not 1 <= levels <= 4:
+        raise MeshOpError(
+            f"levels must be a whole number 1..4, got {levels!r} "
+            "(each level roughly quadruples faces).")
+    out = weld(mesh)
+    for _ in range(levels):
+        if len(out.faces) * 4 > _MAX_FACES:
+            raise MeshOpError(
+                f"subdividing {len(out.faces):,} faces again would pass "
+                f"the {_MAX_FACES:,}-face cap. Fix: fewer levels.")
+        out = {"catmull_clark": _catmull_clark, "loop": _loop,
+               "simple": _simple}[mode](out)
+    out.name = name or f"{mesh.name}_subdiv"
+    return out
+
+
+def _corner_uvs(mesh):
+    """{layer: [[uv per corner] per face]} or {} when no UV layer."""
+    layers = {}
+    start = 0
+    spans = []
+    for face in mesh.faces:
+        spans.append((start, len(face)))
+        start += len(face)
+    for layer, uvs in mesh.uv_layers.items():
+        layers[layer] = [uvs[s:s + n] for s, n in spans]
+    return layers
+
+
+def _finish(mesh, vertices, faces, face_materials, face_uvs):
+    uv_layers = {}
+    for layer, per_face in face_uvs.items():
+        flat = []
+        for corners in per_face:
+            flat.extend(corners)
+        uv_layers[layer] = flat
+    return IndexedMesh(
+        mesh.name, vertices, faces, uv_layers=uv_layers or None,
+        face_materials=face_materials,
+        material_slots=[s.copy() for s in mesh.material_slots])
+
+
+def _edge_map(mesh):
+    """{(a,b) sorted: [(face, corner_index), ...]}"""
+    edges = {}
+    for fi, face in enumerate(mesh.faces):
+        for k, a in enumerate(face):
+            b = face[(k + 1) % len(face)]
+            edges.setdefault((min(a, b), max(a, b)), []).append((fi, k))
+    return edges
+
+
+def _catmull_clark(mesh):
+    verts, faces = mesh.vertices, mesh.faces
+    face_pts = [_avg([verts[i] for i in f]) for f in faces]
+    edges = _edge_map(mesh)
+    edge_pts, edge_index = {}, {}
+    new_verts = []
+    # vertex points first (indices 0..V-1 keep their identity)
+    vert_faces = [[] for _ in verts]
+    vert_edges = [[] for _ in verts]
+    for fi, face in enumerate(faces):
+        for v in face:
+            vert_faces[v].append(fi)
+    for (a, b), uses in edges.items():
+        vert_edges[a].append((a, b))
+        vert_edges[b].append((a, b))
+        if len(uses) == 1:                       # boundary edge
+            edge_pts[(a, b)] = _avg([verts[a], verts[b]])
+        else:
+            edge_pts[(a, b)] = _avg([verts[a], verts[b]] +
+                                    [face_pts[fi] for fi, _k in uses])
+    for v, point in enumerate(verts):
+        boundary = [e for e in vert_edges[v] if len(edges[e]) == 1]
+        if len(boundary) == 2:
+            others = [e[0] if e[1] == v else e[1] for e in boundary]
+            new_verts.append(_scale(
+                _add(_scale(point, 6), _add(verts[others[0]],
+                                            verts[others[1]])), 1 / 8))
+        elif boundary:                            # corner: keep put
+            new_verts.append(point)
+        else:
+            n = len(vert_faces[v])
+            f_avg = _avg([face_pts[fi] for fi in vert_faces[v]])
+            r_avg = _avg([_avg([verts[e[0]], verts[e[1]]])
+                          for e in vert_edges[v]])
+            new_verts.append(_scale(
+                _add(_add(f_avg, _scale(r_avg, 2)),
+                     _scale(point, n - 3)), 1 / n))
+    face_index = {}
+    for fi, pt in enumerate(face_pts):
+        face_index[fi] = len(new_verts)
+        new_verts.append(pt)
+    for edge, pt in edge_pts.items():
+        edge_index[edge] = len(new_verts)
+        new_verts.append(pt)
+    layers = _corner_uvs(mesh)
+    new_faces, new_mats = [], []
+    new_uvs = {layer: [] for layer in layers}
+    for fi, face in enumerate(faces):
+        n = len(face)
+        for k, v in enumerate(face):
+            prev_v, next_v = face[k - 1], face[(k + 1) % n]
+            e_prev = (min(prev_v, v), max(prev_v, v))
+            e_next = (min(v, next_v), max(v, next_v))
+            new_faces.append((v, edge_index[e_next], face_index[fi],
+                              edge_index[e_prev]))
+            new_mats.append(mesh.face_materials[fi])
+            for layer, per_face in layers.items():
+                uv = per_face[fi]
+                face_uv = _avg2(uv)
+                new_uvs[layer].append([
+                    uv[k],
+                    _avg2([uv[k], uv[(k + 1) % n]]),
+                    face_uv,
+                    _avg2([uv[k], uv[k - 1]])])
+    return _finish(mesh, new_verts, new_faces, new_mats, new_uvs)
+
+
+def _avg2(points):
+    return (sum(p[0] for p in points) / len(points),
+            sum(p[1] for p in points) / len(points))
+
+
+def _triangulated(mesh):
+    faces, mats, layers = [], [], _corner_uvs(mesh)
+    new_uvs = {layer: [] for layer in layers}
+    for fi, face in enumerate(mesh.faces):
+        for k in range(1, len(face) - 1):
+            faces.append((face[0], face[k], face[k + 1]))
+            mats.append(mesh.face_materials[fi])
+            for layer, per_face in layers.items():
+                uv = per_face[fi]
+                new_uvs[layer].append([uv[0], uv[k], uv[k + 1]])
+    return _finish(mesh, list(mesh.vertices), faces, mats, new_uvs)
+
+
+def _loop(mesh):
+    if any(len(f) != 3 for f in mesh.faces):
+        mesh = _triangulated(mesh)
+    verts, faces = mesh.vertices, mesh.faces
+    edges = _edge_map(mesh)
+    edge_index, new_verts = {}, []
+    vert_neighbours = [set() for _ in verts]
+    boundary_neighbours = [[] for _ in verts]
+    for (a, b), uses in edges.items():
+        vert_neighbours[a].add(b)
+        vert_neighbours[b].add(a)
+        if len(uses) == 1:
+            boundary_neighbours[a].append(b)
+            boundary_neighbours[b].append(a)
+    for v, point in enumerate(verts):
+        if len(boundary_neighbours[v]) == 2:
+            b1, b2 = boundary_neighbours[v]
+            new_verts.append(_add(_scale(point, 0.75),
+                                  _scale(_add(verts[b1], verts[b2]),
+                                         0.125)))
+        elif boundary_neighbours[v]:
+            new_verts.append(point)
+        else:
+            n = len(vert_neighbours[v])
+            beta = 3 / 16 if n == 3 else 3 / (8 * n)
+            new_verts.append(_add(
+                _scale(point, 1 - n * beta),
+                _scale(_avg([verts[j] for j in vert_neighbours[v]]),
+                       n * beta)))
+    for (a, b), uses in edges.items():
+        if len(uses) == 1:
+            pt = _avg([verts[a], verts[b]])
+        else:
+            opposite = []
+            for fi, k in uses:
+                face = faces[fi]
+                opposite.append(face[(k + 2) % 3])
+            pt = _add(_scale(_add(verts[a], verts[b]), 3 / 8),
+                      _scale(_add(verts[opposite[0]],
+                                  verts[opposite[1]]), 1 / 8))
+        edge_index[(a, b)] = len(new_verts)
+        new_verts.append(pt)
+    layers = _corner_uvs(mesh)
+    new_faces, new_mats = [], []
+    new_uvs = {layer: [] for layer in layers}
+    for fi, (a, b, c) in enumerate(faces):
+        ab = edge_index[(min(a, b), max(a, b))]
+        bc = edge_index[(min(b, c), max(b, c))]
+        ca = edge_index[(min(c, a), max(c, a))]
+        children = [(a, ab, ca), (b, bc, ab), (c, ca, bc), (ab, bc, ca)]
+        new_faces.extend(children)
+        new_mats.extend([mesh.face_materials[fi]] * 4)
+        for layer, per_face in layers.items():
+            ua, ub, uc = per_face[fi]
+            uab, ubc, uca = _avg2([ua, ub]), _avg2([ub, uc]), \
+                _avg2([uc, ua])
+            new_uvs[layer].extend([[ua, uab, uca], [ub, ubc, uab],
+                                   [uc, uca, ubc], [uab, ubc, uca]])
+    return _finish(mesh, new_verts, new_faces, new_mats, new_uvs)
+
+
+def _simple(mesh):
+    verts, faces = mesh.vertices, mesh.faces
+    edges = _edge_map(mesh)
+    new_verts = list(verts)
+    edge_index = {}
+    for a, b in edges:
+        edge_index[(a, b)] = len(new_verts)
+        new_verts.append(_avg([verts[a], verts[b]]))
+    layers = _corner_uvs(mesh)
+    new_faces, new_mats = [], []
+    new_uvs = {layer: [] for layer in layers}
+
+    def mid(a, b):
+        return edge_index[(min(a, b), max(a, b))]
+
+    for fi, face in enumerate(faces):
+        n = len(face)
+        if n == 3:
+            a, b, c = face
+            children = [(a, mid(a, b), mid(c, a)),
+                        (b, mid(b, c), mid(a, b)),
+                        (c, mid(c, a), mid(b, c)),
+                        (mid(a, b), mid(b, c), mid(c, a))]
+            uv_children = None
+            if layers:
+                for layer, per_face in layers.items():
+                    ua, ub, uc = per_face[fi]
+                    uab, ubc, uca = (_avg2([ua, ub]), _avg2([ub, uc]),
+                                     _avg2([uc, ua]))
+                    uv_children = [[ua, uab, uca], [ub, ubc, uab],
+                                   [uc, uca, ubc], [uab, ubc, uca]]
+                    new_uvs[layer].extend(uv_children)
+            new_faces.extend(children)
+            new_mats.extend([mesh.face_materials[fi]] * 4)
+        elif n == 4:
+            centre = len(new_verts)
+            new_verts.append(_avg([verts[i] for i in face]))
+            for k, v in enumerate(face):
+                nxt = face[(k + 1) % 4]
+                prv = face[k - 1]
+                new_faces.append((v, mid(v, nxt), centre, mid(prv, v)))
+                new_mats.append(mesh.face_materials[fi])
+                for layer, per_face in layers.items():
+                    uv = per_face[fi]
+                    new_uvs[layer].append([
+                        uv[k], _avg2([uv[k], uv[(k + 1) % 4]]),
+                        _avg2(uv), _avg2([uv[k], uv[k - 1]])])
+        else:                                     # ngon: quads to centre
+            centre = len(new_verts)
+            new_verts.append(_avg([verts[i] for i in face]))
+            for k, v in enumerate(face):
+                nxt = face[(k + 1) % n]
+                prv = face[k - 1]
+                new_faces.append((v, mid(v, nxt), centre, mid(prv, v)))
+                new_mats.append(mesh.face_materials[fi])
+                for layer, per_face in layers.items():
+                    uv = per_face[fi]
+                    new_uvs[layer].append([
+                        uv[k], _avg2([uv[k], uv[(k + 1) % n]]),
+                        _avg2(uv), _avg2([uv[k], uv[k - 1]])])
+    return _finish(mesh, new_verts, new_faces, new_mats, new_uvs)

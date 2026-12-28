@@ -1,0 +1,291 @@
+{
+  "wave": "wave22_breadth12",
+  "baseline_breadth": 577,
+  "baseline_note": "457 CHECKLIST-FINAL + 24 wave20 + 96 wave21 breadth1-8 candidate flips",
+  "candidate_flip_to": 589,
+  "excluded": "wave21 breadth1-8 + wave20 + all earlier breadth flips + other wave22 breadth slots on disk; 24 files checked",
+  "parents_closing_to_6_of_6": [
+    "Asset catalog scan",
+    "Asset packs"
+  ],
+  "parents_advancing": [
+    "Relink / fix missing 1/6 -> 3/6"
+  ],
+  "rows": [
+    {
+      "parent": "Asset catalog scan",
+      "sub_feature": "search ranking typos",
+      "parent_tally_if_flipped": "2/6 -> 3/6",
+      "api": "AssetLibrary.search",
+      "named_test": "test_wave22_search_ranking_typos",
+      "metrics": {
+        "assets": 6,
+        "exact": [
+          "brass_lamp",
+          "steel_lamp"
+        ],
+        "typo_query": "bras lammp",
+        "typo": [
+          "brass_lamp",
+          "steel_lamp"
+        ],
+        "ranked_brass": [
+          "brass_lamp",
+          "steel_lamp"
+        ],
+        "by_tag": [
+          "brass_lamp"
+        ],
+        "models": [
+          "brass_lamp",
+          "oak_desk",
+          "steel_lamp"
+        ],
+        "limit2": [
+          "bell",
+          "brass_lamp"
+        ],
+        "bad_type_error": "unknown asset type 'banana'. Did you mean animation? Types: model, scene, animation, material, texture, environment, audio, video, font, scr"
+      },
+      "proof_png": "wave22_breadth12_01_search_ranking_typos.png",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Asset catalog scan",
+      "sub_feature": "get add remove merge",
+      "parent_tally_if_flipped": "3/6 -> 4/6",
+      "api": "AssetLibrary.get/add_file/remove/merge",
+      "named_test": "test_wave22_get_add_remove_merge",
+      "metrics": {
+        "get_by": [
+          "path",
+          "id",
+          "filename"
+        ],
+        "suggest_error": "no asset 'brass_lammp' in 'assets' (6 assets). Did you mean brass_lamp, brass-lamp-33a292d7, steel_lamp? Try search() to browse.",
+        "added": "loose",
+        "count_after_add": 7,
+        "duplicate_refused": "already cataloged as 'loose-7b173fce' (loose.stl). Use get('loose-7b173fce').",
+        "removed": "loose",
+        "merge_added": [],
+        "merge_skipped": 6
+      },
+      "proof_png": "wave22_breadth12_02_get_add_remove_merge.png",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Asset catalog scan",
+      "sub_feature": "save load refresh",
+      "parent_tally_if_flipped": "4/6 -> 5/6",
+      "api": "AssetLibrary.save/open_library/refresh",
+      "named_test": "test_wave22_save_load_refresh",
+      "metrics": {
+        "catalog_file": "ashen-catalog.json",
+        "saved_assets": 6,
+        "healthy_after_move": true,
+        "tag_preserved": "keep22",
+        "refresh_added": 1,
+        "refresh_removed": 1,
+        "refresh_changed": 1
+      },
+      "proof_png": "wave22_breadth12_03_save_load_refresh.png",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Asset catalog scan",
+      "sub_feature": "check missing duplicates",
+      "parent_tally_if_flipped": "5/6 -> 6/6 DONE",
+      "api": "AssetLibrary.check/duplicates",
+      "named_test": "test_wave22_check_missing_duplicates",
+      "metrics": {
+        "healthy_before": true,
+        "hashes_filled": 7,
+        "duplicate_group": [
+          "marble_copy",
+          "marble_diffuse"
+        ],
+        "missing": [
+          "bell"
+        ],
+        "changed": [
+          "oak_desk"
+        ],
+        "healthy_after": false
+      },
+      "proof_png": "wave22_breadth12_04_check_missing_duplicates.png",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Asset packs",
+      "sub_feature": "pack manifest verify",
+      "parent_tally_if_flipped": "0/6 -> 1/6",
+      "api": "make_pack/verify_pack",
+      "named_test": "test_wave22_pack_manifest_verify",
+      "metrics": {
+        "pack": "kit.ashenpack",
+        "asset_count": 3,
+        "verify_ok": true,
+        "errors": [],
+        "extra": [],
+        "entry_path": "assets/props/brass_lamp.obj",
+        "sha256_prefix": "062b244e9ea579c8",
+        "total_size": 46
+      },
+      "proof_png": "wave22_breadth12_05_pack_manifest_verify.png",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Asset packs",
+      "sub_feature": "unpack import",
+      "parent_tally_if_flipped": "1/6 -> 2/6",
+      "api": "unpack_pack/import_pack",
+      "named_test": "test_wave22_unpack_import",
+      "metrics": {
+        "written": 4,
+        "unpacked_assets": 3,
+        "tags_survived": "hero",
+        "healthy": true,
+        "second_unpack_written": [],
+        "second_unpack_skipped": 4,
+        "import_search_lamp": [
+          "brass_lamp",
+          "steel_lamp"
+        ]
+      },
+      "proof_png": "wave22_breadth12_06_unpack_import.png",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Asset packs",
+      "sub_feature": "tamper zip slip refused",
+      "parent_tally_if_flipped": "2/6 -> 3/6",
+      "api": "verify_pack/unpack_pack",
+      "named_test": "test_wave22_tamper_zip_slip_refused",
+      "metrics": {
+        "tamper_ok": false,
+        "tamper_errors": [
+          "size mismatch: assets/props/brass_lamp.obj (16 != 12)"
+        ],
+        "extra": [
+          "assets/sneaky.obj"
+        ],
+        "unpack_refused": "pack tampered.zip failed verification: size mismatch: assetsbrass_lamp.obj (16 != 12). Pass verify=False to extract anyway.",
+        "zip_slip_refused": "refusing unsafe path in pack: ../escape.obj",
+        "escape_written": false
+      },
+      "proof_png": "wave22_breadth12_07_tamper_zip_slip_refused.png",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Asset packs",
+      "sub_feature": "pack author name",
+      "parent_tally_if_flipped": "3/6 -> 4/6",
+      "api": "AssetLibrary.manifest",
+      "named_test": "test_wave22_pack_author_name",
+      "metrics": {
+        "pack_name": "Wave22 Kit",
+        "author": "Wave22",
+        "pack_version": "3.2",
+        "license": "CC0",
+        "manifest_name": "Solo",
+        "manifest_author": "Ada",
+        "asset_author": "Wave22"
+      },
+      "proof_png": "wave22_breadth12_08_pack_author_name.png",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Asset packs",
+      "sub_feature": "inspect pack",
+      "parent_tally_if_flipped": "4/6 -> 5/6",
+      "api": "inspect_pack",
+      "named_test": "test_wave22_inspect_pack",
+      "metrics": {
+        "name": "Wave22 Kit",
+        "asset_count": 3,
+        "assets": [
+          "brass_lamp",
+          "oak_desk",
+          "steel_lamp"
+        ],
+        "total_size": 46,
+        "extracted_nothing": true,
+        "plain_zip_error": "plain.zip has no ashen-pack.json inside, so it is not an Ashen pack. Rebuild it with make_pack()."
+      },
+      "proof_png": "wave22_breadth12_09_inspect_pack.png",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Asset packs",
+      "sub_feature": "verify manifest",
+      "parent_tally_if_flipped": "5/6 -> 6/6 DONE",
+      "api": "verify_manifest",
+      "named_test": "test_wave22_verify_manifest",
+      "metrics": {
+        "ok_before": true,
+        "present": [
+          "props/brass_lamp.obj",
+          "props/oak_desk.glb",
+          "props/steel_lamp.glb"
+        ],
+        "dict_form_ok": true,
+        "changed_errors": [
+          "sha256 mismatch (changed): props/brass_lamp.obj"
+        ],
+        "missing_errors": [
+          "missing: props/oak_desk.glb"
+        ]
+      },
+      "proof_png": "wave22_breadth12_10_verify_manifest.png",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Relink / fix missing",
+      "sub_feature": "relink manual auto",
+      "parent_tally_if_flipped": "1/6 -> 2/6",
+      "api": "AssetLibrary.relink/auto_relink",
+      "named_test": "test_wave22_relink_manual_auto",
+      "metrics": {
+        "missing_before": [
+          "bell",
+          "brass_lamp"
+        ],
+        "dry_run_relinked": 2,
+        "dry_run_changed_nothing": true,
+        "auto_relinked": 2,
+        "still_missing": [],
+        "id_and_tags_kept": true,
+        "manual_extension_refused": "cannot relink 'oak-desk-09e6b861' (oak_desk.glb) to desk_v2.obj: different extension. Pass force=True if the file really was converted/renam",
+        "manual_forced_ok": true
+      },
+      "proof_png": "wave22_breadth12_11_relink_manual_auto.png",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Relink / fix missing",
+      "sub_feature": "ambiguous never guessed",
+      "parent_tally_if_flipped": "2/6 -> 3/6",
+      "api": "AssetLibrary.auto_relink/fix_missing",
+      "named_test": "test_wave22_ambiguous_never_guessed",
+      "metrics": {
+        "ambiguous_relinked": [],
+        "ambiguous_candidates": 2,
+        "still_missing": [
+          "dawn"
+        ],
+        "hash_relinked": 1,
+        "hash_how": "sha256",
+        "saved_and_reloaded_ok": true
+      },
+      "proof_png": "wave22_breadth12_12_ambiguous_never_guessed.png",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    }
+  ],
+  "row_count": 12,
+  "checks_all_true": true,
+  "contact_png": "wave22_breadth12_contact.png",
+  "checklist_final_edited": false,
+  "generated_ist": "2026-12-28T06:50:31+05:30",
+  "seconds": 0.43,
+  "note": "CHECKLIST-FINAL not edited; existing assets.py API only, no shared file edited"
+}

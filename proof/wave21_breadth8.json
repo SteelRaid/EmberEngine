@@ -1,0 +1,199 @@
+{
+  "wave": "wave21_breadth8",
+  "baseline_breadth": "481/1038",
+  "rows": [
+    {
+      "parent": "Compositor glare/bloom",
+      "sub_feature": "dark no glow",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "2/6 -> 3/6",
+      "named_test": "test_wave21_dark_no_glow",
+      "metrics": {
+        "dark_value": 0.2,
+        "threshold": 0.6,
+        "control_neighbour": 0.1421
+      },
+      "proof_png": "wave21_breadth8_01_dark_no_glow.png"
+    },
+    {
+      "parent": "Compositor glare/bloom",
+      "sub_feature": "strength zero identity",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "3/6 -> 4/6",
+      "named_test": "test_wave21_glare_strength_zero_identity",
+      "metrics": {
+        "identity": true,
+        "centre_screen": 1.0,
+        "centre_add": 1.3581
+      },
+      "proof_png": "wave21_breadth8_02_glare_strength_zero.png"
+    },
+    {
+      "parent": "Compositor glare/bloom",
+      "sub_feature": "tint alpha preserved",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "4/6 -> 5/6",
+      "named_test": "test_wave21_tint_alpha_preserved",
+      "metrics": {
+        "centre_rgba": [
+          1.2,
+          0.8,
+          0.8,
+          0.25
+        ]
+      },
+      "proof_png": "wave21_breadth8_03_tint_alpha_preserved.png"
+    },
+    {
+      "parent": "Color balance / grade",
+      "sub_feature": "lift gamma gain",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "2/6 -> 3/6",
+      "named_test": "test_wave21_lift_gamma_gain",
+      "metrics": {
+        "lift_025": 0.35,
+        "gamma_025": 0.5,
+        "gain_025": [
+          0.5,
+          0.25,
+          0.125
+        ]
+      },
+      "proof_png": "wave21_breadth8_04_lift_gamma_gain.png"
+    },
+    {
+      "parent": "Color balance / grade",
+      "sub_feature": "contrast control",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "3/6 -> 4/6",
+      "named_test": "test_wave21_contrast_control",
+      "metrics": {
+        "contrast0": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "contrast2": [
+          0.0,
+          0.5,
+          1.0
+        ]
+      },
+      "proof_png": "wave21_breadth8_05_contrast_control.png"
+    },
+    {
+      "parent": "Color balance / grade",
+      "sub_feature": "unknown preset choices",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "4/6 -> 5/6",
+      "named_test": "test_wave21_unknown_preset_choices",
+      "metrics": {
+        "presets_listed": [
+          "cinematic",
+          "clean",
+          "cool_night",
+          "dreamy",
+          "neon_glow",
+          "soft_glow",
+          "vignette",
+          "warm_film"
+        ],
+        "error_first_60": "unknown preset 'blockbuster'; choose from ['cinematic', 'cle"
+      },
+      "proof_png": "wave21_breadth8_06_unknown_preset_choices.png"
+    },
+    {
+      "parent": "Vignette / lens effects",
+      "sub_feature": "vignette strength zero",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "3/6 -> 4/6",
+      "named_test": "test_wave21_vignette_strength_zero",
+      "metrics": {
+        "identity": true,
+        "control_corner": 0.1694,
+        "control_centre": 0.8
+      },
+      "proof_png": "wave21_breadth8_07_vignette_strength_zero.png"
+    },
+    {
+      "parent": "Defocus compositor",
+      "sub_feature": "bad depth rejected",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "4/6 -> 5/6",
+      "named_test": "test_wave21_bad_depth_rejected",
+      "metrics": {
+        "errors": [
+          "depth map must be a 32x32 list/array of numbers",
+          "defocus focus_range must be > 0, got 0"
+        ],
+        "far_pixel": 0.5
+      },
+      "proof_png": "wave21_breadth8_08_bad_depth_rejected.png"
+    },
+    {
+      "parent": "Alpha over / keying",
+      "sub_feature": "offset clips",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "4/6 -> 5/6",
+      "named_test": "test_wave21_offset_clips",
+      "metrics": {
+        "landed": "rows0-1 cols3-4",
+        "fully_off_bg": true
+      },
+      "proof_png": "wave21_breadth8_09_offset_clips.png"
+    },
+    {
+      "parent": "Alpha over / keying",
+      "sub_feature": "premultiplied background",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "5/6 -> 6/6 DONE",
+      "named_test": "test_wave21_premultiplied_background",
+      "metrics": {
+        "premultiplied": [
+          1.0,
+          0.0,
+          0.0,
+          0.5
+        ],
+        "straight": [
+          0.5,
+          0.0,
+          0.0,
+          0.5
+        ]
+      },
+      "proof_png": "wave21_breadth8_10_premultiplied_background.png"
+    },
+    {
+      "parent": "Compositor pipeline code",
+      "sub_feature": "dict node specs",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "3/6 -> 4/6",
+      "named_test": "test_wave21_dict_node_specs",
+      "metrics": {
+        "dict_equals_nodes": true,
+        "neighbour": 0.1441
+      },
+      "proof_png": "wave21_breadth8_11_dict_node_specs.png"
+    },
+    {
+      "parent": "Color management",
+      "sub_feature": "srgb linear convert",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "3/6 -> 4/6",
+      "named_test": "test_wave21_srgb_linear_convert",
+      "metrics": {
+        "grey128_linear": 0.215861,
+        "half_linear": 0.214041,
+        "roundtrip_exact": true
+      },
+      "proof_png": "wave21_breadth8_12_srgb_linear_convert.png"
+    }
+  ],
+  "checks_all_true": true,
+  "contact_png": "wave21_breadth8_contact.png",
+  "generated_ist": "2026-12-28T06:23:21+05:30",
+  "freeze_ist": "07:40",
+  "seconds": 4.6,
+  "note": "CHECKLIST-FINAL not edited; existing API only, no shared file edited"
+}

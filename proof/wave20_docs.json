@@ -1,0 +1,34 @@
+{
+  "ok": true,
+  "tests_run": 11,
+  "failures": 0,
+  "errors": 0,
+  "cheat_sheet_bytes": 51149,
+  "cheat_sheet_lines": 877,
+  "wave18_modules": [
+    "wave18_a06ext",
+    "wave18_a10big_rig",
+    "wave18_a18speed"
+  ],
+  "wave18_named_in_cheat_sheet": [
+    "wave18_a06ext",
+    "wave18_a10big_rig",
+    "wave18_a18speed"
+  ],
+  "wave19_modules": [
+    "wave19_a04_materials",
+    "wave19_a07_modifiers",
+    "wave19_a08_animation",
+    "wave19_a09_hero_motion",
+    "wave19_a11_physics",
+    "wave19_a17_formats_external"
+  ],
+  "wave19_named_in_cheat_sheet": [
+    "wave19_a04_materials",
+    "wave19_a07_modifiers",
+    "wave19_a08_animation",
+    "wave19_a09_hero_motion",
+    "wave19_a11_physics",
+    "wave19_a17_formats_external"
+  ]
+}

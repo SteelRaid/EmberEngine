@@ -1,0 +1,14 @@
+{
+ "author": "wave17 procedural (CC0-style)",
+ "bounciness": 0.22,
+ "footprint_r": 0.55,
+ "friction": 0.8,
+ "height": 0.85,
+ "license": "CC0-1.0",
+ "mass": 55.0,
+ "parts": 4,
+ "source_uri": "external://cc0-pack/nature/rock_cluster.obj",
+ "triangles": 326,
+ "version": "1.3",
+ "vertices": 171
+}

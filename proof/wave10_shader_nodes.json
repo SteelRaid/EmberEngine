@@ -1,0 +1,118 @@
+{
+  "panels": {
+    "1 Glass BSDF": {
+      "centre": [
+        0.1508,
+        0.0088,
+        0.0053
+      ],
+      "centre_region_mean": [
+        0.1573,
+        0.0523,
+        0.0386
+      ]
+    },
+    "2 Transparent red": {
+      "centre": [
+        1.082,
+        0.0001,
+        0.0001
+      ],
+      "centre_region_mean": [
+        1.1312,
+        0.0002,
+        0.0001
+      ]
+    },
+    "3 Holdout": {
+      "centre": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "centre_region_mean": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "4 Principled Volume": {
+      "centre": [
+        0.8358,
+        0.6769,
+        0.6286
+      ],
+      "centre_region_mean": [
+        0.8491,
+        0.6833,
+        0.6348
+      ]
+    },
+    "5 Volume Absorption": {
+      "centre": [
+        0.0172,
+        0.0194,
+        0.0004
+      ],
+      "centre_region_mean": [
+        0.0179,
+        0.0488,
+        0.0006
+      ]
+    },
+    "6 Scatter+blackbody": {
+      "centre": [
+        1.9552,
+        0.3593,
+        0.0037
+      ],
+      "centre_region_mean": [
+        1.9913,
+        0.361,
+        0.006
+      ]
+    },
+    "7 Geometry position": {
+      "centre": [
+        0.0153,
+        0.0011,
+        1.1697
+      ],
+      "centre_region_mean": [
+        0.0532,
+        0.0371,
+        1.0783
+      ]
+    },
+    "8 ObjectInfo random": {
+      "centre": [
+        0.01,
+        0.0937,
+        0.734
+      ],
+      "centre_region_mean": [
+        0.0343,
+        0.1169,
+        0.6839
+      ]
+    }
+  },
+  "shadow_transmittance": {
+    "transparent_red": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "holdout": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "volume_absorption_green_d2": [
+      0.0183,
+      1.0,
+      0.0183
+    ]
+  },
+  "seconds": 25.4
+}

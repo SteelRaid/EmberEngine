@@ -1,0 +1,200 @@
+{
+  "wave": 21,
+  "agent": "A20",
+  "sub": 3,
+  "topic": "structured self-fix errors + per-axis scale",
+  "errors_before": [
+    {
+      "code": "E_UNKNOWN_KEY",
+      "what": "items[1]: unknown key 'colour'. Did you mean 'color'? Valid keys: align, at, bevel, color, depth, font, height, letter_spacing, line_spacing, material, name, profile, radius, resolution, rotate, scale, shadow, shape, shear, sides, size, text, texture, tube, width, word_spacing.",
+      "where": "items[1].colour",
+      "fix": "rename 'colour' to 'color'",
+      "try_this": "color",
+      "message": "items[1]: unknown key 'colour'. Did you mean 'color'? Valid keys: align, at, bevel, color, depth, font, height, letter_spacing, line_spacing, material, name, profile, radius, resolution, rotate, scale, shadow, shape, shear, sides, size, text, texture, tube, width, word_spacing."
+    },
+    {
+      "code": "E_UNKNOWN_SHAPE",
+      "what": "items[1]: unknown shape 'sphre'. Did you mean 'sphere'? Valid: box, cube, cylinder, cone, sphere, ball, torus, ring, vase, column, prism, roof, text.",
+      "where": "items[1].shape",
+      "fix": "use 'sphere' instead of 'sphre'",
+      "try_this": "sphere",
+      "message": "items[1]: unknown shape 'sphre'. Did you mean 'sphere'? Valid: box, cube, cylinder, cone, sphere, ball, torus, ring, vase, column, prism, roof, text."
+    }
+  ],
+  "applied": [
+    {
+      "code": "E_UNKNOWN_KEY",
+      "where": "items[1].colour",
+      "from": "colour",
+      "to": "color"
+    },
+    {
+      "code": "E_UNKNOWN_SHAPE",
+      "where": "items[1].shape",
+      "from": "sphre",
+      "to": "sphere"
+    }
+  ],
+  "spec": {
+    "lighting": "sunset",
+    "ground": "sand",
+    "camera": "hero",
+    "target": [
+      0,
+      0,
+      1.0
+    ],
+    "distance": 10,
+    "items": [
+      {
+        "shape": "box",
+        "size": [
+          5,
+          2.4,
+          0.4
+        ],
+        "color": "terracotta",
+        "name": "plinth"
+      },
+      {
+        "shape": "sphere",
+        "radius": 0.8,
+        "at": [
+          -1.8,
+          0,
+          0.4
+        ],
+        "material": "glossy",
+        "name": "uniform",
+        "color": "teal"
+      },
+      {
+        "shape": "sphere",
+        "radius": 0.8,
+        "at": [
+          0,
+          0,
+          0.4
+        ],
+        "scale": [
+          1.3,
+          0.15,
+          1.3
+        ],
+        "material": "gold",
+        "name": "disc"
+      },
+      {
+        "shape": "sphere",
+        "radius": 0.8,
+        "at": [
+          1.8,
+          0,
+          0.4
+        ],
+        "scale": [
+          0.45,
+          0.45,
+          1.6
+        ],
+        "color": "lapis",
+        "material": "glossy",
+        "name": "tall"
+      }
+    ]
+  },
+  "preview_bounds": {
+    "min": [
+      -2.6,
+      -1.2,
+      0
+    ],
+    "max": [
+      2.5,
+      1.2,
+      2.96
+    ],
+    "note": "approx, ignoring rotate"
+  },
+  "scene_objects": 5,
+  "transform_diagonals": [
+    [
+      1.0,
+      1.0,
+      1.0
+    ],
+    [
+      1.0,
+      1.0,
+      1.0
+    ],
+    [
+      1.0,
+      1.0,
+      1.0
+    ],
+    [
+      1.3,
+      0.15,
+      1.3
+    ],
+    [
+      0.45,
+      0.45,
+      1.6
+    ]
+  ],
+  "never_guesses": [
+    {
+      "code": "E_UNKNOWN_LIGHTING_PRESET",
+      "what": "spec: unknown lighting preset 'midnight'. Did you mean 'morning'? Valid: noon, morning, sunset, overcast, dramatic, studio.",
+      "where": "lighting",
+      "fix": "use 'morning' instead of 'midnight'",
+      "try_this": "morning",
+      "message": "spec: unknown lighting preset 'midnight'. Did you mean 'morning'? Valid: noon, morning, sunset, overcast, dramatic, studio."
+    },
+    {
+      "code": "E_BAD_SCALE",
+      "what": "items[0]: scale must be a positive number or [x, y, z] positive numbers, got [1, 0, 1]. Example: \"scale\": 2 or \"scale\": [1, 0.15, 1].",
+      "where": "items[0].scale",
+      "fix": "use a positive number for uniform scale, or [x, y, z] positive numbers for per-axis scale",
+      "try_this": "\"scale\": [1, 0.15, 1]",
+      "message": "items[0]: scale must be a positive number or [x, y, z] positive numbers, got [1, 0, 1]. Example: \"scale\": 2 or \"scale\": [1, 0.15, 1]."
+    }
+  ],
+  "object_pixels": {
+    "ground": {
+      "pixels": 285707,
+      "bbox_w": 960,
+      "bbox_h": 402
+    },
+    "plinth": {
+      "pixels": 31656,
+      "bbox_w": 401,
+      "bbox_h": 163
+    },
+    "uniform": {
+      "pixels": 9052,
+      "bbox_w": 105,
+      "bbox_h": 110
+    },
+    "disc": {
+      "pixels": 15651,
+      "bbox_w": 133,
+      "bbox_h": 152
+    },
+    "tall": {
+      "pixels": 9803,
+      "bbox_w": 62,
+      "bbox_h": 205
+    }
+  },
+  "png": {
+    "file": "wave21_a20_errors.png",
+    "width": 960,
+    "height": 540,
+    "bytes": 27914,
+    "sha256": "25cedb7a32e23c3d9939a9b49ebd441f777e848edfce624fa47634fdd0d13802"
+  },
+  "ok": true
+}

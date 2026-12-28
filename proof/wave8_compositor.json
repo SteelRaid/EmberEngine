@@ -1,0 +1,31 @@
+{
+ "input": "proof/golden.png",
+ "size": [
+  320,
+  180
+ ],
+ "blur_sharpness_ratio": 0.703,
+ "blur_x_only_sharpness_ratio": 0.759,
+ "denoise_rmse_noisy_vs_clean": 0.1171,
+ "denoise_rmse_denoised_vs_clean": 0.0344,
+ "transform_mean_abs_diff": 0.081,
+ "transform_corner_transparent_black": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "blend_softlight_mean_abs_diff": 0.0927,
+ "blend_screen_glow_brightens": [
+  0.5586,
+  0.6883
+ ],
+ "file_output_written": "wave8_file_output_0001.png",
+ "file_output_reopen_max_err": 0.002,
+ "describe_wave8_nodes": [
+  "blend/mix",
+  "blur",
+  "denoise",
+  "file_output",
+  "transform"
+ ]
+}

@@ -1,0 +1,265 @@
+{
+  "wave": "wave18_breadth2",
+  "rows": [
+    {
+      "area": "8 Animation",
+      "parent": "Easing library",
+      "sub_feature": "easing known values",
+      "named_test": "test_known_values",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "at_t_0.5": {
+          "linear": 0.5,
+          "ease_in": 0.25,
+          "ease_out": 0.75,
+          "smoothstep": 0.5,
+          "ease_in_out_cubic": 0.5
+        },
+        "linear_at_0.3": 0.3,
+        "endpoints_all_0_1": true
+      },
+      "proof_png": "wave18_breadth2_a1_easing_known_values.png"
+    },
+    {
+      "area": "8 Animation",
+      "parent": "Keyframe tracks",
+      "sub_feature": "linear scalar vector keys",
+      "named_test": "test_linear_scalar_and_vector",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "scalar_at_1": 5.0,
+        "vector_at_1": [
+          1.0,
+          2.0,
+          3.0
+        ],
+        "vector_at_0.5": [
+          0.5,
+          1.0,
+          1.5
+        ]
+      },
+      "proof_png": "wave18_breadth2_a2_linear_scalar_vector_keys.png"
+    },
+    {
+      "area": "9 NLA, Constraints, Drivers",
+      "parent": "NLA strips",
+      "sub_feature": "strip blend in out",
+      "named_test": "test_replace_blends_against_base_and_lower",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "no blend": [
+          100.0,
+          100.0,
+          100.0,
+          100.0,
+          100.0
+        ],
+        "blend_in=2": [
+          0,
+          15.625,
+          50.0,
+          84.375,
+          100.0
+        ],
+        "blend_out=2": [
+          100.0,
+          84.375,
+          50.0,
+          15.625,
+          0
+        ]
+      },
+      "proof_png": "wave18_breadth2_a3_strip_blend_in_out.png"
+    },
+    {
+      "area": "9 NLA, Constraints, Drivers",
+      "parent": "NLA strips",
+      "sub_feature": "strip weight mute solo",
+      "named_test": "test_blend_out_and_weight_and_mute_solo",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "weight1_x": 100.0,
+        "weight05_x": 50.0,
+        "muted_channels": [
+          "arm"
+        ],
+        "solo_channels": [
+          "arm"
+        ]
+      },
+      "proof_png": "wave18_breadth2_a4_strip_weight_mute_solo.png"
+    },
+    {
+      "area": "10 Rigging, Skinning, Shape Keys",
+      "parent": "FK posing",
+      "sub_feature": "child does not move parent",
+      "named_test": "test_child_rotation_does_not_move_parent",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "upper_tail": [
+          0.3,
+          0.0,
+          1.4
+        ],
+        "fore_tail": [
+          0.3,
+          0.0,
+          1.15
+        ],
+        "hand_tail": [
+          0.3,
+          0.0,
+          1.0
+        ]
+      },
+      "proof_png": "wave18_breadth2_r1_child_does_not_move_parent.png"
+    },
+    {
+      "area": "10 Rigging, Skinning, Shape Keys",
+      "parent": "Skinning weights",
+      "sub_feature": "full weight follows bone",
+      "named_test": "test_full_weight_follows_bone",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "elbow_vert": [
+          0.0,
+          0.0,
+          1.7
+        ],
+        "offset_vert": [
+          0.0,
+          0.1,
+          1.7
+        ]
+      },
+      "proof_png": "wave18_breadth2_r2_full_weight_follows_bone.png"
+    },
+    {
+      "area": "10 Rigging, Skinning, Shape Keys",
+      "parent": "Skinning weights",
+      "sub_feature": "auto weights distance",
+      "named_test": "test_auto_weights",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "weights": [
+          {
+            "upper": 1.0,
+            "fore": 0.0
+          },
+          {
+            "fore": 0.9996,
+            "hand": 0.0004
+          },
+          {
+            "upper": 0.5,
+            "fore": 0.5
+          }
+        ]
+      },
+      "proof_png": "wave18_breadth2_r3_auto_weights_distance.png"
+    },
+    {
+      "area": "11 Rigid Body & Particles",
+      "parent": "Body-body collision",
+      "sub_feature": "two balls momentum",
+      "named_test": "test_two_balls_collide_and_exchange_momentum",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "final_vx": [
+          -2.0,
+          2.0
+        ],
+        "final_x": [
+          -3.0,
+          3.0
+        ]
+      },
+      "proof_png": "wave18_breadth2_p1_two_balls_momentum.png"
+    },
+    {
+      "area": "11 Rigid Body & Particles",
+      "parent": "Particle emitter core",
+      "sub_feature": "emitter rate fractional",
+      "named_test": "test_rate_accumulates_fractionally",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "counts_rate7": [
+          0,
+          1,
+          2,
+          2,
+          3,
+          4,
+          4,
+          5,
+          6,
+          7
+        ],
+        "count_rate10_after_1s": 10
+      },
+      "proof_png": "wave18_breadth2_p2_emitter_rate_fractional.png"
+    },
+    {
+      "area": "11 Rigid Body & Particles",
+      "parent": "Particle emitter core",
+      "sub_feature": "max particles cap",
+      "named_test": "test_max_particles_cap",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "capped_after_step": 50,
+        "capped_after_burst100": 50,
+        "control_max5000_after_0.1s": 1000
+      },
+      "proof_png": "wave18_breadth2_p3_max_particles_cap.png"
+    },
+    {
+      "area": "18 Output, Video, Timeline (VSE)",
+      "parent": "Output presets",
+      "sub_feature": "custom preset",
+      "named_test": "test_custom_preset_job_survives_reload",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "width": 720,
+        "height": 1280,
+        "fps": 30.0,
+        "named_shorts": [
+          1080,
+          1920,
+          60
+        ],
+        "exact_file": "wave18_breadth2_custom_exact_720x1280.png"
+      },
+      "proof_png": "wave18_breadth2_o1_custom_preset.png"
+    },
+    {
+      "area": "18 Output, Video, Timeline (VSE)",
+      "parent": "Safe areas / captions",
+      "sub_feature": "safe area 4k scale",
+      "named_test": "test_safe_area_scales_to_4k",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "shorts_rect": {
+          "x": 43,
+          "y": 134,
+          "width": 875,
+          "height": 1402
+        },
+        "shorts_4k_rect": {
+          "x": 86,
+          "y": 269,
+          "width": 1750,
+          "height": 2803
+        },
+        "x_width_exact_double": true,
+        "y_height_double_within_1px_rounding": true
+      },
+      "proof_png": "wave18_breadth2_o2_safe_area_4k_scale.png"
+    }
+  ],
+  "row_count": 12,
+  "contact_sheet": "wave18_breadth2_contact.png",
+  "checklist_final_edited": false,
+  "seconds": 3.31,
+  "checks_all_true": true
+}

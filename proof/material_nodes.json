@@ -1,0 +1,468 @@
+{
+ "tiles": [
+  {
+   "label": "wax SSS backlit (subsurface)",
+   "mean_linear_rgb": [
+    0.311,
+    0.2038,
+    0.2051
+   ],
+   "peak_linear_rgb": [
+    2.7383,
+    2.1274,
+    2.4175
+   ],
+   "rays": 1896660,
+   "params": {
+    "name": "principled_1",
+    "base_color": "#f2e3c2",
+    "roughness": 0.45,
+    "metallic": 0.0,
+    "subsurface": 1.0,
+    "subsurface_color": "#e8862e",
+    "subsurface_radius": [
+     1.6,
+     0.8,
+     0.4
+    ],
+    "coat": 0.0,
+    "coat_roughness": 0.08,
+    "sheen": 0.0,
+    "sheen_color": "#ffffff",
+    "sheen_roughness": 0.5,
+    "anisotropy": 0.0,
+    "specular_tint_amount": 0.0,
+    "thin_film": 0.0,
+    "thin_film_thickness_nm": 400.0,
+    "ior": 1.45,
+    "emission": "#000000",
+    "emission_strength": 0.0
+   },
+   "graph": {
+    "name": "wax",
+    "output": "principled_1",
+    "nodes": [
+     {
+      "id": "principled_1",
+      "type": "principled",
+      "inputs": {
+       "base_color": "#f2e3c2",
+       "roughness": 0.45,
+       "metallic": 0.0,
+       "subsurface": 1.0,
+       "subsurface_color": "#e8862e",
+       "coat": 0.0,
+       "coat_roughness": 0.08,
+       "sheen": 0.0,
+       "sheen_color": "#ffffff",
+       "sheen_roughness": 0.5,
+       "anisotropy": 0.0,
+       "thin_film": 0.0,
+       "emission": "#000000",
+       "emission_strength": 0.0,
+       "specular_tint": 0.0
+      },
+      "params": {
+       "subsurface_radius": [
+        1.6,
+        0.8,
+        0.4
+       ],
+       "thin_film_thickness_nm": 400.0
+      }
+     }
+    ],
+    "groups": {}
+   }
+  },
+  {
+   "label": "car_paint (clearcoat)",
+   "mean_linear_rgb": [
+    0.1472,
+    0.1561,
+    0.1986
+   ],
+   "peak_linear_rgb": [
+    9.2346,
+    8.7862,
+    8.1636
+   ],
+   "rays": 1829068,
+   "params": {
+    "name": "principled_1",
+    "base_color": "#8c1626",
+    "roughness": 0.42,
+    "metallic": 0.25,
+    "subsurface": 0.0,
+    "subsurface_color": "#e8a58c",
+    "subsurface_radius": [
+     1.0,
+     0.35,
+     0.2
+    ],
+    "coat": 1.0,
+    "coat_roughness": 0.05,
+    "sheen": 0.0,
+    "sheen_color": "#ffffff",
+    "sheen_roughness": 0.5,
+    "anisotropy": 0.0,
+    "specular_tint_amount": 0.6,
+    "thin_film": 0.0,
+    "thin_film_thickness_nm": 400.0,
+    "ior": 1.45,
+    "emission": "#000000",
+    "emission_strength": 0.0
+   },
+   "graph": {
+    "name": "car_paint",
+    "output": "principled_1",
+    "nodes": [
+     {
+      "id": "principled_1",
+      "type": "principled",
+      "inputs": {
+       "base_color": "#8c1626",
+       "roughness": 0.42,
+       "metallic": 0.25,
+       "subsurface": 0.0,
+       "subsurface_color": "#e8a58c",
+       "coat": 1.0,
+       "coat_roughness": 0.05,
+       "sheen": 0.0,
+       "sheen_color": "#ffffff",
+       "sheen_roughness": 0.5,
+       "anisotropy": 0.0,
+       "thin_film": 0.0,
+       "emission": "#000000",
+       "emission_strength": 0.0,
+       "specular_tint": 0.6
+      },
+      "params": {
+       "subsurface_radius": [
+        1.0,
+        0.35,
+        0.2
+       ],
+       "thin_film_thickness_nm": 400.0
+      }
+     }
+    ],
+    "groups": {}
+   }
+  },
+  {
+   "label": "velvet (sheen)",
+   "mean_linear_rgb": [
+    0.1341,
+    0.1525,
+    0.215
+   ],
+   "peak_linear_rgb": [
+    0.9653,
+    1.2339,
+    1.6129
+   ],
+   "rays": 1817369,
+   "params": {
+    "name": "principled_1",
+    "base_color": "#4a145e",
+    "roughness": 0.92,
+    "metallic": 0.0,
+    "subsurface": 0.0,
+    "subsurface_color": "#e8a58c",
+    "subsurface_radius": [
+     1.0,
+     0.35,
+     0.2
+    ],
+    "coat": 0.0,
+    "coat_roughness": 0.08,
+    "sheen": 1.0,
+    "sheen_color": "#c77dff",
+    "sheen_roughness": 0.45,
+    "anisotropy": 0.0,
+    "specular_tint_amount": 0.0,
+    "thin_film": 0.0,
+    "thin_film_thickness_nm": 400.0,
+    "ior": 1.45,
+    "emission": "#000000",
+    "emission_strength": 0.0
+   },
+   "graph": {
+    "name": "velvet",
+    "output": "principled_1",
+    "nodes": [
+     {
+      "id": "principled_1",
+      "type": "principled",
+      "inputs": {
+       "base_color": "#4a145e",
+       "roughness": 0.92,
+       "metallic": 0.0,
+       "subsurface": 0.0,
+       "subsurface_color": "#e8a58c",
+       "coat": 0.0,
+       "coat_roughness": 0.08,
+       "sheen": 1.0,
+       "sheen_color": "#c77dff",
+       "sheen_roughness": 0.45,
+       "anisotropy": 0.0,
+       "thin_film": 0.0,
+       "emission": "#000000",
+       "emission_strength": 0.0,
+       "specular_tint": 0.0
+      },
+      "params": {
+       "subsurface_radius": [
+        1.0,
+        0.35,
+        0.2
+       ],
+       "thin_film_thickness_nm": 400.0
+      }
+     }
+    ],
+    "groups": {}
+   }
+  },
+  {
+   "label": "oil_slick (thin film)",
+   "mean_linear_rgb": [
+    0.1262,
+    0.157,
+    0.1982
+   ],
+   "peak_linear_rgb": [
+    10.2084,
+    20.4018,
+    24.1118
+   ],
+   "rays": 1802923,
+   "params": {
+    "name": "principled_1",
+    "base_color": "#20242c",
+    "roughness": 0.18,
+    "metallic": 0.0,
+    "subsurface": 0.0,
+    "subsurface_color": "#e8a58c",
+    "subsurface_radius": [
+     1.0,
+     0.35,
+     0.2
+    ],
+    "coat": 0.9,
+    "coat_roughness": 0.06,
+    "sheen": 0.0,
+    "sheen_color": "#ffffff",
+    "sheen_roughness": 0.5,
+    "anisotropy": 0.0,
+    "specular_tint_amount": 0.0,
+    "thin_film": 0.95,
+    "thin_film_thickness_nm": 520.0,
+    "ior": 1.45,
+    "emission": "#000000",
+    "emission_strength": 0.0
+   },
+   "graph": {
+    "name": "oil_slick",
+    "output": "principled_1",
+    "nodes": [
+     {
+      "id": "principled_1",
+      "type": "principled",
+      "inputs": {
+       "base_color": "#20242c",
+       "roughness": 0.18,
+       "metallic": 0.0,
+       "subsurface": 0.0,
+       "subsurface_color": "#e8a58c",
+       "coat": 0.9,
+       "coat_roughness": 0.06,
+       "sheen": 0.0,
+       "sheen_color": "#ffffff",
+       "sheen_roughness": 0.5,
+       "anisotropy": 0.0,
+       "thin_film": 0.95,
+       "emission": "#000000",
+       "emission_strength": 0.0,
+       "specular_tint": 0.0
+      },
+      "params": {
+       "subsurface_radius": [
+        1.0,
+        0.35,
+        0.2
+       ],
+       "thin_film_thickness_nm": 520.0
+      }
+     }
+    ],
+    "groups": {}
+   }
+  },
+  {
+   "label": "brushed_steel (anisotropy)",
+   "mean_linear_rgb": [
+    0.1471,
+    0.1817,
+    0.2306
+   ],
+   "peak_linear_rgb": [
+    0.9705,
+    1.2397,
+    1.6193
+   ],
+   "rays": 1830902,
+   "params": {
+    "name": "principled_1",
+    "base_color": "#b9bfc6",
+    "roughness": 0.38,
+    "metallic": 0.95,
+    "subsurface": 0.0,
+    "subsurface_color": "#e8a58c",
+    "subsurface_radius": [
+     1.0,
+     0.35,
+     0.2
+    ],
+    "coat": 0.0,
+    "coat_roughness": 0.08,
+    "sheen": 0.0,
+    "sheen_color": "#ffffff",
+    "sheen_roughness": 0.5,
+    "anisotropy": 0.85,
+    "specular_tint_amount": 0.0,
+    "thin_film": 0.0,
+    "thin_film_thickness_nm": 400.0,
+    "ior": 1.45,
+    "emission": "#000000",
+    "emission_strength": 0.0
+   },
+   "graph": {
+    "name": "brushed_steel",
+    "output": "principled_1",
+    "nodes": [
+     {
+      "id": "principled_1",
+      "type": "principled",
+      "inputs": {
+       "base_color": "#b9bfc6",
+       "roughness": 0.38,
+       "metallic": 0.95,
+       "subsurface": 0.0,
+       "subsurface_color": "#e8a58c",
+       "coat": 0.0,
+       "coat_roughness": 0.08,
+       "sheen": 0.0,
+       "sheen_color": "#ffffff",
+       "sheen_roughness": 0.5,
+       "anisotropy": 0.85,
+       "thin_film": 0.0,
+       "emission": "#000000",
+       "emission_strength": 0.0,
+       "specular_tint": 0.0
+      },
+      "params": {
+       "subsurface_radius": [
+        1.0,
+        0.35,
+        0.2
+       ],
+       "thin_film_thickness_nm": 400.0
+      }
+     }
+    ],
+    "groups": {}
+   }
+  },
+  {
+   "label": "fresnel_mix graph per-fragment",
+   "mean_linear_rgb": [
+    0.139,
+    0.1671,
+    0.2112
+   ],
+   "peak_linear_rgb": [
+    0.512,
+    0.5584,
+    0.5941
+   ],
+   "rays": 0,
+   "params": {
+    "name": "principled_1->principled_2",
+    "base_color": "#617182",
+    "roughness": 0.6467726887453015,
+    "metallic": 0.09831172500447481,
+    "subsurface": 0.0,
+    "subsurface_color": "#e8a58c",
+    "subsurface_radius": [
+     1.0,
+     0.35,
+     0.2
+    ],
+    "coat": 0.0,
+    "coat_roughness": 0.08,
+    "sheen": 0.0,
+    "sheen_color": "#ffffff",
+    "sheen_roughness": 0.5,
+    "anisotropy": 0.0,
+    "specular_tint_amount": 0.0,
+    "thin_film": 0.0,
+    "thin_film_thickness_nm": 400.0,
+    "ior": 1.45,
+    "emission": "#000000",
+    "emission_strength": 0.0
+   },
+   "graph": {
+    "name": "fresnel_mix",
+    "output": "mix_shader_4",
+    "nodes": [
+     {
+      "id": "principled_1",
+      "type": "principled",
+      "inputs": {
+       "base_color": "#46586b",
+       "roughness": 0.75
+      },
+      "params": {}
+     },
+     {
+      "id": "principled_2",
+      "type": "principled",
+      "inputs": {
+       "base_color": "#e8f2fa",
+       "roughness": 0.12,
+       "metallic": 0.6
+      },
+      "params": {}
+     },
+     {
+      "id": "fresnel_3",
+      "type": "fresnel",
+      "inputs": {
+       "ior": 1.45
+      },
+      "params": {}
+     },
+     {
+      "id": "mix_shader_4",
+      "type": "mix_shader",
+      "inputs": {
+       "shader1": {
+        "link": "principled_1"
+       },
+       "shader2": {
+        "link": "principled_2"
+       },
+       "fac": {
+        "link": "fresnel_3"
+       }
+      },
+      "params": {}
+     }
+    ],
+    "groups": {}
+   }
+  }
+ ]
+}

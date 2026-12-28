@@ -1,0 +1,278 @@
+{
+  "wave": "wave16 A03 HDRI IBL + kelvin/power lights",
+  "scene": "unseen chrome orrery atrium: chrome orb, 2 tilted gold/copper rings, roughness-gradient metal row x5, copper/gold flank spheres, 4 columns, 2 cones, 2 vases, back wall, stepped plinth, dark ground",
+  "world": {
+    "name": "orrery_atrium",
+    "source": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a03_world.hdr",
+    "strength": 0.55,
+    "rotation_deg": 25.0,
+    "kelvin": null,
+    "tint": null,
+    "background_strength": 0.95,
+    "diffuse_strength": 1.0,
+    "specular_strength": 1.0,
+    "env_size": [
+      512,
+      256
+    ]
+  },
+  "world_hdr_file": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_a03_world.hdr",
+  "bake": {
+    "env_size": [
+      512,
+      256
+    ],
+    "base_size": [
+      256,
+      128
+    ],
+    "levels": 6,
+    "samples_per_texel": 64,
+    "strength": 0.55,
+    "rotation_deg": 25.0,
+    "mean_radiance": [
+      0.3879,
+      0.2321,
+      0.177
+    ],
+    "peak_radiance": 19.558,
+    "dominant_direction": [
+      0.376,
+      -0.301,
+      0.876
+    ],
+    "irradiance_up": [
+      1.8534,
+      1.1482,
+      0.9919
+    ],
+    "irradiance_down": [
+      1.0377,
+      0.5663,
+      0.2781
+    ],
+    "atlas_size": [
+      256,
+      252
+    ],
+    "atlas_bytes": 774144
+  },
+  "lights": [
+    {
+      "name": "sun_5600k",
+      "kind": "sun",
+      "kelvin": 5600,
+      "power_blender": 1.0,
+      "unit": "W/m2",
+      "power_multilight": 1.0,
+      "hex_srgb": "#ffefe4"
+    },
+    {
+      "name": "key_softbox_2700k",
+      "kind": "area",
+      "kelvin": 2700,
+      "power_blender": 90.0,
+      "unit": "W",
+      "power_multilight": 28.6479,
+      "hex_srgb": "#ffad59"
+    },
+    {
+      "name": "spot_3200k",
+      "kind": "spot",
+      "kelvin": 3200,
+      "power_blender": 16.0,
+      "unit": "W",
+      "power_multilight": 38.3393,
+      "hex_srgb": "#ffbd7b"
+    },
+    {
+      "name": "candle_1900k",
+      "kind": "point",
+      "kelvin": 1900,
+      "power_blender": 30.0,
+      "unit": "W",
+      "power_multilight": 2.3873,
+      "hex_srgb": "#ff8400"
+    },
+    {
+      "name": "cool_7500k",
+      "kind": "point",
+      "kelvin": 7500,
+      "power_blender": 45.0,
+      "unit": "W",
+      "power_multilight": 3.581,
+      "hex_srgb": "#ebecff"
+    },
+    {
+      "name": "top_4500k",
+      "kind": "area",
+      "kelvin": 4500,
+      "power_blender": 70.0,
+      "unit": "W",
+      "power_multilight": 22.2817,
+      "hex_srgb": "#ffdebc"
+    }
+  ],
+  "atlas": {
+    "tiles_used": 14,
+    "capacity": 16,
+    "shadow_lights": [
+      "key_softbox_2700k",
+      "spot_3200k",
+      "candle_1900k",
+      "cool_7500k"
+    ],
+    "dropped": [],
+    "caster_vertices": 56124,
+    "atlas_ms": 1796.26
+  },
+  "budget_predeclared": {
+    "bake_s_max": 20.0,
+    "hero_median_s_max": 8.0,
+    "wall_s_max": 240.0,
+    "peak_rss_mib_max": 800.0,
+    "freeze_heavy_before": "08:00 IST"
+  },
+  "measured": {
+    "bake_s": 2.68,
+    "hero_frame_ms_median_of_3": 4597.5,
+    "hero_frame_ms_all": [
+      4296.6,
+      6096.4,
+      4597.5
+    ],
+    "wall_s": 55.2,
+    "peak_rss_mib": 238.2,
+    "started_ist": "2026-12-28T02:46:23+05:30",
+    "finished_ist": "2026-12-28T02:47:09+05:30"
+  },
+  "hero": {
+    "size": [
+      1280,
+      720
+    ],
+    "unique_colours": 28855,
+    "mean_rgb": [
+      134.5,
+      115.0,
+      102.4
+    ],
+    "clipped_frac": 0.0015,
+    "black_frac": 0.0
+  },
+  "ibl_off": {
+    "size": [
+      1280,
+      720
+    ],
+    "unique_colours": 23296,
+    "mean_rgb": [
+      105.4,
+      99.6,
+      97.7
+    ],
+    "clipped_frac": 0.0011,
+    "black_frac": 0.0
+  },
+  "lights_off": {
+    "size": [
+      1280,
+      720
+    ],
+    "unique_colours": 17307,
+    "mean_rgb": [
+      129.1,
+      111.3,
+      97.3
+    ],
+    "clipped_frac": 0.0007,
+    "black_frac": 0.0
+  },
+  "both_off": {
+    "size": [
+      1280,
+      720
+    ],
+    "unique_colours": 8459,
+    "mean_rgb": [
+      97.9,
+      95.6,
+      92.9
+    ],
+    "clipped_frac": 0.0003,
+    "black_frac": 0.0
+  },
+  "kelvin_6500": {
+    "size": [
+      1280,
+      720
+    ],
+    "unique_colours": 19841,
+    "mean_rgb": [
+      134.5,
+      120.7,
+      114.8
+    ],
+    "clipped_frac": 0.002,
+    "black_frac": 0.0
+  },
+  "diff_hero_vs_ibl_off": {
+    "changed_px_gt8": 811306,
+    "mean_abs_diff": 18.4
+  },
+  "diff_hero_vs_lights_off": {
+    "changed_px_gt8": 340008,
+    "mean_abs_diff": 10.79
+  },
+  "diff_hero_vs_both_off": {
+    "changed_px_gt8": 917838,
+    "mean_abs_diff": 27.99
+  },
+  "diff_hero_vs_kelvin_6500": {
+    "changed_px_gt8": 483789,
+    "mean_abs_diff": 6.06
+  },
+  "sky_rows_mean_abs_diff_ibl": 56.77,
+  "mean_r_over_b": {
+    "hero": 1.313,
+    "kelvin_6500": 1.172
+  },
+  "power_double_mean": 133.05,
+  "hero_mean": 117.29,
+  "objects_in_scene": 38,
+  "device": {
+    "GL_VENDOR": "Mesa",
+    "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+    "GL_MAX_TEXTURE_SIZE": "16384",
+    "GL_MAX_SAMPLES": "4"
+  },
+  "honest_limits": [
+    "one world HDRI, no probes/occlusion (AO term only)",
+    "equirect prefilter atlas: pole pinch + seam clamp, not cubemap",
+    "HDRI background not ray-traced (no refraction of env)",
+    "EXR env files unsupported (textures.py limit)",
+    "kelvin colour max-normalised, not absolute spectral radiance",
+    "multilight.py patch_surface_fragment is stale vs current core surface.frag; wave16 carries the current-frag patch"
+  ],
+  "checks": {
+    "hero_1280x720": true,
+    "hero_rich_not_black": true,
+    "hero_not_blown_out": true,
+    "ibl_on_off_moves_pixels": true,
+    "lights_on_off_moves_pixels": true,
+    "both_off_differs_and_darker": true,
+    "hdri_background_visible_sky_rows": true,
+    "kelvin_swap_moves_pixels_and_cools": true,
+    "double_power_brightens": true,
+    "atlas_14_of_16_no_dropped": true,
+    "hdri_hdr_roundtrip_peak": true,
+    "irradiance_up_gt_down": true,
+    "bake_within_budget": true,
+    "hero_median_within_budget": true,
+    "wall_within_budget": true,
+    "peak_rss_within_budget": true,
+    "freeze_heavy_before_0800_ist": true
+  },
+  "all_checks_pass": true
+}

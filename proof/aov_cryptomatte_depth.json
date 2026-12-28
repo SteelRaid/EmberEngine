@@ -1,0 +1,162 @@
+{
+  "render_seconds": 1.82,
+  "resolution": [
+    320,
+    180
+  ],
+  "passes": [
+    "color",
+    "depth",
+    "normal",
+    "object_id",
+    "emission",
+    "mist",
+    "uv",
+    "vector",
+    "position",
+    "diffuse",
+    "glossy",
+    "transmission",
+    "volume",
+    "ao",
+    "shadow",
+    "environment",
+    "material_id",
+    "albedo",
+    "diffuse_color",
+    "glossy_color"
+  ],
+  "pass_count": 20,
+  "aov_types": {
+    "heat": "value",
+    "tint": "color"
+  },
+  "materials": [
+    {
+      "id": 1,
+      "label": "stone",
+      "objects": [
+        "ground"
+      ]
+    },
+    {
+      "id": 2,
+      "label": "clay",
+      "objects": [
+        "matte"
+      ]
+    },
+    {
+      "id": 3,
+      "label": "metal",
+      "objects": [
+        "gold",
+        "lamp"
+      ]
+    },
+    {
+      "id": 4,
+      "label": "glass",
+      "objects": [
+        "glass"
+      ]
+    }
+  ],
+  "ao": {
+    "min": 0.5555670857429504,
+    "ground_mean": 0.9979012608528137,
+    "ground_min": 0.5555670857429504,
+    "sky_is_1": true
+  },
+  "shadow": {
+    "rays": 40956,
+    "shadowed_hit_pixels": 2007,
+    "ground_lit_fraction": 0.9758612873980055
+  },
+  "environment_sky_max_error": 0.0,
+  "environment_hit_max": 0.0,
+  "light_reconstruction_max_error_on_hits": 4.76837158203125e-07,
+  "aov_heat_gold_mean": 0.8999999761581421,
+  "cryptomatte_object": {
+    "glass": {
+      "coverage_px": 1523.25,
+      "partial_px": 95
+    },
+    "gold": {
+      "coverage_px": 1250.5,
+      "partial_px": 78
+    },
+    "ground": {
+      "coverage_px": 35294.75,
+      "partial_px": 496
+    },
+    "lamp": {
+      "coverage_px": 1058.0,
+      "partial_px": 79
+    },
+    "matte": {
+      "coverage_px": 1830.25,
+      "partial_px": 118
+    }
+  },
+  "cryptomatte_material_names": [
+    "clay",
+    "glass",
+    "metal",
+    "stone"
+  ],
+  "cryptomatte_metal_coverage_px": 2308.5,
+  "cryptomatte_total_coverage_px": 40956.75,
+  "exr": {
+    "zip_bytes": 2866939,
+    "uncompressed_bytes": 12215734,
+    "crypto_zip_bytes": 22331,
+    "channels": 53,
+    "reload_passes": [
+      "color",
+      "depth",
+      "normal",
+      "object_id",
+      "emission",
+      "mist",
+      "uv",
+      "vector",
+      "position",
+      "diffuse",
+      "glossy",
+      "transmission",
+      "volume",
+      "ao",
+      "shadow",
+      "environment",
+      "material_id",
+      "albedo",
+      "diffuse_color",
+      "glossy_color"
+    ],
+    "reload_ao_max_error": 0.0,
+    "reload_material_id_exact": true,
+    "reload_heat_max_error": 0.0,
+    "reload_crypto_gold_max_error": 0.0,
+    "reload_material_metal_max_error": 0.0
+  },
+  "png_panels": [
+    "COLOR",
+    "AO",
+    "SHADOW",
+    "ENVIRONMENT",
+    "MATERIAL ID",
+    "ALBEDO",
+    "DIFFUSE COLOR",
+    "GLOSSY COLOR",
+    "AOV HEAT",
+    "AOV TINT",
+    "CRYPTO OBJECT",
+    "MATTE GOLD AA",
+    "CRYPTO MATERIAL",
+    "MATTE METAL AA",
+    "DEPTH",
+    "NORMAL"
+  ],
+  "png_bytes": 40202
+}

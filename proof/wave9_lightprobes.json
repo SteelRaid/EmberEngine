@@ -1,0 +1,36 @@
+{
+  "bake": {
+    "grid": "5x5x3",
+    "probes": 75,
+    "samples_per_probe": 128,
+    "bounces": 2,
+    "seconds": 2.817
+  },
+  "reflection_4captures_avg_seconds": 4.07,
+  "query_us_per_diffuse_gi": 121.4,
+  "floor_left_irradiance": [
+    0.7297,
+    0.657,
+    0.5774
+  ],
+  "floor_right_irradiance": [
+    0.6082,
+    0.7317,
+    0.5694
+  ],
+  "red_bleed_left_R_over_G": 1.111,
+  "green_bleed_right_G_over_R": 1.203,
+  "occlusion_under_over_open": 0.463,
+  "refl_up_sharp": [
+    6.094,
+    6.1,
+    6.068
+  ],
+  "refl_up_rough1": [
+    0.764,
+    0.767,
+    0.73
+  ],
+  "const_env_irradiance_err_vs_pi": 4e-06,
+  "honest_limits": "baked GI (re-bake on light/object move), L2 SH diffuse only, box-blur mip prefilter approx, thin walls < probe spacing leak some light"
+}

@@ -1,0 +1,207 @@
+{
+ "scene": "signal garden: field-expression tower heights, filtered store, per-element duplicate, delete prune, attribute filter, gold cone caps, lazy switch on/off",
+ "budget": {
+  "declared_before_hero_render": true,
+  "graph_eval_s_max_each": 5.0,
+  "render_s_max_each": 120.0,
+  "script_s_max": 300.0,
+  "peak_rss_mib_max": 1024.0,
+  "max_elements": 200000,
+  "width": 1280,
+  "height": 720
+ },
+ "validation": {
+  "output": "hero_switch",
+  "nodes": 34,
+  "links": 36,
+  "reachable": [
+   "grid_points",
+   "field_expression",
+   "field_expression.001",
+   "store_attribute_filtered",
+   "store_attribute_filtered.001",
+   "field_expression.002",
+   "duplicate_elements",
+   "field_expression.003",
+   "delete_elements",
+   "filter_attributes",
+   "cube",
+   "field_constant",
+   "field_constant.001",
+   "field_attribute",
+   "field_vector",
+   "instance_on_points",
+   "field_expression.004",
+   "delete_elements.001",
+   "field_attribute.001",
+   "field_vector.001",
+   "set_position",
+   "cone",
+   "instance_on_points.001",
+   "plane",
+   "on_branch",
+   "store_attribute_filtered.002",
+   "cube.001",
+   "field_constant.002",
+   "field_constant.003",
+   "field_constant.004",
+   "field_vector.002",
+   "instance_on_points.002",
+   "off_branch",
+   "hero_switch"
+  ],
+  "unreachable": [],
+  "types": [
+   "cone",
+   "cube",
+   "delete_elements",
+   "duplicate_elements",
+   "field_attribute",
+   "field_constant",
+   "field_expression",
+   "field_vector",
+   "filter_attributes",
+   "grid_points",
+   "instance_on_points",
+   "join",
+   "plane",
+   "set_position",
+   "store_attribute_filtered",
+   "switch_geometry"
+  ],
+  "ok": true
+ },
+ "on": {
+  "geometry": {
+   "points": 0,
+   "point_attributes": [],
+   "mesh_vertices": 4,
+   "mesh_faces": 1,
+   "mesh_triangles": 2,
+   "material_slots": 1,
+   "instances": 151,
+   "instance_meshes": 2,
+   "instance_faces": 946,
+   "bounds": [
+    [
+     -13.5,
+     -10.5,
+     0.0
+    ],
+    [
+     13.5,
+     10.5,
+     2.7781
+    ]
+   ]
+  },
+  "instances": 151,
+  "graph_eval_s": 0.1954,
+  "render_s": 63.888,
+  "render_tris": 1862,
+  "material_slots_rendered": 3,
+  "skipped_branch_roots": [
+   "off_branch"
+  ],
+  "nodes_evaluated": 26,
+  "rss_mib_end": 43.2
+ },
+ "off": {
+  "geometry": {
+   "points": 0,
+   "point_attributes": [],
+   "mesh_vertices": 4,
+   "mesh_faces": 1,
+   "mesh_triangles": 2,
+   "material_slots": 1,
+   "instances": 140,
+   "instance_meshes": 1,
+   "instance_faces": 840,
+   "bounds": [
+    [
+     -13.5,
+     -10.5,
+     0.0
+    ],
+    [
+     13.5,
+     10.5,
+     0.6
+    ]
+   ]
+  },
+  "instances": 140,
+  "graph_eval_s": 0.102,
+  "render_s": 40.136,
+  "render_tris": 1682,
+  "material_slots_rendered": 2,
+  "skipped_branch_roots": [
+   "on_branch"
+  ],
+  "nodes_evaluated": 11,
+  "rss_mib_end": 170.0
+ },
+ "height_attribute": {
+  "min": 0.35,
+  "max": 2.0781,
+  "count": 151
+ },
+ "attribute_schema_on": {
+  "points": {},
+  "instances": {
+   "duplicate_index": {
+    "type": "int",
+    "count": 151
+   },
+   "duplicate_source": {
+    "type": "int",
+    "count": 151
+   },
+   "height": {
+    "type": "float",
+    "count": 151
+   },
+   "id": {
+    "type": "int",
+    "count": 151
+   },
+   "instance_index": {
+    "type": "int",
+    "count": 151
+   },
+   "random": {
+    "type": "float",
+    "count": 151
+   }
+  },
+  "vertices": {},
+  "faces": {},
+  "corners": {}
+ },
+ "budget_error_demo": "budget: node 'grid_points' produced 140 elements (max_elements=10).",
+ "pixel_diff": {
+  "changed_fraction_gt8": 0.093,
+  "mean_abs_diff": 6.192
+ },
+ "rss_mib_now": 164.2,
+ "peak_rss_mib": 837.1,
+ "script_s": 106.478,
+ "checks": {
+  "hero_at_least_720p": true,
+  "on_off_pixel_diff": true,
+  "lazy_switch_both_ways": true,
+  "json_round_trip_identical": true,
+  "budget_trips": true,
+  "graph_eval_within_budget": true,
+  "render_within_budget": true,
+  "rss_within_budget": true,
+  "script_within_budget": true
+ },
+ "all_checks_pass": true,
+ "limits": [
+  "no loose-edge/corner storage: delete edges/corners removes faces using them; duplicate edges/corners rejected (duplicate faces instead)",
+  "lazy switch + budget apply to the outer graph; zone bodies still use the base evaluator",
+  "attribute types float/int/bool/vector/string only",
+  "hero renderer is CPU pbr_raster, not the GL core path"
+ ]
+}

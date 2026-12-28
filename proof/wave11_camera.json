@@ -1,0 +1,56 @@
+{
+  "module": "camera_projection",
+  "panels": [
+    "perspective 55deg (front red only)",
+    "shift_y=+0.22 view up, camera unmoved",
+    "orthographic scale=11m",
+    "equirectangular 360 (blue behind at seam)",
+    "fisheye_equidistant 220deg",
+    "fisheye_equisolid 220deg",
+    "mirrorball 360deg",
+    "stereo off-axis side-by-side iod=0.35m",
+    "stereo anaglyph (red L / cyan R)"
+  ],
+  "checks": {
+    "blue_behind_only_in_360": true,
+    "equirect_seam_continuous": true,
+    "shift_centroid_delta_px": 60.87,
+    "shift_expected_px": 64.0,
+    "shift_ok": true,
+    "stereo_disparity_at_convergence_px": 0.0,
+    "stereo_disparity_near_px": 4.03,
+    "stereo_ok": true,
+    "ortho_width_3m_vs_30m_px": [
+      46.545,
+      46.545
+    ],
+    "ortho_ok": true,
+    "fisheye_corners_black": true
+  },
+  "seam_mean_abs_diff": 0.1218,
+  "mid_mean_abs_diff": 0.1194,
+  "render": {
+    "panel": "256x144",
+    "spp": 3,
+    "seconds": 90.6
+  },
+  "describe": {
+    "module": "camera_projection",
+    "types": [
+      "perspective",
+      "orthographic",
+      "panoramic: equirectangular / fisheye_equidistant / fisheye_equisolid / mirrorball"
+    ],
+    "features": [
+      "lens shift_x/shift_y (fractions of frame)",
+      "stereo off_axis/parallel/toe_in, pivot, side_by_side/cross_eye/top_bottom/anaglyph",
+      "project() exact inverse of camera_rays()",
+      "render_camera/render_stereo via pathtrace._trace"
+    ],
+    "limits": [
+      "panoramic stereo is parallel-eye (VR style); off_axis frustum shift applies to perspective/orthographic",
+      "fisheye circle is inscribed in the smaller frame dimension; outside it renders black",
+      "render is the Python pathtrace path (no Rust backend): keep proof resolutions modest"
+    ]
+  }
+}

@@ -1,0 +1,33 @@
+{
+ "device": {
+  "GL_VENDOR": "Mesa",
+  "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+  "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+  "GL_MAX_TEXTURE_SIZE": 16384,
+  "GL_MAX_SAMPLES": 4
+ },
+ "size": [
+  960,
+  540
+ ],
+ "checks": {
+  "repeat_render_identical": true,
+  "textured_vs_flat_mean_diff_gt_8": true,
+  "checker_dark_pixels_gt_1pct": true,
+  "checker_bright_pixels_gt_1pct": true,
+  "quadrant_red_present": true,
+  "quadrant_green_present": true,
+  "quadrant_blue_present": true,
+  "multilight_textured_differs": true,
+  "image_std_gt_30": true
+ },
+ "mean_diff_vs_flat": 25.64,
+ "mean_diff_multilight": 12.73,
+ "dark_frac": 0.0198,
+ "bright_frac": 0.5688,
+ "red_frac": 0.021,
+ "green_frac": 0.0187,
+ "blue_frac": 0.0033,
+ "std": 61.42,
+ "pass": true
+}

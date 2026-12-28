@@ -1,0 +1,353 @@
+{
+  "wave": "wave18_a14_beauty_hero",
+  "scene": "Aurora glass pavilion on a dawn lagoon (unseen)",
+  "started_ist": "2026-12-28T04:22:07.124965+05:30",
+  "finished_ist": "2026-12-28T04:25:52.559877+05:30",
+  "freeze_0800_ist": "2026-12-28T08:00:00+05:30",
+  "device": {
+    "GL_VENDOR": "Mesa",
+    "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+    "GL_MAX_TEXTURE_SIZE": 16384,
+    "GL_MAX_SAMPLES": 4
+  },
+  "objects": 276,
+  "lights": [
+    {
+      "name": "dawn_sun_3900k",
+      "kind": "sun",
+      "kelvin": 3900,
+      "power_blender": 2.0,
+      "unit": "W/m2",
+      "power_multilight": 2.0,
+      "hex_srgb": "#ffcfa1"
+    },
+    {
+      "name": "sky_fill_7000k",
+      "kind": "area",
+      "kelvin": 7000,
+      "power_blender": 130.0,
+      "unit": "W",
+      "power_multilight": 41.3803,
+      "hex_srgb": "#f4f2ff"
+    },
+    {
+      "name": "dome_spot_3200k",
+      "kind": "spot",
+      "kelvin": 3200,
+      "power_blender": 110.0,
+      "unit": "W",
+      "power_multilight": 400.6625,
+      "hex_srgb": "#ffbd7b"
+    },
+    {
+      "name": "core_2400k",
+      "kind": "point",
+      "kelvin": 2400,
+      "power_blender": 55.0,
+      "unit": "W",
+      "power_multilight": 4.3768,
+      "hex_srgb": "#ffa042"
+    },
+    {
+      "name": "lantern_l_2200k",
+      "kind": "point",
+      "kelvin": 2200,
+      "power_blender": 42.0,
+      "unit": "W",
+      "power_multilight": 3.3423,
+      "hex_srgb": "#ff962f"
+    },
+    {
+      "name": "lantern_r_2200k",
+      "kind": "point",
+      "kelvin": 2200,
+      "power_blender": 42.0,
+      "unit": "W",
+      "power_multilight": 3.3423,
+      "hex_srgb": "#ff962f"
+    },
+    {
+      "name": "crystal_6500k",
+      "kind": "point",
+      "kelvin": 6500,
+      "power_blender": 26.0,
+      "unit": "W",
+      "power_multilight": 2.069,
+      "hex_srgb": "#fff9fe"
+    }
+  ],
+  "world": {
+    "name": "studio_small_09_cc0",
+    "source": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_external_studio_small_09_1k.hdr",
+    "strength": 0.16,
+    "rotation_deg": 35.0,
+    "kelvin": 5200,
+    "tint": null,
+    "background_strength": 0.0,
+    "diffuse_strength": 1.0,
+    "specular_strength": 1.0,
+    "env_size": [
+      1024,
+      512
+    ]
+  },
+  "ibl_stats": {
+    "env_size": [
+      1024,
+      512
+    ],
+    "base_size": [
+      256,
+      128
+    ],
+    "levels": 6,
+    "samples_per_texel": 64,
+    "strength": 0.16,
+    "rotation_deg": 35.0,
+    "mean_radiance": [
+      0.1175,
+      0.0933,
+      0.0777
+    ],
+    "peak_radiance": 66.474,
+    "dominant_direction": [
+      -0.381,
+      -0.889,
+      0.255
+    ],
+    "irradiance_up": [
+      0.4042,
+      0.3216,
+      0.2696
+    ],
+    "irradiance_down": [
+      0.3137,
+      0.2474,
+      0.2034
+    ],
+    "atlas_size": [
+      256,
+      252
+    ],
+    "atlas_bytes": 774144
+  },
+  "hdr_file": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_external_studio_small_09_1k.hdr",
+  "compositor": [
+    "glare fog_glow",
+    "color_balance",
+    "rgb_curves",
+    "hue_saturation_value",
+    "vignette"
+  ],
+  "external_hdri": {
+    "file": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_external_studio_small_09_1k.hdr",
+    "sha256": "e7cfda5f4e98e623db12b8bfd0184e048488e4855d9c83e2751fb44a32e80c45",
+    "licence": "CC0 1.0 (Poly Haven Studio Small 09)",
+    "licence_record": "proof/wave17_external_LICENSE.md",
+    "use": "IBL diffuse+specular only, background=False"
+  },
+  "metrics": {
+    "hero_1080p": {
+      "size": [
+        1920,
+        1080
+      ],
+      "pixels": 2073600,
+      "unique_colours": 120836,
+      "luminance_entropy_bits": 4.634,
+      "laplacian_variance": 243.6,
+      "mean_saturation": 0.2613,
+      "edge_density_gt12": 0.0257,
+      "luminance_p1_p5_p50_p95_p99": [
+        22.6,
+        28.2,
+        65.8,
+        113.7,
+        198.2
+      ],
+      "dynamic_range_p99_p1": 175.6,
+      "clipped_frac": 0.0054,
+      "black_frac": 0.0,
+      "mean_rgb": [
+        77.4,
+        63.4,
+        65.6
+      ]
+    },
+    "hero_at_800x450": {
+      "size": [
+        800,
+        450
+      ],
+      "pixels": 360000,
+      "unique_colours": 58264,
+      "luminance_entropy_bits": 4.64,
+      "laplacian_variance": 419.98,
+      "mean_saturation": 0.2618,
+      "edge_density_gt12": 0.0545,
+      "luminance_p1_p5_p50_p95_p99": [
+        22.3,
+        28.2,
+        66.0,
+        113.6,
+        198.9
+      ],
+      "dynamic_range_p99_p1": 176.7,
+      "clipped_frac": 0.0068,
+      "black_frac": 0.0,
+      "mean_rgb": [
+        77.3,
+        63.4,
+        65.6
+      ]
+    },
+    "upstream_original": {
+      "size": [
+        800,
+        450
+      ],
+      "pixels": 360000,
+      "unique_colours": 24174,
+      "luminance_entropy_bits": 4.775,
+      "laplacian_variance": 274.37,
+      "mean_saturation": 0.2034,
+      "edge_density_gt12": 0.0376,
+      "luminance_p1_p5_p50_p95_p99": [
+        68.4,
+        87.8,
+        137.2,
+        178.6,
+        198.2
+      ],
+      "dynamic_range_p99_p1": 129.8,
+      "clipped_frac": 0.0,
+      "black_frac": 0.0,
+      "mean_rgb": [
+        138.9,
+        134.6,
+        119.9
+      ]
+    },
+    "wave17_hero_1080p": {
+      "size": [
+        1920,
+        1080
+      ],
+      "pixels": 2073600,
+      "unique_colours": 110953,
+      "luminance_entropy_bits": 5.142,
+      "laplacian_variance": 198.87,
+      "mean_saturation": 0.2626,
+      "edge_density_gt12": 0.0246,
+      "luminance_p1_p5_p50_p95_p99": [
+        22.9,
+        31.1,
+        78.1,
+        176.4,
+        195.5
+      ],
+      "dynamic_range_p99_p1": 172.7,
+      "clipped_frac": 0.0019,
+      "black_frac": 0.0,
+      "mean_rgb": [
+        103.4,
+        82.0,
+        75.0
+      ]
+    },
+    "wave17_at_800x450": {
+      "size": [
+        800,
+        450
+      ],
+      "pixels": 360000,
+      "unique_colours": 56979,
+      "luminance_entropy_bits": 5.141,
+      "laplacian_variance": 302.79,
+      "mean_saturation": 0.2631,
+      "edge_density_gt12": 0.0534,
+      "luminance_p1_p5_p50_p95_p99": [
+        22.9,
+        31.1,
+        78.3,
+        175.9,
+        195.3
+      ],
+      "dynamic_range_p99_p1": 172.5,
+      "clipped_frac": 0.0018,
+      "black_frac": 0.0,
+      "mean_rgb": [
+        103.4,
+        82.0,
+        75.0
+      ]
+    }
+  },
+  "beats_original": {
+    "pixels_x": 5.76,
+    "unique_colours_hero_gt_original": true,
+    "unique_colours_at_800x450_gt_original": true,
+    "entropy_at_800x450_gt_original": false,
+    "sharpness_at_800x450_gt_original": true,
+    "saturation_at_800x450_gt_original": true,
+    "dynamic_range_at_800x450_gt_original": true,
+    "edge_density_at_800x450_gt_original": true
+  },
+  "diffs": {
+    "hero_vs_raw": {
+      "changed_px_gt8": 257411,
+      "changed_frac_gt8": 0.1241,
+      "mean_abs_diff": 2.91
+    },
+    "raw_vs_ibl_off": {
+      "changed_px_gt8": 793497,
+      "changed_frac_gt8": 0.3827,
+      "mean_abs_diff": 5.71
+    },
+    "raw_vs_lights_off": {
+      "changed_px_gt8": 366153,
+      "changed_frac_gt8": 0.1766,
+      "mean_abs_diff": 5.34
+    }
+  },
+  "checks": {
+    "hero_is_1080p": true,
+    "deterministic_repeat": true,
+    "ibl_toggle_moves_pixels": true,
+    "lights_toggle_moves_pixels": true,
+    "compositor_moves_pixels": true,
+    "not_clipped_out": true,
+    "not_black": true,
+    "beats_original_majority": true,
+    "finished_before_0800_ist": true
+  },
+  "budget": {
+    "bake_s": 1.891,
+    "bake_budget_s": 20.0,
+    "hero_frame_times_s": {
+      "hero_raw": 55.405,
+      "hero_raw2": 15.28
+    },
+    "hero_median_s": 15.28,
+    "hero_median_budget_s": 90.0,
+    "compositor_s": 71.687,
+    "wall_s": 225.43,
+    "wall_budget_s": 900.0,
+    "peak_rss_mib": 1091.1,
+    "rss_budget_mib": 1500.0
+  },
+  "budget_ok": true,
+  "files": [
+    "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a14_hero_1080p.png",
+    "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a14_raw_1080p.png",
+    "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a14_contact_1080p.png",
+    "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave18_a14_vs_original_1080p.png"
+  ],
+  "honest_limits": [
+    "Beauty is judged by eye; metrics are supporting evidence, not a substitute for looking at the hero PNG.",
+    "HDRI is the external CC0 Poly Haven Studio Small 09 (wave17 asset, hash in JSON) used for IBL/reflections only; background=False, sky is the core gradient -- a studio interior is not drawn as the lagoon sky.",
+    "Glass is core screen-space transmission, not ray-traced refraction; water is planar reflection + normal ripple.",
+    "llvmpipe software GL timing; a real GPU will differ."
+  ]
+}

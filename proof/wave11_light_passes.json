@@ -1,0 +1,96 @@
+{
+  "wave": 11,
+  "feature": "light pass decomposition",
+  "passes": [
+    "diffuse",
+    "glossy",
+    "transmission",
+    "volume"
+  ],
+  "resolution": [
+    200,
+    112
+  ],
+  "fog": 0.006,
+  "reconstruction": "color.rgb = diffuse+glossy+transmission+volume + emission*exp(-fog*depth) on alpha>0 hits",
+  "reconstruction_max_err": 4.76837158203125e-07,
+  "beauty_delta_transmission_split": 0.0,
+  "volume_mean_near_quartile_fog0.08": 0.3325497806072235,
+  "volume_mean_far_quartile_fog0.08": 0.5777138471603394,
+  "per_object_mean_rgb": {
+    "ground": {
+      "pixels": 13730,
+      "diffuse": 0.6134,
+      "glossy": 0.0001,
+      "transmission": 0.0,
+      "volume": 0.0481,
+      "glossy_max": 0.0014
+    },
+    "matte": {
+      "pixels": 703,
+      "diffuse": 0.2466,
+      "glossy": 0.0,
+      "transmission": 0.0,
+      "volume": 0.0457,
+      "glossy_max": 0.0
+    },
+    "gold": {
+      "pixels": 489,
+      "diffuse": 0.4518,
+      "glossy": 0.0495,
+      "transmission": 0.0,
+      "volume": 0.0415,
+      "glossy_max": 1.3509
+    },
+    "glass": {
+      "pixels": 588,
+      "diffuse": 0.0871,
+      "glossy": 0.0029,
+      "transmission": 0.7838,
+      "volume": 0.0377,
+      "glossy_max": 0.2046
+    },
+    "lamp": {
+      "pixels": 413,
+      "diffuse": 0.3889,
+      "glossy": 0.0,
+      "transmission": 0.0,
+      "volume": 0.0369,
+      "glossy_max": 0.0
+    }
+  },
+  "checks": {
+    "reconstruction_err_lt_2e-6": true,
+    "sky_light_zero": true,
+    "matte_diffuse_dominant": true,
+    "gold_glossy_highlight": true,
+    "glass_transmission_dominant": true,
+    "transmission_only_on_glass": true,
+    "beauty_conserved_by_split": true,
+    "volume_grows_with_depth": true
+  },
+  "exr_channels": [
+    "color.A",
+    "color.B",
+    "color.G",
+    "color.R",
+    "depth.Z",
+    "diffuse.B",
+    "diffuse.G",
+    "diffuse.R",
+    "emission.B",
+    "emission.G",
+    "emission.R",
+    "glossy.B",
+    "glossy.G",
+    "glossy.R",
+    "object_id.ID",
+    "transmission.B",
+    "transmission.G",
+    "transmission.R",
+    "volume.B",
+    "volume.G",
+    "volume.R"
+  ],
+  "seconds": 1.81
+}

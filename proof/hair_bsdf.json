@@ -1,0 +1,282 @@
+{
+  "strands": {
+    "cap": 350,
+    "curls": 260,
+    "points_per_strand": 15
+  },
+  "panels": {
+    "black front (R shine)": {
+      "width": 480,
+      "height": 270,
+      "strands": 350,
+      "segments": 4900,
+      "mean_luminance": 0.2854,
+      "highlight_fraction": 0.0,
+      "dark_fraction": 0.0165
+    },
+    "brown front": {
+      "width": 480,
+      "height": 270,
+      "strands": 350,
+      "segments": 4900,
+      "mean_luminance": 0.2891,
+      "highlight_fraction": 0.0,
+      "dark_fraction": 0.0
+    },
+    "blonde front": {
+      "width": 480,
+      "height": 270,
+      "strands": 350,
+      "segments": 4900,
+      "mean_luminance": 0.2989,
+      "highlight_fraction": 0.0,
+      "dark_fraction": 0.0
+    },
+    "red front (pheomelanin)": {
+      "width": 480,
+      "height": 270,
+      "strands": 350,
+      "segments": 4900,
+      "mean_luminance": 0.2969,
+      "highlight_fraction": 0.0,
+      "dark_fraction": 0.0
+    },
+    "grey front (rough)": {
+      "width": 480,
+      "height": 270,
+      "strands": 350,
+      "segments": 4900,
+      "mean_luminance": 0.3,
+      "highlight_fraction": 0.0,
+      "dark_fraction": 0.0
+    },
+    "brown BACKLIT (TT glow)": {
+      "width": 480,
+      "height": 270,
+      "strands": 350,
+      "segments": 4900,
+      "mean_luminance": 0.3,
+      "highlight_fraction": 0.0003,
+      "dark_fraction": 0.0
+    },
+    "blonde smooth rough=0.08": {
+      "width": 480,
+      "height": 270,
+      "strands": 350,
+      "segments": 4900,
+      "mean_luminance": 0.2975,
+      "highlight_fraction": 0.0,
+      "dark_fraction": 0.0
+    },
+    "blue dyed Bezier curls": {
+      "width": 480,
+      "height": 270,
+      "strands": 260,
+      "segments": 3640,
+      "mean_luminance": 0.2837,
+      "highlight_fraction": 0.0,
+      "dark_fraction": 0.0443
+    },
+    "brown clump=0.65": {
+      "width": 480,
+      "height": 270,
+      "strands": 350,
+      "segments": 4900,
+      "mean_luminance": 0.2901,
+      "highlight_fraction": 0.0,
+      "dark_fraction": 0.0
+    },
+    "brown frizz=0.035": {
+      "width": 480,
+      "height": 270,
+      "strands": 350,
+      "segments": 4900,
+      "mean_luminance": 0.2887,
+      "highlight_fraction": 0.0,
+      "dark_fraction": 0.0
+    },
+    "brown kink curl a=0.045 f=4": {
+      "width": 480,
+      "height": 270,
+      "strands": 350,
+      "segments": 4900,
+      "mean_luminance": 0.2884,
+      "highlight_fraction": 0.0,
+      "dark_fraction": 0.0
+    },
+    "brown melanin_variation=0.65": {
+      "width": 480,
+      "height": 270,
+      "strands": 350,
+      "segments": 4900,
+      "mean_luminance": 0.2894,
+      "highlight_fraction": 0.0,
+      "dark_fraction": 0.0025
+    }
+  },
+  "lobes": {
+    "black": {
+      "absorption_sigma_a": [
+        0.387,
+        0.648,
+        1.286
+      ],
+      "front_R_lum": 0.0299,
+      "front_TT_lum": 0.0,
+      "back_TT_lum": 0.1681,
+      "back_R_lum": 0.0,
+      "back_TT_rgb": [
+        0.3087,
+        0.1411,
+        0.0208
+      ]
+    },
+    "brown": {
+      "absorption_sigma_a": [
+        0.207,
+        0.354,
+        0.722
+      ],
+      "front_R_lum": 0.0275,
+      "front_TT_lum": 0.0,
+      "back_TT_lum": 0.337,
+      "back_R_lum": 0.0,
+      "back_TT_rgb": [
+        0.4892,
+        0.3152,
+        0.1045
+      ]
+    },
+    "blonde": {
+      "absorption_sigma_a": [
+        0.051,
+        0.087,
+        0.181
+      ],
+      "front_R_lum": 0.0235,
+      "front_TT_lum": 0.0,
+      "back_TT_lum": 0.612,
+      "back_R_lum": 0.0,
+      "back_TT_rgb": [
+        0.6783,
+        0.6077,
+        0.4592
+      ]
+    },
+    "red": {
+      "absorption_sigma_a": [
+        0.06,
+        0.124,
+        0.32
+      ],
+      "front_R_lum": 0.0253,
+      "front_TT_lum": 0.0,
+      "back_TT_lum": 0.5907,
+      "back_R_lum": 0.0,
+      "back_TT_rgb": [
+        0.708,
+        0.5828,
+        0.3243
+      ]
+    }
+  },
+  "roughness_R_peak": {
+    "0.08": 0.126,
+    "0.3": 0.0275,
+    "0.7": 0.0088
+  },
+  "cuticle_R_peak_theta_i_deg": {
+    "0.0": 12,
+    "3.0": 0,
+    "7.0": -17
+  },
+  "reciprocity_max_error": 0.0,
+  "sampling_mc_integrated_reflectance": 0.2484,
+  "groom": {
+    "base": {
+      "strands": 350,
+      "points": 5250,
+      "mean_length": 1.1195,
+      "mean_root_tip": 1.0667,
+      "tip_spread": 0.6099
+    },
+    "clump_0.65": {
+      "strands": 350,
+      "points": 5250,
+      "mean_length": 1.1021,
+      "mean_root_tip": 1.0538,
+      "tip_spread": 0.5906
+    },
+    "frizz_0.035": {
+      "strands": 350,
+      "points": 5250,
+      "mean_length": 1.1207,
+      "mean_root_tip": 1.0655,
+      "tip_spread": 0.6104
+    },
+    "kink_curl": {
+      "strands": 350,
+      "points": 5250,
+      "mean_length": 1.2811,
+      "mean_root_tip": 1.067,
+      "tip_spread": 0.6103
+    },
+    "combined_clump_frizz_kink": {
+      "strands": 350,
+      "points": 5250,
+      "mean_length": 1.1318,
+      "mean_root_tip": 1.0511,
+      "tip_spread": 0.5892
+    },
+    "roots_planted": true
+  },
+  "melanin_variation": {
+    "preset": "brown",
+    "variation": 0.65,
+    "strands": 350,
+    "melanin_min": 0.201,
+    "melanin_mean": 0.57,
+    "melanin_max": 1.0
+  },
+  "multiple_scattering_retune": {
+    "black": {
+      "front_MS_lum": 0.0016,
+      "front_R_lum": 0.0299,
+      "back_MS_lum": 0.0029,
+      "back_TT_lum": 0.1681
+    },
+    "brown": {
+      "front_MS_lum": 0.0066,
+      "front_R_lum": 0.0275,
+      "back_MS_lum": 0.0119,
+      "back_TT_lum": 0.337
+    },
+    "blonde": {
+      "front_MS_lum": 0.0269,
+      "front_R_lum": 0.0235,
+      "back_MS_lum": 0.049,
+      "back_TT_lum": 0.612
+    }
+  },
+  "sheet": {
+    "path": "hair_bsdf.png",
+    "size": [
+      1920,
+      810
+    ],
+    "panels": [
+      "black front (R shine)",
+      "brown front",
+      "blonde front",
+      "red front (pheomelanin)",
+      "grey front (rough)",
+      "brown BACKLIT (TT glow)",
+      "blonde smooth rough=0.08",
+      "blue dyed Bezier curls",
+      "brown clump=0.65",
+      "brown frizz=0.035",
+      "brown kink curl a=0.045 f=4",
+      "brown melanin_variation=0.65"
+    ]
+  }
+}

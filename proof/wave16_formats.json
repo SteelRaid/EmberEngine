@@ -1,0 +1,156 @@
+{
+  "hero": {
+    "vertices": 430,
+    "faces": 796,
+    "materials": [
+      "Hull White",
+      "Signal Red",
+      "Window Glow",
+      "Bell Steel"
+    ]
+  },
+  "environment": {
+    "pxr": false,
+    "trimesh": false,
+    "assimp": false,
+    "pyassimp": false,
+    "blender_binary": null,
+    "usdcat_binary": null
+  },
+  "limits": [
+    "No Blender/pxr/trimesh/assimp here: nothing was exported or validated by them; writers checked against the glTF 2.0 / USD / USDZ / OBJ-MTL specs and hand-authored exporter-layout fixtures.",
+    "OBJ vertex colours are RGB-only (alpha not carried); USD material names are identifier-normalised (spaces -> _); glTF groups faces per material primitive (face order changes, assignment kept).",
+    ".blend/USDC refuse (FormatUnavailable), never faked; FBX untouched this wave.",
+    "Emissive strength (2.5) and alphaCutoff (0.33) are glTF-only here: OBJ/MTL and UsdPreviewSurface have no standard field, so those panels render the window darker (measured in roundtrips rows)."
+  ],
+  "roundtrips": {
+    "gltf": {
+      "file_bytes": 43870,
+      "sidecar_mtl_bytes": null,
+      "vertices": 430,
+      "faces": 796,
+      "materials": [
+        "Hull White",
+        "Signal Red",
+        "Window Glow",
+        "Bell Steel"
+      ],
+      "position_max_error": 4.768371586472142e-08,
+      "normal_max_error": 0.23544845144878718,
+      "uv_max_error": 2.955822897554583e-08,
+      "color_max_error": 2.8638703075678507e-08,
+      "area_error": 4.231954910949298e-07,
+      "volume_error": 6.3269081973516e-08,
+      "face_material_agreement": 1.0,
+      "emissive_strength_window": 2.5,
+      "alpha_cutoff_red": 0.33,
+      "material_base_color_max_error": 0.0
+    },
+    "glb": {
+      "file_bytes": 32868,
+      "sidecar_mtl_bytes": null,
+      "vertices": 430,
+      "faces": 796,
+      "materials": [
+        "Hull White",
+        "Signal Red",
+        "Window Glow",
+        "Bell Steel"
+      ],
+      "position_max_error": 4.768371586472142e-08,
+      "normal_max_error": 0.23544845144878718,
+      "uv_max_error": 2.955822897554583e-08,
+      "color_max_error": 2.8638703075678507e-08,
+      "area_error": 4.231954910949298e-07,
+      "volume_error": 6.3269081973516e-08,
+      "face_material_agreement": 1.0,
+      "emissive_strength_window": 2.5,
+      "alpha_cutoff_red": 0.33,
+      "material_base_color_max_error": 0.0
+    },
+    "obj": {
+      "file_bytes": 78731,
+      "sidecar_mtl_bytes": 369,
+      "vertices": 430,
+      "faces": 796,
+      "materials": [
+        "Hull White",
+        "Signal Red",
+        "Window Glow",
+        "Bell Steel"
+      ],
+      "position_max_error": 4.942475873015439e-10,
+      "normal_max_error": 0.21115069888384203,
+      "uv_max_error": 4.983221613130695e-10,
+      "color_max_error": 4.068708703286461e-10,
+      "area_error": 2.3738433441167217e-09,
+      "volume_error": 8.206479940042755e-10,
+      "face_material_agreement": 1.0,
+      "emissive_strength_window": 1.0,
+      "alpha_cutoff_red": null,
+      "material_base_color_max_error": 0.0
+    },
+    "usda": {
+      "file_bytes": 76037,
+      "sidecar_mtl_bytes": null,
+      "vertices": 430,
+      "faces": 796,
+      "materials": [
+        "Hull_White",
+        "Signal_Red",
+        "Window_Glow",
+        "Bell_Steel"
+      ],
+      "position_max_error": 4.942475873015439e-10,
+      "normal_max_error": 0.21115069892955995,
+      "uv_max_error": 4.983221613130695e-10,
+      "color_max_error": 4.068708703286461e-10,
+      "area_error": 2.3738433441167217e-09,
+      "volume_error": 8.206479940042755e-10,
+      "face_material_agreement": 1.0,
+      "emissive_strength_window": 1.0,
+      "alpha_cutoff_red": null,
+      "material_base_color_max_error": 0.0
+    },
+    "usdz": {
+      "file_bytes": 76185,
+      "sidecar_mtl_bytes": null,
+      "vertices": 430,
+      "faces": 796,
+      "materials": [
+        "Hull_White",
+        "Signal_Red",
+        "Window_Glow",
+        "Bell_Steel"
+      ],
+      "position_max_error": 4.942475873015439e-10,
+      "normal_max_error": 0.21115069892955995,
+      "uv_max_error": 4.983221613130695e-10,
+      "color_max_error": 4.068708703286461e-10,
+      "area_error": 2.3738433441167217e-09,
+      "volume_error": 8.206479940042755e-10,
+      "face_material_agreement": 1.0,
+      "emissive_strength_window": 1.0,
+      "alpha_cutoff_red": null,
+      "material_base_color_max_error": 0.0
+    },
+    "chain_gltf_obj_usda": {
+      "vertices": 430,
+      "faces": 796,
+      "position_max_error": 5.000000014021566e-08,
+      "area_error": 4.462129421511918e-07,
+      "face_material_agreement": 1.0,
+      "materials": [
+        "Hull_White",
+        "Signal_Red",
+        "Window_Glow",
+        "Bell_Steel"
+      ]
+    }
+  },
+  "refusals": {
+    "x.blend": "FormatUnavailable: Blender import needs an external library (trimesh + blender); install: install Blender and export glTF/OBJ, or pip install trimesh with blender on PATH.",
+    "x.usdc": "FormatUnavailable: USD binary (USDC) import needs an external library (pxr (usd-core)); install: pip install usd-core."
+  },
+  "contact_sheet": "proof/wave16_formats_hero.png"
+}

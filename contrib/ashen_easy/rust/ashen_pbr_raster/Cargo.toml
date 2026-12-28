@@ -1,0 +1,15 @@
+[package]
+name = "ashen_pbr_raster"
+version = "1.0.0"
+edition = "2021"
+description = "Rust tile-parallel f32 hot path for ashen_easy pbr_raster: G-buffer raster, PCF shadow map, GGX direct + split-sum IBL, SSAO, SSR, bloom, ACES. Std-only, C ABI, loaded from Python via ctypes (no PyO3/maturin needed)."
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

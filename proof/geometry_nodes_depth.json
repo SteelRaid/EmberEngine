@@ -1,0 +1,93 @@
+{
+ "subfeatures_added": 40,
+ "subfeatures": [
+  "edges domain",
+  "corners domain",
+  "domain aliases",
+  "attribute interpolation between mesh domains",
+  "normal field",
+  "id field",
+  "noise fBm field",
+  "switch field",
+  "map-range field",
+  "float-curve field",
+  "captured-values field",
+  "random bool/vector/int kinds",
+  "extra math ops (atan2/log/snap/pingpong/smooth-min-max/wrap/sign/round/trunc/fraction/exp/trig/radians/degrees/inverse-sqrt)",
+  "vector rotate/reflect/project/distance fields",
+  "equal with epsilon",
+  "field statistics (scalar+vector+selection)",
+  "accumulate leading/trailing/total grouped",
+  "sample index clamp/wrap/error",
+  "evaluate at index",
+  "index of nearest",
+  "sample nearest",
+  "blur attribute points kNN",
+  "blur attribute mesh topology",
+  "convert/interpolate domain values",
+  "capture attribute function",
+  "store attribute on corners",
+  "delete faces by selection field",
+  "delete vertices by selection field",
+  "set position on vertices",
+  "instance pick field",
+  "domain size node",
+  "field statistics/accumulate/sample/nearest/blur/interpolate/switch/noise/map-range/curve/normal/id nodes",
+  "foreach geometry element zone (points/instances/vertices/faces)",
+  "foreach selection",
+  "zone state sockets (repeat/sim/foreach)",
+  "repeat break",
+  "nested zone parent values",
+  "simulation substeps",
+  "simulation frame cache + seek",
+  "bake_frames / simulate_frames"
+ ],
+ "orchard": {
+  "points": 42,
+  "faces": 714,
+  "placed_state": {
+   "placed": 42
+  },
+  "growth_soft": {
+   "count": 42,
+   "sum": 42.2957,
+   "mean": 1.007,
+   "min": 0.8755,
+   "max": 1.2035,
+   "range": 0.328,
+   "median": 0.9885,
+   "variance": 0.0066,
+   "stddev": 0.0811,
+   "min_index": 26,
+   "max_index": 40
+  },
+  "terrace_max": 1.43,
+  "bounds": [
+   [
+    -7.0932,
+    -7.8505,
+    0.0
+   ],
+   [
+    7.9682,
+    6.952,
+    4.2685
+   ]
+  ]
+ },
+ "nearest_to_origin": {
+  "index": 0,
+  "distance": 1.2,
+  "growth_soft": 1.0646
+ },
+ "rain": {
+  "particles": 60,
+  "frames_baked": 37,
+  "substeps": 3,
+  "bounces": 60,
+  "cache_seek_exact": true
+ },
+ "graph_json_round_trip_identical": true,
+ "deterministic": true,
+ "total_s": 1.286
+}

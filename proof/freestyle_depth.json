@@ -1,0 +1,48 @@
+{
+ "cube_boundary_edges": 4,
+ "cube_fill_px": {
+  "red_top": 3755,
+  "blue_sides": 9964
+ },
+ "checker_boundary_edges": 4,
+ "cylinder": {
+  "boundary_edges": 48,
+  "crease_edges": 48,
+  "strokes": 13,
+  "strokes_by_material": {
+   "0": 13,
+   "1": 13
+  },
+  "points": 80,
+  "length_px": 2317.7,
+  "strokes_by_type": {
+   "crease": 1,
+   "ridge": 1,
+   "silhouette": 1,
+   "material_boundary": 12
+  },
+  "edges_total": 72,
+  "edges_selected": 98,
+  "segments_kept": 67,
+  "segments_hidden": 31
+ },
+ "sphere_silhouette": {
+  "points": 129,
+  "radius_px": 64.02,
+  "predicted_px": 64.15
+ },
+ "roof": {
+  "dihedral_deg": 14.357,
+  "kept": {
+   "5": 1,
+   "30": 0
+  }
+ },
+ "occlusion_cut_xs": [
+  100.0,
+  375.0,
+  425.0,
+  700.0
+ ],
+ "seconds": 4.39
+}

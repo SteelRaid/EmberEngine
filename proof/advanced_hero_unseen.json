@@ -1,0 +1,155 @@
+{
+  "scene": "unseen ember-moth oracle grove: wax oracle orb + gold halo, jade/marble side orbs, 4 columns, twin fire bowls, GN crystal+mushroom scatter, dark ground",
+  "architecture": "Core GL 16-light base; SSS/hair/volumetrics are CPU modules layered on the same camera (not in GL shader); compositor chain last, all at 1920x1080 (volume AOVs rendered 640x360, upscaled)",
+  "objects_in_scene": 263,
+  "gn_scatter": {
+    "crystals": 90,
+    "mushrooms": 70,
+    "graph": "scatter->store_attribute(scale)->instance_on_points, realised as Core objects"
+  },
+  "lights_total": 16,
+  "light_kinds": {
+    "sun": 1,
+    "point": 3,
+    "spot": 7,
+    "area": 5
+  },
+  "lights": [
+    "sun:ember_sun",
+    "point:halo_point",
+    "spot:teal_spot",
+    "spot:amber_spot",
+    "spot:jade_spot",
+    "spot:violet_spot",
+    "spot:rose_spot",
+    "area:moon_top",
+    "area:pink_left",
+    "area:teal_right",
+    "area:gold_back",
+    "area:blue_back",
+    "point:fire_fill_l",
+    "point:fire_fill_r",
+    "spot:rim_left",
+    "spot:rim_right"
+  ],
+  "atlas": {
+    "atlas_size": 2048,
+    "tile_size": 512,
+    "tiles_used": 16,
+    "capacity": 16,
+    "shadow_lights": [
+      "halo_point",
+      "teal_spot",
+      "amber_spot",
+      "jade_spot",
+      "violet_spot",
+      "rose_spot",
+      "moon_top",
+      "pink_left",
+      "teal_right",
+      "gold_back",
+      "blue_back"
+    ],
+    "dropped": [],
+    "caster_vertices": 88104,
+    "atlas_ms": 25.92
+  },
+  "sss": {
+    "orbs": [
+      "wax aniso=0.6 scale=2.0",
+      "jade aniso=0.35 scale=1.4",
+      "marble aniso=0.2 scale=1.0"
+    ],
+    "glow_sum": 139223.22
+  },
+  "hair": {
+    "strands": 600,
+    "segments_drawn": 8400,
+    "material": "red",
+    "groom": "soft_hair cap, 150 guides x3, top/back roots kept (mane)"
+  },
+  "volumetrics": {
+    "fog": {
+      "mean_transmittance": 0.9037,
+      "mean_opacity": 0.0963,
+      "max_emission": 0.0,
+      "mean_emission": 0.0,
+      "mean_scattering": 0.0654,
+      "max_image": 0.5823,
+      "render_seconds": 8.1544
+    },
+    "fire": {
+      "mean_transmittance": 0.9874,
+      "mean_opacity": 0.0126,
+      "max_emission": 2.4034,
+      "mean_emission": 0.002,
+      "mean_scattering": 0.0011,
+      "max_image": 2.6539,
+      "render_seconds": 4.0205
+    }
+  },
+  "compositor": [
+    "glare bloom",
+    "color_balance",
+    "rgb_curves",
+    "vignette"
+  ],
+  "layer_changed_px": {
+    "base_16lights->sss": 41202,
+    "sss->hair": 31311,
+    "hair->volumetrics": 1622165,
+    "volumetrics->compositor": 1603087
+  },
+  "shadow_darkened_px_vs_off": 178370,
+  "base_frame_ms_median_of_5": 9692.2,
+  "base_frame_ms_all": [
+    8768.1,
+    10098.2,
+    9120.3,
+    9692.2,
+    9705.1
+  ],
+  "stage_seconds": {
+    "gn_scatter_and_scene_s": 0.115,
+    "sss_s": 2.966,
+    "hair_s": 0.736,
+    "volumetrics_s": 12.552,
+    "compositor_s": 4.628
+  },
+  "total_seconds": 87.04,
+  "final": {
+    "size": [
+      1920,
+      1080
+    ],
+    "unique_colours": 142633,
+    "mean_rgb": [
+      60.9,
+      54.8,
+      51.0
+    ],
+    "clipped_frac": 0.0169,
+    "black_frac": 0.0
+  },
+  "device": {
+    "GL_VENDOR": "Mesa",
+    "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+    "GL_MAX_TEXTURE_SIZE": "16384",
+    "GL_MAX_SAMPLES": "4"
+  },
+  "checks": {
+    "exactly_16_lights": true,
+    "all_types": true,
+    "atlas_16_of_16_no_dropped": true,
+    "gn_instances_160": true,
+    "hair_strands_gt_200": true,
+    "sss_glow_positive": true,
+    "every_layer_changes_gt_5000px": true,
+    "shadows_darken_gt_10000px": true,
+    "final_1920x1080": true,
+    "final_rich_not_black": true,
+    "final_not_blown_out": true
+  },
+  "all_checks_pass": true
+}

@@ -1,0 +1,38 @@
+#usda 1.0
+(
+    defaultPrim = "/World"
+    startTimeCode = 1
+    endTimeCode = 25
+    upAxis = "Y"
+)
+def Xform "World" {
+    double3 xformOp:translate = (10, 0, 0)
+    uniform token[] xformOpOrder = ["xformOp:translate"]
+    def Xform "Rig" {
+        float3 xformOp:rotateXYZ = (0, 0, 90)
+        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+        def Mesh "Hero" (
+            variantSets = ["look"]
+            variants = { string look = "small" }
+        ) {
+            point3f[] points = [(0, 0, 0), (1, 0, 0), (0, 1, 0)]
+            int[] faceVertexCounts = [3]
+            int[] faceVertexIndices = [0, 1, 2]
+            point3f[] points.timeSamples = { 1: [(0, 0, 0), (1, 0, 0), (0, 1, 0)], 25: [(0, 0, 0), (3, 0, 0), (0, 1, 0)] }
+            variantSet "look" = {
+                "small" {
+                }
+                "big" {
+                over Mesh "Hero" {
+                    point3f[] points.timeSamples = { 1: [(0, 0, 0), (9, 0, 0), (0, 1, 0)] }
+                }
+                }
+                "hidden" {
+                over Mesh "Hero" {
+                    token visibility = "invisible"
+                }
+                }
+            }
+        }
+    }
+}

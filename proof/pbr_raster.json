@@ -1,0 +1,22 @@
+{
+  "beauty_render_s": 17.21,
+  "resolution": [
+    768,
+    432
+  ],
+  "hdr_max": 152.8412491132608,
+  "bloom_max": 41.16632726119059,
+  "bloom_pixels_above_0.05": 69213,
+  "ssao_min": 0.0,
+  "ssao_pixels_below_0.85": 34501,
+  "ssr_hit_pixels": 72915,
+  "ssr_weight_max": 0.9364385289575844,
+  "shadow_pixels_partial": 14319,
+  "panels": [
+    "beauty ACES+bloom+SSAO+SSR (top)",
+    "no tonemap (bottom-left)",
+    "ACES no bloom/SSAO/SSR",
+    "SSAO pass",
+    "SSR contribution"
+  ]
+}

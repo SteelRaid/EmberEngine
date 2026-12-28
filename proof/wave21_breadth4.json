@@ -1,0 +1,211 @@
+{
+  "wave": "wave21_breadth4_animation_rig",
+  "base_breadth": 481,
+  "base_note": "CHECKLIST-FINAL 457 + wave20 breadth1/2 +24; wave21 breadth1/2/3 candidates excluded, no overlap asserted from their proof JSONs",
+  "already_pass_check": "none of the 12 rows is PASS in CHECKLIST-FINAL (Areas 8/9/10 read directly)",
+  "rows": [
+    {
+      "parent": "Keyframe tracks",
+      "sub_feature": "invalid track errors",
+      "api": "Track",
+      "named_test": "test_w21_invalid_track_errors",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "parent_pass_before": "5/6",
+      "proof_png": "wave21_breadth4_01_invalid_track_errors.png",
+      "metrics": {
+        "rejected": 5
+      }
+    },
+    {
+      "parent": "Easing library",
+      "sub_feature": "monotonic family",
+      "api": "ease/get_easing",
+      "named_test": "test_w21_monotonic_family",
+      "prior_status": "TEST ONLY",
+      "parent_pass_before": "4/6",
+      "proof_png": "wave21_breadth4_02_monotonic_family.png",
+      "metrics": {
+        "easings": 6,
+        "samples_each": 51
+      }
+    },
+    {
+      "parent": "Easing library",
+      "sub_feature": "unknown easing names",
+      "api": "get_easing",
+      "named_test": "test_w21_unknown_easing_names",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "parent_pass_before": "4/6",
+      "proof_png": "wave21_breadth4_03_unknown_easing_names.png",
+      "metrics": {
+        "valid_names": 27
+      }
+    },
+    {
+      "parent": "NLA strips",
+      "sub_feature": "strip validation",
+      "api": "Strip",
+      "named_test": "test_w21_strip_validation",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "parent_pass_before": "4/6",
+      "proof_png": "wave21_breadth4_04_strip_validation.png",
+      "metrics": {
+        "rejected": 6
+      }
+    },
+    {
+      "parent": "NLA strips",
+      "sub_feature": "end value hold",
+      "api": "Strip extrapolation=hold_forward",
+      "named_test": "test_w21_end_value_hold",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "parent_pass_before": "4/6",
+      "proof_png": "wave21_breadth4_05_end_value_hold.png",
+      "metrics": {
+        "held_x_at_99": 10.0
+      }
+    },
+    {
+      "parent": "FK posing",
+      "sub_feature": "rotate world axis",
+      "api": "Armature.rotate",
+      "named_test": "test_w21_rotate_world_axis",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "parent_pass_before": "3/6",
+      "proof_png": "wave21_breadth4_06_rotate_world_axis.png",
+      "metrics": {
+        "hand_tail": [
+          1.554312234475219e-16,
+          0.0,
+          2.0999999999999996
+        ]
+      }
+    },
+    {
+      "parent": "FK posing",
+      "sub_feature": "rotation accumulates",
+      "api": "Armature.rotate/set_rotation",
+      "named_test": "test_w21_rotation_accumulates",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "parent_pass_before": "3/6",
+      "proof_png": "wave21_breadth4_07_rotation_accumulates.png",
+      "metrics": {
+        "tail_after_2x45": [
+          -6.661338147750939e-17,
+          0.0,
+          1.7
+        ]
+      }
+    },
+    {
+      "parent": "FK posing",
+      "sub_feature": "euler single axis",
+      "api": "Armature.set_euler",
+      "named_test": "test_w21_euler_single_axis",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "parent_pass_before": "3/6",
+      "proof_png": "wave21_breadth4_08_euler_single_axis.png",
+      "metrics": {
+        "tail": [
+          6.661338147750939e-17,
+          0.0,
+          1.7
+        ]
+      }
+    },
+    {
+      "parent": "Two-bone IK",
+      "sub_feature": "default pole bend",
+      "api": "Armature.solve_ik",
+      "named_test": "test_w21_default_pole_bend",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "parent_pass_before": "3/6",
+      "proof_png": "wave21_breadth4_09_default_pole_bend.png",
+      "metrics": {
+        "elbow": [
+          0.23437499999999997,
+          0.0,
+          1.212734521667767
+        ],
+        "end": [
+          0.4000000000000001,
+          0.0,
+          1.4
+        ]
+      }
+    },
+    {
+      "parent": "Two-bone IK",
+      "sub_feature": "too close folds",
+      "api": "Armature.solve_ik",
+      "named_test": "test_w21_too_close_folds",
+      "prior_status": "TEST ONLY",
+      "parent_pass_before": "3/6",
+      "proof_png": "wave21_breadth4_10_too_close_folds.png",
+      "metrics": {
+        "end_dist_from_root": 0.04999999999999993
+      }
+    },
+    {
+      "parent": "Two-bone IK",
+      "sub_feature": "ik validation",
+      "api": "Armature.solve_ik",
+      "named_test": "test_w21_ik_validation",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "parent_pass_before": "3/6",
+      "proof_png": "wave21_breadth4_11_ik_validation.png",
+      "metrics": {
+        "rejected": 4
+      }
+    },
+    {
+      "parent": "Armature bones",
+      "sub_feature": "rest pose identity",
+      "api": "Armature.evaluate/skin_matrix",
+      "named_test": "test_w21_rest_pose_identity",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "parent_pass_before": "2/6",
+      "proof_png": "wave21_breadth4_12_rest_pose_identity.png",
+      "metrics": {
+        "bones": 3,
+        "point": [
+          1,
+          2,
+          3
+        ]
+      }
+    }
+  ],
+  "row_count": 12,
+  "parents_closing_to_6_of_6": [
+    "Keyframe tracks",
+    "Easing library",
+    "NLA strips",
+    "FK posing",
+    "Two-bone IK"
+  ],
+  "parents_advancing": {
+    "Armature bones": "2/6 -> 3/6"
+  },
+  "checks": {
+    "no_overlap_wave20_wave21_breadth123": true,
+    "invalid_track_errors_5_rejected": true,
+    "monotonic_6_easings": true,
+    "unknown_easing_lists_valid": true,
+    "strip_validation_6_rejected": true,
+    "end_value_held_at_99": true,
+    "rotate_world_axis_tail_z_2_1": true,
+    "rotation_accumulates_to_90": true,
+    "euler_single_axis_up": true,
+    "default_pole_keeps_bend": true,
+    "too_close_min_reach_0_05": true,
+    "ik_validation_4_rejected_pose_kept": true,
+    "rest_skin_identity_3_bones": true
+  },
+  "checks_all_true": true,
+  "contact_sheet": "wave21_breadth4_contact.png",
+  "checklist_final_edited": false,
+  "generated_ist": "2026-12-28T06:22:58+05:30",
+  "freeze_ist": "~07:40",
+  "seconds": 1.501
+}

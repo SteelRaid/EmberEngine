@@ -1,0 +1,229 @@
+{
+  "scene": {
+    "size": [
+      480,
+      270
+    ],
+    "passes": [
+      "color",
+      "depth",
+      "normal",
+      "object_id",
+      "emission",
+      "mist",
+      "uv",
+      "vector",
+      "position"
+    ],
+    "mist_start_m": 5.0,
+    "mist_end_m": 20.0,
+    "sphere_velocity_world_per_frame": [
+      0.25,
+      0.0,
+      0.0
+    ],
+    "view_layers": {
+      "bg": [
+        0,
+        1,
+        2
+      ],
+      "fg": [
+        0,
+        3,
+        4
+      ]
+    }
+  },
+  "per_object": {
+    "ground": {
+      "pixels": 81757,
+      "depth_median_m": 8.678851127624512,
+      "mist_median": 0.24525676667690277,
+      "uv_median": [
+        0.7351019978523254,
+        0.45548418164253235
+      ],
+      "vector_median_px": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "position_mean": [
+        -0.1856706142425537,
+        0.2835177481174469,
+        2.9822846414617743e-09
+      ]
+    },
+    "box": {
+      "pixels": 5195,
+      "depth_median_m": 9.368171691894531,
+      "mist_median": 0.29121142625808716,
+      "uv_median": [
+        0.5356019139289856,
+        0.42777612805366516
+      ],
+      "vector_median_px": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "position_mean": [
+        -1.4157158136367798,
+        -0.5494624972343445,
+        0.6705586314201355
+      ]
+    },
+    "sphere": {
+      "pixels": 2692,
+      "depth_median_m": 8.352041244506836,
+      "mist_median": 0.22346940636634827,
+      "uv_median": [
+        0.812653660774231,
+        0.587605357170105
+      ],
+      "vector_median_px": [
+        9.505401611328125,
+        1.9856326580047607,
+        9.792200088500977,
+        2.0462265014648438
+      ],
+      "position_mean": [
+        0.5301503539085388,
+        -0.39556267857551575,
+        0.8657056093215942
+      ]
+    },
+    "lamp": {
+      "pixels": 2508,
+      "depth_median_m": 7.887872695922852,
+      "mist_median": 0.19252485036849976,
+      "uv_median": [
+        0.7897330522537231,
+        0.522331178188324
+      ],
+      "vector_median_px": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "position_mean": [
+        2.0790469646453857,
+        -0.22140945494174957,
+        0.9445823431015015
+      ]
+    }
+  },
+  "ground_truth": {
+    "mist_vs_depth_formula_max_err": 1.1920928955078125e-07,
+    "position_vs_depth_max_err_m": 1.5014795344825416e-06,
+    "static_vector_max_px": 0.0,
+    "sphere_vector_median_px": [
+      9.505401611328125,
+      1.9856326580047607,
+      9.792200088500977,
+      2.0462265014648438
+    ],
+    "sphere_vector_prev_next_median_px": [
+      9.505401611328125,
+      1.9856326580047607,
+      9.792200088500977,
+      2.0462265014648438
+    ],
+    "composite_vs_full_max_err": 0.0,
+    "sky_mist": 1.0,
+    "sky_uv_vector_position": 0.0,
+    "uv_range_hits": [
+      4.803693445865065e-05,
+      0.9999203085899353
+    ],
+    "multilayer_exr_channels": 44,
+    "multilayer_exr_layers": "bg,fg"
+  },
+  "stats": {
+    "mist": {
+      "shape": [
+        270,
+        480
+      ],
+      "dtype": "float32",
+      "min": 0.05651884153485298,
+      "max": 1.0,
+      "mean": 0.5315600633621216,
+      "finite": true,
+      "sky_pixels": 39525,
+      "partial_pixels": 90075
+    },
+    "uv": {
+      "shape": [
+        270,
+        480,
+        2
+      ],
+      "dtype": "float32",
+      "min": 0.0,
+      "max": 0.9999203085899353,
+      "mean": 0.444866806268692,
+      "finite": true,
+      "u_range": [
+        0.0,
+        0.9998641610145569
+      ],
+      "v_range": [
+        0.0,
+        0.9999203085899353
+      ]
+    },
+    "vector": {
+      "shape": [
+        270,
+        480,
+        4
+      ],
+      "dtype": "float32",
+      "min": 0.0,
+      "max": 10.115158081054688,
+      "mean": 0.12032026797533035,
+      "finite": true,
+      "moving_pixels": 2692,
+      "max_magnitude_px": 10.329734802246094,
+      "mean_magnitude_px": 0.2064812183380127
+    },
+    "position": {
+      "shape": [
+        270,
+        480,
+        3
+      ],
+      "dtype": "float32",
+      "min": -11.998841285705566,
+      "max": 11.996302604675293,
+      "mean": 0.02828003466129303,
+      "finite": true,
+      "hit_pixels": 92152,
+      "bbox_min": [
+        -11.998841285705566,
+        -5.24364709854126,
+        2.9802322831784522e-09
+      ],
+      "bbox_max": [
+        5.108309745788574,
+        11.996302604675293,
+        1.7000000476837158
+      ]
+    }
+  },
+  "timing_s": {
+    "all_9_passes_480x270": 1.2060923170001843,
+    "default_5_passes_480x270": 0.7208271859999513
+  },
+  "limits": [
+    "vector needs matching object/vertex order in prev/next sources (topology change raises PassError); velocities are constant per object per frame",
+    "UV is the mesh UV layer as-is (0 where a mesh has none, counted in metadata uv_missing_objects)",
+    "mist is a depth ramp (Blender mist pass), not volumetric scattering; sky = 1",
+    "holdout keeps depth/object_id/data but alpha 0; composite is straight-alpha over, upper layers need background=False"
+  ]
+}

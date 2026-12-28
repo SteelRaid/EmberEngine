@@ -1,0 +1,125 @@
+{
+  "near_camera": {
+    "input_faces": 2,
+    "output_faces": 2653,
+    "output_vertices": 1330,
+    "bisections": 1326,
+    "max_level": 18,
+    "tolerance": null,
+    "tolerance_min": 0.0011332813348139997,
+    "tolerance_max": 0.0022389216614618047,
+    "max_error_estimate": 0.0018803640217878088,
+    "max_error_ratio": 0.9989582111563566,
+    "capped": false,
+    "manifold": {
+      "vertices": 1330,
+      "faces": 2653,
+      "edges": 3982,
+      "boundary_edges": 5,
+      "nonmanifold_edges": 0,
+      "flipped_edges": 0,
+      "closed": false,
+      "euler": 1
+    },
+    "camera": [
+      0.0,
+      -3.0,
+      2.5
+    ],
+    "look_at": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "resolution": [
+      1920,
+      1080
+    ],
+    "fov_degrees": 50.0,
+    "focal_px": 1158.0337370751618,
+    "dicing_rate": 1.0,
+    "offscreen_scale": 4.0,
+    "tolerance_at_look_at": 0.001686101498137902,
+    "edge_px": {
+      "count": 3982,
+      "median": 13.027902166880297,
+      "p95": 46.42673469724629,
+      "max": 1054.5531974508108
+    }
+  },
+  "far_camera": {
+    "input_faces": 2,
+    "output_faces": 473,
+    "output_vertices": 240,
+    "bisections": 236,
+    "max_level": 16,
+    "tolerance": null,
+    "tolerance_min": 0.009453374285317803,
+    "tolerance_max": 0.010687496254680441,
+    "max_error_estimate": 0.010095210026197777,
+    "max_error_ratio": 0.9858481233668779,
+    "capped": false,
+    "manifold": {
+      "vertices": 240,
+      "faces": 473,
+      "edges": 712,
+      "boundary_edges": 5,
+      "nonmanifold_edges": 0,
+      "flipped_edges": 0,
+      "closed": false,
+      "euler": 1
+    },
+    "camera": [
+      0.0,
+      -20.0,
+      12.0
+    ],
+    "look_at": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "resolution": [
+      1920,
+      1080
+    ],
+    "fov_degrees": 50.0,
+    "focal_px": 1158.0337370751618,
+    "dicing_rate": 1.0,
+    "offscreen_scale": 4.0,
+    "tolerance_at_look_at": 0.010070435269999125,
+    "edge_px": {
+      "count": 712,
+      "median": 5.378021632696553,
+      "p95": 27.990579617025016,
+      "max": 184.9983291368
+    }
+  },
+  "near_true_error": {
+    "max": 0.0019333254379166483,
+    "mean": 0.0004427777602077813,
+    "rms": 0.0005584421090344741,
+    "points": 241423
+  },
+  "far_true_error": {
+    "max": 0.010443281966041634,
+    "mean": 0.0024853546331249305,
+    "rms": 0.0032229850848294024,
+    "points": 43043
+  },
+  "offscreen_scale_1_faces": 2956,
+  "offscreen_scale_8_faces": 2059,
+  "vector_sphere_volume": 4.185366324932824,
+  "checks": {
+    "near_dices_finer_than_far_2x": true,
+    "near_meets_screen_tolerance": true,
+    "far_meets_screen_tolerance": true,
+    "near_true_error_within_1p5_tol": true,
+    "far_true_error_within_1p5_tol": true,
+    "terrain_no_cracks_euler1": true,
+    "offscreen_saves_faces": true,
+    "tangent_z_equals_normal_displace": true,
+    "vector_sphere_volume_positive": true
+  },
+  "seconds": 2.892
+}

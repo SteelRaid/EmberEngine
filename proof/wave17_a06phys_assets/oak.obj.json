@@ -1,0 +1,14 @@
+{
+ "author": "wave17 procedural (CC0-style)",
+ "bounciness": 0.05,
+ "footprint_r": 0.38,
+ "friction": 0.7,
+ "height": 3.1,
+ "license": "CC0-1.0",
+ "mass": 44.0,
+ "parts": 7,
+ "source_uri": "external://cc0-pack/forest/oak_detailed.obj",
+ "triangles": 602,
+ "version": "1.0",
+ "vertices": 315
+}

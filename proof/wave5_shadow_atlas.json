@@ -1,0 +1,145 @@
+{
+  "width": 1280,
+  "height": 720,
+  "device": {
+    "GL_VENDOR": "Mesa",
+    "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+    "GL_MAX_TEXTURE_SIZE": 16384,
+    "GL_MAX_SAMPLES": 4
+  },
+  "lights": [
+    "sun",
+    "magenta_point",
+    "cyan_spot"
+  ],
+  "atlas_stats": {
+    "atlas_size": 2048,
+    "tile_size": 512,
+    "tiles_used": 7,
+    "capacity": 16,
+    "shadow_lights": [
+      "magenta_point",
+      "cyan_spot"
+    ],
+    "dropped": [],
+    "caster_vertices": 8652,
+    "atlas_ms": 6.29
+  },
+  "full_atlas_stats": {
+    "atlas_size": 2048,
+    "tile_size": 512,
+    "tiles_used": 16,
+    "capacity": 16,
+    "shadow_lights": [
+      "p_red",
+      "p_green",
+      "s0",
+      "s1",
+      "s2",
+      "s3"
+    ],
+    "dropped": [],
+    "caster_vertices": 8652,
+    "atlas_ms": 4.1
+  },
+  "overflow_stats": {
+    "atlas_size": 2048,
+    "tile_size": 512,
+    "tiles_used": 12,
+    "capacity": 16,
+    "shadow_lights": [
+      "p_red",
+      "p_green"
+    ],
+    "dropped": [
+      "p_extra"
+    ],
+    "caster_vertices": 8652,
+    "atlas_ms": 2.92
+  },
+  "plan": "shadow atlas 2048px, 512px tiles, 7/16 used, shadow lights: magenta_point, cyan_spot",
+  "frame_ms_both_shadows": 317.4,
+  "drop_both": {
+    "left": {
+      "drop_sum": 959115,
+      "shadow_px": 19793,
+      "channel_drop": [
+        78.5,
+        20.0,
+        39.9
+      ]
+    },
+    "right": {
+      "drop_sum": 1755694,
+      "shadow_px": 16818,
+      "channel_drop": [
+        55.7,
+        90.7,
+        118.0
+      ]
+    }
+  },
+  "drop_point_only": {
+    "left": {
+      "drop_sum": 726101,
+      "shadow_px": 16416,
+      "channel_drop": [
+        81.8,
+        7.9,
+        24.1
+      ]
+    },
+    "right": {
+      "drop_sum": 536146,
+      "shadow_px": 4002,
+      "channel_drop": [
+        71.4,
+        5.3,
+        15.8
+      ]
+    }
+  },
+  "drop_spot_only": {
+    "left": {
+      "drop_sum": 182821,
+      "shadow_px": 3222,
+      "channel_drop": [
+        4.1,
+        64.8,
+        75.6
+      ]
+    },
+    "right": {
+      "drop_sum": 1070633,
+      "shadow_px": 13298,
+      "channel_drop": [
+        10.6,
+        106.6,
+        123.3
+      ]
+    }
+  },
+  "atlas_used_tile_caster_frac": 0.0648,
+  "checks": {
+    "tiles_7_of_16_no_dropped": true,
+    "casters_rendered": true,
+    "left_shadow_pixels_gt_1500": true,
+    "right_shadow_pixels_gt_1500": true,
+    "left_shadow_removes_magenta_R_gt_B": true,
+    "right_shadow_removes_cyan_B_gt_R": true,
+    "point_only_removes_magenta": true,
+    "spot_only_darkens_right_mostly": true,
+    "both_darker_than_either_alone": true,
+    "shadows_off_equals_unshadowed_exact": true,
+    "restore_returns_stock_exact": true,
+    "atlas_used_tiles_hold_casters": true,
+    "atlas_unused_tiles_empty": true,
+    "full_atlas_16_of_16_tiles": true,
+    "full_atlas_frame_differs": true,
+    "overflow_point_dropped_reported": true,
+    "no_acne_in_lit_pool": true
+  },
+  "ok": true,
+  "wall_seconds": 5.7
+}

@@ -1,0 +1,64 @@
+{
+  "tolerance": 0.005,
+  "adaptive_terrain": {
+    "input_faces": 2,
+    "output_faces": 880,
+    "output_vertices": 445,
+    "bisections": 441,
+    "max_level": 14,
+    "tolerance": 0.005,
+    "tolerance_min": 0.005,
+    "tolerance_max": 0.005,
+    "max_error_estimate": 0.00498993906324623,
+    "max_error_ratio": 0.997987812649246,
+    "capped": false,
+    "manifold": {
+      "vertices": 445,
+      "faces": 880,
+      "edges": 1324,
+      "boundary_edges": 8,
+      "nonmanifold_edges": 0,
+      "flipped_edges": 0,
+      "closed": false,
+      "euler": 1
+    }
+  },
+  "uniform_faces_same_tolerance": 16384,
+  "uniform_levels": 7,
+  "face_saving_x": 18.62,
+  "adaptive_sphere": {
+    "input_faces": 720,
+    "output_faces": 2084,
+    "output_vertices": 1044,
+    "bisections": 682,
+    "max_level": 3,
+    "tolerance": 0.002,
+    "tolerance_min": 0.002,
+    "tolerance_max": 0.002,
+    "max_error_estimate": 0.0019960484365152825,
+    "max_error_ratio": 0.9980242182576412,
+    "capped": false,
+    "manifold": {
+      "vertices": 1044,
+      "faces": 2084,
+      "edges": 3126,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "flipped_edges": 0,
+      "closed": true,
+      "euler": 2
+    }
+  },
+  "sphere_volume": 4.220814425555896,
+  "checks": {
+    "adaptive_error_within_tolerance": true,
+    "terrain_no_cracks": true,
+    "terrain_euler_disk": true,
+    "bump_peak_exact": true,
+    "adaptive_beats_uniform_3x": true,
+    "sphere_closed_euler2": true,
+    "sphere_volume_positive": true,
+    "sphere_error_within_tolerance": true
+  },
+  "seconds": 4.094
+}

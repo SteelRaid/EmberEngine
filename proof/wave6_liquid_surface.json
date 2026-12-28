@@ -1,0 +1,137 @@
+{
+  "sphere": {
+    "vertices": 5135,
+    "faces": 10266,
+    "volume": 1.0434487131664798,
+    "area": 4.977728973801577,
+    "bbox_min": [
+      -0.6166104606285114,
+      -0.6365150621837157,
+      -0.6088268095001921
+    ],
+    "bbox_max": [
+      0.6426106637665052,
+      0.6225149361997453,
+      0.6508269438939653
+    ],
+    "watertight": true,
+    "volume_error_pct": 0.3767168392407207,
+    "area_error_pct": 0.19776120530756436
+  },
+  "dam_break": {
+    "particles": 13338,
+    "sim_seconds_36_frames": 35.80712103843689,
+    "snapshots": [
+      {
+        "frame": 12,
+        "time": 0.5000000000000002,
+        "mesh": {
+          "vertices": 3405,
+          "faces": 6806,
+          "volume": 0.320708362957552,
+          "area": 3.7775514674439568,
+          "bbox_min": [
+            0.005522006728857283,
+            -0.002809626314031019,
+            -0.008233998642362184
+          ],
+          "bbox_max": [
+            1.6098024287796329,
+            0.7977058729918823,
+            0.4052061548034038
+          ],
+          "watertight": true
+        },
+        "particle_volume": 0.2773887187500001,
+        "volume_ratio_mesh_over_particles": 1.1561694520338235,
+        "foam_stats": {
+          "foam": 115,
+          "spray": 110,
+          "total": 225,
+          "spawned": {
+            "foam": 115,
+            "spray": 110
+          },
+          "converted_spray_to_foam": 0,
+          "mean_speed": 2.914237058375069,
+          "time": 0.5
+        }
+      },
+      {
+        "frame": 24,
+        "time": 0.9999999999999997,
+        "mesh": {
+          "vertices": 3832,
+          "faces": 7660,
+          "volume": 0.3115996295785833,
+          "area": 4.28253356477236,
+          "bbox_min": [
+            0.01883347809649357,
+            -0.010702805938976202,
+            -0.012248359746364951
+          ],
+          "bbox_max": [
+            1.616033580925068,
+            0.8053226371325295,
+            0.875027726591379
+          ],
+          "watertight": true
+        },
+        "particle_volume": 0.2773887187500001,
+        "volume_ratio_mesh_over_particles": 1.1233320193508525,
+        "foam_stats": {
+          "foam": 1027,
+          "spray": 83,
+          "total": 1110,
+          "spawned": {
+            "foam": 783,
+            "spray": 327
+          },
+          "converted_spray_to_foam": 244,
+          "mean_speed": 0.7134509975281713,
+          "time": 0.9999999999999996
+        }
+      },
+      {
+        "frame": 36,
+        "time": 1.4999999999999956,
+        "mesh": {
+          "vertices": 3503,
+          "faces": 7002,
+          "volume": 0.29384660574911203,
+          "area": 3.801790287657659,
+          "bbox_min": [
+            0.023384708935994918,
+            -0.013846151550335436,
+            -0.014526353734668436
+          ],
+          "bbox_max": [
+            1.6180216671706484,
+            0.8150671942987039,
+            0.4175261464805982
+          ],
+          "watertight": true
+        },
+        "particle_volume": 0.2773887187500001,
+        "volume_ratio_mesh_over_particles": 1.0593314936284226,
+        "foam_stats": {
+          "foam": 1233,
+          "spray": 11,
+          "total": 1244,
+          "spawned": {
+            "foam": 905,
+            "spray": 339
+          },
+          "converted_spray_to_foam": 328,
+          "mean_speed": 1.2058245100424851,
+          "time": 1.5000000000000004
+        }
+      }
+    ]
+  },
+  "limits": [
+    "surface resolution = voxel grid; 96^3 hero grid takes seconds in Python",
+    "foam/spray are points, visual only, no feedback into the FLIP solve; no bubbles yet",
+    "spray collides with domain box + liquid surface, not obstacles"
+  ]
+}

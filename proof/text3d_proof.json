@@ -1,0 +1,49 @@
+{
+  "renderer": "ashen_core Renderer (moderngl)",
+  "check_ok": true,
+  "title": {
+    "text": "ASHEN",
+    "font": "DejaVu Sans Bold",
+    "font_path": "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    "vertices": 1800,
+    "faces": 2862,
+    "glyphs": 5,
+    "missing": [],
+    "width": 5.3293,
+    "depth": 0.41,
+    "height": 1.1189,
+    "cap_height": 0.98,
+    "signed_volume": 1.49981,
+    "groups": {
+      "front": 171,
+      "back": 171,
+      "bevel": 2160,
+      "side": 360
+    }
+  },
+  "holes": {
+    "text": "O8%",
+    "font": "DejaVu Sans Bold",
+    "font_path": "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    "vertices": 3744,
+    "faces": 5616,
+    "glyphs": 3,
+    "missing": [],
+    "width": 2.5063,
+    "depth": 0.34,
+    "height": 0.7964,
+    "cap_height": 0.7,
+    "signed_volume": 0.3901,
+    "groups": {
+      "front": 468,
+      "back": 468,
+      "bevel": 3744,
+      "side": 936
+    }
+  },
+  "seconds": 0.83,
+  "artifacts": [
+    "proof/text3d.png",
+    "proof/text3d_ashen.obj"
+  ]
+}

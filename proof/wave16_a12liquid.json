@@ -1,0 +1,222 @@
+{
+  "budget_predeclared": {
+    "width": 1280,
+    "height": 720,
+    "max_wall_s": 240.0,
+    "max_peak_rss_mib": 1536.0,
+    "min_liquid_particles": 10000,
+    "min_mask_fraction": 0.08,
+    "min_mean_offset_px": 3.0,
+    "min_on_off_mask_diff": 0.03,
+    "max_on_off_outside_diff": 0.01
+  },
+  "budget_checks": {
+    "resolution_720p": true,
+    "wall_s": true,
+    "peak_rss_mib": true,
+    "liquid_particles": true,
+    "mask_fraction": true,
+    "mean_offset_px": true,
+    "on_off_mask_diff": true,
+    "on_off_outside_diff": true
+  },
+  "budget_pass": true,
+  "resolution": [
+    1280,
+    720
+  ],
+  "wall_s": 217.41475462913513,
+  "peak_rss_mib": 1164.06640625,
+  "timings": {
+    "sim_surface_s": 69.81237769126892,
+    "bg_render_s": 50.091411113739014,
+    "refraction_pass_s": 9.399348974227905,
+    "off_render_s": 69.16286444664001,
+    "sweeps_render_s": 9.966566562652588,
+    "viscosity_sweep_s": 5.221121072769165
+  },
+  "params": {
+    "enabled": true,
+    "ior": 1.333,
+    "thickness_m": 0.22,
+    "attenuation_color": "#8fd0dd",
+    "attenuation_distance_m": 2.2,
+    "attenuation_coeff_per_m": [
+      0.5873446731774667,
+      0.20947017157296888,
+      0.14739536795109942
+    ],
+    "roughness": 0.05,
+    "dispersion": 0.04,
+    "pressure_pa": 101325.0,
+    "pressure_ior_coeff_per_pa": 1.6e-10,
+    "density_kg_m3": 1000.0,
+    "viscosity_m2_s": 0.004,
+    "surface_tension_n_m": 0.0
+  },
+  "params_note": "viscosity 0.004 m2/s is shot-scale exaggerated (water 1e-6); pressure ambient",
+  "liquid": {
+    "particles": 10596,
+    "sim_s": 0.7499999999999992,
+    "divergence_rms": 9.286213500635652e-05,
+    "max_speed_m_s": 2.269408608500283,
+    "surface_vertices": 11292,
+    "surface_faces": 22588,
+    "surface_dropped_faces": 302,
+    "surface_watertight": true,
+    "foam": {
+      "foam": 441,
+      "spray": 0,
+      "bubble": 2301,
+      "total": 2742,
+      "spawned": {
+        "foam": 75,
+        "spray": 2,
+        "bubble": 2665
+      },
+      "converted_spray_to_foam": 2,
+      "converted_bubble_to_foam": 364,
+      "mean_speed": 0.9282724847645796,
+      "time": 0.7499999999999998
+    },
+    "foam_drawn_px": 263,
+    "particle_pressure_pa": {
+      "min": 101346.9226114191,
+      "mean": 103542.37893426495,
+      "max": 106921.73725370617
+    }
+  },
+  "refraction": {
+    "enabled": true,
+    "mask_pixels": 96577,
+    "raw_mask_pixels": 112287,
+    "occluded_pixels": 15710,
+    "mask_fraction": 0.1047927517361111,
+    "mean_offset_px": 11.372473689685794,
+    "p95_offset_px": 32.61788130970856,
+    "max_offset_px": 47.66645370393675,
+    "guarded_pixels": 7,
+    "guarded_fraction": 7.248102550296655e-05,
+    "tir_pixels": 0,
+    "measured_thickness_fraction": 0.9998757468134235,
+    "mean_thickness_m": 0.6961084343967391,
+    "p95_thickness_m": 1.5689259792970356,
+    "mean_fresnel": 0.0708593627965273,
+    "mean_ior_eff": 1.333000209952077,
+    "ior_eff_min": 1.333,
+    "ior_eff_max": 1.333000458098986,
+    "pressure_pa_min": 101325.0,
+    "pressure_pa_max": 104188.11866322668,
+    "mean_transmittance": 0.8196448093383307
+  },
+  "on_off": {
+    "mask_mean_abs_diff": 0.1599140996714128,
+    "outside_mean_abs_diff": 0.002196320967426829
+  },
+  "sweeps_320x180": {
+    "thickness_m": [
+      {
+        "thickness": 0.0,
+        "mean_offset_px": 1.3693187704075809e-14,
+        "mean_transmittance": 0.8213603340077599,
+        "mean_ior_eff": 1.3330002152358955
+      },
+      {
+        "thickness": 0.3,
+        "mean_offset_px": 3.786268259823431,
+        "mean_transmittance": 0.8213603340077599,
+        "mean_ior_eff": 1.3330002152358955
+      },
+      {
+        "thickness": 0.9,
+        "mean_offset_px": 7.742304220177392,
+        "mean_transmittance": 0.8213603340077599,
+        "mean_ior_eff": 1.3330002152358955
+      }
+    ],
+    "ior": [
+      {
+        "ior": 1.1,
+        "mean_offset_px": 1.2503831491019541,
+        "mean_transmittance": 0.8253949232954629,
+        "mean_ior_eff": 1.1000002152358954
+      },
+      {
+        "ior": 1.333,
+        "mean_offset_px": 2.842668497934959,
+        "mean_transmittance": 0.8213603340077599,
+        "mean_ior_eff": 1.3330002152358955
+      },
+      {
+        "ior": 1.6,
+        "mean_offset_px": 3.8883185672020737,
+        "mean_transmittance": 0.8165860998593317,
+        "mean_ior_eff": 1.6000002152358954
+      }
+    ],
+    "attenuation_distance_m": [
+      {
+        "attenuation_distance": Infinity,
+        "mean_offset_px": 2.842668497934959,
+        "mean_transmittance": 1.0,
+        "mean_ior_eff": 1.3330002152358955
+      },
+      {
+        "attenuation_distance": 1.1,
+        "mean_offset_px": 2.842668497934959,
+        "mean_transmittance": 0.6958591926052291,
+        "mean_ior_eff": 1.3330002152358955
+      },
+      {
+        "attenuation_distance": 0.35,
+        "mean_offset_px": 2.842668497934959,
+        "mean_transmittance": 0.4092071939879626,
+        "mean_ior_eff": 1.3330002152358955
+      }
+    ],
+    "pressure_pa": [
+      {
+        "pressure_pa": 101325.0,
+        "mean_offset_px": 2.842668497934959,
+        "mean_transmittance": 0.8213603340077599,
+        "mean_ior_eff": 1.3330002152358955
+      },
+      {
+        "pressure_pa": 10101325.0,
+        "mean_offset_px": 2.850739122685542,
+        "mean_transmittance": 0.8213312482585499,
+        "mean_ior_eff": 1.3346002152358953
+      }
+    ],
+    "viscosity_dam_frame8": [
+      {
+        "viscosity_m2_s": 0.0,
+        "front_x_m": 1.0744643113315275,
+        "kinetic_energy_j": 175.72820770797145
+      },
+      {
+        "viscosity_m2_s": 0.02,
+        "front_x_m": 0.9627793383832908,
+        "kinetic_energy_j": 126.38111067556012
+      },
+      {
+        "viscosity_m2_s": 0.08,
+        "front_x_m": 0.7974286904809914,
+        "kinetic_energy_j": 56.854344360532096
+      }
+    ]
+  },
+  "candidate_flips": [
+    "A12 liquid refraction: MISSING (opaque glossy PBR, recorded limit) -> PRESENT in raster path (Snell + Fresnel + measured-thickness Beer-Lambert), if budget_pass and hero visually bends the backdrop",
+    "thickness param: absent -> present (slab travel + fallback path; measured path reported separately)",
+    "pressure param/field: internal-only -> present (ambient + hydrostatic particle/pixel field, pressure->IOR physical and negligible at ambient)",
+    "viscosity param: solver-specific flip_viscosity / SPH mu -> one kinematic viscosity mapped to both (solver effect itself pre-existed)"
+  ],
+  "limits": [
+    "screen-space single-interface refraction + thin-slab exit: no back-face refraction solve, no TIR path, no caustics (pathtrace Material.glass covers those, slower)",
+    "only on-screen background is visible through the liquid; depth guard pulls samples off foreground objects, trading bend for correctness at those edges",
+    "pressure->IOR is physical Gladstone-Dale order and negligible at ambient pressure; MPa-scale pressure is needed for a measurable shift (measured in the proof)",
+    "ambient pressure does not change the incompressible FLIP solve (gauge invariance); viscosity is the solver knob, shot-scale values are exaggerated vs water (1e-6 m^2/s)",
+    "reflection is env prefilter + sun glint, not SSR; foam/spray secondaries are composited after, not refracted"
+  ]
+}

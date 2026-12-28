@@ -1,0 +1,888 @@
+{
+ "presets": 51,
+ "categories": {
+  "metal": 12,
+  "glass": 6,
+  "glow": 8,
+  "flag": 8,
+  "map": 10,
+  "basic": 7
+ },
+ "tile": [
+  240,
+  180
+ ],
+ "sheet_px": [
+  1440,
+  1948
+ ],
+ "renderer": {
+  "GL_VENDOR": "Mesa",
+  "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+  "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+  "GL_MAX_TEXTURE_SIZE": 16384,
+  "GL_MAX_SAMPLES": 4
+ },
+ "render_seconds": 1.16,
+ "failures": [],
+ "closest_pairs": [
+  {
+   "a": "glow_white",
+   "b": "map_outline",
+   "object_mean_abs_diff": 4.2
+  },
+  {
+   "a": "chrome",
+   "b": "glow_white",
+   "object_mean_abs_diff": 4.37
+  },
+  {
+   "a": "glow_orange",
+   "b": "map_highlight",
+   "object_mean_abs_diff": 4.43
+  },
+  {
+   "a": "aluminium",
+   "b": "silver",
+   "object_mean_abs_diff": 4.54
+  },
+  {
+   "a": "flag_white",
+   "b": "paper",
+   "object_mean_abs_diff": 5.06
+  },
+  {
+   "a": "aluminium",
+   "b": "frosted_glass",
+   "object_mean_abs_diff": 5.24
+  },
+  {
+   "a": "glow_blue",
+   "b": "plastic",
+   "object_mean_abs_diff": 5.66
+  },
+  {
+   "a": "silver",
+   "b": "frosted_glass",
+   "object_mean_abs_diff": 6.09
+  }
+ ],
+ "rows": [
+  {
+   "name": "aluminium",
+   "category": "metal",
+   "color": "#b9bfc6",
+   "roughness": 0.45,
+   "metallic": 0.9,
+   "grain": 0.1,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1903,
+   "centre_std": 37.87,
+   "centre_mean_rgb": [
+    148.5,
+    155.3,
+    167.6
+   ]
+  },
+  {
+   "name": "brass",
+   "category": "metal",
+   "color": "#c2a13d",
+   "roughness": 0.34,
+   "metallic": 0.85,
+   "grain": 0.12,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 42.53,
+   "centre_mean_rgb": [
+    150.7,
+    147.1,
+    121.5
+   ]
+  },
+  {
+   "name": "bronze",
+   "category": "metal",
+   "color": "#7d5230",
+   "roughness": 0.46,
+   "metallic": 0.85,
+   "grain": 0.3,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 40.54,
+   "centre_mean_rgb": [
+    130.2,
+    119.6,
+    116.2
+   ]
+  },
+  {
+   "name": "chrome",
+   "category": "metal",
+   "color": "#d9e2ea",
+   "roughness": 0.04,
+   "metallic": 1.0,
+   "grain": 0.0,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1762,
+   "centre_std": 42.66,
+   "centre_mean_rgb": [
+    156.2,
+    163.2,
+    175.3
+   ]
+  },
+  {
+   "name": "copper",
+   "category": "metal",
+   "color": "#c46a3d",
+   "roughness": 0.32,
+   "metallic": 0.92,
+   "grain": 0.18,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 41.9,
+   "centre_mean_rgb": [
+    151.3,
+    128.8,
+    121.5
+   ]
+  },
+  {
+   "name": "gold",
+   "category": "metal",
+   "color": "#e4aa59",
+   "roughness": 0.26,
+   "metallic": 0.9,
+   "grain": 0.1,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 40.91,
+   "centre_mean_rgb": [
+    158.2,
+    149.8,
+    132.7
+   ]
+  },
+  {
+   "name": "gunmetal",
+   "category": "metal",
+   "color": "#3c434c",
+   "roughness": 0.4,
+   "metallic": 0.88,
+   "grain": 0.1,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 40.68,
+   "centre_mean_rgb": [
+    105.9,
+    113.8,
+    127.6
+   ]
+  },
+  {
+   "name": "iron",
+   "category": "metal",
+   "color": "#5a5e63",
+   "roughness": 0.62,
+   "metallic": 0.8,
+   "grain": 0.35,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1951,
+   "centre_std": 33.95,
+   "centre_mean_rgb": [
+    117.4,
+    124.1,
+    136.3
+   ]
+  },
+  {
+   "name": "patina",
+   "category": "metal",
+   "color": "#397f7c",
+   "roughness": 0.45,
+   "metallic": 0.49,
+   "grain": 0.55,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 38.43,
+   "centre_mean_rgb": [
+    104.3,
+    135.4,
+    144.8
+   ]
+  },
+  {
+   "name": "rose_gold",
+   "category": "metal",
+   "color": "#e0a387",
+   "roughness": 0.3,
+   "metallic": 0.9,
+   "grain": 0.08,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 37.09,
+   "centre_mean_rgb": [
+    157.4,
+    147.8,
+    149.5
+   ]
+  },
+  {
+   "name": "silver",
+   "category": "metal",
+   "color": "#c0c8d1",
+   "roughness": 0.18,
+   "metallic": 0.95,
+   "grain": 0.04,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1897,
+   "centre_std": 39.2,
+   "centre_mean_rgb": [
+    150.4,
+    157.6,
+    170.2
+   ]
+  },
+  {
+   "name": "steel",
+   "category": "metal",
+   "color": "#7e8894",
+   "roughness": 0.38,
+   "metallic": 0.9,
+   "grain": 0.12,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1793,
+   "centre_std": 31.59,
+   "centre_mean_rgb": [
+    130.7,
+    139.3,
+    153.8
+   ]
+  },
+  {
+   "name": "amber_glass",
+   "category": "glass",
+   "color": "#e0a458",
+   "roughness": 0.09,
+   "metallic": 0.1,
+   "grain": 0.0,
+   "reflection": 0.8,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 31.94,
+   "centre_mean_rgb": [
+    140.8,
+    137.1,
+    131.0
+   ]
+  },
+  {
+   "name": "blue_glass",
+   "category": "glass",
+   "color": "#7fb6d9",
+   "roughness": 0.07,
+   "metallic": 0.0,
+   "grain": 0.0,
+   "reflection": 0.85,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 31.06,
+   "centre_mean_rgb": [
+    121.3,
+    139.9,
+    158.4
+   ]
+  },
+  {
+   "name": "clear_glass",
+   "category": "glass",
+   "color": "#c7e6f0",
+   "roughness": 0.05,
+   "metallic": 0.0,
+   "grain": 0.0,
+   "reflection": 0.9,
+   "changed_vs_empty": 0.1883,
+   "centre_std": 29.68,
+   "centre_mean_rgb": [
+    135.1,
+    146.7,
+    160.8
+   ]
+  },
+  {
+   "name": "frosted_glass",
+   "category": "glass",
+   "color": "#e8ecec",
+   "roughness": 0.48,
+   "metallic": 0.0,
+   "grain": 0.22,
+   "reflection": 0.35,
+   "changed_vs_empty": 0.1917,
+   "centre_std": 37.04,
+   "centre_mean_rgb": [
+    150.4,
+    156.9,
+    168.3
+   ]
+  },
+  {
+   "name": "green_glass",
+   "category": "glass",
+   "color": "#7fc8a9",
+   "roughness": 0.07,
+   "metallic": 0.0,
+   "grain": 0.0,
+   "reflection": 0.85,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 29.94,
+   "centre_mean_rgb": [
+    121.3,
+    143.0,
+    150.1
+   ]
+  },
+  {
+   "name": "mirror",
+   "category": "glass",
+   "color": "#aebfca",
+   "roughness": 0.03,
+   "metallic": 1.0,
+   "grain": 0.0,
+   "reflection": 1.0,
+   "changed_vs_empty": 0.1436,
+   "centre_std": 27.72,
+   "centre_mean_rgb": [
+    130.4,
+    140.6,
+    155.5
+   ]
+  },
+  {
+   "name": "glow_blue",
+   "category": "glow",
+   "color": "#2f7bff",
+   "roughness": 0.22,
+   "metallic": 0.4,
+   "grain": 0.0,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 49.65,
+   "centre_mean_rgb": [
+    100.6,
+    134.1,
+    177.6
+   ]
+  },
+  {
+   "name": "glow_cyan",
+   "category": "glow",
+   "color": "#19e3ff",
+   "roughness": 0.22,
+   "metallic": 0.4,
+   "grain": 0.0,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 58.59,
+   "centre_mean_rgb": [
+    92.0,
+    162.3,
+    177.6
+   ]
+  },
+  {
+   "name": "glow_green",
+   "category": "glow",
+   "color": "#2bff88",
+   "roughness": 0.22,
+   "metallic": 0.4,
+   "grain": 0.0,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 50.26,
+   "centre_mean_rgb": [
+    99.0,
+    167.2,
+    149.0
+   ]
+  },
+  {
+   "name": "glow_magenta",
+   "category": "glow",
+   "color": "#ff2fb3",
+   "roughness": 0.22,
+   "metallic": 0.4,
+   "grain": 0.0,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 50.79,
+   "centre_mean_rgb": [
+    162.0,
+    105.5,
+    161.8
+   ]
+  },
+  {
+   "name": "glow_orange",
+   "category": "glow",
+   "color": "#ff7a1a",
+   "roughness": 0.24,
+   "metallic": 0.38,
+   "grain": 0.0,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 53.58,
+   "centre_mean_rgb": [
+    162.0,
+    133.7,
+    107.2
+   ]
+  },
+  {
+   "name": "glow_red",
+   "category": "glow",
+   "color": "#ff3348",
+   "roughness": 0.22,
+   "metallic": 0.4,
+   "grain": 0.0,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 51.24,
+   "centre_mean_rgb": [
+    162.0,
+    107.1,
+    125.4
+   ]
+  },
+  {
+   "name": "glow_violet",
+   "category": "glow",
+   "color": "#8b5bff",
+   "roughness": 0.22,
+   "metallic": 0.4,
+   "grain": 0.0,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 42.41,
+   "centre_mean_rgb": [
+    134.3,
+    122.6,
+    177.6
+   ]
+  },
+  {
+   "name": "glow_white",
+   "category": "glow",
+   "color": "#dff4ff",
+   "roughness": 0.06,
+   "metallic": 0.75,
+   "grain": 0.0,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1705,
+   "centre_std": 44.45,
+   "centre_mean_rgb": [
+    157.0,
+    166.1,
+    178.4
+   ]
+  },
+  {
+   "name": "flag_black",
+   "category": "flag",
+   "color": "#17181a",
+   "roughness": 0.88,
+   "metallic": 0.0,
+   "grain": 0.1,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 56.99,
+   "centre_mean_rgb": [
+    91.6,
+    96.9,
+    107.4
+   ]
+  },
+  {
+   "name": "flag_blue",
+   "category": "flag",
+   "color": "#1446a0",
+   "roughness": 0.85,
+   "metallic": 0.0,
+   "grain": 0.12,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 50.22,
+   "centre_mean_rgb": [
+    90.4,
+    114.1,
+    155.6
+   ]
+  },
+  {
+   "name": "flag_green",
+   "category": "flag",
+   "color": "#138808",
+   "roughness": 0.85,
+   "metallic": 0.0,
+   "grain": 0.12,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 57.43,
+   "centre_mean_rgb": [
+    90.0,
+    137.7,
+    100.8
+   ]
+  },
+  {
+   "name": "flag_navy",
+   "category": "flag",
+   "color": "#10265c",
+   "roughness": 0.85,
+   "metallic": 0.0,
+   "grain": 0.12,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 51.63,
+   "centre_mean_rgb": [
+    89.0,
+    102.0,
+    132.6
+   ]
+  },
+  {
+   "name": "flag_red",
+   "category": "flag",
+   "color": "#d62828",
+   "roughness": 0.85,
+   "metallic": 0.0,
+   "grain": 0.12,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 54.44,
+   "centre_mean_rgb": [
+    153.6,
+    102.7,
+    112.6
+   ]
+  },
+  {
+   "name": "flag_saffron",
+   "category": "flag",
+   "color": "#ff9933",
+   "roughness": 0.85,
+   "metallic": 0.0,
+   "grain": 0.12,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 48.56,
+   "centre_mean_rgb": [
+    161.1,
+    143.1,
+    116.9
+   ]
+  },
+  {
+   "name": "flag_white",
+   "category": "flag",
+   "color": "#f2ead8",
+   "roughness": 0.9,
+   "metallic": 0.0,
+   "grain": 0.1,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 42.92,
+   "centre_mean_rgb": [
+    159.0,
+    162.8,
+    169.7
+   ]
+  },
+  {
+   "name": "flag_yellow",
+   "category": "flag",
+   "color": "#ffce00",
+   "roughness": 0.85,
+   "metallic": 0.0,
+   "grain": 0.12,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 65.07,
+   "centre_mean_rgb": [
+    161.1,
+    157.0,
+    94.1
+   ]
+  },
+  {
+   "name": "map_border",
+   "category": "map",
+   "color": "#10222e",
+   "roughness": 0.8,
+   "metallic": 0.0,
+   "grain": 0.0,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 54.56,
+   "centre_mean_rgb": [
+    88.9,
+    100.4,
+    114.9
+   ]
+  },
+  {
+   "name": "map_capital",
+   "category": "map",
+   "color": "#ffd166",
+   "roughness": 0.3,
+   "metallic": 0.55,
+   "grain": 0.0,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 43.25,
+   "centre_mean_rgb": [
+    162.3,
+    158.9,
+    137.2
+   ]
+  },
+  {
+   "name": "map_country",
+   "category": "map",
+   "color": "#2ea6a0",
+   "roughness": 0.72,
+   "metallic": 0.0,
+   "grain": 0.04,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 44.21,
+   "centre_mean_rgb": [
+    99.9,
+    146.9,
+    155.6
+   ]
+  },
+  {
+   "name": "map_country_alt",
+   "category": "map",
+   "color": "#e07a4a",
+   "roughness": 0.72,
+   "metallic": 0.0,
+   "grain": 0.04,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 42.05,
+   "centre_mean_rgb": [
+    155.7,
+    133.1,
+    125.7
+   ]
+  },
+  {
+   "name": "map_glow_outline",
+   "category": "map",
+   "color": "#00b8c9",
+   "roughness": 0.3,
+   "metallic": 0.4,
+   "grain": 0.0,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 61.96,
+   "centre_mean_rgb": [
+    78.7,
+    152.6,
+    167.4
+   ]
+  },
+  {
+   "name": "map_highlight",
+   "category": "map",
+   "color": "#ff8c1a",
+   "roughness": 0.55,
+   "metallic": 0.15,
+   "grain": 0.0,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 53.74,
+   "centre_mean_rgb": [
+    161.5,
+    139.3,
+    107.2
+   ]
+  },
+  {
+   "name": "map_land",
+   "category": "map",
+   "color": "#cbb98a",
+   "roughness": 0.85,
+   "metallic": 0.0,
+   "grain": 0.18,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 36.78,
+   "centre_mean_rgb": [
+    151.1,
+    152.0,
+    148.7
+   ]
+  },
+  {
+   "name": "map_ocean",
+   "category": "map",
+   "color": "#0a4d7a",
+   "roughness": 0.28,
+   "metallic": 0.2,
+   "grain": 0.06,
+   "reflection": 0.55,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 46.77,
+   "centre_mean_rgb": [
+    89.4,
+    116.1,
+    141.2
+   ]
+  },
+  {
+   "name": "map_outline",
+   "category": "map",
+   "color": "#ffffff",
+   "roughness": 0.45,
+   "metallic": 0.1,
+   "grain": 0.0,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1765,
+   "centre_std": 45.66,
+   "centre_mean_rgb": [
+    161.5,
+    166.6,
+    177.1
+   ]
+  },
+  {
+   "name": "map_route",
+   "category": "map",
+   "color": "#ff4757",
+   "roughness": 0.4,
+   "metallic": 0.25,
+   "grain": 0.0,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 46.66,
+   "centre_mean_rgb": [
+    161.7,
+    114.7,
+    131.0
+   ]
+  },
+  {
+   "name": "matte",
+   "category": "basic",
+   "color": "#9aa0a6",
+   "roughness": 0.92,
+   "metallic": 0.0,
+   "grain": 0.05,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1897,
+   "centre_std": 33.75,
+   "centre_mean_rgb": [
+    138.2,
+    145.2,
+    157.4
+   ]
+  },
+  {
+   "name": "paper",
+   "category": "basic",
+   "color": "#eee0c2",
+   "roughness": 0.95,
+   "metallic": 0.0,
+   "grain": 0.06,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 41.52,
+   "centre_mean_rgb": [
+    158.3,
+    160.9,
+    164.8
+   ]
+  },
+  {
+   "name": "plastic",
+   "category": "basic",
+   "color": "#3a86ff",
+   "roughness": 0.38,
+   "metallic": 0.0,
+   "grain": 0.02,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 47.63,
+   "centre_mean_rgb": [
+    104.4,
+    137.1,
+    176.9
+   ]
+  },
+  {
+   "name": "rubber",
+   "category": "basic",
+   "color": "#232527",
+   "roughness": 0.95,
+   "metallic": 0.0,
+   "grain": 0.15,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 51.82,
+   "centre_mean_rgb": [
+    96.3,
+    102.0,
+    112.7
+   ]
+  },
+  {
+   "name": "stone",
+   "category": "basic",
+   "color": "#a89a86",
+   "roughness": 0.88,
+   "metallic": 0.0,
+   "grain": 0.7,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 33.6,
+   "centre_mean_rgb": [
+    141.9,
+    143.1,
+    147.2
+   ]
+  },
+  {
+   "name": "water",
+   "category": "basic",
+   "color": "#094958",
+   "roughness": 0.18,
+   "metallic": 0.3,
+   "grain": 0.0,
+   "reflection": 1.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 45.42,
+   "centre_mean_rgb": [
+    91.5,
+    114.5,
+    131.2
+   ]
+  },
+  {
+   "name": "wood",
+   "category": "basic",
+   "color": "#a97c50",
+   "roughness": 0.78,
+   "metallic": 0.0,
+   "grain": 0.55,
+   "reflection": 0.0,
+   "changed_vs_empty": 0.1956,
+   "centre_std": 36.88,
+   "centre_mean_rgb": [
+    142.3,
+    133.5,
+    127.9
+   ]
+  }
+ ]
+}

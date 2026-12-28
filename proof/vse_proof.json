@@ -1,0 +1,118 @@
+{
+  "wave": 8,
+  "feature": "VSE render_video execution",
+  "checks": [
+    {
+      "name": "timeline validate clean",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "frames 45 (3s@15fps)",
+      "ok": true,
+      "detail": "45"
+    },
+    {
+      "name": "size 480x270",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "duration ~3s",
+      "ok": true,
+      "detail": "3.0"
+    },
+    {
+      "name": "audio muxed (aac)",
+      "ok": true,
+      "detail": "aac"
+    },
+    {
+      "name": "chapters from markers",
+      "ok": true,
+      "detail": "['Intro', 'Main']"
+    },
+    {
+      "name": "crossfade executed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "t=0.5 red strip",
+      "ok": true,
+      "detail": "[254, 0, 0]"
+    },
+    {
+      "name": "t=1.5 mid-crossfade purple",
+      "ok": true,
+      "detail": "[120, 0, 136]"
+    },
+    {
+      "name": "t=2.5 blue strip under text",
+      "ok": true,
+      "detail": "[0, 0, 255]"
+    },
+    {
+      "name": "text strip white pixels",
+      "ok": true,
+      "detail": "576"
+    }
+  ],
+  "passed": 11,
+  "total": 11,
+  "pixels_centre_rgb": {
+    "0.5": [
+      254,
+      0,
+      0
+    ],
+    "1.5": [
+      120,
+      0,
+      136
+    ],
+    "2.5": [
+      0,
+      0,
+      255
+    ]
+  },
+  "report": {
+    "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/vse_render.mp4",
+    "bytes": 85106,
+    "duration_s": 3.0,
+    "width": 480,
+    "height": 270,
+    "fps": 15.0,
+    "video_codec": "h264",
+    "frames": 45,
+    "has_audio": true,
+    "audio_codec": "aac",
+    "chapters": [
+      "Intro",
+      "Main"
+    ],
+    "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/vse_render.mp4",
+    "requested": {
+      "width": 480,
+      "height": 270,
+      "fps": 15.0,
+      "duration_s": 3.0,
+      "frames": 45
+    },
+    "strips_rendered": [
+      "red",
+      "blue",
+      "text"
+    ],
+    "transitions_executed": [
+      "crossfade:red->blue"
+    ],
+    "audio": {
+      "strips": [
+        "vo"
+      ],
+      "loudnorm": null
+    }
+  }
+}

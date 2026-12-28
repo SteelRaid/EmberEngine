@@ -1,0 +1,127 @@
+{
+  "part_a_shorts_resume": {
+    "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/shorts_1080x1920_60_resumed.mp4",
+    "bytes": 152490,
+    "probe": {
+      "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/shorts_1080x1920_60_resumed.mp4",
+      "codec": "h264",
+      "width": 1080,
+      "height": 1920,
+      "pix_fmt": "yuv420p",
+      "fps": 60.0,
+      "r_frame_rate": "60/1",
+      "nb_frames": 120,
+      "duration_s": 2.0,
+      "bytes": 152490
+    },
+    "elapsed_s_incl_crash": 3.39,
+    "frame_at_calls": 136
+  },
+  "part_b_depth": {
+    "color_out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/depth_scene_color_270x480_60.mp4",
+    "depth_out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/depth_scene_depth_270x480_60.mp4",
+    "probes": {
+      "color": {
+        "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/depth_scene_color_270x480_60.mp4",
+        "codec": "h264",
+        "width": 270,
+        "height": 480,
+        "pix_fmt": "yuv420p",
+        "fps": 60.0,
+        "r_frame_rate": "60/1",
+        "nb_frames": 60,
+        "duration_s": 1.0,
+        "bytes": 19049
+      },
+      "depth": {
+        "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/depth_scene_depth_270x480_60.mp4",
+        "codec": "h264",
+        "width": 270,
+        "height": 480,
+        "pix_fmt": "yuv420p",
+        "fps": 60.0,
+        "r_frame_rate": "60/1",
+        "nb_frames": 60,
+        "duration_s": 1.0,
+        "bytes": 15079
+      }
+    },
+    "frames": 60,
+    "render_encode_s": 60.69,
+    "s_per_frame": 1.012,
+    "depth_first": {
+      "frame": 0,
+      "near_m": 5.844,
+      "far_hit_m": 25.421,
+      "far_plane_m": 250.0,
+      "sky_frac": 0.252,
+      "position_depth_max_err_m": 1.5574699716580653e-06
+    },
+    "depth_last": {
+      "frame": 59,
+      "near_m": 5.844,
+      "far_hit_m": 25.421,
+      "far_plane_m": 250.0,
+      "sky_frac": 0.252,
+      "position_depth_max_err_m": 1.5574699716580653e-06
+    }
+  },
+  "checks": [
+    {
+      "name": "A crash raised, no output file",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "A manifest after crash: 2/4 chunks done",
+      "ok": true,
+      "detail": "interrupted"
+    },
+    {
+      "name": "A resume rendered only crashed+remaining chunks",
+      "ok": true,
+      "detail": "{\"chunks_resumed\": 2, \"chunks_rendered\": 2, \"frames_skipped\": 60, \"frames_rendered\": 60}"
+    },
+    {
+      "name": "A done-chunk frames never regenerated",
+      "ok": true,
+      "detail": "136 frame_at calls for 120 frames + 15 lost in crash"
+    },
+    {
+      "name": "A ffprobe 1080x1920 60fps 120 frames 2.0s h264",
+      "ok": true,
+      "detail": "{\"path\": \"/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/shorts_1080x1920_60_resumed.mp4\", \"codec\": \"h264\", \"width\": 1080, \"height\": 1920, \"pix_fmt\": \"yuv420p\", \"fps\": 60.0, \"r_frame_rate\": \"60/1\", \"nb_frames\": 120, \"duration_s\": 2.0, \"bytes\": 152490}"
+    },
+    {
+      "name": "A decoded frame indices exactly 0..119 in order",
+      "ok": true,
+      "detail": "first=[0, 1, 2] last=[117, 118, 119] n=120"
+    },
+    {
+      "name": "A rerun is a no-op (already_complete, 0 rendered)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "B depth float sane every frame (0<near<far_hit<far_plane, sky>0)",
+      "ok": true,
+      "detail": "near 5.844..5.844 m, sky_frac 0.252"
+    },
+    {
+      "name": "B |position-eye| == depth on hits (max err < 1cm)",
+      "ok": true,
+      "detail": "max err 0.00000 m over 60 frames"
+    },
+    {
+      "name": "B color mp4 270x480 (9:16) 60fps 60 frames",
+      "ok": true,
+      "detail": "{\"path\": \"/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/depth_scene_color_270x480_60.mp4\", \"codec\": \"h264\", \"width\": 270, \"height\": 480, \"pix_fmt\": \"yuv420p\", \"fps\": 60.0, \"r_frame_rate\": \"60/1\", \"nb_frames\": 60, \"duration_s\": 1.0, \"bytes\": 19049}"
+    },
+    {
+      "name": "B depth mp4 270x480 (9:16) 60fps 60 frames",
+      "ok": true,
+      "detail": "{\"path\": \"/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/depth_scene_depth_270x480_60.mp4\", \"codec\": \"h264\", \"width\": 270, \"height\": 480, \"pix_fmt\": \"yuv420p\", \"fps\": 60.0, \"r_frame_rate\": \"60/1\", \"nb_frames\": 60, \"duration_s\": 1.0, \"bytes\": 15079}"
+    }
+  ],
+  "ok": true
+}

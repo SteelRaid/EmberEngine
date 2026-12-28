@@ -1,0 +1,42 @@
+{
+  "synthetic_ground_truth": true,
+  "frames": 24,
+  "markers": 12,
+  "image": [
+    320,
+    180
+  ],
+  "tracked_points": 288,
+  "tracked_of": 288,
+  "track_mean_err_px": 0.0123,
+  "track_max_err_px": 0.0447,
+  "solved_frames": 24,
+  "camera_pos_mean_err_m": 0.0012,
+  "camera_pos_max_err_m": 0.00249,
+  "solve_rmse_mean_px": 0.0112,
+  "triangulation_err_m": 0.00045,
+  "triangulation_rmse_px": 0.003,
+  "bundle_rmse_before_px": 1.1424,
+  "bundle_rmse_after_px": 0.0096,
+  "bundle_point_mean_err_m": 0.0024,
+  "mocap": {
+    "name": "mocap",
+    "joints": 6,
+    "channels": 15,
+    "frames": 3,
+    "fps": 30.0,
+    "duration_s": 0.1
+  },
+  "mocap_armature_bones": [
+    "Spine",
+    "Head",
+    "Head_end",
+    "Arm",
+    "Arm_end"
+  ],
+  "retarget_tail_err_m": {
+    "spine": 0.0,
+    "head": 0.0
+  },
+  "limits": "synthetic dots, known 3D markers + intrinsics; no auto-detection/SLAM, no real footage tested"
+}

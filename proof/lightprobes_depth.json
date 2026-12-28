@@ -1,0 +1,71 @@
+{
+  "wall_leak_at_x0.3": {
+    "visibility_on_R": 0.4743,
+    "visibility_off_R": 1.8417,
+    "leak_ratio_on_over_off": 0.258
+  },
+  "batch": {
+    "points": 19600,
+    "batch_seconds": 0.3088,
+    "batch_us_per_point": 15.75,
+    "scalar_us_per_point": 1114.1,
+    "max_abs_err_vs_scalar": 0.0
+  },
+  "cornell_bake": {
+    "seconds": 9.478,
+    "stats_before_fill": {
+      "resolution": [
+        5,
+        5,
+        3
+      ],
+      "probes": 75,
+      "valid_probes": 73,
+      "spacing_m": [
+        0.9,
+        0.9,
+        1.0
+      ],
+      "visibility": true,
+      "memory_bytes": 27075
+    },
+    "filled_invalid": 2
+  },
+  "cornell_bleed": {
+    "left_R_over_G": 1.166,
+    "right_G_over_R": 1.165
+  },
+  "reflection": {
+    "capture_seconds": 1.408,
+    "ggx_prefilter_seconds_128samples": 5.994,
+    "ggx_const_env_err": 0.0,
+    "up_sharp": [
+      6.072,
+      6.073,
+      6.051
+    ],
+    "up_rough1_ggx": [
+      0.885,
+      0.882,
+      0.846
+    ],
+    "up_rough1_boxblur": [
+      0.757,
+      0.756,
+      0.726
+    ],
+    "stats": {
+      "center": [
+        0.0,
+        0.0,
+        1.2
+      ],
+      "size": 32,
+      "mip_levels": 6,
+      "box_projection": true,
+      "influence_radius": null,
+      "memory_bytes": 196560
+    }
+  },
+  "honest_limits": "baked GI (re-bake/update_probe on light move), L2 SH diffuse only, Chebyshev visibility reduces not erases thin-wall leak, GGX split-sum without BRDF LUT, invalid detection = inside spheres only (meshes not tested)"
+}

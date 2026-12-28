@@ -1,0 +1,134 @@
+{
+  "budget_predeclared": {
+    "width": 1280,
+    "height": 720,
+    "max_wall_s": 300.0,
+    "max_peak_rss_mib": 1024.0,
+    "min_cloth_verts": 10000,
+    "min_sim_s": 2.5,
+    "max_mean_strain": 0.03,
+    "max_max_strain": 0.6,
+    "max_residual_penetration_m": 0.001,
+    "max_pin_anchor_error_m": 1e-06,
+    "min_cape_coverage_frac": 0.04,
+    "min_unique_colours": 8000,
+    "min_hem_travel_m": 0.15
+  },
+  "preview": false,
+  "resolution": [
+    1280,
+    720
+  ],
+  "wall_s": 126.65,
+  "peak_rss_mib": 907.1,
+  "timings": {
+    "sim_bake_s": 28.67,
+    "pbr_render_s": 92.49,
+    "contact_sheet_s": 1.21
+  },
+  "backend": "rust",
+  "rust": {
+    "available": true,
+    "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/libwave16_a12cloth.so",
+    "version": 1
+  },
+  "hero_time_s": 0.9999999999999999,
+  "cloth": {
+    "verts": 10201,
+    "faces": 20000,
+    "constraints": {
+      "structural": 20200,
+      "shear": 20000,
+      "bend": 19998
+    },
+    "pinned": 101,
+    "self_collision": true,
+    "sim_s": 3.0,
+    "fps": 30,
+    "substeps_per_frame": 20,
+    "iterations": 3,
+    "wind": [
+      0.35,
+      -3.2,
+      0.25
+    ],
+    "wind_ramp_s": 0.5,
+    "mean_strain_worst_settled": 0.008348426631387145,
+    "max_strain_worst_settled": 0.26742236435847383,
+    "kinetic_energy_max": 0.3177650896706435,
+    "max_speed": 6.367186675328331,
+    "residual_penetration_max": -0.008673991491191815,
+    "pin_anchor_error_max": 0.0,
+    "hem_centre_final": [
+      -0.09774185340255273,
+      -1.0397281021693705,
+      0.12628712150988736
+    ],
+    "hem_travel_range": [
+      0.2835999072583061,
+      0.6237715469957444,
+      0.5906977714484454
+    ],
+    "bounds_min": [
+      -0.5310045861358037,
+      -1.2065091246731965,
+      0.032611147772725016
+    ],
+    "bounds_max": [
+      0.41999999999999993,
+      -0.10613277790128008,
+      1.380225094099321
+    ],
+    "finite_all_frames": true
+  },
+  "contacts": {
+    "body_contacts_total": 13633,
+    "self_contacts_total": 16539,
+    "max_penetration_before_projection": 0.021347680817140943,
+    "max_pin_speed": 0.2540205092917499
+  },
+  "character": {
+    "bones": 17,
+    "capsule_colliders": 11,
+    "skinned_vertices": 8654,
+    "skinned_triangles": 16588,
+    "foot_L_travel_range": [
+      4.163336342344337e-17,
+      0.4000000000000001,
+      0.15842827897590855
+    ],
+    "hand_L_travel_range": [
+      0.14203899128243624,
+      0.3508327329282713,
+      0.15961172677630153
+    ]
+  },
+  "image": {
+    "unique_colours": 16194,
+    "clipped_frac": 0.0,
+    "cape_coverage_frac": 0.05290364583333333,
+    "mean": [
+      141.19180013020832,
+      141.3752094184028,
+      145.77101128472222
+    ]
+  },
+  "checks": {
+    "resolution_720p": true,
+    "wall_in_budget": true,
+    "rss_in_budget": true,
+    "cloth_10k_verts": true,
+    "sim_time": true,
+    "mean_strain": true,
+    "max_strain": true,
+    "residual_penetration": true,
+    "pin_anchor_error": true,
+    "cape_coverage": true,
+    "unique_colours": true,
+    "hem_travel": true,
+    "body_contacts": true,
+    "finite": true,
+    "rust_backend": true
+  },
+  "all_checks_pass": true
+}

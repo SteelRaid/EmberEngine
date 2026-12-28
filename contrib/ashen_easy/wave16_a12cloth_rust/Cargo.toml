@@ -1,0 +1,18 @@
+[package]
+name = "wave16_a12cloth_rust"
+version = "1.0.0"
+edition = "2021"
+description = "Wave16 A12 cloth: XPBD with animated capsule colliders + kinematic pins (zero-dependency cdylib, ctypes)"
+license = "MIT OR Apache-2.0"
+
+[lib]
+name = "wave16_a12cloth"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true

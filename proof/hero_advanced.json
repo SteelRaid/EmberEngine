@@ -1,0 +1,40 @@
+{
+ "out": "contrib/ashen_easy/proof/hero_advanced.png",
+ "final": "contrib/ashen_easy/proof/hero_advanced_final.png",
+ "render_size": [
+  2560,
+  1440
+ ],
+ "final_size": [
+  1920,
+  1080
+ ],
+ "shadow": 3072,
+ "samples": 4,
+ "objects": 118,
+ "triangles": 105708,
+ "lights": [
+  "sunset_key",
+  "cool_fill",
+  "warm_front",
+  "teal_rim",
+  "ring_glow",
+  "lantern_L",
+  "lantern_R"
+ ],
+ "device": {
+  "GL_VENDOR": "Mesa",
+  "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+  "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+  "GL_MAX_TEXTURE_SIZE": 16384,
+  "GL_MAX_SAMPLES": 4
+ },
+ "render_seconds": 64.62,
+ "mean_rgb": [
+  89.5,
+  78.0,
+  77.0
+ ],
+ "clipped_white_frac": 0.0,
+ "near_black_frac": 0.0
+}

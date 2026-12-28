@@ -1,0 +1,16 @@
+[package]
+name = "ashen_rust_core"
+version = "1.0.0"
+edition = "2021"
+description = "Rust hot-loop solver core for ashen_easy physics/cloth/liquid (C ABI, zero dependencies)"
+license = "MIT OR Apache-2.0"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

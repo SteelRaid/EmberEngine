@@ -1,0 +1,51 @@
+{
+  "reference": {
+    "size": [
+      640,
+      360
+    ],
+    "spp_total": 512,
+    "halves": [
+      {
+        "wall_s": 159.54,
+        "rays": 318856539,
+        "rays_per_second": 1998594,
+        "mean_spp": 256.0,
+        "spp_min_p50_p95_max": [
+          256,
+          256,
+          256,
+          256
+        ],
+        "pixels_at_cap_pct": 100.0,
+        "seed": 777001
+      },
+      {
+        "wall_s": 273.16,
+        "rays": 318856447,
+        "rays_per_second": 1167274,
+        "mean_spp": 256.0,
+        "spp_min_p50_p95_max": [
+          256,
+          256,
+          256,
+          256
+        ],
+        "pixels_at_cap_pct": 100.0,
+        "seed": 777002
+      }
+    ],
+    "psnr_peak_p999_luminance": 6.496,
+    "half_vs_half_psnr_linear_db": 45.052,
+    "estimated_reference_mse": 0.00032963754992381707,
+    "estimated_reference_psnr_ceiling_db": 51.073,
+    "mean_rgb": [
+      0.2931,
+      0.2899,
+      0.2789
+    ],
+    "finite": true
+  },
+  "reference_wall_s": 432.7,
+  "provenance": "first run rendered both halves and saved reference.npy/png, then a runtime restart killed the process before candidates finished (log lost); half stats above are the exact values printed by that run and mean_rgb/peak re-verified against the saved .npy before resume; peak is the rounded 6.496 from that log"
+}

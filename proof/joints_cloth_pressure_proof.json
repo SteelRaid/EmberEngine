@@ -1,0 +1,55 @@
+{
+  "hinge_pendulum": {
+    "radius_m": 1.0,
+    "angle_deg": 38.5,
+    "load_N": 10.01
+  },
+  "hinge_motor_door": {
+    "angle_after_1s_deg": 45.0,
+    "angle_at_limit_deg": 110.0
+  },
+  "slider_motor": {
+    "travel_after_2s_m": 1.0,
+    "z_held_m": 2.0,
+    "travel_at_limit_m": 2.0
+  },
+  "spring_hanging": {
+    "stretch_m": 0.1964,
+    "expected_mg_over_k_m": 0.1962,
+    "force_N": 19.63
+  },
+  "breakable_spring": {
+    "broken": true,
+    "break_load_N": 30.08,
+    "break_force_N": 30
+  },
+  "breakable_hinge_10kg": {
+    "broken": true,
+    "break_load_N": 53.02,
+    "body_z_m": -17.538
+  },
+  "breakable_hinge_1kg": {
+    "broken": false,
+    "break_load_N": 0.0,
+    "body_z_m": 1.377
+  },
+  "cloth_pressure": {
+    "0_Pa": {
+      "centre_bulge_m": 0.0,
+      "mean_strain": 0.0
+    },
+    "10_Pa": {
+      "centre_bulge_m": 0.0855,
+      "mean_strain": 0.0077
+    },
+    "40_Pa": {
+      "centre_bulge_m": 0.1373,
+      "mean_strain": 0.0196
+    },
+    "-20_Pa": {
+      "centre_bulge_m": -0.1083,
+      "mean_strain": 0.0123
+    }
+  },
+  "honest_limits": "Joints constrain body centres (physics bodies are point masses, rotation visual); no torque/inertia/off-centre leverage. Worlds with joints and cloth with pressure run the Python solver; the Rust core has neither yet, joint/pressure-free paths unchanged. Cloth pressure is per-triangle force along face normals on an open sheet, not a sealed-volume gas model."
+}

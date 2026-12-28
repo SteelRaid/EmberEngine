@@ -1,0 +1,53 @@
+{
+  "noon_zenith_rgb": [
+    0.2403,
+    0.3857,
+    0.6928
+  ],
+  "noon_horizon_opp_rgb": [
+    0.4225,
+    0.6394,
+    0.8712
+  ],
+  "sunset_disc_rgb": [
+    27.634,
+    8.197,
+    1.085
+  ],
+  "sunset_transmittance": [
+    0.1649,
+    0.0441,
+    0.0017
+  ],
+  "env_max_radiance": 138.72,
+  "env_importance_sun_hits_of_2000": 150,
+  "isotropic_flux_lumens": 12.5665,
+  "ies_presets": {
+    "downlight": {
+      "flux_at_peak_1cd": 2.419,
+      "beam_deg": 100.0
+    },
+    "narrow_spot": {
+      "flux_at_peak_1cd": 0.19,
+      "beam_deg": 24.0
+    },
+    "wide_flood": {
+      "flux_at_peak_1cd": 3.906,
+      "beam_deg": 144.0
+    },
+    "wallwasher": {
+      "flux_at_peak_1cd": 2.574,
+      "beam_deg": 150.0
+    },
+    "batwing": {
+      "flux_at_peak_1cd": 4.8,
+      "beam_deg": 171.0
+    }
+  },
+  "ies_downlight_centre_over_edge": 11.6,
+  "gobo_window_centre_factor": 0.0051,
+  "gobo_window_pane_factor": 1.0,
+  "pathtrace_mean": 0.5045,
+  "seconds": 14.88,
+  "limits": "sky=single-scattering approx; IES TILT=NONE only; IES/gobo analytic, not in multilight GL shader yet"
+}

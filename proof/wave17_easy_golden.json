@@ -1,0 +1,43 @@
+{
+  "wave": 17,
+  "scope": "easy golden docs + docs-only film, local only",
+  "wave16_modules_in_cheat_sheet": 12,
+  "wave16_modules_total": 12,
+  "golden_mentions_wave16_4k": true,
+  "film_lines": 28,
+  "film_stdout": "16 objects; ['plinth', 'cylinder', 'torus', 'dome', 'telescope', 'cylinder', 'column', 'column', 'beam', 'sphere', 'vase']\n/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_easy_film.png\n{'ok': True, 'out': '/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_easy_film.mp4', 'frames': 8, 'fps': 8, 'seconds': 1, 'width': 480, 'height': 270, 'move': 'orbit', 'bytes': 22685}",
+  "png": {
+    "bytes": 76068,
+    "sha256_16": "1e53327fb58506fd",
+    "size": [
+      960,
+      540
+    ],
+    "mean_rgb": [
+      87.1,
+      83.8,
+      82.0
+    ],
+    "std_rgb": [
+      34.1,
+      29.7,
+      27.4
+    ]
+  },
+  "mp4": {
+    "bytes": 22685,
+    "sha256_16": "4d47e7cf48979260",
+    "ffprobe": {
+      "streams": [
+        {
+          "width": 480,
+          "height": 270,
+          "nb_frames": "8"
+        }
+      ],
+      "format": {
+        "duration": "1.000000"
+      }
+    }
+  }
+}

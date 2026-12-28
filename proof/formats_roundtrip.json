@@ -1,0 +1,393 @@
+{
+  "source_model": {
+    "name": "proof_rocket",
+    "vertices": 306,
+    "faces": 556,
+    "bounds": [
+      [
+        -0.8731293677610593,
+        -1.55,
+        -0.9957848003463976
+      ],
+      [
+        0.89476879831811,
+        1.85,
+        0.74
+      ]
+    ]
+  },
+  "native_formats_proved": 14,
+  "rows": [
+    {
+      "format": "gltf",
+      "status": "native",
+      "file_bytes": 23254,
+      "src_vertices": 306,
+      "vertices": 306,
+      "src_faces": 556,
+      "faces": 556,
+      "normals": 306,
+      "uvs": 306,
+      "bounds_lo": [
+        -0.873129,
+        -1.55,
+        -0.995785
+      ],
+      "bounds_hi": [
+        0.894769,
+        1.85,
+        0.74
+      ],
+      "bounds_err": 4.768371586472142e-08,
+      "second_roundtrip_faces": 556,
+      "second_roundtrip_vertices": 306,
+      "stable": true,
+      "ok": true
+    },
+    {
+      "format": "glb",
+      "status": "native",
+      "file_bytes": 17436,
+      "src_vertices": 306,
+      "vertices": 306,
+      "src_faces": 556,
+      "faces": 556,
+      "normals": 306,
+      "uvs": 306,
+      "bounds_lo": [
+        -0.873129,
+        -1.55,
+        -0.995785
+      ],
+      "bounds_hi": [
+        0.894769,
+        1.85,
+        0.74
+      ],
+      "bounds_err": 4.768371586472142e-08,
+      "second_roundtrip_faces": 556,
+      "second_roundtrip_vertices": 306,
+      "stable": true,
+      "ok": true
+    },
+    {
+      "format": "obj",
+      "status": "native",
+      "file_bytes": 49203,
+      "src_vertices": 306,
+      "vertices": 306,
+      "src_faces": 556,
+      "faces": 556,
+      "normals": 306,
+      "uvs": 306,
+      "bounds_lo": [
+        -0.873129,
+        -1.55,
+        -0.995785
+      ],
+      "bounds_hi": [
+        0.894769,
+        1.85,
+        0.74
+      ],
+      "bounds_err": 3.4639757728882614e-10,
+      "second_roundtrip_faces": 556,
+      "second_roundtrip_vertices": 306,
+      "stable": true,
+      "ok": true
+    },
+    {
+      "format": "stl",
+      "status": "native",
+      "file_bytes": 27884,
+      "src_vertices": 306,
+      "vertices": 1668,
+      "src_faces": 556,
+      "faces": 556,
+      "normals": 0,
+      "uvs": 0,
+      "bounds_lo": [
+        -0.873129,
+        -1.55,
+        -0.995785
+      ],
+      "bounds_hi": [
+        0.894769,
+        1.85,
+        0.74
+      ],
+      "bounds_err": 4.768371586472142e-08,
+      "second_roundtrip_faces": 556,
+      "second_roundtrip_vertices": 1668,
+      "stable": true,
+      "ok": true
+    },
+    {
+      "format": "ply",
+      "status": "native",
+      "file_bytes": 34772,
+      "src_vertices": 306,
+      "vertices": 306,
+      "src_faces": 556,
+      "faces": 556,
+      "normals": 306,
+      "uvs": 306,
+      "bounds_lo": [
+        -0.873129,
+        -1.55,
+        -0.995785
+      ],
+      "bounds_hi": [
+        0.894769,
+        1.85,
+        0.74
+      ],
+      "bounds_err": 3.4639757728882614e-10,
+      "second_roundtrip_faces": 556,
+      "second_roundtrip_vertices": 306,
+      "stable": true,
+      "ok": true
+    },
+    {
+      "format": "dae",
+      "status": "native-basic",
+      "file_bytes": 47162,
+      "src_vertices": 306,
+      "vertices": 306,
+      "src_faces": 556,
+      "faces": 556,
+      "normals": 306,
+      "uvs": 306,
+      "bounds_lo": [
+        -0.873129,
+        -1.55,
+        -0.995785
+      ],
+      "bounds_hi": [
+        0.894769,
+        1.85,
+        0.74
+      ],
+      "bounds_err": 3.4639757728882614e-10,
+      "second_roundtrip_faces": 556,
+      "second_roundtrip_vertices": 306,
+      "stable": true,
+      "ok": true
+    },
+    {
+      "format": "3ds",
+      "status": "native-basic",
+      "file_bytes": 8173,
+      "src_vertices": 306,
+      "vertices": 306,
+      "src_faces": 556,
+      "faces": 556,
+      "normals": 0,
+      "uvs": 0,
+      "bounds_lo": [
+        -0.873129,
+        -1.55,
+        -0.995785
+      ],
+      "bounds_hi": [
+        0.894769,
+        1.85,
+        0.74
+      ],
+      "bounds_err": 4.768371586472142e-08,
+      "second_roundtrip_faces": 556,
+      "second_roundtrip_vertices": 306,
+      "stable": true,
+      "ok": true
+    },
+    {
+      "format": "x3d",
+      "status": "native-basic",
+      "file_bytes": 35294,
+      "src_vertices": 306,
+      "vertices": 306,
+      "src_faces": 556,
+      "faces": 556,
+      "normals": 306,
+      "uvs": 306,
+      "bounds_lo": [
+        -0.873129,
+        -1.55,
+        -0.995785
+      ],
+      "bounds_hi": [
+        0.894769,
+        1.85,
+        0.74
+      ],
+      "bounds_err": 3.4639757728882614e-10,
+      "second_roundtrip_faces": 556,
+      "second_roundtrip_vertices": 306,
+      "stable": true,
+      "ok": true
+    },
+    {
+      "format": "usda",
+      "status": "native-basic",
+      "file_bytes": 41217,
+      "src_vertices": 306,
+      "vertices": 306,
+      "src_faces": 556,
+      "faces": 556,
+      "normals": 306,
+      "uvs": 306,
+      "bounds_lo": [
+        -0.873129,
+        -1.55,
+        -0.995785
+      ],
+      "bounds_hi": [
+        0.894769,
+        1.85,
+        0.74
+      ],
+      "bounds_err": 3.4639757728882614e-10,
+      "second_roundtrip_faces": 556,
+      "second_roundtrip_vertices": 306,
+      "stable": true,
+      "ok": true
+    },
+    {
+      "format": "usdz",
+      "status": "native-basic",
+      "file_bytes": 41349,
+      "src_vertices": 306,
+      "vertices": 306,
+      "src_faces": 556,
+      "faces": 556,
+      "normals": 306,
+      "uvs": 306,
+      "bounds_lo": [
+        -0.873129,
+        -1.55,
+        -0.995785
+      ],
+      "bounds_hi": [
+        0.894769,
+        1.85,
+        0.74
+      ],
+      "bounds_err": 3.4639757728882614e-10,
+      "second_roundtrip_faces": 556,
+      "second_roundtrip_vertices": 306,
+      "stable": true,
+      "ok": true
+    },
+    {
+      "format": "off",
+      "status": "native",
+      "file_bytes": 27945,
+      "src_vertices": 306,
+      "vertices": 306,
+      "src_faces": 556,
+      "faces": 556,
+      "normals": 306,
+      "uvs": 0,
+      "bounds_lo": [
+        -0.873129,
+        -1.55,
+        -0.995785
+      ],
+      "bounds_hi": [
+        0.894769,
+        1.85,
+        0.74
+      ],
+      "bounds_err": 3.4639757728882614e-10,
+      "second_roundtrip_faces": 556,
+      "second_roundtrip_vertices": 306,
+      "stable": true,
+      "ok": true
+    },
+    {
+      "format": "fbx",
+      "status": "native-basic",
+      "file_bytes": 41522,
+      "src_vertices": 306,
+      "vertices": 306,
+      "src_faces": 556,
+      "faces": 556,
+      "normals": 306,
+      "uvs": 306,
+      "bounds_lo": [
+        -0.873129,
+        -1.55,
+        -0.995785
+      ],
+      "bounds_hi": [
+        0.894769,
+        1.85,
+        0.74
+      ],
+      "bounds_err": 0.0,
+      "second_roundtrip_faces": 556,
+      "second_roundtrip_vertices": 306,
+      "stable": true,
+      "ok": true
+    },
+    {
+      "format": "abc",
+      "status": "native-basic",
+      "file_bytes": 20829,
+      "src_vertices": 306,
+      "vertices": 306,
+      "src_faces": 556,
+      "faces": 556,
+      "normals": 306,
+      "uvs": 306,
+      "bounds_lo": [
+        -0.873129,
+        -1.55,
+        -0.995785
+      ],
+      "bounds_hi": [
+        0.894769,
+        1.85,
+        0.74
+      ],
+      "bounds_err": 4.768371586472142e-08,
+      "second_roundtrip_faces": 556,
+      "second_roundtrip_vertices": 306,
+      "stable": true,
+      "ok": true
+    },
+    {
+      "format": "bvh",
+      "status": "native-basic",
+      "file_bytes": 1669,
+      "kind": "skeleton",
+      "joints": 16,
+      "channels": 36,
+      "motion_frames": 3,
+      "joint_names_match": true,
+      "positions_match": true,
+      "motion_match": true,
+      "faces": 0,
+      "ok": true
+    }
+  ],
+  "external_formats": [
+    {
+      "format": "usdc",
+      "export": "FormatUnavailable",
+      "message": "USD binary (USDC) export is not supported here (import via pxr when installed; no tested USDC writer here, export USDA/USDZ instead); hint: pip install usd-core"
+    },
+    {
+      "format": "blend",
+      "export": "FormatUnavailable",
+      "message": "Blender export is not supported here (import only via trimesh+blender when present; no Blend writer here); hint: install Blender and export glTF/OBJ, or pip install trimesh with blender on PATH"
+    }
+  ],
+  "contact_sheet": "formats_contact_sheet.png",
+  "notes": [
+    "Each tile rendered from the re-imported file, not the source.",
+    "STL/3DS geometry-only and OFF normals-only (no UVs) are inherent format limits, shown as n=/uv= counts.",
+    "BVH carries skeleton+motion only, no mesh faces.",
+    "USDC/Blend need external libs; hint raised, nothing faked. FBX binary subset + Alembic Ogawa are native-basic; SDK interop unverified in this environment."
+  ]
+}

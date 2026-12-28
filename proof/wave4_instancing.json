@@ -1,0 +1,274 @@
+{
+  "method": "ABBA interleaved, moving camera, median reported",
+  "results": [
+    {
+      "scene": "scatter_culling",
+      "width": 640,
+      "height": 360,
+      "rounds_abba": 6,
+      "samples_per_mode": 12,
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "scene_stats": {
+        "objects": 2501,
+        "vertices": 186036,
+        "triangles": 62012,
+        "caster_vertices": 186036,
+        "vertex_bytes": 9673872,
+        "caster_bytes": 2232432
+      },
+      "main": {
+        "median_ms": 422.57,
+        "min_ms": 410.52,
+        "mean_ms": 436.89,
+        "samples_ms": [
+          432.0,
+          485.4,
+          413.68,
+          471.12,
+          414.56,
+          417.4,
+          470.79,
+          411.99,
+          427.74,
+          476.08,
+          411.43,
+          410.52
+        ]
+      },
+      "fast": {
+        "median_ms": 268.82,
+        "min_ms": 218.13,
+        "mean_ms": 256.18,
+        "samples_ms": [
+          296.28,
+          294.96,
+          288.88,
+          218.13,
+          223.26,
+          267.79,
+          228.52,
+          272.83,
+          272.06,
+          220.01,
+          221.61,
+          269.86
+        ]
+      },
+      "speedup_median": 1.572,
+      "pixel_diff": {
+        "max_channel": 19,
+        "pixels_differing": 11,
+        "pixels_total": 230400
+      },
+      "main_upload_bytes_per_frame": 11906304,
+      "fast_steady_stats": {
+        "allocations": 0,
+        "upload_bytes": 201120,
+        "draw_calls": 7,
+        "instances_drawn": 2516,
+        "vertices_drawn": 186192,
+        "instances_total": 2501,
+        "culled_main": 1390,
+        "culled_shadow": 1096,
+        "culled_mirror": 0,
+        "compile_ms": 3.116803000011714,
+        "groups": 3,
+        "render_ms": 269.7511470000791
+      },
+      "main_naive_pack": {
+        "median_ms": 122.25,
+        "min_ms": 120.71,
+        "mean_ms": 129.33,
+        "samples_ms": [
+          146.93,
+          121.39,
+          126.64,
+          144.05,
+          122.22,
+          120.71,
+          121.53,
+          146.17,
+          121.39,
+          122.28
+        ]
+      },
+      "fast_compile_uncached": {
+        "median_ms": 21.78,
+        "min_ms": 21.28,
+        "mean_ms": 29.58,
+        "samples_ms": [
+          21.63,
+          21.45,
+          46.56,
+          21.88,
+          23.01,
+          21.68,
+          49.55,
+          21.28,
+          21.46,
+          47.32
+        ]
+      }
+    },
+    {
+      "scene": "dense_all_visible",
+      "width": 640,
+      "height": 360,
+      "rounds_abba": 6,
+      "samples_per_mode": 12,
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "scene_stats": {
+        "objects": 1601,
+        "vertices": 57636,
+        "triangles": 19212,
+        "caster_vertices": 57636,
+        "vertex_bytes": 2997072,
+        "caster_bytes": 691632
+      },
+      "main": {
+        "median_ms": 296.56,
+        "min_ms": 184.09,
+        "mean_ms": 262.62,
+        "samples_ms": [
+          299.95,
+          297.15,
+          296.9,
+          298.24,
+          304.0,
+          296.22,
+          377.7,
+          225.61,
+          200.45,
+          186.41,
+          184.09,
+          184.74
+        ]
+      },
+      "fast": {
+        "median_ms": 205.15,
+        "min_ms": 123.27,
+        "mean_ms": 190.06,
+        "samples_ms": [
+          205.19,
+          205.11,
+          206.48,
+          212.88,
+          269.74,
+          218.66,
+          209.11,
+          202.86,
+          174.44,
+          128.08,
+          124.9,
+          123.27
+        ]
+      },
+      "speedup_median": 1.446,
+      "pixel_diff": {
+        "max_channel": 30,
+        "pixels_differing": 43,
+        "pixels_total": 230400
+      },
+      "main_upload_bytes_per_frame": 3688704,
+      "fast_steady_stats": {
+        "allocations": 0,
+        "upload_bytes": 0,
+        "draw_calls": 5,
+        "instances_drawn": 3162,
+        "vertices_drawn": 113832,
+        "instances_total": 1601,
+        "culled_main": 20,
+        "culled_shadow": 20,
+        "culled_mirror": 0,
+        "compile_ms": 2.1635040002365713,
+        "groups": 2,
+        "render_ms": 123.15906000003451
+      }
+    },
+    {
+      "scene": "meridian",
+      "width": 1280,
+      "height": 720,
+      "rounds_abba": 4,
+      "samples_per_mode": 8,
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "scene_stats": {
+        "objects": 748,
+        "vertices": 133104,
+        "triangles": 44368,
+        "caster_vertices": 101208,
+        "vertex_bytes": 6921408,
+        "caster_bytes": 1214496
+      },
+      "main": {
+        "median_ms": 718.72,
+        "min_ms": 695.46,
+        "mean_ms": 728.89,
+        "samples_ms": [
+          781.27,
+          706.87,
+          695.46,
+          701.47,
+          706.65,
+          732.48,
+          776.31,
+          730.58
+        ]
+      },
+      "fast": {
+        "median_ms": 665.1,
+        "min_ms": 616.14,
+        "mean_ms": 668.86,
+        "samples_ms": [
+          785.68,
+          706.64,
+          616.14,
+          659.99,
+          616.21,
+          676.08,
+          619.94,
+          670.21
+        ]
+      },
+      "speedup_median": 1.081,
+      "pixel_diff": {
+        "max_channel": 29,
+        "pixels_differing": 199,
+        "pixels_total": 921600
+      },
+      "main_upload_bytes_per_frame": 8135904,
+      "fast_steady_stats": {
+        "allocations": 0,
+        "upload_bytes": 14480,
+        "draw_calls": 104,
+        "instances_drawn": 1561,
+        "vertices_drawn": 276708,
+        "instances_total": 748,
+        "culled_main": 52,
+        "culled_shadow": 0,
+        "culled_mirror": 552,
+        "compile_ms": 1.2715169996226905,
+        "groups": 46,
+        "render_ms": 669.9684799996248
+      }
+    }
+  ]
+}

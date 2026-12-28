@@ -1,0 +1,290 @@
+{
+  "wave16_a16": "linear framebuffer AgX core (sky/fog/transmission/mirror) + custom AOV/cryptomatte in one graph",
+  "scene": "mirror floor, fog towers, transmission glass over emissive core, cyan ring, emissive bars, gold/red orbs, alpha panel; HDR sun disc in linear sky",
+  "objects": [
+    "mirror_floor",
+    "tower_left",
+    "tower_centre",
+    "tower_right",
+    "plinth",
+    "gold_orb",
+    "red_orb",
+    "emissive_core",
+    "glass_orb",
+    "cyan_ring",
+    "bar_left",
+    "bar_right",
+    "alpha_panel"
+  ],
+  "material_labels": {
+    "mirror_floor": "mirror",
+    "tower_left": "stone",
+    "tower_centre": "stone",
+    "tower_right": "stone",
+    "plinth": "stone",
+    "gold_orb": "metal",
+    "red_orb": "gloss",
+    "emissive_core": "emissive",
+    "glass_orb": "glass",
+    "cyan_ring": "emissive",
+    "bar_left": "emissive",
+    "bar_right": "emissive",
+    "alpha_panel": "glass"
+  },
+  "custom_aov_specs": {
+    "heat": [
+      "bar_left",
+      "bar_right",
+      "cyan_ring",
+      "emissive_core",
+      "glass_orb"
+    ],
+    "tint": [
+      "emissive_core",
+      "glass_orb",
+      "gold_orb",
+      "red_orb"
+    ],
+    "roughness_proxy": [
+      "glass_orb",
+      "mirror_floor",
+      "plinth",
+      "tower_centre"
+    ]
+  },
+  "stats": {
+    "size": [
+      1280,
+      720
+    ],
+    "linear_max_rgb": [
+      3.498,
+      1.952,
+      2.709
+    ],
+    "linear_mean_rgb": [
+      0.1644,
+      0.2041,
+      0.2864
+    ],
+    "linear_hdr_pixels_over_1": 49388,
+    "linear_hdr_frac": 0.0536,
+    "display_unique_colours": 17167,
+    "display_clipped_frac": 0.0,
+    "display_black_frac": 0.0,
+    "mirror_capture_max": 5.898,
+    "scene_capture_max": 6.137,
+    "custom_aovs": {
+      "heat": {
+        "shape": [
+          720,
+          1280
+        ],
+        "max": 0.8,
+        "nonzero_px": 58875
+      },
+      "tint": {
+        "shape": [
+          720,
+          1280,
+          3
+        ],
+        "max": 1.0,
+        "nonzero_px": 61278
+      },
+      "roughness_proxy": {
+        "shape": [
+          720,
+          1280
+        ],
+        "max": 0.85,
+        "nonzero_px": 473906
+      }
+    },
+    "crypto_object_names": [
+      "alpha_panel",
+      "bar_left",
+      "bar_right",
+      "cyan_ring",
+      "glass_orb",
+      "gold_orb",
+      "mirror_floor",
+      "plinth",
+      "red_orb",
+      "tower_centre",
+      "tower_left",
+      "tower_right"
+    ],
+    "crypto_material_names": [
+      "emissive",
+      "glass",
+      "gloss",
+      "metal",
+      "mirror",
+      "stone"
+    ],
+    "alignment": {
+      "object_pixels": {
+        "mirror_floor": 343313,
+        "tower_left": 28606,
+        "tower_centre": 54113,
+        "tower_right": 59391,
+        "plinth": 38304,
+        "gold_orb": 11325,
+        "red_orb": 11777,
+        "emissive_core": 0,
+        "glass_orb": 38176,
+        "cyan_ring": 10726,
+        "bar_left": 1073,
+        "bar_right": 8900,
+        "alpha_panel": 19655
+      },
+      "sky_pixels": 296241,
+      "crypto_matte_sums": {
+        "glass_orb": 38176.0,
+        "gold_orb": 11325.0
+      },
+      "checks": {
+        "every_named_object_visible": true,
+        "occluded_as_declared": true,
+        "sky_present": true,
+        "linear_finite": true,
+        "linear_has_hdr_over_1": true,
+        "aov_heat_zero_on_sky": true,
+        "aov_heat_nonzero_on_objects": true,
+        "aov_roughness_proxy_zero_on_sky": true,
+        "aov_roughness_proxy_nonzero_on_objects": true,
+        "crypto_glass_orb_within_object_pixels": true,
+        "crypto_gold_orb_within_object_pixels": true
+      },
+      "all_checks_pass": true
+    },
+    "graph": {
+      "order": [
+        "core_linear",
+        "passes_aov_crypto",
+        "alignment",
+        "matte_aov_grade",
+        "linear_bloom",
+        "agx_display"
+      ],
+      "nodes": [
+        {
+          "node": "core_linear",
+          "kind": "gl_rgba16f",
+          "inputs": [],
+          "ms": 1305.0,
+          "buffer_mib": 31.64
+        },
+        {
+          "node": "passes_aov_crypto",
+          "kind": "cpu_aov_crypto",
+          "inputs": [],
+          "ms": 28884.4,
+          "buffer_mib": 87.89
+        },
+        {
+          "node": "alignment",
+          "kind": "validate",
+          "inputs": [
+            "core_linear",
+            "passes_aov_crypto"
+          ],
+          "ms": 497.9,
+          "buffer_mib": 0.0
+        },
+        {
+          "node": "matte_aov_grade",
+          "kind": "linear_grade",
+          "inputs": [
+            "core_linear",
+            "passes_aov_crypto"
+          ],
+          "ms": 424.3,
+          "buffer_mib": 21.09
+        },
+        {
+          "node": "linear_bloom",
+          "kind": "linear_grade",
+          "inputs": [
+            "matte_aov_grade"
+          ],
+          "ms": 867.5,
+          "buffer_mib": 21.09
+        },
+        {
+          "node": "agx_display",
+          "kind": "view",
+          "inputs": [
+            "linear_bloom"
+          ],
+          "ms": 198.6,
+          "buffer_mib": 2.64
+        }
+      ],
+      "budget_predeclared": {
+        "wall_s_max": 90.0,
+        "rss_mib_max": 900.0,
+        "buffer_mib_max": 256.0
+      },
+      "measured": {
+        "wall_s": 32.18,
+        "peak_rss_mib": 754.5,
+        "retained_buffer_mib": 164.36
+      },
+      "budget_checks": {
+        "wall_within_budget": true,
+        "rss_within_budget": true,
+        "buffer_within_budget": true
+      }
+    },
+    "device": {
+      "GL_VENDOR": "Mesa",
+      "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+      "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+      "GL_MAX_TEXTURE_SIZE": "16384",
+      "GL_MAX_SAMPLES": "4"
+    }
+  },
+  "exr": {
+    "path": "proof/wave16_a16_graph.exr",
+    "channels": [
+      "CryptoObject00.A",
+      "CryptoObject00.B",
+      "CryptoObject00.G",
+      "CryptoObject00.R",
+      "CryptoObject01.A",
+      "CryptoObject01.B",
+      "CryptoObject01.G",
+      "CryptoObject01.R",
+      "beauty.B",
+      "beauty.G",
+      "beauty.R",
+      "depth.Z",
+      "heat.Y"
+    ],
+    "bytes": 4910195,
+    "beauty_roundtrip_max_err": 0.0,
+    "crypto_matte_roundtrip_max_err": 0.0
+  },
+  "limits": "AOV/cryptomatte node = CPU raster of same scene/camera (Core vertex format has no object id); alignment validated numerically. GL beauty samples=1. Horizon/zenith/fog treated as scene-linear radiance.",
+  "checks": {
+    "hero_1280x720_ge_720p": true,
+    "linear_hdr_over_1": true,
+    "linear_max_over_2": true,
+    "mirror_capture_linear_nonempty": true,
+    "scene_capture_linear_hdr": true,
+    "custom_aovs_present": true,
+    "crypto_object_names": true,
+    "crypto_material_names": true,
+    "alignment_all_pass": true,
+    "graph_order": true,
+    "budget_all_pass": true,
+    "graded_differs_from_linear": true,
+    "display_rich_not_black": true,
+    "display_clipped_low": true,
+    "exr_roundtrip_beauty_exact": true,
+    "exr_crypto_matte_roundtrip": true
+  },
+  "all_checks_pass": true
+}

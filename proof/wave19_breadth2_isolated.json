@@ -1,0 +1,249 @@
+{
+  "wave": "wave19_breadth2",
+  "rows": [
+    {
+      "area": "8 Animation",
+      "parent": "Easing library",
+      "sub_feature": "easing aliases clamp",
+      "named_test": "test_aliases_and_callable_and_clamp",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "alias_ease_in_out": true,
+        "alias_smooth": true,
+        "callable_at_0p5": 0.25,
+        "none_at_0p4": 0.4,
+        "clamp_high": 1.0,
+        "clamp_low": 0.0
+      },
+      "proof_png": "wave19_breadth2_a1_easing_aliases_clamp.png"
+    },
+    {
+      "area": "8 Animation",
+      "parent": "Keyframe tracks",
+      "sub_feature": "rekey replaces sort",
+      "named_test": "test_rekey_replaces_and_keys_sort",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "key_count": 2,
+        "sample_2": 20.0,
+        "sample_1": 10.0,
+        "start_end_duration": [
+          0.0,
+          2.0,
+          2.0
+        ]
+      },
+      "proof_png": "wave19_breadth2_a2_rekey_replaces_sort.png"
+    },
+    {
+      "area": "9 NLA, Constraints, Drivers",
+      "parent": "NLA strips",
+      "sub_feature": "crossfade",
+      "named_test": "test_crossfade",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "samples": {
+          "0.5": 0.0,
+          "1": 0.0,
+          "1.5": 15.625,
+          "2": 50.0,
+          "2.5": 84.375,
+          "3": 100.0
+        },
+        "zero_duration_raises": true
+      },
+      "proof_png": "wave19_breadth2_a3_crossfade.png"
+    },
+    {
+      "area": "9 NLA, Constraints, Drivers",
+      "parent": "NLA strips",
+      "sub_feature": "vector channels mix",
+      "named_test": "test_vector_channels_mix",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "pos": [
+          2.0,
+          4.0,
+          6.0
+        ],
+        "scalar_mix_raises": true
+      },
+      "proof_png": "wave19_breadth2_a4_vector_channels_mix.png"
+    },
+    {
+      "area": "10 Rigging, Skinning, Shape Keys",
+      "parent": "FK posing",
+      "sub_feature": "bone lengths preserved",
+      "named_test": "test_bone_lengths_preserved_under_fk",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "bone_count": 17,
+        "worst_length_error": 1.6653345369377348e-16,
+        "lengths": {
+          "hips": 0.144,
+          "spine": 0.18,
+          "chest": 0.18,
+          "neck": 0.126,
+          "head": 0.234,
+          "upper_arm.L": 0.288,
+          "forearm.L": 0.27,
+          "hand.L": 0.144,
+          "thigh.L": 0.432,
+          "shin.L": 0.432,
+          "foot.L": 0.1708,
+          "upper_arm.R": 0.288,
+          "forearm.R": 0.27,
+          "hand.R": 0.144,
+          "thigh.R": 0.432,
+          "shin.R": 0.432,
+          "foot.R": 0.1708
+        }
+      },
+      "proof_png": "wave19_breadth2_r1_bone_lengths_preserved.png"
+    },
+    {
+      "area": "10 Rigging, Skinning, Shape Keys",
+      "parent": "FK posing",
+      "sub_feature": "local twist keeps tail",
+      "named_test": "test_local_twist_keeps_tail",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "local_fore_tail": [
+          0.55,
+          0.0,
+          1.4
+        ],
+        "world_fore_tail": [
+          0.0,
+          0.0,
+          0.85
+        ]
+      },
+      "proof_png": "wave19_breadth2_r2_local_twist_keeps_tail.png"
+    },
+    {
+      "area": "10 Rigging, Skinning, Shape Keys",
+      "parent": "FK posing",
+      "sub_feature": "move root translates subtree",
+      "named_test": "test_move_root_translates_subtree",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "moved_head": [
+          1.0,
+          2.0,
+          1.9
+        ],
+        "moved_hand_tail": [
+          1.7,
+          2.0,
+          1.9
+        ],
+        "reset_hand_tail": [
+          0.7,
+          0.0,
+          1.4
+        ]
+      },
+      "proof_png": "wave19_breadth2_r3_move_root_translates.png"
+    },
+    {
+      "area": "11 Rigid Body & Particles",
+      "parent": "Rigid body core",
+      "sub_feature": "gravity accelerates",
+      "named_test": "test_gravity_accelerates_down_z_up",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "vz_after_1s": -9.81,
+        "z_after_1s": 4.6045
+      },
+      "proof_png": "wave19_breadth2_p1_gravity_accelerates.png"
+    },
+    {
+      "area": "11 Rigid Body & Particles",
+      "parent": "Rigid body core",
+      "sub_feature": "friction slows sliding",
+      "named_test": "test_friction_slows_sliding",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "x_friction_0": 4.0,
+        "x_friction_0p9": 0.0917
+      },
+      "proof_png": "wave19_breadth2_p2_friction_slows_sliding.png"
+    },
+    {
+      "area": "11 Rigid Body & Particles",
+      "parent": "Particle emitter core",
+      "sub_feature": "emitter deterministic seed",
+      "named_test": "test_emitter_deterministic_by_seed",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "seed7_count": 83,
+        "seed7_repeat_identical": true,
+        "seed8_count": 80,
+        "seed8_differs": true,
+        "seed7_first": [
+          -0.0396,
+          -0.5706,
+          0.0
+        ]
+      },
+      "proof_png": "wave19_breadth2_p3_emitter_deterministic_seed.png"
+    },
+    {
+      "area": "18 Output, Video, Timeline (VSE)",
+      "parent": "Output presets",
+      "sub_feature": "frame math",
+      "named_test": "test_frame_math",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "fps": 60,
+        "frames_for_30s": 1800,
+        "duration_for_1800": 30.0,
+        "table": {
+          "5": 300,
+          "10": 600,
+          "15": 900,
+          "30": 1800,
+          "60": 3600
+        }
+      },
+      "proof_png": "wave19_breadth2_o1_frame_math.png"
+    },
+    {
+      "area": "18 Output, Video, Timeline (VSE)",
+      "parent": "Safe areas / captions",
+      "sub_feature": "safe contains clamp",
+      "named_test": "test_contains_and_clamp",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "safe_rect": {
+          "x": 43,
+          "y": 134,
+          "width": 875,
+          "height": 1402
+        },
+        "centre_inside": true,
+        "corner_inside": false,
+        "clamped": {
+          "x": 518,
+          "y": 1336,
+          "width": 400,
+          "height": 200
+        },
+        "huge_clamped_size": [
+          875,
+          1402
+        ]
+      },
+      "proof_png": "wave19_breadth2_o2_safe_contains_clamp.png"
+    }
+  ],
+  "row_count": 12,
+  "contact_sheet": "wave19_breadth2_contact.png",
+  "checklist_final_edited": false,
+  "seconds": 1.17,
+  "started_ist": "2026-12-28T04:50:14.456747+05:30",
+  "finished_ist": "2026-12-28T04:50:15.624097+05:30",
+  "freeze_heavy_before_0800_ist": true,
+  "checks_all_true": true
+}

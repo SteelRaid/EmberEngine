@@ -1,0 +1,200 @@
+{
+  "wave": "wave21_breadth1",
+  "already_pass_check": "CHECKLIST-FINAL breadth457 + wave20 breadth1/2 candidates=481; none of these 12 rows PASS or in wave20_breadth1/2 lists (wave20 check row was 'all errors reported', excluded here)",
+  "rows_candidate_flip": [
+    {
+      "parent": "Units & conventions",
+      "row": "metres units",
+      "api": "scene_easy.to_metres/conventions",
+      "named_test": "test_metres_units",
+      "prior_status": "GAP"
+    },
+    {
+      "parent": "Units & conventions",
+      "row": "degrees angles",
+      "api": "scene_easy.to_degrees",
+      "named_test": "test_degrees_angles",
+      "prior_status": "GAP"
+    },
+    {
+      "parent": "Units & conventions",
+      "row": "Z-up world",
+      "api": "scene_easy.up_vector/height_of",
+      "named_test": "test_z_up_world",
+      "prior_status": "GAP"
+    },
+    {
+      "parent": "Units & conventions",
+      "row": "seconds time",
+      "api": "scene_easy.to_seconds",
+      "named_test": "test_seconds_time",
+      "prior_status": "GAP"
+    },
+    {
+      "parent": "Units & conventions",
+      "row": "plain-English names",
+      "api": "scene_easy.plain_english_names",
+      "named_test": "test_plain_english_names",
+      "prior_status": "GAP"
+    },
+    {
+      "parent": "Units & conventions",
+      "row": "structured self-fix errors",
+      "api": "EasyError.to_dict",
+      "named_test": "test_structured_self_fix_errors",
+      "prior_status": "GAP"
+    },
+    {
+      "parent": "Scene validation check()",
+      "row": "unknown key suggestion",
+      "api": "cli_easy.check_spec",
+      "named_test": "test_check_unknown_key_suggestion",
+      "prior_status": "GAP"
+    },
+    {
+      "parent": "Scene validation check()",
+      "row": "bad size rejected",
+      "api": "cli_easy.check_spec",
+      "named_test": "test_check_bad_size_rejected",
+      "prior_status": "GAP"
+    },
+    {
+      "parent": "Scene validation check()",
+      "row": "bad position rejected",
+      "api": "cli_easy.check_spec",
+      "named_test": "test_check_bad_position_rejected",
+      "prior_status": "GAP"
+    },
+    {
+      "parent": "Scene validation check()",
+      "row": "below-ground warning",
+      "api": "cli_easy.check_spec",
+      "named_test": "test_check_below_ground_warning",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Scene validation check()",
+      "row": "empty scene warning",
+      "api": "cli_easy.check_spec",
+      "named_test": "test_check_empty_scene_warning",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Ground & environment object",
+      "row": "ground plane toggle",
+      "api": "EasyScene.ground_plane",
+      "named_test": "test_ground_plane_toggle",
+      "prior_status": "GAP"
+    }
+  ],
+  "row_count": 12,
+  "metrics": {
+    "metres": {
+      "cm250_m": 2.5,
+      "ft1_m": 0.3048
+    },
+    "degrees": {
+      "pi_over_2_deg": 90.0
+    },
+    "z_up": {
+      "up": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "converted": [
+        1.0,
+        -3.0,
+        2.0
+      ]
+    },
+    "seconds": {
+      "frames48_24fps": 2.0
+    },
+    "plain_names": {
+      "shapes": 13,
+      "colors": 24,
+      "materials": 11,
+      "lighting": 6,
+      "cameras": 8
+    },
+    "structured_errors": {
+      "code": "E_UNKNOWN_SHAPE",
+      "what": "unknown shape 'sphre'",
+      "where": "shape",
+      "fix": "use one of: ball, box, column, cone, cube, cylinder, prism, ring, roof, sphere, text, torus, vase",
+      "try_this": "sphere",
+      "message": "Unknown shape 'sphre'. Did you mean 'sphere'? Valid shapes: ball, box, column, cone, cube, cylinder, prism, ring, roof, sphere, text, torus, vase."
+    },
+    "unknown_key": {
+      "ok": false,
+      "code": "E_UNKNOWN_KEY",
+      "suggestion": "color",
+      "message": "items[0]: unknown key 'colour'. Did you mean 'color'? Valid keys: align, at, bevel, color, depth, font, height, letter_spacing, line_spacing, material, name, profile, radius, resolution, rotate, scale, shadow, shape, shear, sides, size, text, texture, tube, width, word_spacing."
+    },
+    "bad_size": {
+      "ok": false,
+      "code": "E_BAD_SIZE",
+      "suggestion": null,
+      "message": "items[0]: size values must all be positive, got [1, -2, 1]. Example: \"size\": [1, 1, 2]."
+    },
+    "bad_position": {
+      "ok": false,
+      "code": "E_BAD_POSITION",
+      "suggestion": null,
+      "message": "items[0]: at must be three finite numbers, got [0, 'x', 0]. Example: [0, 0, 0]."
+    },
+    "below_ground": {
+      "ok": true,
+      "code": "W_BELOW_GROUND",
+      "suggestion": null,
+      "message": "items[0]: at z=-0.5 is below the ground (z=0); the base will be buried."
+    },
+    "empty_scene": {
+      "ok": true,
+      "code": "W_EMPTY_SCENE",
+      "suggestion": null,
+      "message": "spec: no items and no preset -- this renders an empty ground only. Add \"items\": [{\"shape\": \"sphere\"}] or \"preset\": \"studio\"."
+    },
+    "ground_toggle": {
+      "on": 2,
+      "off": 1,
+      "on_again": 2
+    }
+  },
+  "checks": {
+    "metres": true,
+    "degrees": true,
+    "z_up": true,
+    "seconds": true,
+    "plain_names": true,
+    "structured_errors": true,
+    "unknown_key": true,
+    "bad_size": true,
+    "bad_position": true,
+    "below_ground": true,
+    "empty_scene": true,
+    "ground_toggle": true
+  },
+  "checks_all_true": true,
+  "files": {
+    "metres": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_breadth1_metres.png",
+    "degrees": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_breadth1_degrees.png",
+    "z_up": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_breadth1_z_up.png",
+    "seconds": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_breadth1_seconds.png",
+    "plain_names": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_breadth1_plain_names.png",
+    "structured_errors": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_breadth1_structured_errors.png",
+    "unknown_key": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_breadth1_unknown_key.png",
+    "bad_size": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_breadth1_bad_size.png",
+    "bad_position": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_breadth1_bad_position.png",
+    "below_ground": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_breadth1_below_ground.png",
+    "empty_scene": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_breadth1_empty_scene.png",
+    "ground_toggle": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_breadth1_ground_toggle.png",
+    "contact": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_breadth1_contact.png"
+  },
+  "seconds": 0.227,
+  "started_ist": "2026-12-28T06:17:51.388465+05:30",
+  "finished_ist": "2026-12-28T06:17:51.615830+05:30",
+  "freeze_heavy_before_0715_ist": true,
+  "note": "Candidates only; CHECKLIST-FINAL not edited. Recount decides."
+}

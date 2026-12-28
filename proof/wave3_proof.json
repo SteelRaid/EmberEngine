@@ -1,0 +1,75 @@
+{
+ "checks": {
+  "cryptomatte_exr_channels": [
+   "CryptoObject00.A",
+   "CryptoObject00.B",
+   "CryptoObject00.G",
+   "CryptoObject00.R",
+   "CryptoObject01.A",
+   "CryptoObject01.B",
+   "CryptoObject01.G",
+   "CryptoObject01.R",
+   "CryptoObject02.A",
+   "CryptoObject02.B",
+   "CryptoObject02.G",
+   "CryptoObject02.R"
+  ],
+  "cryptomatte_manifest": {
+   "ball": "3fdd3bc4",
+   "box": "3fca777b",
+   "ground": "3fb51ede",
+   "pillar": "3fc9add3"
+  },
+  "ball_red_mean_before_after": [
+   0.094,
+   0.122
+  ],
+  "s_curve_mean_abs_diff": 0.05492,
+  "hue_shift_mean_abs_diff": 0.12931,
+  "lut_mean_abs_diff": 0.03068,
+  "branched_mean_abs_diff": 0.05875,
+  "parallel_mean_abs_diff": 0.04348,
+  "key_alpha_corner_centre": [
+   0.0,
+   1.0
+  ],
+  "branch_left_RminusB": 0.5743,
+  "branch_right_RminusB": 0.2074
+ },
+ "cryptomatte": {
+  "layer": "CryptoObject",
+  "width": 320,
+  "height": 180,
+  "levels": 3,
+  "objects": {
+   "ball": {
+    "id_hex": "3fdd3bc4",
+    "coverage_pixels": 916.0,
+    "full_pixels": 916,
+    "partial_pixels": 0,
+    "max_coverage": 1.0
+   },
+   "box": {
+    "id_hex": "3fca777b",
+    "coverage_pixels": 2810.0,
+    "full_pixels": 2810,
+    "partial_pixels": 0,
+    "max_coverage": 1.0
+   },
+   "ground": {
+    "id_hex": "3fb51ede",
+    "coverage_pixels": 36223.0,
+    "full_pixels": 36223,
+    "partial_pixels": 0,
+    "max_coverage": 1.0
+   },
+   "pillar": {
+    "id_hex": "3fc9add3",
+    "coverage_pixels": 1007.0,
+    "full_pixels": 1007,
+    "partial_pixels": 0,
+    "max_coverage": 1.0
+   }
+  }
+ }
+}

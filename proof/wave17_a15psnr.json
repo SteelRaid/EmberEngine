@@ -1,0 +1,433 @@
+{
+  "area": "A15 wave17 Cycles-class sampling PSNR",
+  "scene": "same unseen dusk glass pavilion as proof_pathtrace_a15_720p.py (imported, not rebuilt)",
+  "budget_predeclared": {
+    "declared_before_render": true,
+    "basis": "prior 720p hero 171.5s @ mean53.56spp, denoise 27.2s, AOV 6.2s, RSS 537MiB (pathtrace_a15_720p.json); crop=1/4px",
+    "ladder_wall_s_max": 1000.0,
+    "hero_wall_s_max": 360.0,
+    "script_wall_s_max": 1500.0,
+    "peak_rss_mib_max": 1024.0,
+    "crop_width": 640,
+    "crop_height": 360,
+    "hero_width": 1280,
+    "hero_height": 720,
+    "reference_spp_total": 512,
+    "reference_half_spp": 256,
+    "reference_seeds": [
+      777001,
+      777002
+    ],
+    "candidate_seed": 20261228,
+    "max_depth": 6,
+    "clamp": 8.0,
+    "threads": 4,
+    "backend": "rust",
+    "denoiser": "high"
+  },
+  "backend_info": {
+    "rust_available": true,
+    "rust_path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/_ashen_pathtrace.so",
+    "rust_version": 1,
+    "rust_features": [
+      "sah_bvh",
+      "batch_intersect",
+      "aovs",
+      "clamp",
+      "cone_mis",
+      "any_hit"
+    ],
+    "rust_error": null,
+    "env_backend": "auto",
+    "build_hint": "cd rust/ashen_pathtrace && cargo build --release && cp target/release/libashen_pathtrace.so ../../_ashen_pathtrace.so"
+  },
+  "counts": {
+    "spheres": 99,
+    "meshes": 16,
+    "triangles": 7272,
+    "primitives": 7371,
+    "mis_lights": 2
+  },
+  "rss_mib_at_start": 62.2,
+  "method": {
+    "crop": "640x360 same-framing quarter-area frame (no sub-rectangle crop in render()); PSNR is 640x360-only, hero720p has no PSNR claim",
+    "reference": "mean of 2 independent fixed 256spp renders, seeds disjoint from candidates = 512spp",
+    "candidate_seed_shared": "candidates share one seed (correlated with each other, independent of reference)",
+    "psnr_linear_peak": "reference 99.9th-pct luminance"
+  },
+  "reference": {
+    "size": [
+      640,
+      360
+    ],
+    "spp_total": 512,
+    "halves": [
+      {
+        "wall_s": 159.54,
+        "rays": 318856539,
+        "rays_per_second": 1998594,
+        "mean_spp": 256.0,
+        "spp_min_p50_p95_max": [
+          256,
+          256,
+          256,
+          256
+        ],
+        "pixels_at_cap_pct": 100.0,
+        "seed": 777001
+      },
+      {
+        "wall_s": 273.16,
+        "rays": 318856447,
+        "rays_per_second": 1167274,
+        "mean_spp": 256.0,
+        "spp_min_p50_p95_max": [
+          256,
+          256,
+          256,
+          256
+        ],
+        "pixels_at_cap_pct": 100.0,
+        "seed": 777002
+      }
+    ],
+    "psnr_peak_p999_luminance": 6.496,
+    "half_vs_half_psnr_linear_db": 45.052,
+    "estimated_reference_mse": 0.00032963754992381707,
+    "estimated_reference_psnr_ceiling_db": 51.073,
+    "mean_rgb": [
+      0.2931,
+      0.2899,
+      0.2789
+    ],
+    "finite": true,
+    "resumed_from_checkpoint": "first run rendered both halves and saved reference.npy/png, then a runtime restart killed the process before candidates finished (log lost); half stats above are the exact values printed by that run and mean_rgb/peak re-verified against the saved .npy before resume; peak is the rounded 6.496 from that log"
+  },
+  "crop_aovs_wall_s": 6.13,
+  "ladder": {
+    "fixed8": {
+      "spp_cap": 8,
+      "adaptive": false,
+      "adaptive_threshold": null,
+      "adaptive_min_spp": null,
+      "render": {
+        "wall_s": 30.78,
+        "rays": 9964072,
+        "rays_per_second": 323680,
+        "mean_spp": 8.0,
+        "spp_min_p50_p95_max": [
+          8,
+          8,
+          8,
+          8
+        ],
+        "pixels_at_cap_pct": 100.0
+      },
+      "denoise_wall_s": 14.96,
+      "raw": {
+        "psnr_linear_db": 32.899,
+        "psnr_clipped01_db": 18.744,
+        "rmse_linear": 0.147129,
+        "ssim_clipped01": 0.46646,
+        "mean_bias_rgb": [
+          0.000311,
+          0.000313,
+          0.000343
+        ],
+        "finite": true
+      },
+      "denoised": {
+        "psnr_linear_db": 37.033,
+        "psnr_clipped01_db": 25.044,
+        "rmse_linear": 0.09141,
+        "ssim_clipped01": 0.83609,
+        "mean_bias_rgb": [
+          -0.014226,
+          -0.015729,
+          -0.019994
+        ],
+        "finite": true
+      },
+      "denoise_psnr_gain_db": 4.134,
+      "denoised_psnr_per_mean_spp": 4.6291
+    },
+    "fixed16": {
+      "spp_cap": 16,
+      "adaptive": false,
+      "adaptive_threshold": null,
+      "adaptive_min_spp": null,
+      "render": {
+        "wall_s": 41.78,
+        "rays": 19928885,
+        "rays_per_second": 476954,
+        "mean_spp": 16.0,
+        "spp_min_p50_p95_max": [
+          16,
+          16,
+          16,
+          16
+        ],
+        "pixels_at_cap_pct": 100.0
+      },
+      "denoise_wall_s": 11.3,
+      "raw": {
+        "psnr_linear_db": 35.803,
+        "psnr_clipped01_db": 20.672,
+        "rmse_linear": 0.105316,
+        "ssim_clipped01": 0.54801,
+        "mean_bias_rgb": [
+          0.000123,
+          0.000127,
+          0.000139
+        ],
+        "finite": true
+      },
+      "denoised": {
+        "psnr_linear_db": 37.509,
+        "psnr_clipped01_db": 26.23,
+        "rmse_linear": 0.086535,
+        "ssim_clipped01": 0.84363,
+        "mean_bias_rgb": [
+          -0.009463,
+          -0.010326,
+          -0.012826
+        ],
+        "finite": true
+      },
+      "denoise_psnr_gain_db": 1.706,
+      "denoised_psnr_per_mean_spp": 2.3443
+    },
+    "fixed64": {
+      "spp_cap": 64,
+      "adaptive": false,
+      "adaptive_threshold": null,
+      "adaptive_min_spp": null,
+      "render": {
+        "wall_s": 119.69,
+        "rays": 79738705,
+        "rays_per_second": 666208,
+        "mean_spp": 64.0,
+        "spp_min_p50_p95_max": [
+          64,
+          64,
+          64,
+          64
+        ],
+        "pixels_at_cap_pct": 100.0
+      },
+      "denoise_wall_s": 21.08,
+      "raw": {
+        "psnr_linear_db": 41.551,
+        "psnr_clipped01_db": 25.754,
+        "rmse_linear": 0.054337,
+        "ssim_clipped01": 0.7421,
+        "mean_bias_rgb": [
+          -1.4e-05,
+          -5.7e-05,
+          -0.000113
+        ],
+        "finite": true
+      },
+      "denoised": {
+        "psnr_linear_db": 37.77,
+        "psnr_clipped01_db": 26.986,
+        "rmse_linear": 0.083971,
+        "ssim_clipped01": 0.84802,
+        "mean_bias_rgb": [
+          -0.004898,
+          -0.004891,
+          -0.005314
+        ],
+        "finite": true
+      },
+      "denoise_psnr_gain_db": -3.781,
+      "denoised_psnr_per_mean_spp": 0.5902
+    },
+    "adaptive_cap64_thr0.02": {
+      "spp_cap": 64,
+      "adaptive": true,
+      "adaptive_threshold": 0.02,
+      "adaptive_min_spp": 8,
+      "render": {
+        "wall_s": 88.81,
+        "rays": 71910824,
+        "rays_per_second": 809683,
+        "mean_spp": 54.19,
+        "spp_min_p50_p95_max": [
+          8,
+          64,
+          64,
+          64
+        ],
+        "pixels_at_cap_pct": 79.9
+      },
+      "denoise_wall_s": 7.29,
+      "raw": {
+        "psnr_linear_db": 40.662,
+        "psnr_clipped01_db": 25.18,
+        "rmse_linear": 0.060194,
+        "ssim_clipped01": 0.73993,
+        "mean_bias_rgb": [
+          -0.003405,
+          -0.003385,
+          -0.00479
+        ],
+        "finite": true
+      },
+      "denoised": {
+        "psnr_linear_db": 37.644,
+        "psnr_clipped01_db": 26.478,
+        "rmse_linear": 0.085198,
+        "ssim_clipped01": 0.84665,
+        "mean_bias_rgb": [
+          -0.009078,
+          -0.009007,
+          -0.010977
+        ],
+        "finite": true
+      },
+      "denoise_psnr_gain_db": -3.018,
+      "denoised_psnr_per_mean_spp": 0.6947
+    },
+    "adaptive_cap128_thr0.01": {
+      "spp_cap": 128,
+      "adaptive": true,
+      "adaptive_threshold": 0.01,
+      "adaptive_min_spp": 8,
+      "render": {
+        "wall_s": 143.31,
+        "rays": 149629257,
+        "rays_per_second": 1044080,
+        "mean_spp": 114.03,
+        "spp_min_p50_p95_max": [
+          8,
+          128,
+          128,
+          128
+        ],
+        "pixels_at_cap_pct": 86.93
+      },
+      "denoise_wall_s": 4.11,
+      "raw": {
+        "psnr_linear_db": 42.684,
+        "psnr_clipped01_db": 27.317,
+        "rmse_linear": 0.047691,
+        "ssim_clipped01": 0.81144,
+        "mean_bias_rgb": [
+          -0.002271,
+          -0.002077,
+          -0.003
+        ],
+        "finite": true
+      },
+      "denoised": {
+        "psnr_linear_db": 37.669,
+        "psnr_clipped01_db": 26.732,
+        "rmse_linear": 0.084957,
+        "ssim_clipped01": 0.84828,
+        "mean_bias_rgb": [
+          -0.006922,
+          -0.006514,
+          -0.007557
+        ],
+        "finite": true
+      },
+      "denoise_psnr_gain_db": -5.015,
+      "denoised_psnr_per_mean_spp": 0.3303
+    }
+  },
+  "ladder_wall_s": 934.12,
+  "ladder_wall_note": "includes original reference-halves wall from checkpoint",
+  "adaptive_efficiency": {
+    "adaptive_cap64_vs_fixed64": {
+      "mean_spp": [
+        54.19,
+        64.0
+      ],
+      "spp_saving_pct": 15.3,
+      "wall_s": [
+        88.81,
+        119.69
+      ],
+      "raw_psnr_delta_db": -0.889,
+      "denoised_psnr_delta_db": -0.126
+    },
+    "adaptive_cap128_vs_fixed64": {
+      "mean_spp": [
+        114.03,
+        64.0
+      ],
+      "wall_s": [
+        143.31,
+        119.69
+      ],
+      "raw_psnr_delta_db": 1.133,
+      "denoised_psnr_delta_db": -0.101
+    },
+    "fixed16_denoised_vs_fixed64_raw_psnr_delta_db": -4.042
+  },
+  "hero720p": {
+    "size": [
+      1280,
+      720
+    ],
+    "render": {
+      "wall_s": 166.39,
+      "rays": 285054986,
+      "rays_per_second": 1713213,
+      "mean_spp": 53.56,
+      "spp_min_p50_p95_max": [
+        8,
+        64,
+        64,
+        64
+      ],
+      "pixels_at_cap_pct": 78.7
+    },
+    "aovs_wall_s": 2.27,
+    "denoise_wall_s": 10.37,
+    "wall_s_total": 203.98,
+    "finite": true,
+    "mean_rgb": [
+      0.2842,
+      0.281,
+      0.2672
+    ],
+    "psnr": null,
+    "psnr_note": "no 720p reference rendered; PSNR ladder is 640x360 only"
+  },
+  "script_wall_s": 1156.66,
+  "peak_rss_mib": 533.3,
+  "files": {
+    "reference_png": "wave17_a15psnr_reference.png",
+    "reference_npy": "wave17_a15psnr_reference.npy",
+    "fixed16_raw": "wave17_a15psnr_fixed16_raw.png",
+    "fixed16_denoised": "wave17_a15psnr_fixed16_denoised.png",
+    "adaptive64_raw": "wave17_a15psnr_adaptive64_raw.png",
+    "adaptive64_denoised": "wave17_a15psnr_adaptive64_denoised.png",
+    "error_x6": "wave17_a15psnr_error_x6.png",
+    "hero720p": "wave17_a15psnr_hero720p.png",
+    "hero720p_raw": "wave17_a15psnr_hero720p_raw.png",
+    "contact": "wave17_a15psnr_contact.png"
+  },
+  "checks": {
+    "reference_finite_512spp": true,
+    "reference_ceiling_above_best_candidate": true,
+    "denoise_gain_positive_low_spp_fixed8_16": true,
+    "denoise_bias_plateau_documented_high_spp": true,
+    "psnr_monotonic_fixed_raw_8_16_64": true,
+    "adaptive_mean_spp_below_cap": true,
+    "hero_1280x720_finite": true,
+    "ladder_within_budget": true,
+    "hero_within_budget": true,
+    "script_within_budget": true,
+    "peak_rss_within_budget": true
+  },
+  "honest_limits": [
+    "PSNR ladder is 640x360 same-framing, not a pixel crop of and not transferable as a number to the 1280x720 hero (no 720p reference; hero is timing/RSS/visual only).",
+    "Reference is 512spp, not ground truth: its own estimated PSNR ceiling is reported; candidate scores approaching it are reference-noise-limited. Clamp=8.0 biases every render including the reference the same way (firefly clamp).",
+    "Denoiser bias plateau: 'high' a-trous denoised PSNR is ~37.6-37.8dB at every spp tested, so it gains at 8/16spp but LOSES ~3-3.8dB vs raw at 64spp-class quality (albedo-demod/log-domain bias dominates once noise is low). Recommendation: denoise only low-spp (<=16) renders, or add spp-aware strength/blend; the 720p hero denoised PNG is smoother but, by this ladder, likely lower-PSNR than its raw twin.",
+    "Denoiser is classical a-trous + AOVs, not OIDN/neural; adaptive stop is luminance-stderr only (Cycles also uses per-pixel noise estimation with denoiser-aware passes).",
+    "Candidates share one seed; timings on a shared VM with threads=4, RSS is this process peak only."
+  ]
+}

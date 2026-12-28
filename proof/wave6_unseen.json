@@ -1,0 +1,97 @@
+{
+  "scene": "tide-clock lighthouse on spiral-shell island (invented wave6, no preset)",
+  "seed": 20261227,
+  "frames": 36,
+  "fps": 12,
+  "size": [
+    640,
+    360
+  ],
+  "render_seconds": 54.21,
+  "objects_frame0": 76,
+  "pines_scattered": 14,
+  "rocks_scattered": 16,
+  "shell_spheres": 9,
+  "rail_verts_faces": [
+    136,
+    268
+  ],
+  "sign_verts": 1496,
+  "formats_roundtrip_glb_obj": {
+    "glb": [
+      136,
+      268
+    ],
+    "obj": [
+      136,
+      268
+    ]
+  },
+  "ball_a_z_first_last": [
+    3.4,
+    1.38
+  ],
+  "ball_a_min_z": 1.38,
+  "crate_z_first_last": [
+    3.0,
+    1.33
+  ],
+  "cloth_bounds_f0": [
+    [
+      1.575,
+      0.5359211413687792,
+      3.0100000000000002
+    ],
+    [
+      2.7249999999999996,
+      0.5646195518253361,
+      3.69
+    ]
+  ],
+  "cloth_bounds_f35": [
+    [
+      1.575,
+      -0.04351936636306202,
+      2.7204343159916506
+    ],
+    [
+      2.4150722907088933,
+      0.5634141544211954,
+      3.69
+    ]
+  ],
+  "sparks_per_frame_max": 46,
+  "spot_power_range_driver": [
+    20.7,
+    89.4
+  ],
+  "camera_azimuth_deg": [
+    -34.0,
+    30.0
+  ],
+  "frame_mean_rgb_range": [
+    119.5,
+    126.2
+  ],
+  "interframe_diff_mean_min_max": [
+    3.6,
+    1.52,
+    4.86
+  ],
+  "systems": [
+    "scene_easy",
+    "scatter",
+    "curves(sweep)",
+    "text3d",
+    "physics",
+    "cloth XPBD",
+    "particles",
+    "animation Track",
+    "drivers",
+    "lights+multilight GL",
+    "compositor x3",
+    "formats GLB/OBJ",
+    "ffmpeg mux + synth audio"
+  ],
+  "limits": "BUG FOUND: EasyScene sphere radius <~0.2 raises degenerate triangle in core lathe (0.035/0.1/0.17 fail, 0.22 ok) - worked around via scale; multilight shadows off (speed; shadow atlas proven wave5); beacon glow is glossy sphere+glare, no emissive channel in core"
+}

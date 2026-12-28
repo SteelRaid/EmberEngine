@@ -1,0 +1,3034 @@
+{
+  "kind": "ram_baseline_measure_only_no_optimisation_claim",
+  "timestamp_utc": "2026-12-27T17:05:55Z",
+  "repo_head": "5a0eb6f0e22d82a620698693332431eca6b8cefa",
+  "platform": "Linux-7.0.0-58-generic-x86_64-with-glibc2.39",
+  "cpu_count": 4,
+  "env": {
+    "LP_NUM_THREADS": "2",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONHASHSEED": "0",
+    "display": "xvfb if unset"
+  },
+  "runs_per_arm_scene": 5,
+  "frames_per_render_run": 3,
+  "renderer": "Renderer() defaults 1280x720 shadow1536 samples4, scene rebuilt per frame t=2.5+i/24, no PNG save",
+  "snapshot_hashes": {
+    "upstream": {
+      "files": 48,
+      "bytes": 1423265,
+      "sha256": "8d405da4a0e5b7b2b5dd439ef1020716f0d3c41b934e38a6deca6d9d555a92e7"
+    },
+    "fork-core": {
+      "files": 156,
+      "bytes": 5647142,
+      "sha256": "e5d79d89d0d2f204b978aeb81e1b9a0f517f15c2b9dad02fb2e8b0022fc5de93"
+    },
+    "fork-easy": {
+      "files": 156,
+      "bytes": 5647142,
+      "sha256": "e5d79d89d0d2f204b978aeb81e1b9a0f517f15c2b9dad02fb2e8b0022fc5de93"
+    }
+  },
+  "summary_kB": {
+    "import": {
+      "upstream": {
+        "alive": {
+          "VmHWM_kB": {
+            "median": 42296,
+            "max": 42704,
+            "min": 42060,
+            "runs": [
+              42704,
+              42620,
+              42060,
+              42296,
+              42188
+            ]
+          },
+          "VmRSS_kB": {
+            "median": 42296,
+            "max": 42704,
+            "min": 42060,
+            "runs": [
+              42704,
+              42620,
+              42060,
+              42296,
+              42188
+            ]
+          },
+          "Pss_kB": {
+            "median": 32699,
+            "max": 33679,
+            "min": 29298,
+            "runs": [
+              29298,
+              33376,
+              32509,
+              32699,
+              33679
+            ]
+          },
+          "Shared_Clean_kB": {
+            "median": 14208,
+            "max": 19596,
+            "min": 13964,
+            "runs": [
+              19596,
+              14228,
+              14172,
+              14208,
+              13964
+            ]
+          },
+          "Shared_Dirty_kB": {
+            "median": 0,
+            "max": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "Private_Clean_kB": {
+            "median": 5368,
+            "max": 5660,
+            "min": 384,
+            "runs": [
+              384,
+              5660,
+              5188,
+              5368,
+              5508
+            ]
+          },
+          "Private_Dirty_kB": {
+            "median": 22720,
+            "max": 22732,
+            "min": 22700,
+            "runs": [
+              22724,
+              22732,
+              22700,
+              22720,
+              22716
+            ]
+          },
+          "SwapPss_kB": {
+            "median": 0,
+            "max": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "fork-core": {
+        "alive": {
+          "VmHWM_kB": {
+            "median": 43052,
+            "max": 43376,
+            "min": 42924,
+            "runs": [
+              42924,
+              43376,
+              43016,
+              43052,
+              43116
+            ]
+          },
+          "VmRSS_kB": {
+            "median": 43052,
+            "max": 43376,
+            "min": 42924,
+            "runs": [
+              42924,
+              43376,
+              43016,
+              43052,
+              43116
+            ]
+          },
+          "Pss_kB": {
+            "median": 31998,
+            "max": 33436,
+            "min": 29648,
+            "runs": [
+              29648,
+              29675,
+              33436,
+              31998,
+              33407
+            ]
+          },
+          "Shared_Clean_kB": {
+            "median": 15560,
+            "max": 19720,
+            "min": 14244,
+            "runs": [
+              19372,
+              19720,
+              14244,
+              15560,
+              14456
+            ]
+          },
+          "Shared_Dirty_kB": {
+            "median": 0,
+            "max": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "Private_Clean_kB": {
+            "median": 4180,
+            "max": 5460,
+            "min": 260,
+            "runs": [
+              260,
+              332,
+              5460,
+              4180,
+              5336
+            ]
+          },
+          "Private_Dirty_kB": {
+            "median": 23312,
+            "max": 23324,
+            "min": 23292,
+            "runs": [
+              23292,
+              23324,
+              23312,
+              23312,
+              23324
+            ]
+          },
+          "SwapPss_kB": {
+            "median": 0,
+            "max": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "delta_VmHWM_kB_median_vs_upstream": {
+          "kB": 756,
+          "pct": 1.79
+        },
+        "delta_Pss_kB_median_vs_upstream": {
+          "kB": -701,
+          "pct": -2.14
+        }
+      },
+      "fork-easy": {
+        "alive": {
+          "VmHWM_kB": {
+            "median": 48420,
+            "max": 48632,
+            "min": 48272,
+            "runs": [
+              48628,
+              48420,
+              48272,
+              48300,
+              48632
+            ]
+          },
+          "VmRSS_kB": {
+            "median": 47680,
+            "max": 47964,
+            "min": 47560,
+            "runs": [
+              47964,
+              47680,
+              47600,
+              47560,
+              47884
+            ]
+          },
+          "Pss_kB": {
+            "median": 35305,
+            "max": 38596,
+            "min": 34579,
+            "runs": [
+              34724,
+              34579,
+              38036,
+              35305,
+              38596
+            ]
+          },
+          "Shared_Clean_kB": {
+            "median": 17604,
+            "max": 19268,
+            "min": 14224,
+            "runs": [
+              19268,
+              19064,
+              14224,
+              17604,
+              14240
+            ]
+          },
+          "Shared_Dirty_kB": {
+            "median": 0,
+            "max": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "Private_Clean_kB": {
+            "median": 1772,
+            "max": 5440,
+            "min": 432,
+            "runs": [
+              476,
+              432,
+              5156,
+              1772,
+              5440
+            ]
+          },
+          "Private_Dirty_kB": {
+            "median": 28204,
+            "max": 28220,
+            "min": 28184,
+            "runs": [
+              28220,
+              28184,
+              28220,
+              28184,
+              28204
+            ]
+          },
+          "SwapPss_kB": {
+            "median": 0,
+            "max": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "delta_VmHWM_kB_median_vs_upstream": {
+          "kB": 6124,
+          "pct": 14.48
+        },
+        "delta_Pss_kB_median_vs_upstream": {
+          "kB": 2606,
+          "pct": 7.97
+        }
+      }
+    },
+    "colonnade": {
+      "upstream": {
+        "alive": {
+          "VmHWM_kB": {
+            "median": 213448,
+            "max": 214092,
+            "min": 212968,
+            "runs": [
+              213448,
+              212968,
+              213892,
+              213396,
+              214092
+            ]
+          },
+          "VmRSS_kB": {
+            "median": 213448,
+            "max": 214092,
+            "min": 212968,
+            "runs": [
+              213448,
+              212968,
+              213892,
+              213396,
+              214092
+            ]
+          },
+          "Pss_kB": {
+            "median": 184384,
+            "max": 187666,
+            "min": 181294,
+            "runs": [
+              184384,
+              184410,
+              181333,
+              187666,
+              181294
+            ]
+          },
+          "Shared_Clean_kB": {
+            "median": 54976,
+            "max": 58592,
+            "min": 49324,
+            "runs": [
+              54976,
+              53988,
+              58592,
+              49324,
+              58484
+            ]
+          },
+          "Shared_Dirty_kB": {
+            "median": 0,
+            "max": 48,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              48,
+              0,
+              0
+            ]
+          },
+          "Private_Clean_kB": {
+            "median": 35480,
+            "max": 41032,
+            "min": 32500,
+            "runs": [
+              35480,
+              35996,
+              32500,
+              41032,
+              32644
+            ]
+          },
+          "Private_Dirty_kB": {
+            "median": 122984,
+            "max": 123040,
+            "min": 122752,
+            "runs": [
+              122992,
+              122984,
+              122752,
+              123040,
+              122964
+            ]
+          },
+          "SwapPss_kB": {
+            "median": 0,
+            "max": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "closed": {
+          "VmHWM_kB": {
+            "median": 213116,
+            "max": 213888,
+            "min": 212804,
+            "runs": [
+              213116,
+              212804,
+              213616,
+              213056,
+              213888
+            ]
+          },
+          "VmRSS_kB": {
+            "median": 156848,
+            "max": 157364,
+            "min": 156400,
+            "runs": [
+              156848,
+              156400,
+              157220,
+              156844,
+              157364
+            ]
+          },
+          "Pss_kB": {
+            "median": 127694,
+            "max": 131007,
+            "min": 124454,
+            "runs": [
+              127694,
+              127694,
+              124454,
+              131007,
+              124494
+            ]
+          },
+          "Shared_Clean_kB": {
+            "median": 55104,
+            "max": 58976,
+            "min": 49388,
+            "runs": [
+              55104,
+              54180,
+              58976,
+              49388,
+              58548
+            ]
+          },
+          "Shared_Dirty_kB": {
+            "median": 0,
+            "max": 16,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              16,
+              0,
+              0
+            ]
+          },
+          "Private_Clean_kB": {
+            "median": 35256,
+            "max": 40920,
+            "min": 31948,
+            "runs": [
+              35256,
+              35740,
+              31948,
+              40920,
+              32356
+            ]
+          },
+          "Private_Dirty_kB": {
+            "median": 66480,
+            "max": 66536,
+            "min": 66280,
+            "runs": [
+              66488,
+              66480,
+              66280,
+              66536,
+              66460
+            ]
+          },
+          "SwapPss_kB": {
+            "median": 0,
+            "max": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "fork-core": {
+        "alive": {
+          "VmHWM_kB": {
+            "median": 218480,
+            "max": 221548,
+            "min": 164116,
+            "runs": [
+              221548,
+              218152,
+              164116,
+              218480,
+              219036
+            ]
+          },
+          "VmRSS_kB": {
+            "median": 218480,
+            "max": 221548,
+            "min": 139548,
+            "runs": [
+              221548,
+              218152,
+              139548,
+              218480,
+              219036
+            ]
+          },
+          "Pss_kB": {
+            "median": 189893,
+            "max": 192548,
+            "min": 136847,
+            "runs": [
+              192548,
+              189893,
+              136847,
+              191286,
+              188222
+            ]
+          },
+          "Shared_Clean_kB": {
+            "median": 53380,
+            "max": 56652,
+            "min": 4540,
+            "runs": [
+              53580,
+              53380,
+              4540,
+              51188,
+              56652
+            ]
+          },
+          "Shared_Dirty_kB": {
+            "median": 0,
+            "max": 20,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              20,
+              0
+            ]
+          },
+          "Private_Clean_kB": {
+            "median": 37420,
+            "max": 40024,
+            "min": 5080,
+            "runs": [
+              37888,
+              37420,
+              5080,
+              40024,
+              35200
+            ]
+          },
+          "Private_Dirty_kB": {
+            "median": 127352,
+            "max": 130080,
+            "min": 127184,
+            "runs": [
+              130080,
+              127352,
+              129932,
+              127248,
+              127184
+            ]
+          },
+          "SwapPss_kB": {
+            "median": 0,
+            "max": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "closed": {
+          "VmHWM_kB": {
+            "median": 218236,
+            "max": 221264,
+            "min": 164116,
+            "runs": [
+              221264,
+              217788,
+              164116,
+              218236,
+              218920
+            ]
+          },
+          "VmRSS_kB": {
+            "median": 161828,
+            "max": 164832,
+            "min": 88140,
+            "runs": [
+              164832,
+              161500,
+              88140,
+              161828,
+              162320
+            ]
+          },
+          "Pss_kB": {
+            "median": 133143,
+            "max": 135737,
+            "min": 84891,
+            "runs": [
+              135737,
+              133143,
+              84891,
+              134557,
+              131280
+            ]
+          },
+          "Shared_Clean_kB": {
+            "median": 53508,
+            "max": 56872,
+            "min": 5356,
+            "runs": [
+              53740,
+              53508,
+              5356,
+              51316,
+              56872
+            ]
+          },
+          "Shared_Dirty_kB": {
+            "median": 0,
+            "max": 8,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              8,
+              0
+            ]
+          },
+          "Private_Clean_kB": {
+            "median": 37164,
+            "max": 39768,
+            "min": 9376,
+            "runs": [
+              37536,
+              37164,
+              9376,
+              39768,
+              34788
+            ]
+          },
+          "Private_Dirty_kB": {
+            "median": 70828,
+            "max": 73556,
+            "min": 70660,
+            "runs": [
+              73556,
+              70828,
+              73408,
+              70736,
+              70660
+            ]
+          },
+          "SwapPss_kB": {
+            "median": 0,
+            "max": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "delta_VmHWM_kB_median_vs_upstream": {
+          "kB": 5032,
+          "pct": 2.36
+        },
+        "delta_Pss_kB_median_vs_upstream": {
+          "kB": 5509,
+          "pct": 2.99
+        }
+      },
+      "fork-easy": {
+        "alive": {
+          "VmHWM_kB": {
+            "median": 221880,
+            "max": 222304,
+            "min": 221756,
+            "runs": [
+              221756,
+              221760,
+              222304,
+              222112,
+              221880
+            ]
+          },
+          "VmRSS_kB": {
+            "median": 221880,
+            "max": 222304,
+            "min": 221756,
+            "runs": [
+              221756,
+              221760,
+              222304,
+              222112,
+              221880
+            ]
+          },
+          "Pss_kB": {
+            "median": 191183,
+            "max": 194979,
+            "min": 188642,
+            "runs": [
+              188642,
+              193554,
+              190296,
+              194979,
+              191183
+            ]
+          },
+          "Shared_Clean_kB": {
+            "median": 56464,
+            "max": 58652,
+            "min": 51112,
+            "runs": [
+              58652,
+              53304,
+              58084,
+              51112,
+              56464
+            ]
+          },
+          "Shared_Dirty_kB": {
+            "median": 0,
+            "max": 300,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              300,
+              0,
+              0
+            ]
+          },
+          "Private_Clean_kB": {
+            "median": 34436,
+            "max": 39796,
+            "min": 32064,
+            "runs": [
+              32064,
+              37332,
+              33228,
+              39796,
+              34436
+            ]
+          },
+          "Private_Dirty_kB": {
+            "median": 131040,
+            "max": 131204,
+            "min": 130692,
+            "runs": [
+              131040,
+              131124,
+              130692,
+              131204,
+              130980
+            ]
+          },
+          "SwapPss_kB": {
+            "median": 0,
+            "max": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "closed": {
+          "VmHWM_kB": {
+            "median": 221644,
+            "max": 222116,
+            "min": 221360,
+            "runs": [
+              221360,
+              221576,
+              222116,
+              221956,
+              221644
+            ]
+          },
+          "VmRSS_kB": {
+            "median": 165292,
+            "max": 165588,
+            "min": 165044,
+            "runs": [
+              165168,
+              165044,
+              165588,
+              165396,
+              165292
+            ]
+          },
+          "Pss_kB": {
+            "median": 134262,
+            "max": 138191,
+            "min": 131908,
+            "runs": [
+              131908,
+              136758,
+              133531,
+              138191,
+              134262
+            ]
+          },
+          "Shared_Clean_kB": {
+            "median": 56996,
+            "max": 58844,
+            "min": 51240,
+            "runs": [
+              58844,
+              53432,
+              58148,
+              51240,
+              56996
+            ]
+          },
+          "Shared_Dirty_kB": {
+            "median": 0,
+            "max": 4,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              4,
+              0,
+              0
+            ]
+          },
+          "Private_Clean_kB": {
+            "median": 33840,
+            "max": 39476,
+            "min": 31808,
+            "runs": [
+              31808,
+              37012,
+              32972,
+              39476,
+              33840
+            ]
+          },
+          "Private_Dirty_kB": {
+            "median": 74516,
+            "max": 74680,
+            "min": 74456,
+            "runs": [
+              74516,
+              74600,
+              74464,
+              74680,
+              74456
+            ]
+          },
+          "SwapPss_kB": {
+            "median": 0,
+            "max": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "delta_VmHWM_kB_median_vs_upstream": {
+          "kB": 8432,
+          "pct": 3.95
+        },
+        "delta_Pss_kB_median_vs_upstream": {
+          "kB": 6799,
+          "pct": 3.69
+        }
+      }
+    },
+    "meridian": {
+      "upstream": {
+        "alive": {
+          "VmHWM_kB": {
+            "median": 243368,
+            "max": 243428,
+            "min": 243176,
+            "runs": [
+              243220,
+              243428,
+              243368,
+              243176,
+              243428
+            ]
+          },
+          "VmRSS_kB": {
+            "median": 243368,
+            "max": 243428,
+            "min": 243176,
+            "runs": [
+              243220,
+              243428,
+              243368,
+              243176,
+              243428
+            ]
+          },
+          "Pss_kB": {
+            "median": 210348,
+            "max": 210951,
+            "min": 207605,
+            "runs": [
+              210951,
+              207605,
+              210499,
+              209024,
+              210348
+            ]
+          },
+          "Shared_Clean_kB": {
+            "median": 58000,
+            "max": 59952,
+            "min": 57372,
+            "runs": [
+              57476,
+              59952,
+              58000,
+              58840,
+              57372
+            ]
+          },
+          "Shared_Dirty_kB": {
+            "median": 0,
+            "max": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "Private_Clean_kB": {
+            "median": 33344,
+            "max": 33744,
+            "min": 31500,
+            "runs": [
+              33576,
+              31500,
+              33344,
+              32416,
+              33744
+            ]
+          },
+          "Private_Dirty_kB": {
+            "median": 152024,
+            "max": 152312,
+            "min": 151920,
+            "runs": [
+              152168,
+              151976,
+              152024,
+              151920,
+              152312
+            ]
+          },
+          "SwapPss_kB": {
+            "median": 0,
+            "max": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "closed": {
+          "VmHWM_kB": {
+            "median": 243160,
+            "max": 243244,
+            "min": 242820,
+            "runs": [
+              242820,
+              243244,
+              243220,
+              242884,
+              243160
+            ]
+          },
+          "VmRSS_kB": {
+            "median": 187732,
+            "max": 187776,
+            "min": 170328,
+            "runs": [
+              170328,
+              187776,
+              187768,
+              187576,
+              187732
+            ]
+          },
+          "Pss_kB": {
+            "median": 153264,
+            "max": 154110,
+            "min": 137951,
+            "runs": [
+              137951,
+              152674,
+              153599,
+              153264,
+              154110
+            ]
+          },
+          "Shared_Clean_kB": {
+            "median": 58500,
+            "max": 59972,
+            "min": 57604,
+            "runs": [
+              57604,
+              59972,
+              58500,
+              59032,
+              57724
+            ]
+          },
+          "Shared_Dirty_kB": {
+            "median": 0,
+            "max": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "Private_Clean_kB": {
+            "median": 32780,
+            "max": 33292,
+            "min": 31364,
+            "runs": [
+              33292,
+              31364,
+              32780,
+              32160,
+              33232
+            ]
+          },
+          "Private_Dirty_kB": {
+            "median": 96440,
+            "max": 96776,
+            "min": 79432,
+            "runs": [
+              79432,
+              96440,
+              96488,
+              96384,
+              96776
+            ]
+          },
+          "SwapPss_kB": {
+            "median": 0,
+            "max": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "fork-core": {
+        "alive": {
+          "VmHWM_kB": {
+            "median": 282948,
+            "max": 283088,
+            "min": 282544,
+            "runs": [
+              283088,
+              282948,
+              283004,
+              282544,
+              282784
+            ]
+          },
+          "VmRSS_kB": {
+            "median": 282948,
+            "max": 283088,
+            "min": 282544,
+            "runs": [
+              283088,
+              282948,
+              283004,
+              282544,
+              282784
+            ]
+          },
+          "Pss_kB": {
+            "median": 249938,
+            "max": 251094,
+            "min": 246975,
+            "runs": [
+              246975,
+              248256,
+              249938,
+              250562,
+              251094
+            ]
+          },
+          "Shared_Clean_kB": {
+            "median": 59328,
+            "max": 60404,
+            "min": 58424,
+            "runs": [
+              60404,
+              59900,
+              59328,
+              58988,
+              58424
+            ]
+          },
+          "Shared_Dirty_kB": {
+            "median": 0,
+            "max": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "Private_Clean_kB": {
+            "median": 31888,
+            "max": 32784,
+            "min": 31172,
+            "runs": [
+              31172,
+              31404,
+              31924,
+              31888,
+              32784
+            ]
+          },
+          "Private_Dirty_kB": {
+            "median": 191644,
+            "max": 191752,
+            "min": 191512,
+            "runs": [
+              191512,
+              191644,
+              191752,
+              191668,
+              191576
+            ]
+          },
+          "SwapPss_kB": {
+            "median": 0,
+            "max": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "closed": {
+          "VmHWM_kB": {
+            "median": 282604,
+            "max": 282624,
+            "min": 282256,
+            "runs": [
+              282604,
+              282620,
+              282624,
+              282256,
+              282332
+            ]
+          },
+          "VmRSS_kB": {
+            "median": 179268,
+            "max": 179532,
+            "min": 179056,
+            "runs": [
+              179532,
+              179268,
+              179452,
+              179056,
+              179232
+            ]
+          },
+          "Pss_kB": {
+            "median": 146017,
+            "max": 147388,
+            "min": 143330,
+            "runs": [
+              143330,
+              144523,
+              146017,
+              146931,
+              147388
+            ]
+          },
+          "Shared_Clean_kB": {
+            "median": 59536,
+            "max": 60532,
+            "min": 58616,
+            "runs": [
+              60532,
+              59964,
+              59536,
+              59180,
+              58616
+            ]
+          },
+          "Shared_Dirty_kB": {
+            "median": 0,
+            "max": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "Private_Clean_kB": {
+            "median": 31588,
+            "max": 32464,
+            "min": 30916,
+            "runs": [
+              30916,
+              31084,
+              31588,
+              31632,
+              32464
+            ]
+          },
+          "Private_Dirty_kB": {
+            "median": 88220,
+            "max": 88328,
+            "min": 88084,
+            "runs": [
+              88084,
+              88220,
+              88328,
+              88244,
+              88152
+            ]
+          },
+          "SwapPss_kB": {
+            "median": 0,
+            "max": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "delta_VmHWM_kB_median_vs_upstream": {
+          "kB": 39580,
+          "pct": 16.26
+        },
+        "delta_Pss_kB_median_vs_upstream": {
+          "kB": 39590,
+          "pct": 18.82
+        }
+      },
+      "fork-easy": {
+        "alive": {
+          "VmHWM_kB": {
+            "median": 285656,
+            "max": 285924,
+            "min": 285400,
+            "runs": [
+              285656,
+              285912,
+              285924,
+              285400,
+              285628
+            ]
+          },
+          "VmRSS_kB": {
+            "median": 285656,
+            "max": 285924,
+            "min": 285400,
+            "runs": [
+              285656,
+              285912,
+              285924,
+              285400,
+              285628
+            ]
+          },
+          "Pss_kB": {
+            "median": 252542,
+            "max": 253811,
+            "min": 250041,
+            "runs": [
+              250041,
+              252542,
+              252509,
+              253811,
+              252955
+            ]
+          },
+          "Shared_Clean_kB": {
+            "median": 58252,
+            "max": 60368,
+            "min": 57924,
+            "runs": [
+              59480,
+              57924,
+              57992,
+              58252,
+              60368
+            ]
+          },
+          "Shared_Dirty_kB": {
+            "median": 0,
+            "max": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "Private_Clean_kB": {
+            "median": 32964,
+            "max": 33812,
+            "min": 31136,
+            "runs": [
+              31848,
+              33792,
+              33812,
+              32964,
+              31136
+            ]
+          },
+          "Private_Dirty_kB": {
+            "median": 194184,
+            "max": 194328,
+            "min": 194120,
+            "runs": [
+              194328,
+              194196,
+              194120,
+              194184,
+              194124
+            ]
+          },
+          "SwapPss_kB": {
+            "median": 0,
+            "max": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "closed": {
+          "VmHWM_kB": {
+            "median": 285332,
+            "max": 285552,
+            "min": 284952,
+            "runs": [
+              285332,
+              285428,
+              285552,
+              284952,
+              285164
+            ]
+          },
+          "VmRSS_kB": {
+            "median": 182168,
+            "max": 182424,
+            "min": 181720,
+            "runs": [
+              182168,
+              182424,
+              182372,
+              181720,
+              181948
+            ]
+          },
+          "Pss_kB": {
+            "median": 148857,
+            "max": 149860,
+            "min": 146180,
+            "runs": [
+              146180,
+              148788,
+              148857,
+              149860,
+              149224
+            ]
+          },
+          "Shared_Clean_kB": {
+            "median": 58652,
+            "max": 60432,
+            "min": 58120,
+            "runs": [
+              60036,
+              58248,
+              58120,
+              58652,
+              60432
+            ]
+          },
+          "Shared_Dirty_kB": {
+            "median": 0,
+            "max": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "Private_Clean_kB": {
+            "median": 32308,
+            "max": 33556,
+            "min": 30816,
+            "runs": [
+              31228,
+              33404,
+              33556,
+              32308,
+              30816
+            ]
+          },
+          "Private_Dirty_kB": {
+            "median": 90760,
+            "max": 90904,
+            "min": 90696,
+            "runs": [
+              90904,
+              90772,
+              90696,
+              90760,
+              90700
+            ]
+          },
+          "SwapPss_kB": {
+            "median": 0,
+            "max": 0,
+            "min": 0,
+            "runs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "delta_VmHWM_kB_median_vs_upstream": {
+          "kB": 42288,
+          "pct": 17.38
+        },
+        "delta_Pss_kB_median_vs_upstream": {
+          "kB": 42194,
+          "pct": 20.06
+        }
+      }
+    }
+  },
+  "raw": [
+    {
+      "arm": "upstream",
+      "scene": "import",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "alive": {
+        "VmHWM_kB": 42704,
+        "VmRSS_kB": 42704,
+        "Pss_kB": 29298,
+        "Shared_Clean_kB": 19596,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 384,
+        "Private_Dirty_kB": 22724,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 42620,
+      "rep": 0
+    },
+    {
+      "arm": "fork-core",
+      "scene": "import",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "alive": {
+        "VmHWM_kB": 42924,
+        "VmRSS_kB": 42924,
+        "Pss_kB": 29648,
+        "Shared_Clean_kB": 19372,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 260,
+        "Private_Dirty_kB": 23292,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 42540,
+      "rep": 0
+    },
+    {
+      "arm": "fork-easy",
+      "scene": "import",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "alive": {
+        "VmHWM_kB": 48628,
+        "VmRSS_kB": 47964,
+        "Pss_kB": 34724,
+        "Shared_Clean_kB": 19268,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 476,
+        "Private_Dirty_kB": 28220,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 48628,
+      "rep": 0
+    },
+    {
+      "arm": "fork-core",
+      "scene": "import",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "alive": {
+        "VmHWM_kB": 43376,
+        "VmRSS_kB": 43376,
+        "Pss_kB": 29675,
+        "Shared_Clean_kB": 19720,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 332,
+        "Private_Dirty_kB": 23324,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 43216,
+      "rep": 1
+    },
+    {
+      "arm": "fork-easy",
+      "scene": "import",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "alive": {
+        "VmHWM_kB": 48420,
+        "VmRSS_kB": 47680,
+        "Pss_kB": 34579,
+        "Shared_Clean_kB": 19064,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 432,
+        "Private_Dirty_kB": 28184,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 48420,
+      "rep": 1
+    },
+    {
+      "arm": "upstream",
+      "scene": "import",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "alive": {
+        "VmHWM_kB": 42620,
+        "VmRSS_kB": 42620,
+        "Pss_kB": 33376,
+        "Shared_Clean_kB": 14228,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 5660,
+        "Private_Dirty_kB": 22732,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 42592,
+      "rep": 1
+    },
+    {
+      "arm": "fork-easy",
+      "scene": "import",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "alive": {
+        "VmHWM_kB": 48272,
+        "VmRSS_kB": 47600,
+        "Pss_kB": 38036,
+        "Shared_Clean_kB": 14224,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 5156,
+        "Private_Dirty_kB": 28220,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 48272,
+      "rep": 2
+    },
+    {
+      "arm": "upstream",
+      "scene": "import",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "alive": {
+        "VmHWM_kB": 42060,
+        "VmRSS_kB": 42060,
+        "Pss_kB": 32509,
+        "Shared_Clean_kB": 14172,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 5188,
+        "Private_Dirty_kB": 22700,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 42024,
+      "rep": 2
+    },
+    {
+      "arm": "fork-core",
+      "scene": "import",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "alive": {
+        "VmHWM_kB": 43016,
+        "VmRSS_kB": 43016,
+        "Pss_kB": 33436,
+        "Shared_Clean_kB": 14244,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 5460,
+        "Private_Dirty_kB": 23312,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 42956,
+      "rep": 2
+    },
+    {
+      "arm": "upstream",
+      "scene": "import",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "alive": {
+        "VmHWM_kB": 42296,
+        "VmRSS_kB": 42296,
+        "Pss_kB": 32699,
+        "Shared_Clean_kB": 14208,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 5368,
+        "Private_Dirty_kB": 22720,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 42232,
+      "rep": 3
+    },
+    {
+      "arm": "fork-core",
+      "scene": "import",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "alive": {
+        "VmHWM_kB": 43052,
+        "VmRSS_kB": 43052,
+        "Pss_kB": 31998,
+        "Shared_Clean_kB": 15560,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 4180,
+        "Private_Dirty_kB": 23312,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 42984,
+      "rep": 3
+    },
+    {
+      "arm": "fork-easy",
+      "scene": "import",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "alive": {
+        "VmHWM_kB": 48300,
+        "VmRSS_kB": 47560,
+        "Pss_kB": 35305,
+        "Shared_Clean_kB": 17604,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 1772,
+        "Private_Dirty_kB": 28184,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 48300,
+      "rep": 3
+    },
+    {
+      "arm": "fork-core",
+      "scene": "import",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "alive": {
+        "VmHWM_kB": 43116,
+        "VmRSS_kB": 43116,
+        "Pss_kB": 33407,
+        "Shared_Clean_kB": 14456,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 5336,
+        "Private_Dirty_kB": 23324,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 42956,
+      "rep": 4
+    },
+    {
+      "arm": "fork-easy",
+      "scene": "import",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "alive": {
+        "VmHWM_kB": 48632,
+        "VmRSS_kB": 47884,
+        "Pss_kB": 38596,
+        "Shared_Clean_kB": 14240,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 5440,
+        "Private_Dirty_kB": 28204,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 48632,
+      "rep": 4
+    },
+    {
+      "arm": "upstream",
+      "scene": "import",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "alive": {
+        "VmHWM_kB": 42188,
+        "VmRSS_kB": 42188,
+        "Pss_kB": 33679,
+        "Shared_Clean_kB": 13964,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 5508,
+        "Private_Dirty_kB": 22716,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 41992,
+      "rep": 4
+    },
+    {
+      "arm": "upstream",
+      "scene": "colonnade",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 25,
+      "vertices": 15540,
+      "frame_mean": 141.0412,
+      "alive": {
+        "VmHWM_kB": 213448,
+        "VmRSS_kB": 213448,
+        "Pss_kB": 184384,
+        "Shared_Clean_kB": 54976,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 35480,
+        "Private_Dirty_kB": 122992,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 213116,
+        "VmRSS_kB": 156848,
+        "Pss_kB": 127694,
+        "Shared_Clean_kB": 55104,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 35256,
+        "Private_Dirty_kB": 66488,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 213116,
+      "rep": 0
+    },
+    {
+      "arm": "fork-core",
+      "scene": "colonnade",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 25,
+      "vertices": 15540,
+      "frame_mean": 141.0412,
+      "alive": {
+        "VmHWM_kB": 221548,
+        "VmRSS_kB": 221548,
+        "Pss_kB": 192548,
+        "Shared_Clean_kB": 53580,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 37888,
+        "Private_Dirty_kB": 130080,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 221264,
+        "VmRSS_kB": 164832,
+        "Pss_kB": 135737,
+        "Shared_Clean_kB": 53740,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 37536,
+        "Private_Dirty_kB": 73556,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 221264,
+      "rep": 0
+    },
+    {
+      "arm": "fork-easy",
+      "scene": "colonnade",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 25,
+      "vertices": 15540,
+      "frame_mean": 141.0412,
+      "alive": {
+        "VmHWM_kB": 221756,
+        "VmRSS_kB": 221756,
+        "Pss_kB": 188642,
+        "Shared_Clean_kB": 58652,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 32064,
+        "Private_Dirty_kB": 131040,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 221360,
+        "VmRSS_kB": 165168,
+        "Pss_kB": 131908,
+        "Shared_Clean_kB": 58844,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 31808,
+        "Private_Dirty_kB": 74516,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 221360,
+      "rep": 0
+    },
+    {
+      "arm": "fork-core",
+      "scene": "colonnade",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 25,
+      "vertices": 15540,
+      "frame_mean": 141.0412,
+      "alive": {
+        "VmHWM_kB": 218152,
+        "VmRSS_kB": 218152,
+        "Pss_kB": 189893,
+        "Shared_Clean_kB": 53380,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 37420,
+        "Private_Dirty_kB": 127352,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 217788,
+        "VmRSS_kB": 161500,
+        "Pss_kB": 133143,
+        "Shared_Clean_kB": 53508,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 37164,
+        "Private_Dirty_kB": 70828,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 217788,
+      "rep": 1
+    },
+    {
+      "arm": "fork-easy",
+      "scene": "colonnade",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 25,
+      "vertices": 15540,
+      "frame_mean": 141.0412,
+      "alive": {
+        "VmHWM_kB": 221760,
+        "VmRSS_kB": 221760,
+        "Pss_kB": 193554,
+        "Shared_Clean_kB": 53304,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 37332,
+        "Private_Dirty_kB": 131124,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 221576,
+        "VmRSS_kB": 165044,
+        "Pss_kB": 136758,
+        "Shared_Clean_kB": 53432,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 37012,
+        "Private_Dirty_kB": 74600,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 221576,
+      "rep": 1
+    },
+    {
+      "arm": "upstream",
+      "scene": "colonnade",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 25,
+      "vertices": 15540,
+      "frame_mean": 141.0412,
+      "alive": {
+        "VmHWM_kB": 212968,
+        "VmRSS_kB": 212968,
+        "Pss_kB": 184410,
+        "Shared_Clean_kB": 53988,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 35996,
+        "Private_Dirty_kB": 122984,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 212804,
+        "VmRSS_kB": 156400,
+        "Pss_kB": 127694,
+        "Shared_Clean_kB": 54180,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 35740,
+        "Private_Dirty_kB": 66480,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 212804,
+      "rep": 1
+    },
+    {
+      "arm": "fork-easy",
+      "scene": "colonnade",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 25,
+      "vertices": 15540,
+      "frame_mean": 141.0412,
+      "alive": {
+        "VmHWM_kB": 222304,
+        "VmRSS_kB": 222304,
+        "Pss_kB": 190296,
+        "Shared_Clean_kB": 58084,
+        "Shared_Dirty_kB": 300,
+        "Private_Clean_kB": 33228,
+        "Private_Dirty_kB": 130692,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 222116,
+        "VmRSS_kB": 165588,
+        "Pss_kB": 133531,
+        "Shared_Clean_kB": 58148,
+        "Shared_Dirty_kB": 4,
+        "Private_Clean_kB": 32972,
+        "Private_Dirty_kB": 74464,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 222116,
+      "rep": 2
+    },
+    {
+      "arm": "upstream",
+      "scene": "colonnade",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 25,
+      "vertices": 15540,
+      "frame_mean": 141.0412,
+      "alive": {
+        "VmHWM_kB": 213892,
+        "VmRSS_kB": 213892,
+        "Pss_kB": 181333,
+        "Shared_Clean_kB": 58592,
+        "Shared_Dirty_kB": 48,
+        "Private_Clean_kB": 32500,
+        "Private_Dirty_kB": 122752,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 213616,
+        "VmRSS_kB": 157220,
+        "Pss_kB": 124454,
+        "Shared_Clean_kB": 58976,
+        "Shared_Dirty_kB": 16,
+        "Private_Clean_kB": 31948,
+        "Private_Dirty_kB": 66280,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 213616,
+      "rep": 2
+    },
+    {
+      "arm": "fork-core",
+      "scene": "colonnade",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 25,
+      "vertices": 15540,
+      "frame_mean": 141.0412,
+      "alive": {
+        "VmHWM_kB": 164116,
+        "VmRSS_kB": 139548,
+        "Pss_kB": 136847,
+        "Shared_Clean_kB": 4540,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 5080,
+        "Private_Dirty_kB": 129932,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 164116,
+        "VmRSS_kB": 88140,
+        "Pss_kB": 84891,
+        "Shared_Clean_kB": 5356,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 9376,
+        "Private_Dirty_kB": 73408,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 164116,
+      "rep": 2
+    },
+    {
+      "arm": "upstream",
+      "scene": "colonnade",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 25,
+      "vertices": 15540,
+      "frame_mean": 141.0412,
+      "alive": {
+        "VmHWM_kB": 213396,
+        "VmRSS_kB": 213396,
+        "Pss_kB": 187666,
+        "Shared_Clean_kB": 49324,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 41032,
+        "Private_Dirty_kB": 123040,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 213056,
+        "VmRSS_kB": 156844,
+        "Pss_kB": 131007,
+        "Shared_Clean_kB": 49388,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 40920,
+        "Private_Dirty_kB": 66536,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 213056,
+      "rep": 3
+    },
+    {
+      "arm": "fork-core",
+      "scene": "colonnade",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 25,
+      "vertices": 15540,
+      "frame_mean": 141.0412,
+      "alive": {
+        "VmHWM_kB": 218480,
+        "VmRSS_kB": 218480,
+        "Pss_kB": 191286,
+        "Shared_Clean_kB": 51188,
+        "Shared_Dirty_kB": 20,
+        "Private_Clean_kB": 40024,
+        "Private_Dirty_kB": 127248,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 218236,
+        "VmRSS_kB": 161828,
+        "Pss_kB": 134557,
+        "Shared_Clean_kB": 51316,
+        "Shared_Dirty_kB": 8,
+        "Private_Clean_kB": 39768,
+        "Private_Dirty_kB": 70736,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 218236,
+      "rep": 3
+    },
+    {
+      "arm": "fork-easy",
+      "scene": "colonnade",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 25,
+      "vertices": 15540,
+      "frame_mean": 141.0412,
+      "alive": {
+        "VmHWM_kB": 222112,
+        "VmRSS_kB": 222112,
+        "Pss_kB": 194979,
+        "Shared_Clean_kB": 51112,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 39796,
+        "Private_Dirty_kB": 131204,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 221956,
+        "VmRSS_kB": 165396,
+        "Pss_kB": 138191,
+        "Shared_Clean_kB": 51240,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 39476,
+        "Private_Dirty_kB": 74680,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 221956,
+      "rep": 3
+    },
+    {
+      "arm": "fork-core",
+      "scene": "colonnade",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 25,
+      "vertices": 15540,
+      "frame_mean": 141.0412,
+      "alive": {
+        "VmHWM_kB": 219036,
+        "VmRSS_kB": 219036,
+        "Pss_kB": 188222,
+        "Shared_Clean_kB": 56652,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 35200,
+        "Private_Dirty_kB": 127184,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 218920,
+        "VmRSS_kB": 162320,
+        "Pss_kB": 131280,
+        "Shared_Clean_kB": 56872,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 34788,
+        "Private_Dirty_kB": 70660,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 218920,
+      "rep": 4
+    },
+    {
+      "arm": "fork-easy",
+      "scene": "colonnade",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 25,
+      "vertices": 15540,
+      "frame_mean": 141.0412,
+      "alive": {
+        "VmHWM_kB": 221880,
+        "VmRSS_kB": 221880,
+        "Pss_kB": 191183,
+        "Shared_Clean_kB": 56464,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 34436,
+        "Private_Dirty_kB": 130980,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 221644,
+        "VmRSS_kB": 165292,
+        "Pss_kB": 134262,
+        "Shared_Clean_kB": 56996,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 33840,
+        "Private_Dirty_kB": 74456,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 221644,
+      "rep": 4
+    },
+    {
+      "arm": "upstream",
+      "scene": "colonnade",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 25,
+      "vertices": 15540,
+      "frame_mean": 141.0412,
+      "alive": {
+        "VmHWM_kB": 214092,
+        "VmRSS_kB": 214092,
+        "Pss_kB": 181294,
+        "Shared_Clean_kB": 58484,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 32644,
+        "Private_Dirty_kB": 122964,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 213888,
+        "VmRSS_kB": 157364,
+        "Pss_kB": 124494,
+        "Shared_Clean_kB": 58548,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 32356,
+        "Private_Dirty_kB": 66460,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 213888,
+      "rep": 4
+    },
+    {
+      "arm": "upstream",
+      "scene": "meridian",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 748,
+      "vertices": 133104,
+      "frame_mean": 131.4606,
+      "alive": {
+        "VmHWM_kB": 243220,
+        "VmRSS_kB": 243220,
+        "Pss_kB": 210951,
+        "Shared_Clean_kB": 57476,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 33576,
+        "Private_Dirty_kB": 152168,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 242820,
+        "VmRSS_kB": 170328,
+        "Pss_kB": 137951,
+        "Shared_Clean_kB": 57604,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 33292,
+        "Private_Dirty_kB": 79432,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 242820,
+      "rep": 0
+    },
+    {
+      "arm": "fork-core",
+      "scene": "meridian",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 748,
+      "vertices": 133104,
+      "frame_mean": 131.4606,
+      "alive": {
+        "VmHWM_kB": 283088,
+        "VmRSS_kB": 283088,
+        "Pss_kB": 246975,
+        "Shared_Clean_kB": 60404,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 31172,
+        "Private_Dirty_kB": 191512,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 282604,
+        "VmRSS_kB": 179532,
+        "Pss_kB": 143330,
+        "Shared_Clean_kB": 60532,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 30916,
+        "Private_Dirty_kB": 88084,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 282604,
+      "rep": 0
+    },
+    {
+      "arm": "fork-easy",
+      "scene": "meridian",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 748,
+      "vertices": 133104,
+      "frame_mean": 131.4606,
+      "alive": {
+        "VmHWM_kB": 285656,
+        "VmRSS_kB": 285656,
+        "Pss_kB": 250041,
+        "Shared_Clean_kB": 59480,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 31848,
+        "Private_Dirty_kB": 194328,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 285332,
+        "VmRSS_kB": 182168,
+        "Pss_kB": 146180,
+        "Shared_Clean_kB": 60036,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 31228,
+        "Private_Dirty_kB": 90904,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 285332,
+      "rep": 0
+    },
+    {
+      "arm": "fork-core",
+      "scene": "meridian",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 748,
+      "vertices": 133104,
+      "frame_mean": 131.4606,
+      "alive": {
+        "VmHWM_kB": 282948,
+        "VmRSS_kB": 282948,
+        "Pss_kB": 248256,
+        "Shared_Clean_kB": 59900,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 31404,
+        "Private_Dirty_kB": 191644,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 282620,
+        "VmRSS_kB": 179268,
+        "Pss_kB": 144523,
+        "Shared_Clean_kB": 59964,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 31084,
+        "Private_Dirty_kB": 88220,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 282620,
+      "rep": 1
+    },
+    {
+      "arm": "fork-easy",
+      "scene": "meridian",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 748,
+      "vertices": 133104,
+      "frame_mean": 131.4606,
+      "alive": {
+        "VmHWM_kB": 285912,
+        "VmRSS_kB": 285912,
+        "Pss_kB": 252542,
+        "Shared_Clean_kB": 57924,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 33792,
+        "Private_Dirty_kB": 194196,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 285428,
+        "VmRSS_kB": 182424,
+        "Pss_kB": 148788,
+        "Shared_Clean_kB": 58248,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 33404,
+        "Private_Dirty_kB": 90772,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 285428,
+      "rep": 1
+    },
+    {
+      "arm": "upstream",
+      "scene": "meridian",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 748,
+      "vertices": 133104,
+      "frame_mean": 131.4606,
+      "alive": {
+        "VmHWM_kB": 243428,
+        "VmRSS_kB": 243428,
+        "Pss_kB": 207605,
+        "Shared_Clean_kB": 59952,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 31500,
+        "Private_Dirty_kB": 151976,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 243244,
+        "VmRSS_kB": 187776,
+        "Pss_kB": 152674,
+        "Shared_Clean_kB": 59972,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 31364,
+        "Private_Dirty_kB": 96440,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 243244,
+      "rep": 1
+    },
+    {
+      "arm": "fork-easy",
+      "scene": "meridian",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 748,
+      "vertices": 133104,
+      "frame_mean": 131.4606,
+      "alive": {
+        "VmHWM_kB": 285924,
+        "VmRSS_kB": 285924,
+        "Pss_kB": 252509,
+        "Shared_Clean_kB": 57992,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 33812,
+        "Private_Dirty_kB": 194120,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 285552,
+        "VmRSS_kB": 182372,
+        "Pss_kB": 148857,
+        "Shared_Clean_kB": 58120,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 33556,
+        "Private_Dirty_kB": 90696,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 285552,
+      "rep": 2
+    },
+    {
+      "arm": "upstream",
+      "scene": "meridian",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 748,
+      "vertices": 133104,
+      "frame_mean": 131.4606,
+      "alive": {
+        "VmHWM_kB": 243368,
+        "VmRSS_kB": 243368,
+        "Pss_kB": 210499,
+        "Shared_Clean_kB": 58000,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 33344,
+        "Private_Dirty_kB": 152024,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 243220,
+        "VmRSS_kB": 187768,
+        "Pss_kB": 153599,
+        "Shared_Clean_kB": 58500,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 32780,
+        "Private_Dirty_kB": 96488,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 243220,
+      "rep": 2
+    },
+    {
+      "arm": "fork-core",
+      "scene": "meridian",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 748,
+      "vertices": 133104,
+      "frame_mean": 131.4606,
+      "alive": {
+        "VmHWM_kB": 283004,
+        "VmRSS_kB": 283004,
+        "Pss_kB": 249938,
+        "Shared_Clean_kB": 59328,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 31924,
+        "Private_Dirty_kB": 191752,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 282624,
+        "VmRSS_kB": 179452,
+        "Pss_kB": 146017,
+        "Shared_Clean_kB": 59536,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 31588,
+        "Private_Dirty_kB": 88328,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 282624,
+      "rep": 2
+    },
+    {
+      "arm": "upstream",
+      "scene": "meridian",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 748,
+      "vertices": 133104,
+      "frame_mean": 131.4606,
+      "alive": {
+        "VmHWM_kB": 243176,
+        "VmRSS_kB": 243176,
+        "Pss_kB": 209024,
+        "Shared_Clean_kB": 58840,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 32416,
+        "Private_Dirty_kB": 151920,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 242884,
+        "VmRSS_kB": 187576,
+        "Pss_kB": 153264,
+        "Shared_Clean_kB": 59032,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 32160,
+        "Private_Dirty_kB": 96384,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 242884,
+      "rep": 3
+    },
+    {
+      "arm": "fork-core",
+      "scene": "meridian",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 748,
+      "vertices": 133104,
+      "frame_mean": 131.4606,
+      "alive": {
+        "VmHWM_kB": 282544,
+        "VmRSS_kB": 282544,
+        "Pss_kB": 250562,
+        "Shared_Clean_kB": 58988,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 31888,
+        "Private_Dirty_kB": 191668,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 282256,
+        "VmRSS_kB": 179056,
+        "Pss_kB": 146931,
+        "Shared_Clean_kB": 59180,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 31632,
+        "Private_Dirty_kB": 88244,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 282256,
+      "rep": 3
+    },
+    {
+      "arm": "fork-easy",
+      "scene": "meridian",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 748,
+      "vertices": 133104,
+      "frame_mean": 131.4606,
+      "alive": {
+        "VmHWM_kB": 285400,
+        "VmRSS_kB": 285400,
+        "Pss_kB": 253811,
+        "Shared_Clean_kB": 58252,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 32964,
+        "Private_Dirty_kB": 194184,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 284952,
+        "VmRSS_kB": 181720,
+        "Pss_kB": 149860,
+        "Shared_Clean_kB": 58652,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 32308,
+        "Private_Dirty_kB": 90760,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 284952,
+      "rep": 3
+    },
+    {
+      "arm": "fork-core",
+      "scene": "meridian",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 748,
+      "vertices": 133104,
+      "frame_mean": 131.4606,
+      "alive": {
+        "VmHWM_kB": 282784,
+        "VmRSS_kB": 282784,
+        "Pss_kB": 251094,
+        "Shared_Clean_kB": 58424,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 32784,
+        "Private_Dirty_kB": 191576,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 282332,
+        "VmRSS_kB": 179232,
+        "Pss_kB": 147388,
+        "Shared_Clean_kB": 58616,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 32464,
+        "Private_Dirty_kB": 88152,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 282332,
+      "rep": 4
+    },
+    {
+      "arm": "fork-easy",
+      "scene": "meridian",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 748,
+      "vertices": 133104,
+      "frame_mean": 131.4606,
+      "alive": {
+        "VmHWM_kB": 285628,
+        "VmRSS_kB": 285628,
+        "Pss_kB": 252955,
+        "Shared_Clean_kB": 60368,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 31136,
+        "Private_Dirty_kB": 194124,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 285164,
+        "VmRSS_kB": 181948,
+        "Pss_kB": 149224,
+        "Shared_Clean_kB": 60432,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 30816,
+        "Private_Dirty_kB": 90700,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 285164,
+      "rep": 4
+    },
+    {
+      "arm": "upstream",
+      "scene": "meridian",
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "moderngl": "5.13.0",
+      "device": {
+        "GL_VENDOR": "Mesa",
+        "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+        "GL_MAX_TEXTURE_SIZE": 16384,
+        "GL_MAX_SAMPLES": 4
+      },
+      "objects": 748,
+      "vertices": 133104,
+      "frame_mean": 131.4606,
+      "alive": {
+        "VmHWM_kB": 243428,
+        "VmRSS_kB": 243428,
+        "Pss_kB": 210348,
+        "Shared_Clean_kB": 57372,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 33744,
+        "Private_Dirty_kB": 152312,
+        "SwapPss_kB": 0
+      },
+      "closed": {
+        "VmHWM_kB": 243160,
+        "VmRSS_kB": 187732,
+        "Pss_kB": 154110,
+        "Shared_Clean_kB": 57724,
+        "Shared_Dirty_kB": 0,
+        "Private_Clean_kB": 33232,
+        "Private_Dirty_kB": 96776,
+        "SwapPss_kB": 0
+      },
+      "ru_maxrss_kB": 243160,
+      "rep": 4
+    }
+  ]
+}

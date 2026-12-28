@@ -1,0 +1,37 @@
+{
+ "glare_added_energy_mean": {
+  "bloom": 0.00571,
+  "fog_glow": 0.00812,
+  "ghosts": 0.01105,
+  "streaks": 0.07769,
+  "star": 0.07966
+ },
+ "streak_along_vs_across": [
+  2.25644,
+  0.0
+ ],
+ "ghost_opposite_quadrant_gain": 1.6128,
+ "keying_matte_balanced_accuracy": 0.978,
+ "keying_spill_g_minus_r_before_after": [
+  0.0697,
+  -0.1026
+ ],
+ "denoise_rmse_noisy": 0.1495,
+ "denoise_rmse_prefilter_none": 0.1756,
+ "denoise_rmse_prefilter_accurate": 0.0453,
+ "denoise_hdr_mean_kept": 2.5,
+ "denoise_ldr_max": 1.0,
+ "color_grade_mean_abs_diff": 0.0447,
+ "tonemap_hdr3x_max": 0.75,
+ "posterize5_red_levels": 4,
+ "separate_combine_yuv_max_err": 0.0,
+ "describe_depth_nodes": [
+  "color_spill",
+  "denoise_depth",
+  "dilate_erode",
+  "glare_types",
+  "keying",
+  "separate_combine",
+  "tone_map"
+ ]
+}

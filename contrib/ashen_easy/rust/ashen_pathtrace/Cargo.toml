@@ -1,0 +1,15 @@
+[package]
+name = "ashen_pathtrace"
+version = "1.0.0"
+edition = "2021"
+description = "Rust hot path for ashen_easy pathtrace: BVH build/traversal, ray/sphere/triangle/plane intersection, full path-trace render. Std-only, C ABI, loaded from Python via ctypes (no PyO3/maturin needed)."
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

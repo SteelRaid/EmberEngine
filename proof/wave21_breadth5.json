@@ -1,0 +1,184 @@
+{
+  "wave": "wave21_breadth5",
+  "baseline_breadth": "481/1038",
+  "rows": [
+    {
+      "parent": "Soft body",
+      "sub_feature": "soft bake",
+      "checklist_status_before": "GAP",
+      "parent_tally_if_flipped": "5/6 -> 6/6",
+      "named_test": "test_wave21_soft_bake",
+      "metrics": {
+        "frames": 7,
+        "height_first": 1.2,
+        "height_last": 0.962,
+        "particles": 64
+      },
+      "proof_png": "wave21_breadth5_01_soft_bake.png"
+    },
+    {
+      "parent": "Colliders",
+      "sub_feature": "collision margin",
+      "checklist_status_before": "GAP (new API)",
+      "parent_tally_if_flipped": "4/6 -> 5/6",
+      "named_test": "test_wave21_collision_margin",
+      "metrics": {
+        "rest_z_margin_0": 0.5,
+        "rest_z_margin_025": 0.75
+      },
+      "proof_png": "wave21_breadth5_02_collision_margin.png"
+    },
+    {
+      "parent": "Colliders",
+      "sub_feature": "collider shapes mesh",
+      "checklist_status_before": "GAP (new API)",
+      "parent_tally_if_flipped": "5/6 -> 6/6",
+      "named_test": "test_wave21_collider_shapes_mesh",
+      "metrics": {
+        "mesh_events": 93,
+        "final": [
+          0.0,
+          -1.98,
+          0.4
+        ]
+      },
+      "proof_png": "wave21_breadth5_03_collider_shapes_mesh.png"
+    },
+    {
+      "parent": "Particle emitter core",
+      "sub_feature": "particle bake",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "4/6 -> 5/6",
+      "named_test": "test_wave21_particle_bake",
+      "metrics": {
+        "frames": 7,
+        "counts": [
+          0,
+          16,
+          33,
+          49,
+          66,
+          83,
+          99
+        ]
+      },
+      "proof_png": "wave21_breadth5_04_particle_bake.png"
+    },
+    {
+      "parent": "Particle emitter core",
+      "sub_feature": "emitter validation",
+      "checklist_status_before": "GAP",
+      "parent_tally_if_flipped": "5/6 -> 6/6",
+      "named_test": "test_wave21_emitter_validation",
+      "metrics": {
+        "rejected": 8,
+        "examples": [
+          "rate must be >= 0, got -1.0",
+          "spread_degrees must be <= 180, got 999.0",
+          "ground_action must be kill|bounce|rest|none"
+        ]
+      },
+      "proof_png": "wave21_breadth5_05_emitter_validation.png"
+    },
+    {
+      "parent": "Rain/snow/sparks presets",
+      "sub_feature": "prewarm emitter",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "4/6 -> 5/6",
+      "named_test": "test_wave21_prewarm_emitter",
+      "metrics": {
+        "particles_t0": 266,
+        "z_min": 0.015,
+        "z_max": 8.105,
+        "time": 0.0
+      },
+      "proof_png": "wave21_breadth5_06_prewarm_emitter.png"
+    },
+    {
+      "parent": "Rain/snow/sparks presets",
+      "sub_feature": "emitter shape area",
+      "checklist_status_before": "GAP",
+      "parent_tally_if_flipped": "5/6 -> 6/6",
+      "named_test": "test_wave21_emitter_shape_area",
+      "metrics": {
+        "n": 500,
+        "x_span": 5.981,
+        "y_span": 3.989
+      },
+      "proof_png": "wave21_breadth5_07_emitter_shape_area.png"
+    },
+    {
+      "parent": "Cloth simulation",
+      "sub_feature": "cloth thickness",
+      "checklist_status_before": "GAP",
+      "parent_tally_if_flipped": "4/6 -> 5/6",
+      "named_test": "test_wave21_cloth_thickness",
+      "metrics": {
+        "rest_z_t001": 0.01,
+        "rest_z_t008": 0.08
+      },
+      "proof_png": "wave21_breadth5_08_cloth_thickness.png"
+    },
+    {
+      "parent": "Cloth simulation",
+      "sub_feature": "cloth bake cache",
+      "checklist_status_before": "GAP",
+      "parent_tally_if_flipped": "5/6 -> 6/6",
+      "named_test": "test_wave21_cloth_bake_cache",
+      "metrics": {
+        "frames": 7,
+        "particles": 375
+      },
+      "proof_png": "wave21_breadth5_09_cloth_bake_cache.png"
+    },
+    {
+      "parent": "Liquid fluid (SPH/grid)",
+      "sub_feature": "liquid emitter",
+      "checklist_status_before": "GAP",
+      "parent_tally_if_flipped": "2/6 -> 3/6",
+      "named_test": "test_wave21_liquid_emitter",
+      "metrics": {
+        "particles_after_0p5s": 149,
+        "centroid_z": 0.656
+      },
+      "proof_png": "wave21_breadth5_10_liquid_emitter.png"
+    },
+    {
+      "parent": "Liquid fluid (SPH/grid)",
+      "sub_feature": "liquid viscosity",
+      "checklist_status_before": "GAP",
+      "parent_tally_if_flipped": "3/6 -> 4/6",
+      "named_test": "test_wave21_liquid_viscosity",
+      "metrics": {
+        "ke_vis_0": 325.44,
+        "ke_vis_05": 144.92,
+        "ratio": 0.445
+      },
+      "proof_png": "wave21_breadth5_11_liquid_viscosity.png"
+    },
+    {
+      "parent": "Liquid fluid (SPH/grid)",
+      "sub_feature": "liquid bake",
+      "checklist_status_before": "GAP",
+      "parent_tally_if_flipped": "4/6 -> 5/6",
+      "named_test": "test_wave21_liquid_bake",
+      "metrics": {
+        "frames": 4,
+        "counts": [
+          0,
+          25,
+          50,
+          74
+        ]
+      },
+      "proof_png": "wave21_breadth5_12_liquid_bake.png"
+    }
+  ],
+  "checks_all_true": true,
+  "contact_png": "wave21_breadth5_contact.png",
+  "generated_ist": "2026-12-28T06:24:03+05:30",
+  "freeze_ist": "07:40",
+  "slot_ist": "08:00",
+  "seconds": 3.69,
+  "note": "CHECKLIST-FINAL not edited; wave21 breadth1-3 excluded"
+}

@@ -1,0 +1,140 @@
+{
+  "wave": "wave17 external truth (CC0 HDRI)",
+  "external_asset": {
+    "file": "proof/wave17_external_studio_small_09_1k.hdr",
+    "original_filename": "studio_small_09_1k.hdr",
+    "asset": "Studio Small 09 HDRI 1K (1024x512 Radiance .hdr)",
+    "source": "Poly Haven",
+    "author": "Sergej Majboroda",
+    "licence": "CC0 1.0 (public domain, no attribution required)",
+    "licence_url": "https://polyhaven.com/license",
+    "download_url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/studio_small_09_1k.hdr",
+    "licence_record": "proof/wave17_external_LICENSE.md",
+    "bytes": 1615248,
+    "sha256": "e7cfda5f4e98e623db12b8bfd0184e048488e4855d9c83e2751fb44a32e80c45",
+    "downloaded": "2026-12-28 ~03:30 IST",
+    "external": true,
+    "procedural": false
+  },
+  "env_measured": {
+    "size": [
+      1024,
+      512
+    ],
+    "mean_radiance": [
+      0.7324,
+      0.7126,
+      0.7125
+    ],
+    "peak_radiance": 526.0,
+    "env_strength": 3.0,
+    "sun_power": 0.0
+  },
+  "scene": "local Ashen geometry/materials (chrome hero sphere, copper/gold/red/teal spheres, roughness row x5, plinth box, checker floor); ONLY light is the external HDRI",
+  "budget_predeclared": {
+    "hero_s_max": 1200.0,
+    "wall_s_max": 1800.0,
+    "peak_rss_mib_max": 1200.0,
+    "freeze_heavy_before": "08:00 IST"
+  },
+  "measured": {
+    "hero_s": 497.2,
+    "ablation_s": {
+      "base_320": 40.0,
+      "env_off": 15.5,
+      "rotated180": 50.6
+    },
+    "wall_s": 617.9,
+    "peak_rss_mib": 440.8,
+    "hero_rays": 7146031,
+    "started_ist": "2026-12-28T03:46:10+05:30",
+    "finished_ist": "2026-12-28T03:56:15+05:30"
+  },
+  "hero": {
+    "size": [
+      1280,
+      720
+    ],
+    "unique_colours": 62645,
+    "mean_rgb": [
+      158.3,
+      161.7,
+      167.1
+    ],
+    "clipped_frac": 0.0017,
+    "black_frac": 0.0
+  },
+  "base_320": {
+    "size": [
+      320,
+      180
+    ],
+    "unique_colours": 14216,
+    "mean_rgb": [
+      153.2,
+      156.5,
+      161.8
+    ],
+    "clipped_frac": 0.0013,
+    "black_frac": 0.0
+  },
+  "env_off_320": {
+    "size": [
+      320,
+      180
+    ],
+    "unique_colours": 9486,
+    "mean_rgb": [
+      85.2,
+      113.5,
+      141.4
+    ],
+    "clipped_frac": 0.0003,
+    "black_frac": 0.0001
+  },
+  "rotated180_320": {
+    "size": [
+      320,
+      180
+    ],
+    "unique_colours": 12384,
+    "mean_rgb": [
+      178.9,
+      182.2,
+      187.5
+    ],
+    "clipped_frac": 0.0028,
+    "black_frac": 0.0
+  },
+  "diff_base_vs_env_off": {
+    "changed_px_gt8": 57563,
+    "changed_frac_gt8": 0.9994,
+    "mean_abs_diff": 88.7
+  },
+  "diff_base_vs_rotated180": {
+    "changed_px_gt8": 41715,
+    "changed_frac_gt8": 0.7242,
+    "mean_abs_diff": 49.64
+  },
+  "honest_limits": [
+    "external asset is the HDRI only; geometry/materials are local Ashen, no external texture/model in this proof",
+    "1K HDRI (1024x512): background soft at 720p, lighting/reflections are the point",
+    "CPU pathtrace spp3 + denoise: visible noise remains, not a clean high-spp reference; no GL claim (moderngl absent from this Python, HDRI pathtrace is Python by design)"
+  ],
+  "checks": {
+    "asset_hash_matches_licence_record": true,
+    "asset_dims_1024x512": true,
+    "asset_real_hdr_peak_gt_100": true,
+    "hero_1280x720": true,
+    "hero_backend_python_hdri": true,
+    "hero_rich_not_black": true,
+    "hero_not_blown_out": true,
+    "env_off_moves_pixels_and_darkens": true,
+    "rotation_180_moves_pixels": true,
+    "hero_within_budget": true,
+    "wall_within_budget": true,
+    "peak_rss_within_budget": true,
+    "freeze_heavy_before_0800_ist": true
+  },
+  "all_checks_pass": true
+}

@@ -1,0 +1,221 @@
+{
+  "wave": "wave22_breadth11",
+  "baseline_breadth": "577/1038 if wave21 breadth1-8 flips (457 CHECKLIST-FINAL + 24 wave20 + 96 wave21); no wave22 on disk when frozen",
+  "rows": [
+    {
+      "parent": "Object placement",
+      "sub_feature": "size radius height params",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "5/6 -> 6/6 DONE",
+      "named_test": "test_wave22_size_radius_height_params",
+      "metrics": {
+        "heights": [
+          2.5,
+          1.5,
+          3.0
+        ],
+        "sphere_radius2_height": 4.0
+      },
+      "proof_png": "wave22_breadth11_01_size_radius_height_params.png"
+    },
+    {
+      "parent": "Scene save/load",
+      "sub_feature": "bare list spec",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "4/6 -> 5/6",
+      "named_test": "test_wave22_bare_list_spec",
+      "metrics": {
+        "items": [
+          {
+            "shape": "sphere"
+          }
+        ],
+        "preset": null,
+        "lighting": "noon",
+        "check_ok": true
+      },
+      "proof_png": "wave22_breadth11_02_bare_list_spec.png"
+    },
+    {
+      "parent": "Scene save/load",
+      "sub_feature": "stdin spec",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "5/6 -> 6/6 DONE",
+      "named_test": "test_wave22_stdin_spec",
+      "metrics": {
+        "shapes": [
+          "box",
+          "sphere"
+        ],
+        "items": 2
+      },
+      "proof_png": "wave22_breadth11_03_stdin_spec.png"
+    },
+    {
+      "parent": "Timeline strips",
+      "sub_feature": "source too short flagged",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "5/6 -> 6/6 DONE",
+      "named_test": "test_wave22_source_too_short_flagged",
+      "metrics": {
+        "needed_frames": 210,
+        "source_frames": 150,
+        "issues": 1,
+        "control_issues": 0
+      },
+      "proof_png": "wave22_breadth11_04_source_too_short_flagged.png"
+    },
+    {
+      "parent": "Audio strips / ducking",
+      "sub_feature": "mute fade duration",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "5/6 -> 6/6 DONE",
+      "named_test": "test_wave22_mute_fade_duration",
+      "metrics": {
+        "mute_filters": [
+          "volume=0"
+        ],
+        "fade_filters": [
+          "afade=t=out:st=9:d=1"
+        ],
+        "error_without_duration": true
+      },
+      "proof_png": "wave22_breadth11_05_mute_fade_duration.png"
+    },
+    {
+      "parent": "Timeline plan export",
+      "sub_feature": "describe cheat_sheet",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "5/6 -> 6/6 DONE",
+      "named_test": "test_wave22_describe_cheat_sheet",
+      "metrics": {
+        "describe_keys": [
+          "strip_kinds",
+          "transition_kinds",
+          "blend_modes",
+          "audio_roles",
+          "marker_colors",
+          "loudnorm_presets",
+          "aliases"
+        ],
+        "transition_kinds": 9,
+        "loudnorm_presets": 8,
+        "cheat_sheet_chars": 871
+      },
+      "proof_png": "wave22_breadth11_06_describe_cheat_sheet.png"
+    },
+    {
+      "parent": "Rocks preset",
+      "sub_feature": "add_rocks",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "4/6 -> 5/6",
+      "named_test": "test_wave22_add_rocks",
+      "metrics": {
+        "added": 10,
+        "scene_objects": 11,
+        "field_rocks": 40,
+        "all_stone": true,
+        "all_sunk": true
+      },
+      "proof_png": "wave22_breadth11_07_add_rocks.png"
+    },
+    {
+      "parent": "Rocks preset",
+      "sub_feature": "rock scale range",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "5/6 -> 6/6 DONE",
+      "named_test": "test_wave22_rock_scale_range",
+      "metrics": {
+        "rocks": 40,
+        "sx_min": 0.479,
+        "sx_max": 1.838,
+        "sz_min": 0.31,
+        "sz_max": 1.194,
+        "distinct_sx": 40,
+        "seeded_reproducible": true
+      },
+      "proof_png": "wave22_breadth11_08_rock_scale_range.png"
+    },
+    {
+      "parent": "Safe areas / captions",
+      "sub_feature": "shorts ui rect",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "4/6 -> 5/6",
+      "named_test": "test_wave22_shorts_ui_rect",
+      "metrics": {
+        "margins": {
+          "left": 43,
+          "top": 134,
+          "right": 162,
+          "bottom": 384
+        },
+        "rect": [
+          43,
+          134,
+          875,
+          1402
+        ],
+        "right": 918,
+        "bottom": 1536
+      },
+      "proof_png": "wave22_breadth11_09_shorts_ui_rect.png"
+    },
+    {
+      "parent": "Safe areas / captions",
+      "sub_feature": "unknown kind rejected",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "5/6 -> 6/6 DONE",
+      "named_test": "test_wave22_unknown_kind_rejected",
+      "metrics": {
+        "kinds": [
+          "action",
+          "captions",
+          "shorts_ui",
+          "title"
+        ],
+        "error": "unknown safe-area kind 'everywhere'; choose from ['action', 'captions', 'shorts_ui', 'title']"
+      },
+      "proof_png": "wave22_breadth11_10_unknown_kind_rejected.png"
+    },
+    {
+      "parent": "Output presets",
+      "sub_feature": "aliases dict roundtrip",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "4/6 -> 5/6",
+      "named_test": "test_wave22_aliases_dict_roundtrip",
+      "metrics": {
+        "aliases": 13,
+        "all_resolve": true,
+        "dict_roundtrip": true,
+        "custom": [
+          720,
+          1280,
+          30
+        ]
+      },
+      "proof_png": "wave22_breadth11_11_aliases_dict_roundtrip.png"
+    },
+    {
+      "parent": "Output presets",
+      "sub_feature": "invalid preset rejected",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "5/6 -> 6/6 DONE",
+      "named_test": "test_wave22_invalid_preset_rejected",
+      "metrics": {
+        "rejected": 3,
+        "errors": [
+          "unknown preset 'imax_70mm'; choose from ['film', 'film_4k', 'film_60', 'shorts', 'shorts_4k', 'square'] or aliases ['16:9', '4k', '9:16', 'film_1080', 'reels', 'short', 'shorts_1080', 'shorts_2160', 'tiktok', 'uhd', 'vertical', 'vertical_4k', 'youtube']",
+          "preset 'custom': yuv420p needs even dimensions, got 1079x1920",
+          "preset 'custom': fps must be 1..240, got 0.0"
+        ]
+      },
+      "proof_png": "wave22_breadth11_12_invalid_preset_rejected.png"
+    }
+  ],
+  "row_count": 12,
+  "checks_all_true": true,
+  "contact_png": "wave22_breadth11_contact.png",
+  "generated_ist": "2026-12-28T06:52:15+05:30",
+  "seconds": 0.38,
+  "note": "CHECKLIST-FINAL not edited; existing API only, no shared file edited"
+}

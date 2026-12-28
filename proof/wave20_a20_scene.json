@@ -1,0 +1,351 @@
+{
+ "camera": "hero",
+ "distance": 11.5,
+ "ground": "sand",
+ "height": 720,
+ "items": [
+  {
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "color": "terracotta",
+   "name": "step_low",
+   "shape": "box",
+   "size": [
+    7.4,
+    5.2,
+    0.4
+   ]
+  },
+  {
+   "at": [
+    0,
+    0,
+    0.4
+   ],
+   "material": "stone",
+   "name": "step_mid",
+   "shape": "box",
+   "size": [
+    5.6,
+    3.9,
+    0.4
+   ]
+  },
+  {
+   "at": [
+    0,
+    0,
+    0.8
+   ],
+   "color": "cream",
+   "name": "step_top",
+   "shape": "box",
+   "size": [
+    3.9,
+    2.9,
+    0.4
+   ]
+  },
+  {
+   "at": [
+    0,
+    0,
+    1.2
+   ],
+   "color": "charcoal",
+   "height": 0.9,
+   "material": "stone",
+   "name": "pedestal",
+   "radius": 0.55,
+   "shape": "cylinder"
+  },
+  {
+   "at": [
+    0,
+    0,
+    2.1
+   ],
+   "material": "gold",
+   "name": "hero_orb",
+   "radius": 0.85,
+   "shape": "sphere"
+  },
+  {
+   "at": [
+    0,
+    0,
+    2.55
+   ],
+   "material": "copper",
+   "name": "hero_ring",
+   "radius": 1.3,
+   "rotate": [
+    90,
+    0,
+    0
+   ],
+   "shape": "torus",
+   "tube": 0.09
+  },
+  {
+   "at": [
+    -3.2,
+    1.2,
+    0
+   ],
+   "height": 3.4,
+   "material": "stone",
+   "name": "column_l",
+   "radius": 0.3,
+   "shape": "column"
+  },
+  {
+   "at": [
+    3.2,
+    1.2,
+    0
+   ],
+   "height": 3.4,
+   "material": "stone",
+   "name": "column_r",
+   "radius": 0.3,
+   "shape": "column"
+  },
+  {
+   "at": [
+    0,
+    1.2,
+    3.4
+   ],
+   "material": "stone",
+   "name": "lintel",
+   "shape": "box",
+   "size": [
+    7.3,
+    0.55,
+    0.35
+   ]
+  },
+  {
+   "at": [
+    -4.7,
+    2.7,
+    0
+   ],
+   "color": "cream",
+   "height": 2.6,
+   "name": "column_far_l",
+   "radius": 0.26,
+   "shape": "column"
+  },
+  {
+   "at": [
+    4.7,
+    2.7,
+    0
+   ],
+   "color": "cream",
+   "height": 2.6,
+   "name": "column_far_r",
+   "radius": 0.26,
+   "shape": "column"
+  },
+  {
+   "at": [
+    -2.7,
+    -1.5,
+    0
+   ],
+   "color": "terracotta",
+   "height": 2.3,
+   "name": "obelisk_l",
+   "radius": 0.36,
+   "shape": "cone"
+  },
+  {
+   "at": [
+    2.7,
+    -1.5,
+    0
+   ],
+   "color": "terracotta",
+   "height": 2.3,
+   "name": "obelisk_r",
+   "radius": 0.36,
+   "shape": "cone"
+  },
+  {
+   "at": [
+    -1.55,
+    0.1,
+    1.2
+   ],
+   "color": "lapis",
+   "height": 0.95,
+   "material": "glossy",
+   "name": "vase_l",
+   "radius": 0.34,
+   "shape": "vase"
+  },
+  {
+   "at": [
+    1.55,
+    0.1,
+    1.2
+   ],
+   "color": "teal",
+   "height": 0.95,
+   "material": "glossy",
+   "name": "vase_r",
+   "radius": 0.34,
+   "shape": "vase"
+  },
+  {
+   "at": [
+    -1.2,
+    -2.15,
+    0.4
+   ],
+   "material": "gold",
+   "name": "offering_l",
+   "radius": 0.22,
+   "shape": "sphere"
+  },
+  {
+   "at": [
+    0,
+    -2.3,
+    0.4
+   ],
+   "color": "red",
+   "material": "glossy",
+   "name": "offering_c",
+   "radius": 0.22,
+   "shape": "sphere"
+  },
+  {
+   "at": [
+    1.2,
+    -2.15,
+    0.4
+   ],
+   "color": "teal",
+   "material": "glossy",
+   "name": "offering_r",
+   "radius": 0.22,
+   "shape": "sphere"
+  },
+  {
+   "at": [
+    -5.6,
+    7.5,
+    0
+   ],
+   "color": "purple",
+   "depth": 2.0,
+   "name": "mountain_l",
+   "profile": [
+    [
+     -3.2,
+     0
+    ],
+    [
+     3.2,
+     0
+    ],
+    [
+     0,
+     3.4
+    ]
+   ],
+   "shape": "prism"
+  },
+  {
+   "at": [
+    5.8,
+    8.5,
+    0
+   ],
+   "color": "lapis",
+   "depth": 2.4,
+   "name": "mountain_r",
+   "profile": [
+    [
+     -3.8,
+     0
+    ],
+    [
+     3.8,
+     0
+    ],
+    [
+     0,
+     4.2
+    ]
+   ],
+   "shape": "prism"
+  },
+  {
+   "at": [
+    0,
+    11,
+    0
+   ],
+   "color": "sage",
+   "depth": 2.0,
+   "name": "mountain_c",
+   "profile": [
+    [
+     -4.5,
+     0
+    ],
+    [
+     4.5,
+     0
+    ],
+    [
+     0,
+     2.6
+    ]
+   ],
+   "shape": "prism"
+  },
+  {
+   "shape": "cylinder",
+   "radius": 1.15,
+   "height": 0.18,
+   "at": [
+    -3.9,
+    9.5,
+    4.4
+   ],
+   "rotate": [
+    90,
+    0,
+    0
+   ],
+   "color": "#ffb347",
+   "material": "matte",
+   "shadow": false,
+   "name": "sun_disc"
+  }
+ ],
+ "lighting": "sunset",
+ "name": "wave20_a20_easy_film_720p_hero",
+ "target": [
+  0,
+  0,
+  1.7
+ ],
+ "video": {
+  "fps": 12,
+  "height": 720,
+  "move": "orbit",
+  "seconds": 3,
+  "width": 1280
+ },
+ "width": 1280
+}

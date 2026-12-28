@@ -1,0 +1,72 @@
+{
+  "scene": {
+    "width": 640,
+    "height": 360,
+    "triangles": 5498,
+    "objects": 6,
+    "point_lights": 1,
+    "features": "GGX direct + PCF shadow + split-sum IBL + SSAO + SSR + bloom + ACES (all on)"
+  },
+  "machine": {
+    "cpus": 4
+  },
+  "timing_s": {
+    "python_cold_first": 7.2456,
+    "rust_first_warm_env": 0.2684,
+    "python_runs": [
+      2.1223,
+      2.0056,
+      1.9894,
+      2.0382,
+      2.0297
+    ],
+    "rust_runs": [
+      0.1817,
+      0.1994,
+      0.1568,
+      0.1595,
+      0.1579
+    ],
+    "rust_1thread_runs": [
+      0.2964,
+      0.2842,
+      0.282,
+      0.3145,
+      0.2718
+    ],
+    "python_median": 2.0297,
+    "rust_median": 0.1595,
+    "rust_1thread_median": 0.2842,
+    "speedup_median": 12.73,
+    "speedup_1thread_median": 7.14,
+    "python_min": 1.9894,
+    "rust_min": 0.1568,
+    "rust_1thread_min": 0.2718,
+    "speedup_min": 12.69,
+    "note": "shared VM under swarm load, times drift; order rotated per rep, min = least-contended; warm env split-sum cache for both (one-time build in python_cold_first); interleaved reps; rust time includes Python-side triangle/env packing"
+  },
+  "pixel_diff": {
+    "mean_abs": 0.00153,
+    "max_abs": 121,
+    "exact_pixels_pct": 99.859,
+    "within_1_pct": 99.984,
+    "within_2_pct": 99.99,
+    "pixels_over_2": 24,
+    "psnr_db": 61.48,
+    "hdr_mean_abs": 3.689779507870298e-06,
+    "note": "f32 vs f64; the few >2 outliers are silhouette edge pixels where coverage flips"
+  },
+  "pass_mean_abs": {
+    "albedo": 8.828859831259625e-08,
+    "normal": 1.4563695954086319e-06,
+    "depth": 2.9525265641952994e-05,
+    "roughness": 3.564107335280808e-06,
+    "metallic": 1.1144826819944655e-10,
+    "ssao": 2.579513787187755e-06,
+    "ssr": 2.6326396618228584e-05,
+    "ssr_weight": 4.105553506404191e-05,
+    "bloom": 6.746002954592886e-08,
+    "shadow": 8.198464846951698e-06,
+    "hdr_pre_bloom": 3.630972011160382e-06
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "reconstruct": {
+    "frames": 8,
+    "registered": 8,
+    "tracks": 70,
+    "points": 68,
+    "dropped": 2,
+    "keyframes": [
+      0,
+      7
+    ],
+    "rmse_px": 0.5037,
+    "fx": 631.11,
+    "fy": 631.11,
+    "k1": -0.11287,
+    "true_fx": 620,
+    "true_k1": -0.14,
+    "point_rmse_m_after_alignment": 0.0173,
+    "camera_position_error_m_mean": 0.1436,
+    "camera_position_error_m_max": 0.146,
+    "camera_rotation_error_deg_max": 0.7261
+  },
+  "reconstruct_known_intrinsics": {
+    "frames": 8,
+    "registered": 8,
+    "tracks": 70,
+    "points": 68,
+    "dropped": 2,
+    "keyframes": [
+      0,
+      7
+    ],
+    "rmse_px": 0.5053,
+    "fx": 620,
+    "fy": 620,
+    "k1": -0.14,
+    "point_rmse_m_after_alignment": 0.0122,
+    "camera_position_error_m_mean": 0.0111
+  },
+  "scale_orient": {
+    "scaled_distance_m": 3.0,
+    "floor_z_mean_m": -0.0,
+    "floor_z_max_abs_m": 0.0305,
+    "origin_xy": [
+      0.0,
+      0.0
+    ]
+  },
+  "tripod": {
+    "frames": 7,
+    "registered": 7,
+    "reference_frame": 0,
+    "rmse_px": 0.392,
+    "fx": 600.87,
+    "k1": 0.0,
+    "true_fx": 600,
+    "rotation_error_deg_max": 0.0396
+  },
+  "object": {
+    "frames": 5,
+    "position_error_m_max": 0.0173
+  },
+  "depth": {
+    "rows": 60,
+    "cols": 80,
+    "valid_fraction": 0.968,
+    "median_depth": 5.018,
+    "true_wall_depth_m": 5.04
+  },
+  "end_to_end_auto_track": {
+    "auto_tracks": 70,
+    "long_tracks": 49,
+    "frames": 6,
+    "registered": 6,
+    "tracks": 49,
+    "points": 49,
+    "dropped": 0,
+    "keyframes": [
+      0,
+      4
+    ],
+    "rmse_px": 0.2405,
+    "fx": 220,
+    "fy": 220,
+    "k1": 0.0,
+    "camera_centre_align_rmse_m": 0.0039
+  },
+  "colmap": {
+    "directory": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/colmap_matchmove",
+    "cameras": 1,
+    "images": 8,
+    "points": 68
+  },
+  "seconds": 60.72
+}

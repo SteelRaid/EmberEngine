@@ -1,0 +1,52 @@
+{
+  "klt": {
+    "detected": 60,
+    "points": 60,
+    "tracked": 54,
+    "mean_fb_error_px": 0.0023,
+    "mean_error_px": 0.0339,
+    "max_error_px": 0.0667
+  },
+  "auto_track": {
+    "tracks": 40,
+    "long_tracks": 32
+  },
+  "planar": {
+    "frames": 9,
+    "tracked": 9,
+    "mean_inliers": 80.0,
+    "mean_rmse_px": 0.311,
+    "mean_corner_error_px": 0.0912,
+    "max_corner_error_px": 0.2219
+  },
+  "homography_ransac": {
+    "kind": "homography",
+    "inliers": 27,
+    "rmse_px": 0.4702,
+    "matrix": [
+      [
+        1.053231,
+        -0.073373,
+        11.751932
+      ],
+      [
+        0.05769,
+        0.979344,
+        -5.957995
+      ],
+      [
+        0.000585,
+        -0.000318,
+        1.0
+      ]
+    ]
+  },
+  "stabilize": {
+    "frames": 25,
+    "jitter_before_px": 6.7804,
+    "jitter_after_px": 0.5179,
+    "jitter_reduction_pct": 92.4,
+    "warped": 25
+  },
+  "seconds": 9.03
+}

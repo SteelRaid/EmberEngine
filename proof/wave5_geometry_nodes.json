@@ -1,0 +1,80 @@
+{
+ "graph": {
+  "name": "forest",
+  "nodes": 16,
+  "links": 15,
+  "output": "output",
+  "types": [
+   "cone",
+   "cylinder",
+   "instance_on_points",
+   "join",
+   "plane",
+   "scatter",
+   "sphere",
+   "store_attribute",
+   "transform"
+  ]
+ },
+ "evaluation_order": [
+  "tree_points",
+  "tree_scale",
+  "pine_trunk",
+  "pine_canopy",
+  "pine_lift",
+  "pine",
+  "oak_trunk",
+  "oak_canopy",
+  "oak_lift",
+  "oak",
+  "trees",
+  "rock_points",
+  "rock",
+  "rocks",
+  "ground",
+  "output"
+ ],
+ "geometry": {
+  "points": 0,
+  "point_attributes": [],
+  "mesh_vertices": 4,
+  "mesh_faces": 1,
+  "mesh_triangles": 2,
+  "material_slots": 1,
+  "instances": 87,
+  "instance_meshes": 3,
+  "instance_faces": 6369,
+  "bounds": [
+   [
+    -13.4659,
+    -9.4095,
+    0.0
+   ],
+   [
+    13.1206,
+    9.4879,
+    5.2476
+   ]
+  ]
+ },
+ "realized_faces": 6370,
+ "scene_graph": {
+  "objects": 88,
+  "meshes": 4,
+  "evaluated": 88
+ },
+ "deterministic": true,
+ "json_round_trip_identical": true,
+ "errors_checked": {
+  "cycle": "node graph cycle: transform.001 -> transform -> transform.001. Fix: remove one link in the loop (geometry nodes are a DAG; use duplicate/switch for repetition/choice).",
+  "type_mismatch": "type mismatch: 'value' outputs value, socket 'transform.geometry' needs geometry. Fix: connect a geometry node (e.g. geometry).",
+  "unknown_node": "Unknown node type 'scater'. Did you mean 'scatter'? Valid: bounding_box, cone, count, cube, cylinder, delete, duplicate, grid_points, group_input, instance_on_points, join, mesh_to_points, plane, points, realize, ring_points, scatter, set_position, sphere, store_attribute, switch, transform, value, vector."
+ },
+ "scale_1250_instances": {
+  "evaluate_s": 1.194,
+  "realize_s": 3.999,
+  "realized_faces": 105239
+ },
+ "proof_png": "wave5_geometry_nodes.png",
+ "total_s": 6.595
+}

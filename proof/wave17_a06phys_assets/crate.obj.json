@@ -1,0 +1,14 @@
+{
+ "author": "wave17 procedural (CC0-style)",
+ "bounciness": 0.12,
+ "footprint_r": 0.46,
+ "friction": 0.62,
+ "height": 0.82,
+ "license": "CC0-1.0",
+ "mass": 14.0,
+ "parts": 16,
+ "source_uri": "external://cc0-pack/props/crate_planked.obj",
+ "triangles": 192,
+ "version": "2.0",
+ "vertices": 128
+}

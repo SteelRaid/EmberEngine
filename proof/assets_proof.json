@@ -1,0 +1,24 @@
+{
+  "catalogued": [
+    "curves",
+    "house",
+    "scatter_forest"
+  ],
+  "search_scatter_forest": [
+    "scatter_forest"
+  ],
+  "pack_bytes": 85816,
+  "verify_ok": true,
+  "unpacked_assets": 7,
+  "relink_report": {
+    "relinked": [
+      {
+        "id": "curves-a5bbb96c",
+        "old": "textures/curves.png",
+        "new": "/tmp/tmpgst_thrs/backup/curves.png",
+        "how": "sha256"
+      }
+    ],
+    "ambiguous": []
+  }
+}

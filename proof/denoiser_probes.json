@@ -1,0 +1,66 @@
+{
+  "image": "128x72",
+  "noisy_spp": 4,
+  "reference_spp": 160,
+  "render_seconds": 89.71,
+  "metrics": {
+    "noisy_4spp": {
+      "psnr_db": 19.5508415756738,
+      "ssim": 0.6351482555882385,
+      "rmse": 0.37303127099268457
+    },
+    "old_3x3_bilateral": {
+      "psnr_db": 19.73228212529424,
+      "ssim": 0.64580764308009,
+      "rmse": 0.36531980108577616
+    },
+    "atrous_no_aov": {
+      "psnr_db": 20.860571566976894,
+      "ssim": 0.39888302034970513
+    },
+    "atrous_albedo_normal_depth": {
+      "psnr_db": 25.64990919627235,
+      "ssim": 0.6966793019346668,
+      "rmse": 0.1848382546290993
+    }
+  },
+  "probes": {
+    "grid_resolution": [
+      5,
+      5,
+      4
+    ],
+    "bake_seconds": 1.28,
+    "centre_gi": [
+      0.2583,
+      0.4486,
+      0.6744
+    ],
+    "corner_gi": [
+      0.2704,
+      0.4705,
+      0.7038
+    ],
+    "irradiance_up": [
+      0.8349,
+      1.4594,
+      2.1824
+    ],
+    "irradiance_down": [
+      1.1116,
+      1.2742,
+      1.3641
+    ],
+    "reflection_up_rough0": [
+      0.2002,
+      0.4201,
+      0.6801
+    ],
+    "reflection_up_rough1": [
+      0.2406,
+      0.4495,
+      0.6925
+    ]
+  },
+  "note": "top row noisy|denoised|reference; bottom = probe GI map"
+}

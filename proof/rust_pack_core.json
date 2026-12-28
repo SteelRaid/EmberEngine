@@ -1,0 +1,591 @@
+{
+  "loadavg_start": [
+    3.62109375,
+    2.9130859375,
+    3.0908203125
+  ],
+  "scenes": {
+    "meridian": {
+      "objects": 748,
+      "vertices": 133104,
+      "vertex_diff_numpy_vs_rust": {
+        "floats": 4296744,
+        "differing": 360,
+        "max_abs_diff": 9.091606301785861e-17
+      },
+      "packing": {
+        "numpy": {
+          "median_ms": 25.344,
+          "min_ms": 20.815,
+          "samples_ms": [
+            25.062,
+            22.083,
+            25.344,
+            30.336,
+            67.398,
+            28.44,
+            63.339,
+            21.697,
+            56.919,
+            21.554,
+            69.292,
+            23.655,
+            58.739,
+            21.473,
+            21.108,
+            50.383,
+            21.503,
+            63.524,
+            22.31,
+            57.786,
+            20.815
+          ]
+        },
+        "rust": {
+          "median_ms": 5.66,
+          "min_ms": 5.349,
+          "samples_ms": [
+            38.717,
+            5.561,
+            40.369,
+            8.353,
+            9.205,
+            7.314,
+            5.848,
+            5.589,
+            5.66,
+            5.612,
+            5.437,
+            5.663,
+            5.602,
+            5.374,
+            5.676,
+            5.802,
+            5.636,
+            5.778,
+            5.55,
+            5.349,
+            5.426
+          ],
+          "speedup_vs_numpy_median": 4.48,
+          "speedup_vs_numpy_min": 3.89
+        },
+        "rust_cached": {
+          "median_ms": 0.629,
+          "min_ms": 0.497,
+          "samples_ms": [
+            0.812,
+            0.578,
+            0.735,
+            1.15,
+            1.061,
+            1.24,
+            0.625,
+            0.523,
+            0.629,
+            0.617,
+            0.573,
+            0.647,
+            0.602,
+            0.519,
+            0.638,
+            0.708,
+            0.628,
+            0.689,
+            0.591,
+            0.497,
+            0.642
+          ],
+          "speedup_vs_numpy_median": 40.29,
+          "speedup_vs_numpy_min": 41.88
+        }
+      },
+      "pixels_480x270": {
+        "numpy": {
+          "sha256": "7e92e1a6fff8bb57f1d01987fcef32cdc1a0f16ebd5a72139dbf29acefc3751b",
+          "max_channel_diff_vs_numpy": 0,
+          "pixels_differing_vs_numpy": 0,
+          "render": {
+            "median_ms": 176.472,
+            "min_ms": 114.371,
+            "samples_ms": [
+              176.472,
+              114.371,
+              183.638
+            ]
+          }
+        },
+        "rust": {
+          "sha256": "7e92e1a6fff8bb57f1d01987fcef32cdc1a0f16ebd5a72139dbf29acefc3751b",
+          "max_channel_diff_vs_numpy": 0,
+          "pixels_differing_vs_numpy": 0,
+          "render": {
+            "median_ms": 116.192,
+            "min_ms": 104.841,
+            "samples_ms": [
+              104.841,
+              163.026,
+              116.192
+            ]
+          }
+        },
+        "rust_cached": {
+          "sha256": "7e92e1a6fff8bb57f1d01987fcef32cdc1a0f16ebd5a72139dbf29acefc3751b",
+          "max_channel_diff_vs_numpy": 0,
+          "pixels_differing_vs_numpy": 0,
+          "render": {
+            "median_ms": 99.611,
+            "min_ms": 99.342,
+            "samples_ms": [
+              119.876,
+              99.611,
+              99.342
+            ]
+          }
+        },
+        "cache_hits_during_proof": 5
+      }
+    },
+    "colonnade": {
+      "objects": 25,
+      "vertices": 15540,
+      "vertex_diff_numpy_vs_rust": {
+        "floats": 512712,
+        "differing": 0,
+        "max_abs_diff": 0.0
+      },
+      "packing": {
+        "numpy": {
+          "median_ms": 1.365,
+          "min_ms": 1.348,
+          "samples_ms": [
+            1.412,
+            1.378,
+            1.348,
+            1.364,
+            1.401,
+            1.351,
+            1.367,
+            1.356,
+            1.361,
+            1.356,
+            1.364,
+            1.365,
+            1.355,
+            1.357,
+            1.379,
+            39.319,
+            1.398,
+            1.366,
+            1.38,
+            1.382,
+            1.349
+          ]
+        },
+        "rust": {
+          "median_ms": 0.316,
+          "min_ms": 0.304,
+          "samples_ms": [
+            0.319,
+            0.305,
+            0.319,
+            0.31,
+            0.31,
+            0.322,
+            0.31,
+            0.312,
+            0.32,
+            0.318,
+            0.323,
+            0.316,
+            0.315,
+            0.313,
+            0.369,
+            0.433,
+            0.318,
+            0.311,
+            0.315,
+            0.304,
+            0.322
+          ],
+          "speedup_vs_numpy_median": 4.32,
+          "speedup_vs_numpy_min": 4.43
+        },
+        "rust_cached": {
+          "median_ms": 0.018,
+          "min_ms": 0.017,
+          "samples_ms": [
+            0.023,
+            0.017,
+            0.019,
+            0.017,
+            0.017,
+            0.018,
+            0.019,
+            0.027,
+            0.018,
+            0.019,
+            0.018,
+            0.018,
+            0.018,
+            0.018,
+            0.018,
+            0.026,
+            0.018,
+            0.018,
+            0.019,
+            0.018,
+            0.018
+          ],
+          "speedup_vs_numpy_median": 75.83,
+          "speedup_vs_numpy_min": 79.29
+        }
+      },
+      "pixels_480x270": {
+        "numpy": {
+          "sha256": "2ef948ff74515d43b70a27175627c827139d417dd14ab7af0bb336b64323b6f2",
+          "max_channel_diff_vs_numpy": 0,
+          "pixels_differing_vs_numpy": 0,
+          "render": {
+            "median_ms": 25.814,
+            "min_ms": 21.434,
+            "samples_ms": [
+              29.387,
+              21.434,
+              25.814
+            ]
+          }
+        },
+        "rust": {
+          "sha256": "2ef948ff74515d43b70a27175627c827139d417dd14ab7af0bb336b64323b6f2",
+          "max_channel_diff_vs_numpy": 0,
+          "pixels_differing_vs_numpy": 0,
+          "render": {
+            "median_ms": 18.036,
+            "min_ms": 17.381,
+            "samples_ms": [
+              17.381,
+              18.036,
+              51.156
+            ]
+          }
+        },
+        "rust_cached": {
+          "sha256": "2ef948ff74515d43b70a27175627c827139d417dd14ab7af0bb336b64323b6f2",
+          "max_channel_diff_vs_numpy": 0,
+          "pixels_differing_vs_numpy": 0,
+          "render": {
+            "median_ms": 16.242,
+            "min_ms": 15.784,
+            "samples_ms": [
+              16.242,
+              15.784,
+              34.031
+            ]
+          }
+        },
+        "cache_hits_during_proof": 5
+      }
+    },
+    "mobile": {
+      "objects": 6,
+      "vertices": 18444,
+      "vertex_diff_numpy_vs_rust": {
+        "floats": 608652,
+        "differing": 0,
+        "max_abs_diff": 0.0
+      },
+      "packing": {
+        "numpy": {
+          "median_ms": 1.233,
+          "min_ms": 1.224,
+          "samples_ms": [
+            1.274,
+            1.239,
+            1.273,
+            1.242,
+            1.299,
+            1.233,
+            1.234,
+            1.232,
+            1.224,
+            1.229,
+            1.243,
+            1.226,
+            1.229,
+            1.229,
+            1.224,
+            1.266,
+            1.235,
+            1.233,
+            1.232,
+            1.225,
+            1.224
+          ]
+        },
+        "rust": {
+          "median_ms": 0.244,
+          "min_ms": 0.238,
+          "samples_ms": [
+            0.262,
+            0.254,
+            0.256,
+            0.244,
+            0.239,
+            0.243,
+            0.252,
+            0.239,
+            0.252,
+            0.244,
+            0.238,
+            0.242,
+            0.249,
+            0.245,
+            0.25,
+            0.242,
+            0.241,
+            0.241,
+            0.25,
+            0.244,
+            0.249
+          ],
+          "speedup_vs_numpy_median": 5.05,
+          "speedup_vs_numpy_min": 5.14
+        },
+        "rust_cached": {
+          "median_ms": 0.008,
+          "min_ms": 0.007,
+          "samples_ms": [
+            0.011,
+            0.008,
+            0.008,
+            0.012,
+            0.007,
+            0.008,
+            0.008,
+            0.007,
+            0.008,
+            0.008,
+            0.007,
+            0.007,
+            0.007,
+            0.007,
+            0.007,
+            0.008,
+            0.007,
+            0.017,
+            0.008,
+            0.009,
+            0.007
+          ],
+          "speedup_vs_numpy_median": 154.12,
+          "speedup_vs_numpy_min": 174.86
+        }
+      },
+      "pixels_480x270": {
+        "numpy": {
+          "sha256": "a0845b6349772213249dc1d61f16ee7b4795d7dd6bb3aae2ee386ad16d5dc7be",
+          "max_channel_diff_vs_numpy": 0,
+          "pixels_differing_vs_numpy": 0,
+          "render": {
+            "median_ms": 16.694,
+            "min_ms": 16.603,
+            "samples_ms": [
+              52.396,
+              16.694,
+              16.603
+            ]
+          }
+        },
+        "rust": {
+          "sha256": "a0845b6349772213249dc1d61f16ee7b4795d7dd6bb3aae2ee386ad16d5dc7be",
+          "max_channel_diff_vs_numpy": 0,
+          "pixels_differing_vs_numpy": 0,
+          "render": {
+            "median_ms": 15.344,
+            "min_ms": 14.863,
+            "samples_ms": [
+              15.344,
+              17.669,
+              14.863
+            ]
+          }
+        },
+        "rust_cached": {
+          "sha256": "a0845b6349772213249dc1d61f16ee7b4795d7dd6bb3aae2ee386ad16d5dc7be",
+          "max_channel_diff_vs_numpy": 0,
+          "pixels_differing_vs_numpy": 0,
+          "render": {
+            "median_ms": 63.392,
+            "min_ms": 60.265,
+            "samples_ms": [
+              65.176,
+              63.392,
+              60.265
+            ]
+          }
+        },
+        "cache_hits_during_proof": 5
+      }
+    },
+    "mixed_opaque_mask_blend_transmission": {
+      "objects": 5,
+      "vertices": 180,
+      "vertex_diff_numpy_vs_rust": {
+        "floats": 5616,
+        "differing": 0,
+        "max_abs_diff": 0.0
+      },
+      "packing": {
+        "numpy": {
+          "median_ms": 0.148,
+          "min_ms": 0.138,
+          "samples_ms": [
+            0.195,
+            0.155,
+            0.144,
+            0.143,
+            0.157,
+            0.143,
+            0.158,
+            0.144,
+            0.151,
+            0.168,
+            0.148,
+            0.14,
+            0.154,
+            0.144,
+            0.138,
+            0.145,
+            0.155,
+            0.148,
+            0.155,
+            0.141,
+            0.139
+          ]
+        },
+        "rust": {
+          "median_ms": 0.072,
+          "min_ms": 0.067,
+          "samples_ms": [
+            0.093,
+            0.073,
+            0.072,
+            0.072,
+            0.07,
+            0.076,
+            0.073,
+            0.068,
+            0.07,
+            0.074,
+            0.09,
+            0.072,
+            0.069,
+            0.082,
+            0.092,
+            0.07,
+            0.067,
+            0.072,
+            0.071,
+            0.067,
+            0.08
+          ],
+          "speedup_vs_numpy_median": 2.06,
+          "speedup_vs_numpy_min": 2.06
+        },
+        "rust_cached": {
+          "median_ms": 0.006,
+          "min_ms": 0.005,
+          "samples_ms": [
+            0.008,
+            0.006,
+            0.006,
+            0.016,
+            0.005,
+            0.006,
+            0.006,
+            0.005,
+            0.005,
+            0.006,
+            0.006,
+            0.005,
+            0.006,
+            0.005,
+            0.006,
+            0.006,
+            0.005,
+            0.006,
+            0.008,
+            0.005,
+            0.006
+          ],
+          "speedup_vs_numpy_median": 24.67,
+          "speedup_vs_numpy_min": 27.6
+        }
+      },
+      "pixels_480x270": {
+        "numpy": {
+          "sha256": "0a5f0da5984f2fecfea90f5b8180d3b1c3db61fa9857be7a233e79654dffb1e6",
+          "max_channel_diff_vs_numpy": 0,
+          "pixels_differing_vs_numpy": 0,
+          "render": {
+            "median_ms": 12.645,
+            "min_ms": 11.455,
+            "samples_ms": [
+              355.971,
+              11.455,
+              12.645
+            ]
+          }
+        },
+        "rust": {
+          "sha256": "0a5f0da5984f2fecfea90f5b8180d3b1c3db61fa9857be7a233e79654dffb1e6",
+          "max_channel_diff_vs_numpy": 0,
+          "pixels_differing_vs_numpy": 0,
+          "render": {
+            "median_ms": 11.855,
+            "min_ms": 11.361,
+            "samples_ms": [
+              12.197,
+              11.361,
+              11.855
+            ]
+          }
+        },
+        "rust_cached": {
+          "sha256": "0a5f0da5984f2fecfea90f5b8180d3b1c3db61fa9857be7a233e79654dffb1e6",
+          "max_channel_diff_vs_numpy": 0,
+          "pixels_differing_vs_numpy": 0,
+          "render": {
+            "median_ms": 11.149,
+            "min_ms": 10.743,
+            "samples_ms": [
+              10.743,
+              11.149,
+              59.039
+            ]
+          }
+        },
+        "cache_hits_during_proof": 5
+      }
+    }
+  },
+  "device": {
+    "GL_VENDOR": "Mesa",
+    "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+    "GL_MAX_TEXTURE_SIZE": 16384,
+    "GL_MAX_SAMPLES": 4
+  },
+  "loadavg_end": [
+    3.4912109375,
+    2.8974609375,
+    3.0849609375
+  ],
+  "geometry_stats": {
+    "rust_chunks": 21168,
+    "numpy_chunks": 19600,
+    "cache_hits": 104,
+    "cache_misses": 8
+  }
+}

@@ -1,0 +1,219 @@
+{
+  "wave": "wave16_breadth1",
+  "rows_candidate_flip": [
+    {
+      "parent": "Light color / kelvin",
+      "row": "kelvin to rgb",
+      "api": "kelvin_to_rgb",
+      "named_test": "test_bad_kelvin_explains",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Light color / kelvin",
+      "row": "warm redder than cool",
+      "api": "kelvin_to_rgb",
+      "named_test": "test_warm_is_redder_than_cool",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Light color / kelvin",
+      "row": "daylight near white",
+      "api": "kelvin_to_rgb",
+      "named_test": "test_daylight_near_white_and_hex",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Light color / kelvin",
+      "row": "linear vs srgb",
+      "api": "kelvin_to_linear_rgb/_srgb_to_linear",
+      "named_test": "test_linear_is_darker_than_srgb",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Procedural noise",
+      "row": "noise deterministic seed",
+      "api": "noise",
+      "named_test": "test_noise_deterministic_seeded_and_ranged",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Procedural noise",
+      "row": "noise range",
+      "api": "noise",
+      "named_test": "test_noise_deterministic_seeded_and_ranged",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Procedural noise",
+      "row": "tileable edges match",
+      "api": "noise(tileable=True)",
+      "named_test": "test_noise_tileable_edges_match",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Procedural noise",
+      "row": "noise scale octaves",
+      "api": "noise(scale,octaves)",
+      "named_test": "test_noise_deterministic_seeded_and_ranged",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Bezier curves",
+      "row": "cubic bezier midpoint",
+      "api": "cubic_bezier",
+      "named_test": "test_cubic_midpoint_known_value",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Bezier curves",
+      "row": "quadratic bezier",
+      "api": "quadratic_bezier",
+      "named_test": "test_endpoints_and_midpoint_quadratic",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Bezier curves",
+      "row": "curve tangent unit",
+      "api": "BezierCurve.tangent",
+      "named_test": "test_tangent_is_unit_and_points_along_curve",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Bezier curves",
+      "row": "split preserves shape",
+      "api": "BezierCurve.split",
+      "named_test": "test_split_meets_and_preserves_shape",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    }
+  ],
+  "row_count": 12,
+  "metrics": {
+    "kelvin": {
+      "temps": [
+        1900,
+        2700,
+        3200,
+        4300,
+        5600,
+        6500,
+        7500,
+        10000
+      ],
+      "rgb": {
+        "1900": [
+          1.0,
+          0.5167,
+          0.0
+        ],
+        "2700": [
+          1.0,
+          0.6538,
+          0.3428
+        ],
+        "3200": [
+          1.0,
+          0.7201,
+          0.4828
+        ],
+        "4300": [
+          1.0,
+          0.8353,
+          0.7031
+        ],
+        "5600": [
+          1.0,
+          0.9384,
+          0.8835
+        ],
+        "6500": [
+          1.0,
+          0.9965,
+          0.9806
+        ],
+        "7500": [
+          0.9014,
+          0.9209,
+          1.0
+        ],
+        "10000": [
+          0.791,
+          0.8552,
+          1.0
+        ]
+      },
+      "r_minus_b_monotonic_decreasing": true,
+      "warm_2700_r_minus_b": 0.6572,
+      "cool_7500_r_minus_b": -0.0986,
+      "daylight_6500_rgb": [
+        1.0,
+        0.9965,
+        0.9806
+      ],
+      "daylight_min_channel": 0.9806,
+      "srgb_3200": [
+        1.0,
+        0.7201,
+        0.4828
+      ],
+      "linear_3200": [
+        1.0,
+        0.4771,
+        0.1985
+      ]
+    },
+    "noise": {
+      "seed7_sha256_12": "abe2a0b1d9b1",
+      "same_seed_byte_identical": true,
+      "seed8_byte_diff_fraction": 0.9926,
+      "range_min": 0,
+      "range_max": 255,
+      "range_mean": 140.53,
+      "tileable_seam_step": 0,
+      "tileable_max_inner_step": 15,
+      "grad_energy_scale2_oct1": 2.826,
+      "grad_energy_scale10_oct1": 9.142,
+      "grad_energy_scale10_oct6": 14.072
+    },
+    "bezier": {
+      "cubic_midpoint": [
+        3.0,
+        3.0,
+        2.25
+      ],
+      "quadratic_midpoint": [
+        1.0,
+        1.0,
+        0.0
+      ],
+      "quadratic_degree": 2,
+      "tangent_norms": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tangent_midpoint": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "split_meet_point": [
+        2.112,
+        2.88,
+        2.16
+      ],
+      "split_length_error": 4.7966e-05,
+      "split_max_shape_deviation": 1.790180836524724e-15
+    }
+  },
+  "files": {
+    "kelvin": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_breadth1_kelvin.png",
+    "noise": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_breadth1_noise.png",
+    "bezier": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_breadth1_bezier.png",
+    "contact": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_breadth1_contact.png"
+  },
+  "checks_all_true": true,
+  "seconds": 0.52,
+  "note": "Candidates only; CHECKLIST-FINAL not edited. Recount decides."
+}

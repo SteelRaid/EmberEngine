@@ -1,0 +1,80 @@
+{
+  "jelly": {
+    "particles": 64,
+    "springs": 456,
+    "rest_height": 1.3,
+    "min_height": 0.833,
+    "min_volume_ratio": 0.998,
+    "settled_height": 1.13
+  },
+  "plastic": {
+    "elastic_height": 1.043,
+    "plastic_height": 0.781
+  },
+  "goal": {
+    "goal_dx": 1.5,
+    "centroid_dx": 1.5
+  },
+  "volume_preserve_min_ratio": {
+    "volume_off": 0.751,
+    "volume_on": 0.998
+  },
+  "soft_ball": {
+    "particles": 75,
+    "min_height": 1.122,
+    "settled_height": 1.525,
+    "centroid_z": 1.026
+  },
+  "hair": {
+    "calm": {
+      "mean_tip": [
+        -0.013,
+        -0.147,
+        0.936
+      ],
+      "tip_spread": 0.509
+    },
+    "wind": {
+      "mean_tip": [
+        0.46,
+        0.002,
+        1.002
+      ],
+      "tip_spread": 0.679
+    },
+    "clumped": {
+      "mean_tip": [
+        0.575,
+        0.244,
+        1.256
+      ],
+      "tip_spread": 0.396
+    },
+    "tubes": {
+      "strands": 192,
+      "vertices": 8832,
+      "faces": 16320
+    }
+  },
+  "determinism": {
+    "jelly_hash_run1": "d09d0b0a6fb885fb",
+    "jelly_hash_run2": "d09d0b0a6fb885fb"
+  },
+  "sheet": {
+    "path": "soft_hair.png",
+    "size": [
+      1920,
+      540
+    ],
+    "panels": [
+      "jelly cube t=0.00s h=1.30",
+      "jelly cube t=0.55s h=1.30",
+      "jelly cube t=0.85s h=1.03",
+      "elastic (teal) vs plastic dent (red)",
+      "soft ball draped on sphere",
+      "hair calm (guides+children tubes)",
+      "hair wind (guides+children tubes)",
+      "hair clumped (guides+children tubes)"
+    ]
+  }
+}

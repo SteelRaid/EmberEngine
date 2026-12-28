@@ -1,0 +1,1008 @@
+{
+  "wave": "wave19 A17 formats external fidelity",
+  "budget_predeclared": {
+    "wall_s_max": 180.0,
+    "peak_rss_mib_max": 700.0,
+    "freeze_heavy_before": "08:00 IST"
+  },
+  "models": {
+    "ceramic_vase_01": {
+      "author_licence": "James Ray Cock, Poly Haven, CC0 1.0",
+      "licence_record": "proof/wave18_a15ext_LICENSE.md",
+      "generator": "Khronos glTF Blender I/O v1.6.16",
+      "hashes_match_licence_record": true,
+      "vertices": 6590,
+      "faces": 10296,
+      "expected": [
+        6590,
+        10296
+      ],
+      "bounds_m": [
+        [
+          -0.10181723535060883,
+          0.00120898790191859,
+          -0.10181842744350433
+        ],
+        [
+          0.10181723535060883,
+          0.40147727727890015,
+          0.10181790590286255
+        ]
+      ],
+      "area_m2": 0.34651244931484565,
+      "signed_volume_m3": 0.0009630939598422424,
+      "images_in_bundle": [
+        "wave18_a15ext_ceramic_vase_01_nor_gl_1k.jpg",
+        "wave18_a15ext_ceramic_vase_01_diff_1k.jpg",
+        "wave18_a15ext_ceramic_vase_01_arm_1k.jpg"
+      ],
+      "material0_in": {
+        "name": "ceramic_vase_01",
+        "base_color": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "roughness": 1.0,
+        "emissive": [
+          0,
+          0,
+          0
+        ],
+        "alpha_mode": "OPAQUE",
+        "alpha_cutoff": 0.5,
+        "emissive_strength": 1.0,
+        "double_sided": true,
+        "has_base_color_texture": true
+      },
+      "independent_decode_exact": {
+        "positions": true,
+        "uvs": true,
+        "faces_order": true,
+        "bounds_eq_accessor_minmax": true,
+        "normal_import_renorm_max_err": 3.597598433791038e-05,
+        "raw_normal_len_min": 0.9999515517572208,
+        "raw_normal_len_max": 1.0,
+        "loaded_normal_len_err_max": 1.1102230246251565e-16
+      },
+      "roundtrips": {
+        "gltf": {
+          "file_bytes": 447551,
+          "roundtrip_s": 0.404,
+          "vertices": 6590,
+          "faces": 10296,
+          "soup_max_diff_m": 0.0,
+          "soup_exact_expected": true,
+          "bounds_max_err_m": 0.0,
+          "area_rel_err": 0.0,
+          "volume_rel_err": 0.0,
+          "normal_max_err": 3.7486722503921044e-08,
+          "uv_max_err": 0.0,
+          "preserved": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "materials": 1,
+          "material0": {
+            "name": "ceramic_vase_01",
+            "metallic": 1.0,
+            "roughness": 1.0,
+            "has_base_color_texture": false
+          },
+          "images_after": 0
+        },
+        "glb": {
+          "file_bytes": 335672,
+          "roundtrip_s": 0.472,
+          "vertices": 6590,
+          "faces": 10296,
+          "soup_max_diff_m": 0.0,
+          "soup_exact_expected": true,
+          "bounds_max_err_m": 0.0,
+          "area_rel_err": 0.0,
+          "volume_rel_err": 0.0,
+          "normal_max_err": 3.7486722503921044e-08,
+          "uv_max_err": 0.0,
+          "preserved": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "materials": 1,
+          "material0": {
+            "name": "ceramic_vase_01",
+            "metallic": 1.0,
+            "roughness": 1.0,
+            "has_base_color_texture": false
+          },
+          "images_after": 0
+        },
+        "obj": {
+          "file_bytes": 1182434,
+          "roundtrip_s": 0.798,
+          "vertices": 6590,
+          "faces": 10296,
+          "soup_max_diff_m": 4.999313463205368e-10,
+          "soup_exact_expected": false,
+          "bounds_max_err_m": 4.435043304829023e-10,
+          "area_rel_err": 2.1642787968816786e-10,
+          "volume_rel_err": 1.4113446852208042e-09,
+          "normal_max_err": 4.995971136789734e-10,
+          "uv_max_err": 5.000000136146099e-10,
+          "preserved": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "materials": 1,
+          "material0": {
+            "name": "ceramic_vase_01",
+            "metallic": 1.0,
+            "roughness": 1.0,
+            "has_base_color_texture": null
+          },
+          "images_after": null
+        },
+        "stl-binary": {
+          "file_bytes": 514884,
+          "roundtrip_s": 0.017,
+          "vertices": 30888,
+          "faces": 10296,
+          "soup_max_diff_m": 0.0,
+          "soup_exact_expected": true,
+          "bounds_max_err_m": 0.0,
+          "area_rel_err": 0.0,
+          "volume_rel_err": 0.0,
+          "normal_max_err": null,
+          "uv_max_err": null,
+          "preserved": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "materials": 0,
+          "material0": null,
+          "images_after": null
+        },
+        "stl-ascii": {
+          "file_bytes": 2399315,
+          "roundtrip_s": 0.671,
+          "vertices": 30888,
+          "faces": 10296,
+          "soup_max_diff_m": 4.999313463205368e-10,
+          "soup_exact_expected": false,
+          "bounds_max_err_m": 4.435043304829023e-10,
+          "area_rel_err": 2.1642787968816786e-10,
+          "volume_rel_err": 1.4113446852208042e-09,
+          "normal_max_err": null,
+          "uv_max_err": null,
+          "preserved": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "materials": 0,
+          "material0": null,
+          "images_after": null
+        },
+        "ply-ascii": {
+          "file_bytes": 830192,
+          "roundtrip_s": 0.368,
+          "vertices": 6590,
+          "faces": 10296,
+          "soup_max_diff_m": 4.999313463205368e-10,
+          "soup_exact_expected": false,
+          "bounds_max_err_m": 4.435043304829023e-10,
+          "area_rel_err": 2.1642787968816786e-10,
+          "volume_rel_err": 1.4113446852208042e-09,
+          "normal_max_err": 4.995971136789734e-10,
+          "uv_max_err": 5.000000136146099e-10,
+          "preserved": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "materials": 0,
+          "material0": null,
+          "images_after": null
+        },
+        "ply-binary": {
+          "file_bytes": 345013,
+          "roundtrip_s": 0.207,
+          "vertices": 6590,
+          "faces": 10296,
+          "soup_max_diff_m": 0.0,
+          "soup_exact_expected": true,
+          "bounds_max_err_m": 0.0,
+          "area_rel_err": 0.0,
+          "volume_rel_err": 0.0,
+          "normal_max_err": 2.9793355005303113e-08,
+          "uv_max_err": 0.0,
+          "preserved": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "materials": 0,
+          "material0": null,
+          "images_after": null
+        },
+        "dae": {
+          "file_bytes": 1110558,
+          "roundtrip_s": 0.685,
+          "vertices": 6590,
+          "faces": 10296,
+          "soup_max_diff_m": 4.999313463205368e-10,
+          "soup_exact_expected": false,
+          "bounds_max_err_m": 4.435043304829023e-10,
+          "area_rel_err": 2.1642787968816786e-10,
+          "volume_rel_err": 1.4113446852208042e-09,
+          "normal_max_err": 6.244571526536902e-10,
+          "uv_max_err": 5.000000136146099e-10,
+          "preserved": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "materials": 0,
+          "material0": null,
+          "images_after": null
+        },
+        "3ds": {
+          "file_bytes": 161521,
+          "roundtrip_s": 0.021,
+          "vertices": 6590,
+          "faces": 10296,
+          "soup_max_diff_m": 0.0,
+          "soup_exact_expected": true,
+          "bounds_max_err_m": 0.0,
+          "area_rel_err": 0.0,
+          "volume_rel_err": 0.0,
+          "normal_max_err": null,
+          "uv_max_err": null,
+          "preserved": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "materials": 0,
+          "material0": null,
+          "images_after": null
+        },
+        "x3d": {
+          "file_bytes": 840451,
+          "roundtrip_s": 0.512,
+          "vertices": 6590,
+          "faces": 10296,
+          "soup_max_diff_m": 4.999313463205368e-10,
+          "soup_exact_expected": false,
+          "bounds_max_err_m": 4.435043304829023e-10,
+          "area_rel_err": 2.1642787968816786e-10,
+          "volume_rel_err": 1.4113446852208042e-09,
+          "normal_max_err": 4.995971136789734e-10,
+          "uv_max_err": 5.000000136146099e-10,
+          "preserved": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "materials": 0,
+          "material0": null,
+          "images_after": null
+        },
+        "usda": {
+          "file_bytes": 964663,
+          "roundtrip_s": 3.197,
+          "vertices": 6590,
+          "faces": 10296,
+          "soup_max_diff_m": 4.999313463205368e-10,
+          "soup_exact_expected": false,
+          "bounds_max_err_m": 4.435043304829023e-10,
+          "area_rel_err": 2.1642787968816786e-10,
+          "volume_rel_err": 1.4113446852208042e-09,
+          "normal_max_err": 6.244571526536902e-10,
+          "uv_max_err": 5.000000136146099e-10,
+          "preserved": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "materials": 1,
+          "material0": {
+            "name": "ceramic_vase_01",
+            "metallic": 1.0,
+            "roughness": 1.0,
+            "has_base_color_texture": null
+          },
+          "images_after": null
+        },
+        "usdz": {
+          "file_bytes": 964896,
+          "roundtrip_s": 3.716,
+          "vertices": 6590,
+          "faces": 10296,
+          "soup_max_diff_m": 4.999313463205368e-10,
+          "soup_exact_expected": false,
+          "bounds_max_err_m": 4.435043304829023e-10,
+          "area_rel_err": 2.1642787968816786e-10,
+          "volume_rel_err": 1.4113446852208042e-09,
+          "normal_max_err": 6.244571526536902e-10,
+          "uv_max_err": 5.000000136146099e-10,
+          "preserved": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "materials": 1,
+          "material0": {
+            "name": "ceramic_vase_01",
+            "metallic": 1.0,
+            "roughness": 1.0,
+            "has_base_color_texture": null
+          },
+          "images_after": null
+        },
+        "off": {
+          "file_bytes": 672365,
+          "roundtrip_s": 0.308,
+          "vertices": 6590,
+          "faces": 10296,
+          "soup_max_diff_m": 4.999313463205368e-10,
+          "soup_exact_expected": false,
+          "bounds_max_err_m": 4.435043304829023e-10,
+          "area_rel_err": 2.1642787968816786e-10,
+          "volume_rel_err": 1.4113446852208042e-09,
+          "normal_max_err": 4.995971136789734e-10,
+          "uv_max_err": null,
+          "preserved": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "materials": 0,
+          "material0": null,
+          "images_after": null
+        },
+        "fbx-binary": {
+          "file_bytes": 836212,
+          "roundtrip_s": 1.011,
+          "vertices": 6590,
+          "faces": 10296,
+          "soup_max_diff_m": 0.0,
+          "soup_exact_expected": true,
+          "bounds_max_err_m": 0.0,
+          "area_rel_err": 0.0,
+          "volume_rel_err": 0.0,
+          "normal_max_err": 1.1102230246251565e-16,
+          "uv_max_err": 0.0,
+          "preserved": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "materials": 1,
+          "material0": {
+            "name": "ceramic_vase_01",
+            "metallic": 0.0,
+            "roughness": 1.0,
+            "has_base_color_texture": null
+          },
+          "images_after": null
+        },
+        "fbx-ascii": {
+          "file_bytes": 1524769,
+          "roundtrip_s": 3.422,
+          "vertices": 6590,
+          "faces": 10296,
+          "soup_max_diff_m": 0.0,
+          "soup_exact_expected": true,
+          "bounds_max_err_m": 0.0,
+          "area_rel_err": 0.0,
+          "volume_rel_err": 0.0,
+          "normal_max_err": 1.1102230246251565e-16,
+          "uv_max_err": 0.0,
+          "preserved": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "materials": 1,
+          "material0": {
+            "name": "ceramic_vase_01",
+            "metallic": 0.0,
+            "roughness": 1.0,
+            "has_base_color_texture": null
+          },
+          "images_after": null
+        },
+        "abc": {
+          "file_bytes": 402913,
+          "roundtrip_s": 0.503,
+          "vertices": 6590,
+          "faces": 10296,
+          "soup_max_diff_m": 0.0,
+          "soup_exact_expected": true,
+          "bounds_max_err_m": 0.0,
+          "area_rel_err": 0.0,
+          "volume_rel_err": 0.0,
+          "normal_max_err": 3.7486722503921044e-08,
+          "uv_max_err": 0.0,
+          "preserved": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "materials": 0,
+          "material0": null,
+          "images_after": null
+        }
+      }
+    },
+    "barrel_03": {
+      "author_licence": "Serhii Khromov, Poly Haven, CC0 1.0",
+      "licence_record": "proof/wave18_a06ext_LICENSE.md",
+      "generator": "Khronos glTF Blender I/O v1.6.16",
+      "hashes_match_licence_record": true,
+      "vertices": 1126,
+      "faces": 1473,
+      "expected": [
+        1126,
+        1473
+      ],
+      "bounds_m": [
+        [
+          -0.31697171926498413,
+          -1.1793932941372987e-07,
+          -0.31929945945739746
+        ],
+        [
+          0.3169717788696289,
+          0.9304735064506531,
+          0.3193000555038452
+        ]
+      ],
+      "area_m2": 2.5530380565117117,
+      "signed_volume_m3": 0.26148463629475865,
+      "images_in_bundle": [
+        "textures/barrel_03_nor_gl_1k.jpg",
+        "textures/barrel_03_diff_1k.jpg",
+        "textures/barrel_03_arm_1k.jpg"
+      ],
+      "material0_in": {
+        "name": "barrel_03",
+        "base_color": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallic": 1.0,
+        "roughness": 1.0,
+        "emissive": [
+          0,
+          0,
+          0
+        ],
+        "alpha_mode": "OPAQUE",
+        "alpha_cutoff": 0.5,
+        "emissive_strength": 1.0,
+        "double_sided": true,
+        "has_base_color_texture": true
+      },
+      "independent_decode_exact": {
+        "positions": true,
+        "uvs": true,
+        "faces_order": true,
+        "bounds_eq_accessor_minmax": true,
+        "normal_import_renorm_max_err": 1.0807840278292957e-07,
+        "raw_normal_len_min": 0.9999998669422188,
+        "raw_normal_len_max": 1.0000001131255314,
+        "loaded_normal_len_err_max": 2.220446049250313e-16
+      },
+      "roundtrips": {
+        "gltf": {
+          "file_bytes": 73220,
+          "roundtrip_s": 0.083,
+          "vertices": 1126,
+          "faces": 1473,
+          "soup_max_diff_m": 0.0,
+          "soup_exact_expected": true,
+          "bounds_max_err_m": 0.0,
+          "area_rel_err": 0.0,
+          "volume_rel_err": 0.0,
+          "normal_max_err": 3.792312630590544e-08,
+          "uv_max_err": 0.0,
+          "preserved": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "materials": 1,
+          "material0": {
+            "name": "barrel_03",
+            "metallic": 1.0,
+            "roughness": 1.0,
+            "has_base_color_texture": false
+          },
+          "images_after": 0
+        },
+        "glb": {
+          "file_bytes": 54916,
+          "roundtrip_s": 0.074,
+          "vertices": 1126,
+          "faces": 1473,
+          "soup_max_diff_m": 0.0,
+          "soup_exact_expected": true,
+          "bounds_max_err_m": 0.0,
+          "area_rel_err": 0.0,
+          "volume_rel_err": 0.0,
+          "normal_max_err": 3.792312630590544e-08,
+          "uv_max_err": 0.0,
+          "preserved": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "materials": 1,
+          "material0": {
+            "name": "barrel_03",
+            "metallic": 1.0,
+            "roughness": 1.0,
+            "has_base_color_texture": false
+          },
+          "images_after": 0
+        },
+        "obj": {
+          "file_bytes": 176615,
+          "roundtrip_s": 0.098,
+          "vertices": 1126,
+          "faces": 1473,
+          "soup_max_diff_m": 4.996032476611845e-10,
+          "soup_exact_expected": false,
+          "bounds_max_err_m": 4.961547839243963e-10,
+          "area_rel_err": 8.181528550109284e-10,
+          "volume_rel_err": 8.65883241184753e-10,
+          "normal_max_err": 4.995479863101338e-10,
+          "uv_max_err": 4.99450703017601e-10,
+          "preserved": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "materials": 1,
+          "material0": {
+            "name": "barrel_03",
+            "metallic": 1.0,
+            "roughness": 1.0,
+            "has_base_color_texture": null
+          },
+          "images_after": null
+        },
+        "stl-binary": {
+          "file_bytes": 73734,
+          "roundtrip_s": 0.001,
+          "vertices": 4419,
+          "faces": 1473,
+          "soup_max_diff_m": 0.0,
+          "soup_exact_expected": true,
+          "bounds_max_err_m": 0.0,
+          "area_rel_err": 0.0,
+          "volume_rel_err": 0.0,
+          "normal_max_err": null,
+          "uv_max_err": null,
+          "preserved": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "materials": 0,
+          "material0": null,
+          "images_after": null
+        },
+        "stl-ascii": {
+          "file_bytes": 332772,
+          "roundtrip_s": 0.095,
+          "vertices": 4419,
+          "faces": 1473,
+          "soup_max_diff_m": 4.996032476611845e-10,
+          "soup_exact_expected": false,
+          "bounds_max_err_m": 4.961547839243963e-10,
+          "area_rel_err": 8.181528550109284e-10,
+          "volume_rel_err": 8.65883241184753e-10,
+          "normal_max_err": null,
+          "uv_max_err": null,
+          "preserved": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "materials": 0,
+          "material0": null,
+          "images_after": null
+        },
+        "ply-ascii": {
+          "file_bytes": 131764,
+          "roundtrip_s": 0.104,
+          "vertices": 1126,
+          "faces": 1473,
+          "soup_max_diff_m": 4.996032476611845e-10,
+          "soup_exact_expected": false,
+          "bounds_max_err_m": 4.961547839243963e-10,
+          "area_rel_err": 8.181528550109284e-10,
+          "volume_rel_err": 8.65883241184753e-10,
+          "normal_max_err": 4.995479863101338e-10,
+          "uv_max_err": 4.99450703017601e-10,
+          "preserved": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "materials": 0,
+          "material0": null,
+          "images_after": null
+        },
+        "ply-binary": {
+          "file_bytes": 55465,
+          "roundtrip_s": 0.03,
+          "vertices": 1126,
+          "faces": 1473,
+          "soup_max_diff_m": 0.0,
+          "soup_exact_expected": true,
+          "bounds_max_err_m": 0.0,
+          "area_rel_err": 0.0,
+          "volume_rel_err": 0.0,
+          "normal_max_err": 2.974279311729333e-08,
+          "uv_max_err": 0.0,
+          "preserved": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "materials": 0,
+          "material0": null,
+          "images_after": null
+        },
+        "dae": {
+          "file_bytes": 166137,
+          "roundtrip_s": 0.147,
+          "vertices": 1126,
+          "faces": 1473,
+          "soup_max_diff_m": 4.996032476611845e-10,
+          "soup_exact_expected": false,
+          "bounds_max_err_m": 4.961547839243963e-10,
+          "area_rel_err": 8.181528550109284e-10,
+          "volume_rel_err": 8.65883241184753e-10,
+          "normal_max_err": 5.705762251562163e-10,
+          "uv_max_err": 4.99450703017601e-10,
+          "preserved": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "materials": 0,
+          "material0": null,
+          "images_after": null
+        },
+        "3ds": {
+          "file_bytes": 25349,
+          "roundtrip_s": 0.005,
+          "vertices": 1126,
+          "faces": 1473,
+          "soup_max_diff_m": 0.0,
+          "soup_exact_expected": true,
+          "bounds_max_err_m": 0.0,
+          "area_rel_err": 0.0,
+          "volume_rel_err": 0.0,
+          "normal_max_err": null,
+          "uv_max_err": null,
+          "preserved": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "materials": 0,
+          "material0": null,
+          "images_after": null
+        },
+        "x3d": {
+          "file_bytes": 133201,
+          "roundtrip_s": 0.082,
+          "vertices": 1126,
+          "faces": 1473,
+          "soup_max_diff_m": 4.996032476611845e-10,
+          "soup_exact_expected": false,
+          "bounds_max_err_m": 4.961547839243963e-10,
+          "area_rel_err": 8.181528550109284e-10,
+          "volume_rel_err": 8.65883241184753e-10,
+          "normal_max_err": 4.995479863101338e-10,
+          "uv_max_err": 4.99450703017601e-10,
+          "preserved": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "materials": 0,
+          "material0": null,
+          "images_after": null
+        },
+        "usda": {
+          "file_bytes": 154353,
+          "roundtrip_s": 0.285,
+          "vertices": 1126,
+          "faces": 1473,
+          "soup_max_diff_m": 4.996032476611845e-10,
+          "soup_exact_expected": false,
+          "bounds_max_err_m": 4.961547839243963e-10,
+          "area_rel_err": 8.181528550109284e-10,
+          "volume_rel_err": 8.65883241184753e-10,
+          "normal_max_err": 5.705762251562163e-10,
+          "uv_max_err": 4.99450703017601e-10,
+          "preserved": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "materials": 1,
+          "material0": {
+            "name": "barrel_03",
+            "metallic": 1.0,
+            "roughness": 1.0,
+            "has_base_color_texture": null
+          },
+          "images_after": null
+        },
+        "usdz": {
+          "file_bytes": 154502,
+          "roundtrip_s": 0.308,
+          "vertices": 1126,
+          "faces": 1473,
+          "soup_max_diff_m": 4.996032476611845e-10,
+          "soup_exact_expected": false,
+          "bounds_max_err_m": 4.961547839243963e-10,
+          "area_rel_err": 8.181528550109284e-10,
+          "volume_rel_err": 8.65883241184753e-10,
+          "normal_max_err": 5.705762251562163e-10,
+          "uv_max_err": 4.99450703017601e-10,
+          "preserved": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "materials": 1,
+          "material0": {
+            "name": "barrel_03",
+            "metallic": 1.0,
+            "roughness": 1.0,
+            "has_base_color_texture": null
+          },
+          "images_after": null
+        },
+        "off": {
+          "file_bytes": 104628,
+          "roundtrip_s": 0.017,
+          "vertices": 1126,
+          "faces": 1473,
+          "soup_max_diff_m": 4.996032476611845e-10,
+          "soup_exact_expected": false,
+          "bounds_max_err_m": 4.961547839243963e-10,
+          "area_rel_err": 8.181528550109284e-10,
+          "volume_rel_err": 8.65883241184753e-10,
+          "normal_max_err": 4.995479863101338e-10,
+          "uv_max_err": null,
+          "preserved": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "materials": 0,
+          "material0": null,
+          "images_after": null
+        },
+        "fbx-binary": {
+          "file_bytes": 133550,
+          "roundtrip_s": 0.27,
+          "vertices": 1126,
+          "faces": 1473,
+          "soup_max_diff_m": 0.0,
+          "soup_exact_expected": true,
+          "bounds_max_err_m": 0.0,
+          "area_rel_err": 0.0,
+          "volume_rel_err": 0.0,
+          "normal_max_err": 2.220446049250313e-16,
+          "uv_max_err": 0.0,
+          "preserved": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "materials": 1,
+          "material0": {
+            "name": "barrel_03",
+            "metallic": 0.0,
+            "roughness": 1.0,
+            "has_base_color_texture": null
+          },
+          "images_after": null
+        },
+        "fbx-ascii": {
+          "file_bytes": 237692,
+          "roundtrip_s": 0.392,
+          "vertices": 1126,
+          "faces": 1473,
+          "soup_max_diff_m": 0.0,
+          "soup_exact_expected": true,
+          "bounds_max_err_m": 0.0,
+          "area_rel_err": 0.0,
+          "volume_rel_err": 0.0,
+          "normal_max_err": 2.220446049250313e-16,
+          "uv_max_err": 0.0,
+          "preserved": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "materials": 1,
+          "material0": {
+            "name": "barrel_03",
+            "metallic": 0.0,
+            "roughness": 1.0,
+            "has_base_color_texture": null
+          },
+          "images_after": null
+        },
+        "abc": {
+          "file_bytes": 65021,
+          "roundtrip_s": 0.084,
+          "vertices": 1126,
+          "faces": 1473,
+          "soup_max_diff_m": 0.0,
+          "soup_exact_expected": true,
+          "bounds_max_err_m": 0.0,
+          "area_rel_err": 0.0,
+          "volume_rel_err": 0.0,
+          "normal_max_err": 3.792312630590544e-08,
+          "uv_max_err": 0.0,
+          "preserved": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "materials": 0,
+          "material0": null,
+          "images_after": null
+        }
+      }
+    }
+  },
+  "checks": {
+    "ceramic_vase_01_hashes": true,
+    "ceramic_vase_01_counts": true,
+    "ceramic_vase_01_independent_decode_exact": true,
+    "ceramic_vase_01_all16_faces_kept": true,
+    "ceramic_vase_01_binary_soup_exact": true,
+    "ceramic_vase_01_text_soup_le_1e-8m": true,
+    "ceramic_vase_01_area_volume_rel_le_1e-6": true,
+    "ceramic_vase_01_preserved_table_as_measured": true,
+    "ceramic_vase_01_normal_uv_err_le_1e-6_where_kept": true,
+    "ceramic_vase_01_texture_images_dropped_everywhere": true,
+    "barrel_03_hashes": true,
+    "barrel_03_counts": true,
+    "barrel_03_independent_decode_exact": true,
+    "barrel_03_all16_faces_kept": true,
+    "barrel_03_binary_soup_exact": true,
+    "barrel_03_text_soup_le_1e-8m": true,
+    "barrel_03_area_volume_rel_le_1e-6": true,
+    "barrel_03_preserved_table_as_measured": true,
+    "barrel_03_normal_uv_err_le_1e-6_where_kept": true,
+    "barrel_03_texture_images_dropped_everywhere": true,
+    "chain_drift_le_1e-8m": true,
+    "refusals_all_format_unavailable": true,
+    "wall_within_budget": true,
+    "peak_rss_within_budget": true,
+    "freeze_heavy_before_0800_ist": true
+  },
+  "chain_vase_obj_glb_usda_fbx_plybin_dae": [
+    {
+      "step": "obj",
+      "vertices": 6590,
+      "faces": 10296,
+      "soup_max_diff_vs_external_m": 4.999313463205368e-10
+    },
+    {
+      "step": "glb",
+      "vertices": 6590,
+      "faces": 10296,
+      "soup_max_diff_vs_external_m": 0.0
+    },
+    {
+      "step": "usda",
+      "vertices": 6590,
+      "faces": 10296,
+      "soup_max_diff_vs_external_m": 4.999313463205368e-10
+    },
+    {
+      "step": "fbx",
+      "vertices": 6590,
+      "faces": 10296,
+      "soup_max_diff_vs_external_m": 4.999313463205368e-10
+    },
+    {
+      "step": "ply",
+      "vertices": 6590,
+      "faces": 10296,
+      "soup_max_diff_vs_external_m": 0.0
+    },
+    {
+      "step": "dae",
+      "vertices": 6590,
+      "faces": 10296,
+      "soup_max_diff_vs_external_m": 4.999313463205368e-10
+    }
+  ],
+  "refusals": [
+    {
+      "file": "x.blend",
+      "result": "FormatUnavailable",
+      "message": "Blender import needs an external library (trimesh + blender); install: install Blender and export gl"
+    },
+    {
+      "file": "x.usdc",
+      "result": "FormatUnavailable",
+      "message": "USD binary (USDC) import needs an external library (pxr (usd-core)); install: pip install usd-core."
+    },
+    {
+      "file": "x.abc",
+      "result": "FormatUnavailable",
+      "message": "HDF5-flavour Alembic import needs an external library (alembic); install: pip install alembic, or co"
+    }
+  ],
+  "measured": {
+    "wall_s": 33.3,
+    "peak_rss_mib": 163.3,
+    "started_ist": "2026-12-28T04:54:49+05:30",
+    "finished_ist": "2026-12-28T04:55:22+05:30"
+  },
+  "all_checks_pass": true,
+  "honest_limits": [
+    "External truth = 2 Poly Haven CC0 glTF bundles (Blender-exported); no Blender/pxr/trimesh/assimp binary here, so re-exported files are verified by Ashen's own reader + canonical soup maths, not by a third-party importer. FBX/Alembic SDK interop unverified.",
+    "Texture images (diffuse/normal/ARM, 3 per bundle) dropped by every re-export incl. glTF/GLB; material factors only.",
+    "DAE/PLY/ABC/X3D/OFF/STL/3DS carry no material in this subset; STL+3DS drop normals+UVs; OFF drops UVs; FBX metallic 1->0.",
+    "BVH excluded (skeleton-only, these are meshes); .blend/USDC/HDF5-Alembic refused, never faked.",
+    "Soup diff is order-independent geometry only; vertex order / index identity legitimately changes in OBJ/DAE/FBX/STL."
+  ]
+}

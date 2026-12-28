@@ -1,0 +1,22 @@
+[package]
+name = "wave16_rust_formats"
+version = "1.0.0"
+edition = "2021"
+description = "Wave16 PyO3 bridge: binary STL load/save hot path for ashen_easy formats.py"
+license = "MIT OR Apache-2.0"
+
+[lib]
+name = "_wave16_rust_formats"
+crate-type = ["cdylib"]
+
+[dependencies]
+# Same pin as contrib/ashen_rust/crates/ashen_rust_py. abi3 so one
+# build serves CPython >= 3.10; extension-module so it links no libpython.
+pyo3 = { version = "0.25", features = ["extension-module", "abi3-py310"] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+# panic=abort intentionally NOT set: PyO3 needs unwinding across FFI.
+strip = true

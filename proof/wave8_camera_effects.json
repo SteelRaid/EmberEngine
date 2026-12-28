@@ -1,0 +1,71 @@
+{
+  "scene": {
+    "size": [
+      480,
+      270
+    ],
+    "focus_m": 8.46476936340332,
+    "sphere_median_depth_m": {
+      "2": 12.75232219696045,
+      "3": 10.343793869018555,
+      "4": 8.46476936340332,
+      "5": 6.672940254211426,
+      "6": 4.670252799987793
+    },
+    "spheres": {
+      "2": {
+        "depth_m": 12.75232219696045,
+        "coc_radius_px": 3.5029623801248673
+      },
+      "3": {
+        "depth_m": 10.343793869018555,
+        "coc_radius_px": 1.8926392931340332
+      },
+      "4": {
+        "depth_m": 8.46476936340332,
+        "coc_radius_px": 0.0
+      },
+      "5": {
+        "depth_m": 6.672940254211426,
+        "coc_radius_px": 2.7976579595313136
+      },
+      "6": {
+        "depth_m": 4.670252799987793,
+        "coc_radius_px": 8.465085109517302
+      }
+    }
+  },
+  "coc_px_at_480w_f1.4_135mm": {
+    "3": 37.95734646974461,
+    "5": 14.439414630580334,
+    "8.46": 0.011747225703188697,
+    "12": 6.1387757286881355,
+    "30": 14.958000168374733,
+    "60": 17.89774164827013
+  },
+  "dof_limits": {
+    "near_m": 8.310556158846774,
+    "far_m": 8.624814032525022,
+    "hyperfocal_m": 449.0266256157636,
+    "focus_m": 8.46476936340332,
+    "f_stop": 1.4,
+    "focal_length_mm": 135.0,
+    "coc_mm": 0.029
+  },
+  "ground_truth": {
+    "constant_image_max_err": 7.327471962526033e-15,
+    "impulse_streak_px": 11,
+    "impulse_energy": 0.9999999999999999,
+    "frames_average_max_err": 0.0,
+    "bokeh_kernel_sum": 1.0
+  },
+  "timing_s": {
+    "dof_480x270": 0.7886419839996961,
+    "motion_480x270": 0.21746482999969885
+  },
+  "limits": [
+    "DOF single depth layer: no disocclusion reconstruction behind blurred foreground (coverage-normalised scatter)",
+    "velocity motion blur assumes linear motion; motion_blur_frames is the rotation/deformation reference",
+    "sky depth clamped to 60m for DOF in this proof"
+  ]
+}

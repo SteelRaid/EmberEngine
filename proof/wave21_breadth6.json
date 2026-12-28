@@ -1,0 +1,255 @@
+{
+  "wave": "wave21_breadth6",
+  "baseline_breadth": 481,
+  "candidate_flip_to": 493,
+  "excluded": "wave21 breadth1/2/3 + all earlier breadth flips; row names absent from proof/*breadth*.json",
+  "rows": [
+    {
+      "parent": "Format registry",
+      "row": "native counts 14 import 14 export 2 external",
+      "api": "wave21_breadth6.format_registry",
+      "metrics": {
+        "native_import": 14,
+        "native_export": 14,
+        "external": 2,
+        "external_names": [
+          "USD binary (USDC)",
+          "Blender"
+        ],
+        "native_extensions": [
+          "3ds",
+          "abc",
+          "bvh",
+          "dae",
+          "fbx",
+          "glb",
+          "gltf",
+          "obj",
+          "off",
+          "ply",
+          "stl",
+          "usda",
+          "usdz",
+          "x3d"
+        ]
+      },
+      "proof_png": "wave21_breadth6_01_format_registry.png",
+      "named_test": "test_wave21_format_registry_native_counts",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Format detection",
+      "row": "magic sniff overrides wrong extension",
+      "api": "wave21_breadth6.magic_sniff",
+      "metrics": {
+        "file": "actually_glb.obj",
+        "detected": "glb",
+        "vertices": 8,
+        "faces": 12,
+        "bounds": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            1.0,
+            1.0
+          ]
+        ]
+      },
+      "proof_png": "wave21_breadth6_02_magic_sniff.png",
+      "named_test": "test_wave21_magic_sniff_overrides_extension",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "OBJ import",
+      "row": "quad negative indices groups",
+      "api": "wave21_breadth6.obj_quad",
+      "metrics": {
+        "vertices": 4,
+        "faces": 2,
+        "groups": [
+          "Quad"
+        ],
+        "normals": 4
+      },
+      "proof_png": "wave21_breadth6_03_obj_quad.png",
+      "named_test": "test_wave21_obj_quad_negative_indices_groups",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "BVH motion capture",
+      "row": "skeleton and motion",
+      "api": "wave21_breadth6.bvh_skeleton",
+      "metrics": {
+        "kind": "skeleton",
+        "joints": 3,
+        "channels": 9,
+        "motion_frames": 2,
+        "root": [
+          0.0,
+          100.0,
+          0.0
+        ],
+        "tip": [
+          0.0,
+          120.0,
+          0.0
+        ]
+      },
+      "proof_png": "wave21_breadth6_04_bvh_skeleton.png",
+      "named_test": "test_wave21_bvh_skeleton_and_motion",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Batch queue",
+      "row": "resume recovers running and missing done",
+      "api": "wave21_breadth6.batch_resume",
+      "metrics": {
+        "pending_after_resume": [
+          "a",
+          "b"
+        ],
+        "done_kept": [
+          "c"
+        ],
+        "total": 3
+      },
+      "proof_png": "wave21_breadth6_05_batch_resume.png",
+      "named_test": "test_wave21_batch_resume_recovers",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Batch queue",
+      "row": "output collision refused",
+      "api": "wave21_breadth6.batch_collision",
+      "metrics": {
+        "deduped_id_same": true,
+        "total_after_dedupe": 1,
+        "collision_error": "output '/tmp/tmpacfhmv78/row06/a.mp4' is already queued by job 'a-e7e5da23' with different"
+      },
+      "proof_png": "wave21_breadth6_06_batch_collision.png",
+      "named_test": "test_wave21_batch_output_collision_refused",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "ffmpeg mux builder",
+      "row": "still image duration and loudnorm flags",
+      "api": "wave21_breadth6.mux_still_normalize",
+      "metrics": {
+        "still_error": "a single still image needs duration_s",
+        "loop": true,
+        "duration_flag": "5",
+        "overwrite": true,
+        "loudnorm": "loudnorm=I=-14:TP=-1:LRA=11"
+      },
+      "proof_png": "wave21_breadth6_07_mux_still_loudnorm.png",
+      "named_test": "test_wave21_mux_still_duration_loudnorm_flags",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Output plan / catalogue",
+      "row": "plan json and describe catalogue",
+      "api": "wave21_breadth6.output_plan_catalogue",
+      "metrics": {
+        "plan_width": 2160,
+        "plan_frames": 1800,
+        "presets": [
+          "film",
+          "film_4k",
+          "film_60",
+          "shorts",
+          "shorts_4k",
+          "square"
+        ],
+        "looks": [
+          "cinematic",
+          "clean",
+          "glow",
+          "neon_glow",
+          "soft_glow",
+          "vignette"
+        ]
+      },
+      "proof_png": "wave21_breadth6_08_output_plan_catalogue.png",
+      "named_test": "test_wave21_output_plan_json_describe_catalogue",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Timeline timecode",
+      "row": "timecode round trip",
+      "api": "wave21_breadth6.timecode_roundtrip",
+      "metrics": {
+        "frame": 2712,
+        "timecode": "00:01:30:12",
+        "fps24_cases": {
+          "0": "00:00:00:00",
+          "24": "00:00:01:00",
+          "1464": "00:01:01:00"
+        }
+      },
+      "proof_png": "wave21_breadth6_09_timecode_roundtrip.png",
+      "named_test": "test_wave21_timeline_timecode_round_trip",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Timeline strips",
+      "row": "gaps detection",
+      "api": "wave21_breadth6.timeline_gaps",
+      "metrics": {
+        "gaps": [
+          {
+            "channel": 2,
+            "frame_start": 10,
+            "end_frame": 30,
+            "duration_frames": 20
+          }
+        ],
+        "duration_frames": 40
+      },
+      "proof_png": "wave21_breadth6_10_timeline_gaps.png",
+      "named_test": "test_wave21_timeline_gaps_detection",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Audio ducking",
+      "row": "ducking sidechain filter",
+      "api": "wave21_breadth6.ducking_filter",
+      "metrics": {
+        "threshold_linear": 0.1,
+        "filter": "sidechaincompress=threshold=0.100000:ratio=8:attack=20:release=300:makeup=1.000000:link=average:detection=rms:knee=1"
+      },
+      "proof_png": "wave21_breadth6_11_ducking_filter.png",
+      "named_test": "test_wave21_audio_ducking_sidechain_filter",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    },
+    {
+      "parent": "Markers / chapters",
+      "row": "youtube chapters sorted",
+      "api": "wave21_breadth6.marker_chapters",
+      "metrics": {
+        "markers": [
+          "Intro",
+          "Later"
+        ],
+        "youtube": [
+          "00:00 Intro",
+          "01:05 Later"
+        ],
+        "ffmetadata_start_ms": 65000
+      },
+      "proof_png": "wave21_breadth6_12_marker_chapters.png",
+      "named_test": "test_wave21_marker_youtube_chapters_sorted",
+      "prior_status": "API+TEST, NO INSPECTED PROOF"
+    }
+  ],
+  "row_count": 12,
+  "checks_all_true": true,
+  "contact_png": "wave21_breadth6_contact.png",
+  "checklist_final_edited": false,
+  "generated_ist": "2026-12-28T06:23:16+05:30",
+  "freeze_ist": "07:40",
+  "seconds": 1.61
+}

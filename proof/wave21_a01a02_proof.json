@@ -1,0 +1,218 @@
+{
+ "wave": "wave21",
+ "agent": "A01/A02",
+ "scene": "canal lock-keeper's yard (unseen)",
+ "subs_targeted": [
+  "A01 sub2",
+  "A01 sub3",
+  "A01 sub4",
+  "A01 sub5",
+  "A01 sub6",
+  "A02 sub2",
+  "A02 sub4",
+  "A02 sub5",
+  "A02 sub6"
+ ],
+ "checks": {
+  "scene": {
+   "name": "Wave21LockYard",
+   "lighting": "morning",
+   "objects": 33,
+   "meshes": 32,
+   "collections": 1,
+   "vertices": 10872,
+   "faces": 17436,
+   "material_slots": 32,
+   "uv_layers": 31,
+   "hidden_objects": 0,
+   "hidden_collections": 0,
+   "active_camera": "Camera",
+   "modifiers": 0,
+   "libraries": 0,
+   "linked_objects": 0,
+   "evaluated": 32,
+   "hierarchy": [
+    "Camera",
+    "WallL",
+    "WallR",
+    "Water",
+    "Towpath",
+    "GateL",
+    "GateR",
+    "Bollard0",
+    "BollardB0",
+    "Bollard1",
+    "BollardB1",
+    "Bollard2",
+    "BollardB2",
+    "Plinth",
+    "Crate1",
+    "Crate2",
+    "Barrel",
+    "Post0",
+    "Post1",
+    "Post2",
+    "Post3",
+    "Canopy",
+    "Stool",
+    "BrassPot",
+    "CartBed",
+    "Wheel0",
+    "Wheel1",
+    "Wheel2",
+    "Wheel3",
+    "Beacon",
+    "CartLoad",
+    "FlagPole",
+    "Flag"
+   ]
+  },
+  "stool": {
+   "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/models/wooden_stool_02/wooden_stool_02_1k.gltf",
+   "format": "gltf",
+   "vertices": 6299,
+   "faces": 11146,
+   "uv_corners": 33438,
+   "textured": true,
+   "local_bounds": [
+    [
+     -0.13258856534957886,
+     -0.09156365320086479,
+     0.0
+    ],
+    [
+     0.13258856534957886,
+     0.09156365320086479,
+     0.18192848344915546
+    ]
+   ],
+   "height_m": 0.1819
+  },
+  "pot": {
+   "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a19_library/models/brass_pot_01/brass_pot_01_1k.gltf",
+   "format": "gltf",
+   "vertices": 2250,
+   "faces": 3760,
+   "uv_corners": 11280,
+   "textured": true,
+   "local_bounds": [
+    [
+     -0.15097282826900482,
+     -0.15084629505872726,
+     0.0
+    ],
+    [
+     0.15097282826900482,
+     0.15084629505872726,
+     0.29094765486661345
+    ]
+   ],
+   "height_m": 0.2909
+  },
+  "smoothness": {
+   "frames": 91,
+   "fps": 30,
+   "duration_s": 3.0,
+   "max_speed_m_s": 11.628,
+   "max_accel_m_s2": 17.808,
+   "max_jerk_m_s3": 336.452,
+   "mean_jerk_m_s3": 42.82,
+   "max_view_step_deg": 2.5818,
+   "mean_view_step_deg": 1.2121,
+   "eye_travel_m": 15.835
+  },
+  "hero_pose": {
+   "eye": [
+    5.6,
+    -6.4,
+    3.7
+   ],
+   "target": [
+    -0.2,
+    -0.1,
+    1.0
+   ],
+   "fov": 42.0,
+   "at_t_s": 1.0
+  },
+  "canopy_normals": {
+   "faces": 1040,
+   "max_naive_error_deg": 65.96,
+   "mean_naive_error_deg": 44.453,
+   "scale": [
+    1.6,
+    0.78,
+    0.34
+   ]
+  },
+  "canopy_bounds_delta": 0.0,
+  "apply_origin_diff": [
+   0,
+   0
+  ],
+  "imported_off_diff": [
+   17997,
+   141
+  ],
+  "grade_off_diff": [
+   232487,
+   51
+  ],
+  "save_load_diff": [
+   0,
+   0
+  ],
+  "save_load_sha256": [
+   "9a6773b49c4c848a",
+   "9a6773b49c4c848a"
+  ],
+  "scene_file_bytes": 5211392,
+  "motion": {
+   "frames": 91,
+   "fps": 30,
+   "duration_s": 3.0,
+   "size": [
+    1920,
+    1080
+   ],
+   "wall_s": 389.57,
+   "s_per_frame": 4.281,
+   "mp4_bytes": 1598649,
+   "first_last_diff_px": 1441353,
+   "flag_max_vertex_step_m": 0.2663,
+   "flag_mean_vertex_step_m": 0.1517,
+   "cart_travel_m": 5.009,
+   "resumed_frames": true
+  },
+  "million_tri": {
+   "triangles": 999698,
+   "vertices_expanded": 2999094,
+   "build_s": 0.58,
+   "render_720p_s": 7.6,
+   "total_s": 8.18,
+   "unique_colors": 1285
+  },
+  "hero_unique_colors": 16834
+ },
+ "budget": {
+  "motion_1080p_s": 389.57,
+  "motion_budget_s": 900,
+  "million_tri_s": 8.18,
+  "million_tri_budget_s": 300,
+  "wall_s": 61.59,
+  "wall_budget_s": 1500,
+  "peak_rss_mib": 1176.4,
+  "rss_budget_mib": 1600,
+  "within_budget": true
+ },
+ "started_ist": "2026-12-28T06:38:03.935998+05:30",
+ "finished_ist": "2026-12-28T06:39:05.524043+05:30",
+ "finished_before_0715_ist": true,
+ "limits": [
+  "flat face shading in build_core: imported stool/pot detail is real geometry+diffuse texture, faceted up close, no normal/ARM maps sampled in raster",
+  "1M-tri leg is a numpy heightfield through core GL (not SceneGraph indexed mesh, whose Python expansion is the bottleneck); shadows on, single material",
+  "cloth flag is one XPBD flag, no self-collision claim",
+  "grade is CPU compositor ColorBalance+Vignette per frame",
+  "camera track target is the animated cart Track; no real-footage tracking (A20 owns that)"
+ ]
+}

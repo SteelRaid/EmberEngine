@@ -1,0 +1,122 @@
+{
+  "budget_predeclared": {
+    "width": 1280,
+    "height": 720,
+    "max_wall_s": 300.0,
+    "max_peak_rss_mib": 1536.0,
+    "min_cloth_verts": 1200,
+    "min_liquid_particles": 10000,
+    "min_hair_strands": 2000,
+    "min_cloth_hair_sim_s": 2.0,
+    "min_liquid_sim_s": 1.2
+  },
+  "resolution": [
+    1280,
+    720
+  ],
+  "wall_s": 74.08,
+  "peak_rss_mib": 1187.9,
+  "timings": {
+    "cloth_sim_s": 6.8,
+    "liquid_sim_surface_s": 15.34,
+    "hair_sim_groom_s": 13.98,
+    "pbr_render_s": 27.68,
+    "hair_foam_raster_s": 9.59
+  },
+  "cloth": {
+    "verts": 1519,
+    "faces": 2880,
+    "constraints": {
+      "structural": 2958,
+      "shear": 2880,
+      "bend": 2878
+    },
+    "pinned": 31,
+    "self_collision": true,
+    "sim_s": 2.4999999999999996,
+    "mean_strain": 0.027510061636969927,
+    "max_strain": 0.9501361581199786,
+    "bounds": [
+      [
+        -2.45,
+        -0.16138096893186765,
+        1.2699053000413922
+      ],
+      [
+        -0.5316313184984075,
+        0.6841278487068893,
+        3.325
+      ]
+    ]
+  },
+  "liquid": {
+    "particles": 15774,
+    "sim_s": 1.3333333333333288,
+    "divergence_rms": 4.845071938826174e-05,
+    "max_speed": 2.7481505917966547,
+    "foam": {
+      "foam": 2554,
+      "spray": 21,
+      "bubble": 2474,
+      "total": 5049,
+      "spawned": {
+        "foam": 415,
+        "spray": 72,
+        "bubble": 4562
+      },
+      "converted_spray_to_foam": 51,
+      "converted_bubble_to_foam": 2088,
+      "mean_speed": 0.711100676794168,
+      "time": 1.3333333333333335
+    },
+    "surface": {
+      "vertices": 11570,
+      "faces": 23136,
+      "volume": 0.7534544728468421,
+      "area": 8.259312907513618,
+      "bbox_min": [
+        -0.008233452212894076,
+        -0.012311133427246554,
+        -0.015126847673018787
+      ],
+      "bbox_max": [
+        2.2096419345615157,
+        1.5125601509431517,
+        0.6430653484547219
+      ],
+      "watertight": true
+    },
+    "surface_components": 2,
+    "surface_dropped_faces": 228
+  },
+  "hair": {
+    "guides": 260,
+    "segments": 16,
+    "strands_rendered": 5460,
+    "sim_s": 2.4999999999999996,
+    "coverage_px": 14677,
+    "coverage_frac": 0.0159
+  },
+  "image": {
+    "unique_colours": 24296,
+    "clipped_frac": 0.0,
+    "mean": [
+      131.7,
+      136.5,
+      143.7
+    ]
+  },
+  "checks": {
+    "resolution_720p": true,
+    "wall_in_budget": true,
+    "rss_in_budget": true,
+    "cloth_scale": true,
+    "liquid_scale": true,
+    "liquid_watertight": true,
+    "hair_scale": true,
+    "hair_coverage": true,
+    "sim_time": true,
+    "finite_strain": true
+  },
+  "all_checks_pass": true
+}

@@ -1,0 +1,129 @@
+{
+  "summary": {
+    "nla": {
+      "layers": [
+        "travel",
+        "stride",
+        "leap",
+        "life"
+      ],
+      "strips": [
+        "travel",
+        "stride",
+        "leap_meta",
+        "breath",
+        "muted_spike"
+      ],
+      "duration": 4.0
+    },
+    "drivers": [
+      "Orb.props.glow",
+      "Hero.props.jet",
+      "Chest.scale.x",
+      "Drone.location.x",
+      "Drone.location.y",
+      "Drone.location.z",
+      "Drone.rotation.z",
+      "Beacon.props.path_u",
+      "Beacon.props.energy",
+      "Antenna.props.signal"
+    ],
+    "driver_types": {
+      "Orb.props.glow": "scripted",
+      "Hero.props.jet": "scripted",
+      "Chest.scale.x": "scripted",
+      "Drone.location.x": "scripted",
+      "Drone.location.y": "scripted",
+      "Drone.location.z": "scripted",
+      "Drone.rotation.z": "scripted",
+      "Beacon.props.path_u": "scripted",
+      "Beacon.props.energy": "scripted",
+      "Antenna.props.signal": "average"
+    },
+    "constraints": {
+      "Beacon": [
+        "beacon_path"
+      ],
+      "Hero": [
+        "hero_floor",
+        "hero_limits",
+        "hero_pitch_limit"
+      ],
+      "Head": [
+        "head_track",
+        "head_limits"
+      ],
+      "ArmR": [
+        "charge_raise"
+      ],
+      "Antenna": [
+        "antenna_action"
+      ],
+      "Orb": [
+        "orb_in_hand",
+        "orb_floor"
+      ],
+      "Drone": [
+        "drone_leash",
+        "drone_altitude",
+        "drone_track"
+      ],
+      "Jetpack": [
+        "jetpack_child"
+      ],
+      "Tether": [
+        "tether_stretch"
+      ]
+    },
+    "constraint_count": 15
+  },
+  "duration_s": 4.0,
+  "fps": 12,
+  "device": {
+    "GL_VENDOR": "Mesa",
+    "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+    "GL_MAX_TEXTURE_SIZE": "16384",
+    "GL_MAX_SAMPLES": "4"
+  },
+  "budget": {
+    "eval_ms_mean": 13.978,
+    "render_ms_mean": 992.2,
+    "peak_rss_mb": 497.7,
+    "wall_s": 76.2,
+    "caps": {
+      "eval_ms_mean_max": 50.0,
+      "render_ms_mean_max": 4000.0,
+      "peak_rss_mb_max": 1200.0
+    }
+  },
+  "apex_t": 2.3333333333333335,
+  "checks": {
+    "hero_1280x720": true,
+    "contact_1920x720": true,
+    "motion_frames": 49,
+    "motion_duration_s": 4.083333,
+    "charge_peak": 0.9615,
+    "charge_peaks_at_apex": true,
+    "leap_height_m": 0.824,
+    "crouch_depth_m": -0.282,
+    "muted_strip_never_leaks": true,
+    "orb_in_hand_max_err_m": 0.0,
+    "orb_exact": true,
+    "glow_at_apex": 2.754,
+    "jet_at_apex": 1.865,
+    "armr_transformation_at_apex_deg": -32.69,
+    "drone_altitude_min": 1.85,
+    "drone_altitude_floor_holds": true,
+    "ablation_mean_abs_diff": {
+      "no_nla": 5.756,
+      "no_drivers": 1.843,
+      "no_constraints": 2.261
+    },
+    "every_system_reaches_pixels": true,
+    "hero_unique_colours": 1472,
+    "finished_ist": "2026-12-28T05:00:36.833524+05:30",
+    "freeze_heavy_before_0800_ist": true,
+    "budget_within_caps": true
+  }
+}

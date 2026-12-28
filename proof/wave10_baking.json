@@ -1,0 +1,115 @@
+{
+  "scene": {
+    "target": "wavy grid 14x14 segments, bump 0.35, UV island inset 6%",
+    "occluder": "box 1.15x1.15x0.5 at (-0.35,0.30,0.80)",
+    "size": [
+      256,
+      256
+    ],
+    "ao_samples": 32,
+    "margin": 6
+  },
+  "ground_truth": {
+    "coverage": 0.77935791015625,
+    "coverage_expected": 0.7744,
+    "flat_normal_max_err": 0.0,
+    "decoded_normal_unit_max_err": 1.1920928955078125e-07,
+    "normal_rg_std": 0.025573154911398888,
+    "ao_under_box_mean": 0.6064048409461975,
+    "ao_open_corner_mean": 0.985107421875,
+    "ao_no_occluder": 1.0,
+    "combined_formula_max_err": 9.896688879518223e-08,
+    "diffuse_std": 0.20091110467910767,
+    "roughness_min": 0.23999999463558197,
+    "roughness_max": 0.8799999952316284,
+    "roughness_std": 0.22655072808265686,
+    "roughness_matte_orange_mean": 0.8419581055641174,
+    "roughness_polished_blue_mean": 0.2638629972934723,
+    "roughness_source": "vertex",
+    "orm_channels_exact": true,
+    "specular_combined_smooth_r0.08": 74.0633316040039,
+    "specular_combined_matte_r0.95": 0.7583532333374023,
+    "margin_ring_filled": true,
+    "far_corner_black": true
+  },
+  "stats": {
+    "coverage": 0.77935791015625,
+    "covered_texels": 51076,
+    "diffuse": {
+      "min": 0.15000000596046448,
+      "max": 0.8500000238418579,
+      "mean": 0.45830515027046204,
+      "std": 0.20091110467910767
+    },
+    "normal": {
+      "min": 0.392081618309021,
+      "max": 1.0,
+      "mean": 0.6662691831588745,
+      "std": 0.23598279058933258
+    },
+    "ao": {
+      "min": 0.4375,
+      "max": 1.0,
+      "mean": 0.7671704888343811,
+      "std": 0.14274385571479797
+    },
+    "roughness": {
+      "min": 0.23999999463558197,
+      "max": 0.8799999952316284,
+      "mean": 0.5610849261283875,
+      "std": 0.22655072808265686
+    },
+    "combined": {
+      "min": 0.043355848640203476,
+      "max": 0.9732229113578796,
+      "mean": 0.30881041288375854,
+      "std": 0.17225399613380432
+    }
+  },
+  "metadata": {
+    "size": [
+      256,
+      256
+    ],
+    "types": [
+      "diffuse",
+      "normal",
+      "ao",
+      "roughness",
+      "combined"
+    ],
+    "ao_samples": 32,
+    "ao_distance": null,
+    "occluder_triangles": 12,
+    "include_self": false,
+    "margin": 6,
+    "overlap_texels": 226,
+    "light_dir": [
+      0.45058614322726115,
+      0.35045588917675863,
+      0.8210680832141203
+    ],
+    "ambient": 0.22,
+    "roughness_source": "vertex",
+    "specular": 0.0
+  },
+  "timing_s": {
+    "bake_256_all_four_32ao": 6.524227671000062
+  },
+  "files": {
+    "diffuse": "wave10_bake_diffuse.png",
+    "normal": "wave10_bake_normal.png",
+    "ao": "wave10_bake_ao.png",
+    "roughness": "wave10_bake_roughness.png",
+    "combined": "wave10_bake_combined.png",
+    "orm": "wave10_bake_orm.png"
+  },
+  "limits": [
+    "self-bake only: no cage / selected-to-active high-to-low projection; normals are the target's interpolated normals in the geometric tangent frame",
+    "combined = one directional light + ambient, no GI bounces",
+    "diffuse = vertex/face/base colour, not a shader graph",
+    "roughness = vertex/face/material/scalar data, not a shader graph; no metallic bake (orm() takes metallic as input)",
+    "specular combined is opt-in (specular>0); default combined has no glossy term",
+    "overlapping UV islands: last face wins (counted in metadata)"
+  ]
+}

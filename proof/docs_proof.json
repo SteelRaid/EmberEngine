@@ -1,0 +1,46 @@
+{
+  "docs": {
+    "CHEAT_SHEET.md": {
+      "python_blocks_run": 6,
+      "render_blocks_compile_checked": 1,
+      "bytes": 14983
+    },
+    "EXAMPLES.md": {
+      "python_blocks_run": 7,
+      "render_blocks_compile_checked": 1,
+      "bytes": 8947
+    }
+  },
+  "ok": true,
+  "modules_named": 55,
+  "examples": {
+    "map_short": {
+      "objects": 23,
+      "mesh_parts": 24,
+      "lighting": "noon",
+      "camera": "top",
+      "check_ok": true
+    },
+    "film_shot": {
+      "objects": 18,
+      "mesh_parts": 27,
+      "lighting": "dramatic",
+      "camera": "low",
+      "check_ok": true
+    },
+    "product": {
+      "objects": 10,
+      "mesh_parts": 11,
+      "lighting": "studio",
+      "camera": "close",
+      "check_ok": true
+    },
+    "city": {
+      "objects": 51,
+      "mesh_parts": 52,
+      "lighting": "morning",
+      "camera": "wide",
+      "check_ok": true
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "nv": 150000,
+  "nf": 100000,
+  "ni": 10000,
+  "rows": [
+    {
+      "path": "pack15 150000v",
+      "python_ms": 21.731,
+      "rust_ms": 0.31,
+      "speedup": 70.1
+    },
+    {
+      "path": "pack15_transformed 150000v (main _geometry)",
+      "python_ms": 113.866,
+      "rust_ms": 1.405,
+      "speedup": 81.04
+    },
+    {
+      "path": "expand_indexed 100000 tris",
+      "python_ms": 31.901,
+      "rust_ms": 0.879,
+      "speedup": 36.29
+    },
+    {
+      "path": "pack_instances 10000 (inv+det+svd)",
+      "python_ms": 194.01,
+      "rust_ms": 0.861,
+      "speedup": 225.33
+    },
+    {
+      "path": "visible_mask 10000",
+      "python_ms": 0.277,
+      "rust_ms": 0.059,
+      "speedup": 4.69
+    },
+    {
+      "path": "glb_blob struct.pack 150000v/100000f",
+      "python_ms": 505.381,
+      "rust_ms": 0.384,
+      "speedup": 1316.1
+    },
+    {
+      "path": "glb_blob numpy-tobytes 150000v/100000f (best py)",
+      "python_ms": 0.688,
+      "rust_ms": 0.384,
+      "speedup": 1.79
+    },
+    {
+      "path": "binary_stl write 100000 tris",
+      "python_ms": 2591.886,
+      "rust_ms": 0.802,
+      "speedup": 3231.78
+    },
+    {
+      "path": "binary_stl parse 100000 tris",
+      "python_ms": 1088.841,
+      "rust_ms": 0.222,
+      "speedup": 4904.69
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "method": "interleaved rotating order, moving camera, median",
+  "width": 640,
+  "height": 360,
+  "rounds_per_mode": 6,
+  "device": {
+    "GL_VENDOR": "Mesa",
+    "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+    "GL_MAX_TEXTURE_SIZE": 16384,
+    "GL_MAX_SAMPLES": 4
+  },
+  "scene": {
+    "objects": 6679,
+    "groups": 705,
+    "vertices_expanded": 444132,
+    "transparent_instances": 120,
+    "core_upload_bytes_per_frame_estimate": 53295840
+  },
+  "modes": {
+    "core": {
+      "median_ms": 1161.37,
+      "min_ms": 1088.67,
+      "mean_ms": 1155.72,
+      "samples_ms": [
+        1196.11,
+        1126.63,
+        1220.84,
+        1088.67,
+        1100.68,
+        1201.35
+      ]
+    },
+    "instanced": {
+      "median_ms": 985.44,
+      "min_ms": 904.99,
+      "mean_ms": 972.58,
+      "samples_ms": [
+        904.99,
+        1013.52,
+        977.82,
+        1015.7,
+        930.39,
+        993.07
+      ]
+    },
+    "hybrid": {
+      "median_ms": 862.88,
+      "min_ms": 812.16,
+      "mean_ms": 869.58,
+      "samples_ms": [
+        862.58,
+        904.31,
+        824.24,
+        951.03,
+        812.16,
+        863.18
+      ]
+    }
+  },
+  "speedup_vs_core": {
+    "instanced": 1.179,
+    "hybrid": 1.346
+  },
+  "pixel_diff_vs_core": {
+    "instanced": {
+      "max_channel": 28,
+      "pixels_over_2": 39,
+      "pixels_total": 230400
+    },
+    "hybrid": {
+      "max_channel": 28,
+      "pixels_over_2": 44,
+      "pixels_total": 230400
+    }
+  },
+  "steady_state": {
+    "hybrid": {
+      "allocations": 0,
+      "upload_bytes": 878112,
+      "draw_calls": 28,
+      "batch_draw_calls": 12,
+      "instances_drawn": 11580,
+      "vertices_drawn": 700416,
+      "instances_total": 6679,
+      "culled_main": 3693,
+      "culled_shadow": 3642,
+      "culled_mirror": 3788,
+      "batch_build_ms": 0.0,
+      "compile_ms": 9.287855999900785,
+      "groups": 705,
+      "batches": 3,
+      "depth_batches": 3,
+      "batched_instances": 701,
+      "instanced_groups": 4,
+      "transparent_instances": 120,
+      "render_ms": 826.0147809996852
+    },
+    "instanced_only": {
+      "allocations": 0,
+      "upload_bytes": 878112,
+      "draw_calls": 2809,
+      "batch_draw_calls": 0,
+      "instances_drawn": 11569,
+      "vertices_drawn": 700020,
+      "instances_total": 6679,
+      "culled_main": 3693,
+      "culled_shadow": 3642,
+      "culled_mirror": 3799,
+      "batch_build_ms": 0.0,
+      "compile_ms": 9.26073600021482,
+      "groups": 705,
+      "batches": 0,
+      "depth_batches": 0,
+      "batched_instances": 0,
+      "instanced_groups": 705,
+      "transparent_instances": 120,
+      "render_ms": 950.4663090001486
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+ "author": "wave17 procedural (CC0-style)",
+ "bounciness": 0.05,
+ "footprint_r": 0.34,
+ "friction": 0.7,
+ "height": 3.4,
+ "license": "CC0-1.0",
+ "mass": 38.0,
+ "parts": 6,
+ "source_uri": "external://cc0-pack/forest/pine_detailed.obj",
+ "triangles": 208,
+ "version": "1.2",
+ "vertices": 116
+}

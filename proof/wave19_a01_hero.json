@@ -1,0 +1,82 @@
+{
+ "pillar_faces": 72,
+ "shell_faces": 160,
+ "shell_closed": true,
+ "vase_faces": 160,
+ "carved_volume": 1.759,
+ "describe": {
+  "name": "Wave19A01Hero",
+  "lighting": "morning",
+  "objects": 17,
+  "meshes": 14,
+  "collections": 5,
+  "vertices": 1248,
+  "faces": 982,
+  "material_slots": 14,
+  "uv_layers": 14,
+  "hidden_objects": 0,
+  "hidden_collections": 0,
+  "active_camera": "Camera",
+  "modifiers": 18,
+  "libraries": 2,
+  "linked_objects": 4,
+  "evaluated": 15,
+  "hierarchy": [
+   "Camera",
+   "ArrayStep",
+   "Pillar",
+   "Tower",
+   "Shell",
+   "VaseProfile",
+   "Carved",
+   "Cutter",
+   "CastCube",
+   "LatticeBox",
+   "Exploded",
+   "Cage",
+   "Post",
+   "Globe",
+   "Post.001",
+   "Globe.001",
+   "LampInstance"
+  ]
+ },
+ "libraries": {
+  "LampWest": {
+   "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a01_library.scene.json",
+   "source_collection": "LampKit",
+   "local_collection": "LampWest",
+   "objects": 2,
+   "file_exists": true,
+   "overrides": 1
+  },
+  "LampEast": {
+   "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave19_a01_library.scene.json",
+   "source_collection": "LampKit",
+   "local_collection": "LampEast",
+   "objects": 2,
+   "file_exists": true,
+   "overrides": 1
+  }
+ },
+ "evaluated": [
+  "Pillar",
+  "Tower",
+  "Shell",
+  "VaseProfile",
+  "Carved",
+  "CastCube",
+  "LatticeBox",
+  "Exploded",
+  "Cage",
+  "Post",
+  "Globe",
+  "Post.001",
+  "Globe.001",
+  "LampInstance/Post.001",
+  "LampInstance/Globe.001"
+ ],
+ "diff_pixels_over_16": 113226,
+ "hero_unique_colors": 4030,
+ "seconds": 67.42
+}

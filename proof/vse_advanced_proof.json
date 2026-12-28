@@ -1,0 +1,727 @@
+{
+  "feature": "A18 VSE/timeline advanced 720p edited sequence",
+  "budget_predeclared": {
+    "width": 1280,
+    "height": 720,
+    "fps": 30,
+    "duration_s": 12.0,
+    "frames": 360,
+    "render_wall_s_max": 120.0,
+    "total_wall_s_max": 240.0,
+    "peak_rss_self_mib_max": 512.0,
+    "peak_rss_child_mib_max": 1024.0,
+    "peak_rss_self_plus_child_mib_max": 1280.0,
+    "output_bytes_max": 30000000
+  },
+  "measured": {
+    "prep_s": 52.92,
+    "render_wall_s": 67.17,
+    "total_wall_s": 158.19,
+    "peak_rss_mib": {
+      "self": 123.2,
+      "child_max": 948.4,
+      "self_plus_child": 1071.6
+    },
+    "rss_method": "resource.getrusage ru_maxrss; child_max is largest single ffmpeg child, self_plus_child is a conservative sum",
+    "output_bytes": 4480873,
+    "unique_colours_t5.5": 88886
+  },
+  "sources": {
+    "note": "movie clips pan/zoom-generated in temp dir from existing proof stills; edit measured from encoded MP4",
+    "stills": {
+      "clip_a": "hero_advanced_final.png",
+      "clip_b": "advanced_hero_unseen_1080p.png",
+      "clip_c": "proof_a03_hero_1080p.png",
+      "clip_d": "pbr_hero.png",
+      "pip": "multilight_gl_720p.png"
+    }
+  },
+  "timeline": {
+    "name": "vse_advanced",
+    "fps": 30.0,
+    "width": 1280,
+    "height": 720,
+    "duration_frames": 360,
+    "duration_seconds": 12.0,
+    "strips": [
+      {
+        "name": "voice",
+        "kind": "sound",
+        "channel": 1,
+        "frame_start": 0,
+        "duration_frames": 360,
+        "end_frame": 360,
+        "source": "/tmp/ashen_vse_adv_sry0v6ds/voice.wav",
+        "trim_start_frames": 0,
+        "source_duration_frames": null,
+        "speed": 1.0,
+        "opacity": 1.0,
+        "blend": "alpha_over",
+        "mute": false,
+        "locked": false,
+        "audio": {
+          "role": "voice",
+          "volume_db": 0.0,
+          "pan": 0.0,
+          "fade_in_frames": 8,
+          "fade_out_frames": 15,
+          "mute": false,
+          "sample_rate": 48000,
+          "channels": 2,
+          "bass_db": 2.0,
+          "treble_db": 0.0,
+          "reverb": 0.15,
+          "pitch_semitones": 0.0,
+          "volume_keyframes": []
+        },
+        "offset_x": 0,
+        "offset_y": 0,
+        "scale": 1.0,
+        "rotation_deg": 0.0,
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "saturation": 1.0,
+        "hue_deg": 0.0,
+        "meta": {}
+      },
+      {
+        "name": "a_hero",
+        "kind": "movie",
+        "channel": 2,
+        "frame_start": 0,
+        "duration_frames": 120,
+        "end_frame": 120,
+        "source": "/tmp/ashen_vse_adv_sry0v6ds/a.mp4",
+        "trim_start_frames": 0,
+        "source_duration_frames": null,
+        "speed": 1.0,
+        "opacity": 1.0,
+        "blend": "alpha_over",
+        "mute": false,
+        "locked": false,
+        "audio": null,
+        "offset_x": 0,
+        "offset_y": 0,
+        "scale": 1.0,
+        "rotation_deg": 0.0,
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "saturation": 1.0,
+        "hue_deg": 0.0,
+        "meta": {}
+      },
+      {
+        "name": "b_unseen",
+        "kind": "movie",
+        "channel": 2,
+        "frame_start": 90,
+        "duration_frames": 120,
+        "end_frame": 210,
+        "source": "/tmp/ashen_vse_adv_sry0v6ds/b.mp4",
+        "trim_start_frames": 0,
+        "source_duration_frames": null,
+        "speed": 1.0,
+        "opacity": 1.0,
+        "blend": "alpha_over",
+        "mute": false,
+        "locked": false,
+        "audio": null,
+        "offset_x": 0,
+        "offset_y": 0,
+        "scale": 1.0,
+        "rotation_deg": 0.0,
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "saturation": 1.0,
+        "hue_deg": 0.0,
+        "meta": {}
+      },
+      {
+        "name": "c_observatory",
+        "kind": "movie",
+        "channel": 2,
+        "frame_start": 180,
+        "duration_frames": 120,
+        "end_frame": 300,
+        "source": "/tmp/ashen_vse_adv_sry0v6ds/c.mp4",
+        "trim_start_frames": 30,
+        "source_duration_frames": null,
+        "speed": 1.5,
+        "opacity": 1.0,
+        "blend": "alpha_over",
+        "mute": false,
+        "locked": false,
+        "audio": null,
+        "offset_x": 0,
+        "offset_y": 0,
+        "scale": 1.0,
+        "rotation_deg": 0.0,
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "saturation": 1.0,
+        "hue_deg": 0.0,
+        "meta": {}
+      },
+      {
+        "name": "d_pbr",
+        "kind": "movie",
+        "channel": 2,
+        "frame_start": 270,
+        "duration_frames": 90,
+        "end_frame": 360,
+        "source": "/tmp/ashen_vse_adv_sry0v6ds/d.mp4",
+        "trim_start_frames": 0,
+        "source_duration_frames": null,
+        "speed": 1.0,
+        "opacity": 1.0,
+        "blend": "alpha_over",
+        "mute": false,
+        "locked": false,
+        "audio": null,
+        "offset_x": 0,
+        "offset_y": 0,
+        "scale": 1.0,
+        "rotation_deg": 0.0,
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "saturation": 1.0,
+        "hue_deg": 0.0,
+        "meta": {}
+      },
+      {
+        "name": "music",
+        "kind": "sound",
+        "channel": 4,
+        "frame_start": 0,
+        "duration_frames": 360,
+        "end_frame": 360,
+        "source": "/tmp/ashen_vse_adv_sry0v6ds/music.wav",
+        "trim_start_frames": 0,
+        "source_duration_frames": null,
+        "speed": 1.0,
+        "opacity": 1.0,
+        "blend": "alpha_over",
+        "mute": false,
+        "locked": false,
+        "audio": {
+          "role": "music",
+          "volume_db": -18.0,
+          "pan": 0.0,
+          "fade_in_frames": 15,
+          "fade_out_frames": 0,
+          "mute": false,
+          "sample_rate": 48000,
+          "channels": 2,
+          "bass_db": 0.0,
+          "treble_db": 0.0,
+          "reverb": 0.0,
+          "pitch_semitones": 0.0,
+          "volume_keyframes": [
+            [
+              0,
+              -18.0
+            ],
+            [
+              315,
+              -18.0
+            ],
+            [
+              360,
+              -36.0
+            ]
+          ]
+        },
+        "offset_x": 0,
+        "offset_y": 0,
+        "scale": 1.0,
+        "rotation_deg": 0.0,
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "saturation": 1.0,
+        "hue_deg": 0.0,
+        "meta": {}
+      },
+      {
+        "name": "grade_multiply",
+        "kind": "color",
+        "channel": 5,
+        "frame_start": 240,
+        "duration_frames": 60,
+        "end_frame": 300,
+        "source": "#B0B0B0",
+        "trim_start_frames": 0,
+        "source_duration_frames": null,
+        "speed": 1.0,
+        "opacity": 0.5,
+        "blend": "multiply",
+        "mute": false,
+        "locked": false,
+        "audio": null,
+        "offset_x": 0,
+        "offset_y": 0,
+        "scale": 1.0,
+        "rotation_deg": 0.0,
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "saturation": 1.0,
+        "hue_deg": 0.0,
+        "meta": {}
+      },
+      {
+        "name": "text",
+        "kind": "text",
+        "channel": 6,
+        "frame_start": 15,
+        "duration_frames": 75,
+        "end_frame": 90,
+        "source": "ASHEN VSE 720p",
+        "trim_start_frames": 0,
+        "source_duration_frames": null,
+        "speed": 1.0,
+        "opacity": 1.0,
+        "blend": "alpha_over",
+        "mute": false,
+        "locked": false,
+        "audio": null,
+        "offset_x": 0,
+        "offset_y": 0,
+        "scale": 1.0,
+        "rotation_deg": 0.0,
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "saturation": 1.0,
+        "hue_deg": 0.0,
+        "meta": {}
+      },
+      {
+        "name": "text_2",
+        "kind": "text",
+        "channel": 6,
+        "frame_start": 278,
+        "duration_frames": 75,
+        "end_frame": 353,
+        "source": "WIPE - GAMMA - PiP - DUCKING",
+        "trim_start_frames": 0,
+        "source_duration_frames": null,
+        "speed": 1.0,
+        "opacity": 1.0,
+        "blend": "alpha_over",
+        "mute": false,
+        "locked": false,
+        "audio": null,
+        "offset_x": 0,
+        "offset_y": 0,
+        "scale": 1.0,
+        "rotation_deg": 0.0,
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "saturation": 1.0,
+        "hue_deg": 0.0,
+        "meta": {}
+      },
+      {
+        "name": "pip",
+        "kind": "image",
+        "channel": 7,
+        "frame_start": 135,
+        "duration_frames": 90,
+        "end_frame": 225,
+        "source": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/multilight_gl_720p.png",
+        "trim_start_frames": 0,
+        "source_duration_frames": null,
+        "speed": 1.0,
+        "opacity": 1.0,
+        "blend": "alpha_over",
+        "mute": false,
+        "locked": false,
+        "audio": null,
+        "offset_x": 400,
+        "offset_y": -220,
+        "scale": 0.32,
+        "rotation_deg": 0.0,
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "saturation": 1.0,
+        "hue_deg": 0.0,
+        "meta": {}
+      },
+      {
+        "name": "sfx_wipe1",
+        "kind": "sound",
+        "channel": 8,
+        "frame_start": 90,
+        "duration_frames": 15,
+        "end_frame": 105,
+        "source": "/tmp/ashen_vse_adv_sry0v6ds/sfx.wav",
+        "trim_start_frames": 0,
+        "source_duration_frames": null,
+        "speed": 1.0,
+        "opacity": 1.0,
+        "blend": "alpha_over",
+        "mute": false,
+        "locked": false,
+        "audio": {
+          "role": "sfx",
+          "volume_db": -14.0,
+          "pan": -0.5,
+          "fade_in_frames": 0,
+          "fade_out_frames": 0,
+          "mute": false,
+          "sample_rate": 48000,
+          "channels": 2,
+          "bass_db": 0.0,
+          "treble_db": 0.0,
+          "reverb": 0.0,
+          "pitch_semitones": 0.0,
+          "volume_keyframes": []
+        },
+        "offset_x": 0,
+        "offset_y": 0,
+        "scale": 1.0,
+        "rotation_deg": 0.0,
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "saturation": 1.0,
+        "hue_deg": 0.0,
+        "meta": {}
+      },
+      {
+        "name": "sfx_wipe2",
+        "kind": "sound",
+        "channel": 8,
+        "frame_start": 270,
+        "duration_frames": 15,
+        "end_frame": 285,
+        "source": "/tmp/ashen_vse_adv_sry0v6ds/sfx.wav",
+        "trim_start_frames": 0,
+        "source_duration_frames": null,
+        "speed": 1.0,
+        "opacity": 1.0,
+        "blend": "alpha_over",
+        "mute": false,
+        "locked": false,
+        "audio": {
+          "role": "sfx",
+          "volume_db": -14.0,
+          "pan": 0.5,
+          "fade_in_frames": 0,
+          "fade_out_frames": 0,
+          "mute": false,
+          "sample_rate": 48000,
+          "channels": 2,
+          "bass_db": 0.0,
+          "treble_db": 0.0,
+          "reverb": 0.0,
+          "pitch_semitones": 0.0,
+          "volume_keyframes": []
+        },
+        "offset_x": 0,
+        "offset_y": 0,
+        "scale": 1.0,
+        "rotation_deg": 0.0,
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "saturation": 1.0,
+        "hue_deg": 0.0,
+        "meta": {}
+      }
+    ],
+    "transitions": [
+      {
+        "name": "wipe:a_hero->b_unseen",
+        "kind": "wipe",
+        "strip_a": "a_hero",
+        "strip_b": "b_unseen",
+        "duration_frames": 30,
+        "direction": "right",
+        "meta": {}
+      },
+      {
+        "name": "gamma_cross:b_unseen->c_observatory",
+        "kind": "gamma_cross",
+        "strip_a": "b_unseen",
+        "strip_b": "c_observatory",
+        "duration_frames": 30,
+        "direction": null,
+        "meta": {}
+      },
+      {
+        "name": "wipe:c_observatory->d_pbr",
+        "kind": "wipe",
+        "strip_a": "c_observatory",
+        "strip_b": "d_pbr",
+        "duration_frames": 30,
+        "direction": "left",
+        "meta": {}
+      }
+    ],
+    "markers": [
+      {
+        "name": "Hero",
+        "frame": 0,
+        "color": "white",
+        "note": "",
+        "seconds": 0.0,
+        "timecode": "00:00:00:00",
+        "timestamp": "00:00"
+      },
+      {
+        "name": "Wipe",
+        "frame": 90,
+        "color": "white",
+        "note": "",
+        "seconds": 3.0,
+        "timecode": "00:00:03:00",
+        "timestamp": "00:03"
+      },
+      {
+        "name": "Gamma",
+        "frame": 180,
+        "color": "white",
+        "note": "",
+        "seconds": 6.0,
+        "timecode": "00:00:06:00",
+        "timestamp": "00:06"
+      },
+      {
+        "name": "Finale",
+        "frame": 270,
+        "color": "white",
+        "note": "",
+        "seconds": 9.0,
+        "timecode": "00:00:09:00",
+        "timestamp": "00:09"
+      }
+    ],
+    "ducking": [
+      {
+        "trigger_role": "voice",
+        "target_role": "music",
+        "reduction_db": -12.0,
+        "threshold_db": -24.0,
+        "ratio": 8.0,
+        "attack_ms": 20.0,
+        "release_ms": 300.0,
+        "makeup_db": 0.0,
+        "ffmpeg_filter": "sidechaincompress=threshold=0.063096:ratio=8:attack=20:release=300:makeup=1.000000:link=average:detection=rms:knee=1"
+      }
+    ],
+    "loudnorm": {
+      "preset": "youtube",
+      "integrated": -14.0,
+      "true_peak": -1.0,
+      "range": 11.0,
+      "dual_mono": false,
+      "linear": true,
+      "measured_integrated": null,
+      "measured_true_peak": null,
+      "measured_range": null,
+      "measured_threshold": null,
+      "offset": null,
+      "ffmpeg_filter": "loudnorm=I=-14:TP=-1:LRA=11"
+    }
+  },
+  "loudness": {
+    "integrated_lufs": -14.03,
+    "true_peak_dbtp": -12.52
+  },
+  "ducking_db": {
+    "music_150hz_early": -33.45,
+    "music_150hz_under_voice": -46.29
+  },
+  "checks": [
+    {
+      "name": "timeline validate clean",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "strips/transitions/markers counts",
+      "ok": true,
+      "detail": "12 strips 3 transitions 4 markers"
+    },
+    {
+      "name": "split + ripple_delete on copy",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "720p30 360 frames 12s",
+      "ok": true,
+      "detail": "1280x720@30.0 360f 12.0s"
+    },
+    {
+      "name": "h264+aac muxed",
+      "ok": true,
+      "detail": "h264+aac"
+    },
+    {
+      "name": "chapters from markers",
+      "ok": true,
+      "detail": "['Hero', 'Wipe', 'Gamma', 'Finale']"
+    },
+    {
+      "name": "3 transitions executed",
+      "ok": true,
+      "detail": "['wipe:a_hero->b_unseen', 'gamma_cross:b_unseen->c_observatory', 'wipe:c_observatory->d_pbr']"
+    },
+    {
+      "name": "8 visual strips rendered",
+      "ok": true,
+      "detail": "['a_hero', 'b_unseen', 'c_observatory', 'd_pbr', 'grade_multiply', 'text', 'text_2', 'pip']"
+    },
+    {
+      "name": "preview still 1280x720",
+      "ok": true,
+      "detail": "{'out': '/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/vse_advanced_preview.png', 'frame': 165, 'seconds': 5.5, 'width': 1280, 'height': 720, 'bytes': 573331}"
+    },
+    {
+      "name": "detailed frame, not flat colour (>10000 unique colours)",
+      "ok": true,
+      "detail": "88886"
+    },
+    {
+      "name": "camera motion in strip a (MAD t0.5 vs t1.0 > 1)",
+      "ok": true,
+      "detail": "11.43"
+    },
+    {
+      "name": "wipe mid t3.5: left=incoming b, right=outgoing a",
+      "ok": true,
+      "detail": "left MAD b=0.9 a=49.0; right MAD a=0.4 b=40.6"
+    },
+    {
+      "name": "gamma mid t6.5 between both sources",
+      "ok": true,
+      "detail": "MAD to b=40.7 c=20.6 b-vs-c=50.5"
+    },
+    {
+      "name": "PiP rect matches its source image (MAD < 25)",
+      "ok": true,
+      "detail": "2.7"
+    },
+    {
+      "name": "speed strip c motion (MAD t7.0 vs t7.5 > 2)",
+      "ok": true,
+      "detail": "28.78"
+    },
+    {
+      "name": "multiply grade plate darkens vs source (lum ratio 0.76..0.93)",
+      "ok": true,
+      "detail": "0.818"
+    },
+    {
+      "name": "text strip white pixels in lower band",
+      "ok": true,
+      "detail": "10798"
+    },
+    {
+      "name": "loudnorm -14 LUFS +-1, TP <= -0.8",
+      "ok": true,
+      "detail": "-14.03 LUFS -12.52 dBTP"
+    },
+    {
+      "name": "music ducked under voice (>=6 dB spectral dip at 150 Hz)",
+      "ok": true,
+      "detail": "early -33.5 dB ducked -46.3 dB"
+    },
+    {
+      "name": "render wall within budget",
+      "ok": true,
+      "detail": "67.2s <= 120.0s"
+    },
+    {
+      "name": "total wall within budget",
+      "ok": true,
+      "detail": "158.2s <= 240.0s"
+    },
+    {
+      "name": "peak RSS within budget",
+      "ok": true,
+      "detail": "{'self': 123.2, 'child_max': 948.4, 'self_plus_child': 1071.6}"
+    },
+    {
+      "name": "output size within budget",
+      "ok": true,
+      "detail": "4480873 bytes"
+    }
+  ],
+  "passed": 23,
+  "total": 23,
+  "report": {
+    "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/vse_advanced_720p.mp4",
+    "bytes": 4480873,
+    "duration_s": 12.0,
+    "width": 1280,
+    "height": 720,
+    "fps": 30.0,
+    "video_codec": "h264",
+    "frames": 360,
+    "has_audio": true,
+    "audio_codec": "aac",
+    "chapters": [
+      "Hero",
+      "Wipe",
+      "Gamma",
+      "Finale"
+    ],
+    "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/vse_advanced_720p.mp4",
+    "codec": "h264",
+    "frame_range": [
+      0,
+      360
+    ],
+    "requested": {
+      "width": 1280,
+      "height": 720,
+      "fps": 30.0,
+      "duration_s": 12.0,
+      "frames": 360
+    },
+    "strips_rendered": [
+      "a_hero",
+      "b_unseen",
+      "c_observatory",
+      "d_pbr",
+      "grade_multiply",
+      "text",
+      "text_2",
+      "pip"
+    ],
+    "transitions_executed": [
+      "wipe:a_hero->b_unseen",
+      "gamma_cross:b_unseen->c_observatory",
+      "wipe:c_observatory->d_pbr"
+    ],
+    "audio": {
+      "strips": [
+        "voice",
+        "music",
+        "sfx_wipe1",
+        "sfx_wipe2"
+      ],
+      "loudnorm": {
+        "preset": "youtube",
+        "target_lufs": -14.0,
+        "target_true_peak_dbtp": -1.0,
+        "two_pass": true,
+        "normalization_type": "linear",
+        "measured_before": {
+          "integrated_lufs": -7.54,
+          "true_peak_dbtp": -6.09,
+          "range_lu": 5.2,
+          "threshold_lufs": -19.4,
+          "target_offset_db": -0.24
+        },
+        "output_lufs": -14.03,
+        "output_true_peak_dbtp": -12.55,
+        "ffmpeg_filter": "loudnorm=I=-14:TP=-1:LRA=11:measured_I=-7.54:measured_TP=-6.09:measured_LRA=5.2:measured_thresh=-19.4:offset=-0.24:linear=true"
+      }
+    }
+  },
+  "honest_limits": [
+    "source clips are pan/zoom over stills, not camera footage",
+    "voice/music are synthetic tones (1000 Hz gated / 150 Hz), not speech or a real score",
+    "effect-strip transitions (glow/blur/transform/speed/color) and adjustment/meta strips remain spec-only in video_render"
+  ]
+}

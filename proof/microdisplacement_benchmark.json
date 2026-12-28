@@ -1,0 +1,94 @@
+{
+  "repeats_median_of": 3,
+  "rows": [
+    {
+      "case": "adaptive tol=0.02",
+      "seconds": 0.01038044099959734,
+      "faces": 272,
+      "true_max_error": 0.01975718758353784,
+      "capped": false
+    },
+    {
+      "case": "adaptive tol=0.005",
+      "seconds": 0.030745939000098588,
+      "faces": 880,
+      "true_max_error": 0.004989939063246296,
+      "capped": false
+    },
+    {
+      "case": "adaptive tol=0.001",
+      "seconds": 0.22163287799958198,
+      "faces": 4404,
+      "true_max_error": 0.0009983979870187287,
+      "capped": false
+    },
+    {
+      "case": "micro near dicing=4.0px",
+      "seconds": 0.03344832199991288,
+      "faces": 691,
+      "true_max_error": 0.007114054427386218,
+      "tol_at_look_at": 0.006744405992551608,
+      "edge_px_median": 26.683496971883848,
+      "capped": false
+    },
+    {
+      "case": "micro near dicing=1.0px",
+      "seconds": 0.21009601300011127,
+      "faces": 2653,
+      "true_max_error": 0.0019299104158237998,
+      "tol_at_look_at": 0.001686101498137902,
+      "edge_px_median": 13.027902166880297,
+      "capped": false
+    },
+    {
+      "case": "micro near dicing=0.5px",
+      "seconds": 0.40128846900006465,
+      "faces": 5283,
+      "true_max_error": 0.0009594476896403045,
+      "tol_at_look_at": 0.000843050749068951,
+      "edge_px_median": 9.331748737000034,
+      "capped": false
+    },
+    {
+      "case": "micro far dicing=4.0px",
+      "seconds": 0.006680260999928578,
+      "faces": 141,
+      "true_max_error": 0.04001013702221867,
+      "tol_at_look_at": 0.0402817410799965,
+      "edge_px_median": 11.168507885147932,
+      "capped": false
+    },
+    {
+      "case": "micro far dicing=1.0px",
+      "seconds": 0.022638336999989406,
+      "faces": 473,
+      "true_max_error": 0.010511259079255736,
+      "tol_at_look_at": 0.010070435269999125,
+      "edge_px_median": 5.378021632696553,
+      "capped": false
+    },
+    {
+      "case": "micro far dicing=0.5px",
+      "seconds": 0.09365056500018909,
+      "faces": 899,
+      "true_max_error": 0.005140459747296489,
+      "tol_at_look_at": 0.005035217634999562,
+      "edge_px_median": 3.6295923736151448,
+      "capped": false
+    },
+    {
+      "case": "uniform simple L7 to tol=0.005",
+      "seconds": 2.6203330000003007,
+      "faces": 16384,
+      "true_max_error": 0.003082520773930675
+    },
+    {
+      "case": "vector_displace tangent sphere 48x32",
+      "seconds": 0.2017119469996942,
+      "faces": 1536
+    }
+  ],
+  "adaptive_vs_uniform_face_saving_x": 18.62,
+  "micro_near_peak_python_bytes": 6216842,
+  "micro_near_faces": 2653
+}

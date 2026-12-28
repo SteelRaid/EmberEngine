@@ -1,0 +1,3 @@
+newmtl wood
+map_Kd ../../textures/wood.png
+map_Ks -s 1 1 1 missing_spec.png

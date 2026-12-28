@@ -1,0 +1,178 @@
+{
+  "scene": "unseen crystal observatory: standing torus+orb, 6 columns, 2 cones, 2 prisms, 4 pedestal spheres, 2 vases, glass sphere + emissive core, emissive ring/bars, stone PBR maps, 240 scatter crystals, 3-step plinth, dark ground, ambient 0.03; AgX + compositor grade on hero/shadows-off",
+  "composition": {
+    "pbr_map_objects": 11,
+    "pbr_maps": [
+      "albedo",
+      "normal",
+      "ao"
+    ],
+    "glass_transmission_objects": 1,
+    "emissive_objects": 244,
+    "scatter_instances": 240,
+    "scatter_shared_mesh_objects": 240,
+    "scatter_materials": 3
+  },
+  "budget_predeclared": {
+    "hero_median_s_max": 20.0,
+    "wall_s_max": 420.0,
+    "peak_rss_mib_max": 900.0
+  },
+  "peak_rss_mib": 759.3,
+  "wall_s": 191.1,
+  "agx_vs_stock_tonemap_mean_abs_diff": 8.53,
+  "grade_vs_agx_ungraded_mean_abs_diff": 9.8,
+  "hero_agx_ungraded": {
+    "size": [
+      1920,
+      1080
+    ],
+    "unique_colours": 141625,
+    "mean_rgb": [
+      93.0,
+      83.3,
+      96.2
+    ],
+    "clipped_frac": 0.0002,
+    "black_frac": 0.0
+  },
+  "objects_in_scene": 284,
+  "lights_total": 16,
+  "light_kinds": {
+    "sun": 1,
+    "point": 3,
+    "spot": 7,
+    "area": 5
+  },
+  "lights": [
+    "sun:moon_sun",
+    "point:magenta_point",
+    "spot:cyan_spot",
+    "spot:amber_spot",
+    "spot:green_spot",
+    "spot:violet_spot",
+    "spot:red_spot",
+    "area:soft_top",
+    "area:pink_left",
+    "area:teal_right",
+    "area:gold_back",
+    "area:blue_back",
+    "point:fill_warm (no shadow)",
+    "point:fill_cool (no shadow)",
+    "spot:rim_left (no shadow)",
+    "spot:rim_right (no shadow)"
+  ],
+  "atlas": {
+    "atlas_size": 2048,
+    "tile_size": 512,
+    "tiles_used": 16,
+    "capacity": 16,
+    "shadow_lights": [
+      "magenta_point",
+      "cyan_spot",
+      "amber_spot",
+      "green_spot",
+      "violet_spot",
+      "red_spot",
+      "soft_top",
+      "pink_left",
+      "teal_right",
+      "gold_back",
+      "blue_back"
+    ],
+    "dropped": [],
+    "caster_vertices": 71580,
+    "atlas_ms": 75.26
+  },
+  "atlas_tile_occupancy_frac": [
+    0.2582,
+    0.0747,
+    0.4287,
+    0.0003,
+    0.0,
+    0.3963,
+    0.7133,
+    0.8847,
+    0.7851,
+    0.823,
+    0.6627,
+    0.1525,
+    0.2562,
+    0.2629,
+    0.2102,
+    0.2171
+  ],
+  "honest_limit": "16 lights cannot all atlas-shadow with a point present (point=6/16 tiles): 11 atlas + sun stock + 4 cast_shadow=False fills; dropped=[]",
+  "hero": {
+    "size": [
+      1920,
+      1080
+    ],
+    "unique_colours": 195363,
+    "mean_rgb": [
+      95.9,
+      81.8,
+      91.4
+    ],
+    "clipped_frac": 0.0256,
+    "black_frac": 0.0
+  },
+  "shadow_darkened_px_vs_off": 256391,
+  "leave_one_out_changed_px_480x270": {
+    "moon_sun": 43589,
+    "magenta_point": 53619,
+    "cyan_spot": 31325,
+    "amber_spot": 25347,
+    "green_spot": 23277,
+    "violet_spot": 26034,
+    "red_spot": 28549,
+    "soft_top": 23994,
+    "pink_left": 21475,
+    "teal_right": 28246,
+    "gold_back": 23232,
+    "blue_back": 23586,
+    "fill_warm": 45975,
+    "fill_cool": 48616,
+    "rim_left": 22753,
+    "rim_right": 23286
+  },
+  "hero_frame_ms_median_of_5": 14019.9,
+  "hero_frame_ms_all": [
+    23279.8,
+    11115.1,
+    12675.2,
+    14019.9,
+    14382.2
+  ],
+  "stock_1sun_first_frame_ms": 660.7,
+  "device": {
+    "GL_VENDOR": "Mesa",
+    "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+    "GL_MAX_TEXTURE_SIZE": "16384",
+    "GL_MAX_SAMPLES": "4"
+  },
+  "checks": {
+    "pbr_maps_on_11_objects": true,
+    "glass_transmission_in_frame": true,
+    "emissive_objects_ge_4": true,
+    "scatter_240_shared_mesh": true,
+    "agx_changes_frame": true,
+    "compositor_grade_changes_frame": true,
+    "hero_median_within_budget": true,
+    "wall_within_budget": true,
+    "peak_rss_within_budget": true,
+    "exactly_16_lights": true,
+    "all_types_present": true,
+    "atlas_16_of_16_no_dropped": true,
+    "11_atlas_shadow_lights": true,
+    "casters_rendered": true,
+    "hero_1920x1080": true,
+    "shadows_darken_gt_20000px": true,
+    "every_light_contributes_loo_gt_50px": true,
+    "atlas_tiles_mostly_occupied_ge_14": true,
+    "hero_rich_not_black": true,
+    "hero_not_blown_out": true
+  },
+  "all_checks_pass": true
+}

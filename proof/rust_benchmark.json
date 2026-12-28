@@ -1,0 +1,77 @@
+{
+  "note": "ASHEN_RUST=0 vs 1, same API/workloads, best-of-reps; checksums are summed final positions",
+  "rows": [
+    {
+      "workload": "physics 300 balls x60 steps",
+      "n": 300,
+      "python_s": 6.877792576000047,
+      "rust_s": 0.04366310400018847,
+      "speedup": 157.51955188459252,
+      "checksum_max_diff": 0.0
+    },
+    {
+      "workload": "physics 3 balls x240 steps x4 sub",
+      "n": 3,
+      "python_s": 0.006429193999792915,
+      "rust_s": 0.002045909000116808,
+      "speedup": 3.1424633253120495,
+      "checksum_max_diff": 0.0
+    },
+    {
+      "workload": "cloth flag 41x25, 24f x20 sub",
+      "n": 1025,
+      "python_s": 6.0606017759996575,
+      "rust_s": 0.13988436599993292,
+      "speedup": 43.32579793800948,
+      "checksum_max_diff": 0.0
+    },
+    {
+      "workload": "cloth drape 21x21 self-coll, 24f x10 sub",
+      "n": 441,
+      "python_s": 1.3163508369998453,
+      "rust_s": 0.14353007399995477,
+      "speedup": 9.17125449959888,
+      "checksum_max_diff": 0.0
+    },
+    {
+      "workload": "soft jelly res6 216p/1872spr, 24f x20 sub",
+      "n": 216,
+      "python_s": 3.1084714630001145,
+      "rust_s": 0.03984715000024153,
+      "speedup": 78.00988183549572,
+      "checksum_max_diff": 0.0
+    },
+    {
+      "workload": "soft ball 291p goal+sphere, 24f x20 sub",
+      "n": 291,
+      "python_s": 4.193133608000153,
+      "rust_s": 0.023827762000109942,
+      "speedup": 175.97681259284047,
+      "checksum_max_diff": 0.0
+    },
+    {
+      "workload": "hair 160 guides x10 seg clump, 24f x12 sub",
+      "n": 160,
+      "python_s": 8.612362448000113,
+      "rust_s": 0.31142345300031593,
+      "speedup": 27.65482934900017,
+      "checksum_max_diff": 0.0
+    },
+    {
+      "workload": "liquid SPH 1080p, 6f",
+      "n": 1080,
+      "python_s": 2.2891007340003853,
+      "rust_s": 0.4425978029998987,
+      "speedup": 5.171965876208629,
+      "checksum_max_diff": 2.842170943040401e-14
+    },
+    {
+      "workload": "liquid FLIP 9450p, 6f",
+      "n": 9450,
+      "python_s": 1.1869954839999082,
+      "rust_s": 0.1796211700002459,
+      "speedup": 6.608327314638264,
+      "checksum_max_diff": 0.0
+    }
+  ]
+}

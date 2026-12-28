@@ -1,0 +1,149 @@
+{
+  "frames_per_run": 12,
+  "dam": {
+    "size": [
+      1.2,
+      0.6,
+      0.9
+    ],
+    "resolution": [
+      24,
+      12,
+      18
+    ]
+  },
+  "flip_rust_default": {
+    "seconds": 0.4026373329998023,
+    "particles": 6440,
+    "ms_per_frame": 33.6,
+    "max_speed": 3.54,
+    "kinetic_energy": 178.5
+  },
+  "flip_pic_python": {
+    "seconds": 2.78069467000023,
+    "particles": 6440,
+    "ms_per_frame": 231.7,
+    "max_speed": 2.33,
+    "kinetic_energy": 113.3
+  },
+  "flip_apic_python": {
+    "seconds": 7.3468962880006075,
+    "particles": 6440,
+    "ms_per_frame": 612.2,
+    "max_speed": 3.68,
+    "kinetic_energy": 159.4
+  },
+  "flip_viscosity_0.02_python": {
+    "seconds": 2.7885787670002173,
+    "particles": 6440,
+    "ms_per_frame": 232.4,
+    "max_speed": 1.76,
+    "kinetic_energy": 86.6
+  },
+  "flip_tension_0.1_python": {
+    "seconds": 6.713617754999177,
+    "particles": 6440,
+    "ms_per_frame": 559.5,
+    "max_speed": 3.03,
+    "kinetic_energy": 108.2
+  },
+  "sph_rust_default": {
+    "seconds": 2.4730923790002635,
+    "particles": 1872,
+    "ms_per_frame": 206.1,
+    "max_speed": 5.55,
+    "kinetic_energy": 115.5
+  },
+  "sph_tension_0.5_python": {
+    "seconds": 8.812587183000687,
+    "particles": 1872,
+    "ms_per_frame": 734.4,
+    "max_speed": 4.79,
+    "kinetic_energy": 124.8
+  },
+  "flip_rust_big": {
+    "seconds": 0.3960888400006297,
+    "particles": 25296,
+    "ms_per_frame": 66.0
+  },
+  "flip_apic_big_python": {
+    "seconds": 5.456748370000241,
+    "particles": 25296,
+    "ms_per_frame": 909.5
+  },
+  "surface_density_24x12x18": {
+    "seconds": 0.1814818409993677,
+    "faces": 4154,
+    "volume": 0.1573,
+    "watertight": true
+  },
+  "surface_density_48x24x36": {
+    "seconds": 0.7500110210003186,
+    "faces": 16938,
+    "volume": 0.1419,
+    "watertight": true
+  },
+  "surface_density_72x36x54": {
+    "seconds": 2.2949387199996636,
+    "faces": 47990,
+    "volume": 0.13,
+    "watertight": true
+  },
+  "surface_sdf_24x12x18": {
+    "seconds": 0.30403379800009134,
+    "faces": 5714,
+    "volume": 0.106,
+    "watertight": true
+  },
+  "surface_sdf_48x24x36": {
+    "seconds": 1.7331342480001695,
+    "faces": 29512,
+    "volume": 0.1113,
+    "watertight": true
+  },
+  "surface_sdf_72x36x54": {
+    "seconds": 4.646131440999852,
+    "faces": 75742,
+    "volume": 0.112,
+    "watertight": true
+  },
+  "surface_sdf_taubin8": {
+    "seconds": 0.7023735450002278,
+    "faces": 5714
+  },
+  "foam_spray_bubble_spawn_step_12f": {
+    "seconds": 0.4890384139998787,
+    "foam": 205,
+    "spray": 115,
+    "bubble": 311,
+    "total": 631,
+    "spawned": {
+      "foam": 127,
+      "spray": 115,
+      "bubble": 389
+    },
+    "converted_spray_to_foam": 0,
+    "converted_bubble_to_foam": 78,
+    "mean_speed": 2.500426270464567,
+    "time": 0.5
+  },
+  "reseed_after_12f (incl sim)": {
+    "seconds": 0.20288593700024649,
+    "added": 732,
+    "removed": 56,
+    "particles": 7116
+  },
+  "state_save": {
+    "seconds": 0.003956816000027175,
+    "bytes": 827376
+  },
+  "state_load": {
+    "seconds": 0.002163686000130838,
+    "particles": 6440
+  },
+  "bake_cache_4f_with_sdf_surface": {
+    "seconds": 1.4249013509997894,
+    "frames": 4
+  },
+  "peak_rss_mb": 100.5
+}

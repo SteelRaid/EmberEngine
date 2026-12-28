@@ -1,0 +1,196 @@
+{
+  "wave": "wave17_breadth1",
+  "rows_candidate_flip": [
+    {
+      "parent": "Color handling",
+      "row": "parse color forms",
+      "api": "parse_color",
+      "named_test": "test_parse_color_forms",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave13_14_16": true
+    },
+    {
+      "parent": "Color handling",
+      "row": "mix colors",
+      "api": "mix_colors",
+      "named_test": "test_mix_tint_shade",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave13_14_16": true
+    },
+    {
+      "parent": "Color handling",
+      "row": "tint and shade",
+      "api": "tint/shade",
+      "named_test": "test_mix_tint_shade",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave13_14_16": true
+    },
+    {
+      "parent": "Color handling",
+      "row": "recolour override",
+      "api": "material",
+      "named_test": "test_recolour_and_overrides",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave13_14_16": true
+    },
+    {
+      "parent": "UV transform",
+      "row": "uv scale offset rotation",
+      "api": "UVTransform.apply",
+      "named_test": "test_uv_transform_math_and_matrix",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave13_14_16": true
+    },
+    {
+      "parent": "UV transform",
+      "row": "uv matrix",
+      "api": "UVTransform.matrix",
+      "named_test": "test_uv_transform_math_and_matrix",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave13_14_16": true
+    },
+    {
+      "parent": "UV transform",
+      "row": "flip x flip y",
+      "api": "Texture.flip_x/flip_y",
+      "named_test": "test_loader_options_flip_channels_resize_space",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave13_14_16": true
+    },
+    {
+      "parent": "UV transform",
+      "row": "resize texture",
+      "api": "Texture.resize",
+      "named_test": "test_loader_options_flip_channels_resize_space",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave13_14_16": true
+    },
+    {
+      "parent": "Curve through points / routes",
+      "row": "curve through waypoints",
+      "api": "curve_through",
+      "named_test": "test_curve_through_passes_through_waypoints",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave13_14_16": true
+    },
+    {
+      "parent": "Curve through points / routes",
+      "row": "closed loop route",
+      "api": "curve_through(closed=True)",
+      "named_test": "test_curve_through_closed_loops",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave13_14_16": true
+    },
+    {
+      "parent": "Curve through points / routes",
+      "row": "route length point_at",
+      "api": "RouteLine.point_at",
+      "named_test": "test_straight_route_length_point_at_segments",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave13_14_16": true
+    },
+    {
+      "parent": "Curve through points / routes",
+      "row": "climbing pitch",
+      "api": "RouteLine.segments",
+      "named_test": "test_climbing_segment_pitch_and_direction",
+      "prior_status": "API+TEST, NO INSPECTED PROOF",
+      "not_flipped_wave13_14_16": true
+    }
+  ],
+  "row_count": 12,
+  "metrics": {
+    "color": {
+      "parse_forms": [
+        "#aabbcc",
+        "#ff9933",
+        "#ff9933",
+        "#ff8000",
+        "#ff8000"
+      ],
+      "parse_bad_raises": 5,
+      "mix_ramp": [
+        "#000000",
+        "#404040",
+        "#808080",
+        "#bfbfbf",
+        "#ffffff"
+      ],
+      "mix_red_blue_mid": "#800080",
+      "tints": [
+        "#0ca678",
+        "#85d2bc",
+        "#ffffff"
+      ],
+      "shades": [
+        "#0ca678",
+        "#06533c",
+        "#000000"
+      ],
+      "plastic_default": "#3a86ff",
+      "plastic_recoloured": "#ff006e",
+      "plastic_recoloured_roughness": 0.1,
+      "gold_override_roughness": 0.15
+    },
+    "uv": {
+      "scale_offset_centre": [
+        0.75,
+        0.5
+      ],
+      "scale_offset_tiled": [
+        1.75,
+        0.5
+      ],
+      "rotation90_of_1_half": [
+        0.5,
+        1.0
+      ],
+      "matrix_max_err_vs_apply": 4.440892098500626e-16,
+      "flip_corners_exact": true,
+      "double_flip_identity": true,
+      "resize_small": [
+        16,
+        16
+      ],
+      "resize_wide": [
+        128,
+        32
+      ],
+      "resize_linear_mean_err": 0.029
+    },
+    "routes": {
+      "waypoint_segments": 3,
+      "join_gaps": [
+        0.0,
+        0.0
+      ],
+      "closed_segments": 4,
+      "closed_seam_gap": 0.0,
+      "route_length": 5.0,
+      "point_at_2p5": [
+        1.5,
+        2.0,
+        0.0
+      ],
+      "point_at_99_clamped": [
+        3.0,
+        4.0,
+        0.0
+      ],
+      "yaw_degrees": 53.1301,
+      "climb_pitches": [
+        90.0,
+        0.0
+      ]
+    }
+  },
+  "files": {
+    "color": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_breadth1_color.png",
+    "uv": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_breadth1_uv.png",
+    "routes": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_breadth1_routes.png",
+    "contact": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave17_breadth1_contact.png"
+  },
+  "checks_all_true": true,
+  "seconds": 3.32,
+  "note": "Candidates only; CHECKLIST-FINAL not edited. Recount decides."
+}

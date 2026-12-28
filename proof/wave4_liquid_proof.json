@@ -1,0 +1,727 @@
+{
+  "flip": {
+    "particles": 6440,
+    "history": [
+      {
+        "frame": 0,
+        "time": 0.0,
+        "front_x": 0.395,
+        "centroid": [
+          0.213,
+          0.295,
+          0.336
+        ],
+        "max_speed": 0.0,
+        "divergence_rms": 0.0,
+        "density_error": 0.0
+      },
+      {
+        "frame": 1,
+        "time": 0.042,
+        "front_x": 0.412,
+        "centroid": [
+          0.216,
+          0.295,
+          0.329
+        ],
+        "max_speed": 0.726,
+        "divergence_rms": 2.1892504538236815e-05,
+        "density_error": 0.0
+      },
+      {
+        "frame": 2,
+        "time": 0.083,
+        "front_x": 0.458,
+        "centroid": [
+          0.223,
+          0.295,
+          0.311
+        ],
+        "max_speed": 1.386,
+        "divergence_rms": 2.689512606366706e-05,
+        "density_error": 0.0
+      },
+      {
+        "frame": 3,
+        "time": 0.125,
+        "front_x": 0.533,
+        "centroid": [
+          0.237,
+          0.295,
+          0.286
+        ],
+        "max_speed": 2.063,
+        "divergence_rms": 2.6329405433594773e-05,
+        "density_error": 0.0
+      },
+      {
+        "frame": 4,
+        "time": 0.167,
+        "front_x": 0.635,
+        "centroid": [
+          0.257,
+          0.295,
+          0.256
+        ],
+        "max_speed": 2.652,
+        "divergence_rms": 1.953437096552386e-05,
+        "density_error": 0.0
+      },
+      {
+        "frame": 5,
+        "time": 0.208,
+        "front_x": 0.753,
+        "centroid": [
+          0.286,
+          0.295,
+          0.225
+        ],
+        "max_speed": 3.036,
+        "divergence_rms": 1.552337351524048e-05,
+        "density_error": 0.0
+      },
+      {
+        "frame": 6,
+        "time": 0.25,
+        "front_x": 0.882,
+        "centroid": [
+          0.323,
+          0.295,
+          0.195
+        ],
+        "max_speed": 3.349,
+        "divergence_rms": 1.814039801661617e-05,
+        "density_error": 0.0
+      },
+      {
+        "frame": 7,
+        "time": 0.292,
+        "front_x": 1.022,
+        "centroid": [
+          0.368,
+          0.295,
+          0.168
+        ],
+        "max_speed": 3.501,
+        "divergence_rms": 1.9818529378191835e-05,
+        "density_error": 0.0
+      },
+      {
+        "frame": 8,
+        "time": 0.333,
+        "front_x": 1.167,
+        "centroid": [
+          0.42,
+          0.295,
+          0.146
+        ],
+        "max_speed": 3.631,
+        "divergence_rms": 5.563982719146114e-05,
+        "density_error": 0.0
+      },
+      {
+        "frame": 9,
+        "time": 0.375,
+        "front_x": 1.194,
+        "centroid": [
+          0.475,
+          0.295,
+          0.129
+        ],
+        "max_speed": 4.307,
+        "divergence_rms": 5.9921869726485774e-05,
+        "density_error": 0.0
+      },
+      {
+        "frame": 10,
+        "time": 0.417,
+        "front_x": 1.198,
+        "centroid": [
+          0.528,
+          0.295,
+          0.12
+        ],
+        "max_speed": 4.307,
+        "divergence_rms": 7.390483276184452e-05,
+        "density_error": 0.0
+      },
+      {
+        "frame": 11,
+        "time": 0.458,
+        "front_x": 1.2,
+        "centroid": [
+          0.577,
+          0.296,
+          0.119
+        ],
+        "max_speed": 4.028,
+        "divergence_rms": 7.412503036277361e-05,
+        "density_error": 0.0
+      },
+      {
+        "frame": 12,
+        "time": 0.5,
+        "front_x": 1.2,
+        "centroid": [
+          0.621,
+          0.296,
+          0.126
+        ],
+        "max_speed": 3.539,
+        "divergence_rms": 6.131318596290404e-05,
+        "density_error": 0.0
+      },
+      {
+        "frame": 13,
+        "time": 0.542,
+        "front_x": 1.2,
+        "centroid": [
+          0.661,
+          0.296,
+          0.137
+        ],
+        "max_speed": 3.294,
+        "divergence_rms": 6.356953322230634e-05,
+        "density_error": 0.0
+      },
+      {
+        "frame": 14,
+        "time": 0.583,
+        "front_x": 1.2,
+        "centroid": [
+          0.697,
+          0.296,
+          0.15
+        ],
+        "max_speed": 2.85,
+        "divergence_rms": 5.499539170425736e-05,
+        "density_error": 0.0
+      },
+      {
+        "frame": 15,
+        "time": 0.625,
+        "front_x": 1.2,
+        "centroid": [
+          0.73,
+          0.297,
+          0.165
+        ],
+        "max_speed": 2.624,
+        "divergence_rms": 5.1678237751949776e-05,
+        "density_error": 0.0
+      },
+      {
+        "frame": 16,
+        "time": 0.667,
+        "front_x": 1.2,
+        "centroid": [
+          0.759,
+          0.297,
+          0.18
+        ],
+        "max_speed": 2.343,
+        "divergence_rms": 3.502457139219099e-05,
+        "density_error": 0.0
+      },
+      {
+        "frame": 17,
+        "time": 0.708,
+        "front_x": 1.2,
+        "centroid": [
+          0.785,
+          0.297,
+          0.194
+        ],
+        "max_speed": 2.162,
+        "divergence_rms": 5.355163619711271e-05,
+        "density_error": 0.0
+      },
+      {
+        "frame": 18,
+        "time": 0.75,
+        "front_x": 1.2,
+        "centroid": [
+          0.807,
+          0.297,
+          0.206
+        ],
+        "max_speed": 1.866,
+        "divergence_rms": 4.037098978913104e-05,
+        "density_error": 0.0
+      },
+      {
+        "frame": 19,
+        "time": 0.792,
+        "front_x": 1.2,
+        "centroid": [
+          0.826,
+          0.298,
+          0.215
+        ],
+        "max_speed": 1.506,
+        "divergence_rms": 3.828659662213573e-05,
+        "density_error": 0.0
+      },
+      {
+        "frame": 20,
+        "time": 0.833,
+        "front_x": 1.2,
+        "centroid": [
+          0.842,
+          0.298,
+          0.22
+        ],
+        "max_speed": 1.29,
+        "divergence_rms": 4.7001957500548656e-05,
+        "density_error": 0.0
+      },
+      {
+        "frame": 21,
+        "time": 0.875,
+        "front_x": 1.2,
+        "centroid": [
+          0.854,
+          0.298,
+          0.221
+        ],
+        "max_speed": 1.372,
+        "divergence_rms": 3.928394359765862e-05,
+        "density_error": 0.0
+      },
+      {
+        "frame": 22,
+        "time": 0.917,
+        "front_x": 1.2,
+        "centroid": [
+          0.863,
+          0.298,
+          0.216
+        ],
+        "max_speed": 1.744,
+        "divergence_rms": 4.7917409500650344e-05,
+        "density_error": 0.0
+      },
+      {
+        "frame": 23,
+        "time": 0.958,
+        "front_x": 1.2,
+        "centroid": [
+          0.869,
+          0.298,
+          0.206
+        ],
+        "max_speed": 2.069,
+        "divergence_rms": 4.27260022808332e-05,
+        "density_error": 0.0
+      },
+      {
+        "frame": 24,
+        "time": 1.0,
+        "front_x": 1.2,
+        "centroid": [
+          0.87,
+          0.298,
+          0.191
+        ],
+        "max_speed": 2.443,
+        "divergence_rms": 3.681144191223702e-05,
+        "density_error": 0.0
+      }
+    ],
+    "max_divergence_rms": 7.412503036277361e-05
+  },
+  "sph": {
+    "particles": 1872,
+    "history": [
+      {
+        "frame": 0,
+        "time": 0.0,
+        "front_x": 0.366,
+        "centroid": [
+          0.2,
+          0.28,
+          0.34
+        ],
+        "max_speed": 0.0,
+        "divergence_rms": 0.0,
+        "density_error": 0.0
+      },
+      {
+        "frame": 1,
+        "time": 0.042,
+        "front_x": 0.373,
+        "centroid": [
+          0.2,
+          0.28,
+          0.331
+        ],
+        "max_speed": 0.556,
+        "divergence_rms": 0.0,
+        "density_error": 0.1241
+      },
+      {
+        "frame": 2,
+        "time": 0.083,
+        "front_x": 0.394,
+        "centroid": [
+          0.2,
+          0.28,
+          0.307
+        ],
+        "max_speed": 4.254,
+        "divergence_rms": 0.0,
+        "density_error": 0.1397
+      },
+      {
+        "frame": 3,
+        "time": 0.125,
+        "front_x": 0.524,
+        "centroid": [
+          0.202,
+          0.281,
+          0.275
+        ],
+        "max_speed": 4.201,
+        "divergence_rms": 0.0,
+        "density_error": 0.1264
+      },
+      {
+        "frame": 4,
+        "time": 0.167,
+        "front_x": 0.695,
+        "centroid": [
+          0.209,
+          0.283,
+          0.236
+        ],
+        "max_speed": 4.275,
+        "divergence_rms": 0.0,
+        "density_error": 0.1065
+      },
+      {
+        "frame": 5,
+        "time": 0.208,
+        "front_x": 0.866,
+        "centroid": [
+          0.226,
+          0.288,
+          0.199
+        ],
+        "max_speed": 4.266,
+        "divergence_rms": 0.0,
+        "density_error": 0.0816
+      },
+      {
+        "frame": 6,
+        "time": 0.25,
+        "front_x": 1.036,
+        "centroid": [
+          0.256,
+          0.292,
+          0.168
+        ],
+        "max_speed": 4.266,
+        "divergence_rms": 0.0,
+        "density_error": 0.0647
+      },
+      {
+        "frame": 7,
+        "time": 0.292,
+        "front_x": 1.2,
+        "centroid": [
+          0.297,
+          0.296,
+          0.144
+        ],
+        "max_speed": 4.266,
+        "divergence_rms": 0.0,
+        "density_error": 0.0637
+      },
+      {
+        "frame": 8,
+        "time": 0.333,
+        "front_x": 1.2,
+        "centroid": [
+          0.343,
+          0.3,
+          0.125
+        ],
+        "max_speed": 3.839,
+        "divergence_rms": 0.0,
+        "density_error": 0.0686
+      },
+      {
+        "frame": 9,
+        "time": 0.375,
+        "front_x": 1.2,
+        "centroid": [
+          0.393,
+          0.303,
+          0.11
+        ],
+        "max_speed": 4.121,
+        "divergence_rms": 0.0,
+        "density_error": 0.0757
+      },
+      {
+        "frame": 10,
+        "time": 0.417,
+        "front_x": 1.2,
+        "centroid": [
+          0.446,
+          0.305,
+          0.097
+        ],
+        "max_speed": 3.258,
+        "divergence_rms": 0.0,
+        "density_error": 0.0825
+      },
+      {
+        "frame": 11,
+        "time": 0.458,
+        "front_x": 1.2,
+        "centroid": [
+          0.498,
+          0.307,
+          0.089
+        ],
+        "max_speed": 3.46,
+        "divergence_rms": 0.0,
+        "density_error": 0.0882
+      },
+      {
+        "frame": 12,
+        "time": 0.5,
+        "front_x": 1.2,
+        "centroid": [
+          0.543,
+          0.308,
+          0.087
+        ],
+        "max_speed": 5.545,
+        "divergence_rms": 0.0,
+        "density_error": 0.0923
+      },
+      {
+        "frame": 13,
+        "time": 0.542,
+        "front_x": 1.2,
+        "centroid": [
+          0.581,
+          0.308,
+          0.089
+        ],
+        "max_speed": 5.135,
+        "divergence_rms": 0.0,
+        "density_error": 0.0983
+      },
+      {
+        "frame": 14,
+        "time": 0.583,
+        "front_x": 1.2,
+        "centroid": [
+          0.613,
+          0.307,
+          0.093
+        ],
+        "max_speed": 4.727,
+        "divergence_rms": 0.0,
+        "density_error": 0.1036
+      },
+      {
+        "frame": 15,
+        "time": 0.625,
+        "front_x": 1.2,
+        "centroid": [
+          0.641,
+          0.306,
+          0.097
+        ],
+        "max_speed": 4.316,
+        "divergence_rms": 0.0,
+        "density_error": 0.1074
+      },
+      {
+        "frame": 16,
+        "time": 0.667,
+        "front_x": 1.2,
+        "centroid": [
+          0.663,
+          0.305,
+          0.099
+        ],
+        "max_speed": 2.047,
+        "divergence_rms": 0.0,
+        "density_error": 0.1104
+      },
+      {
+        "frame": 17,
+        "time": 0.708,
+        "front_x": 1.2,
+        "centroid": [
+          0.681,
+          0.303,
+          0.101
+        ],
+        "max_speed": 1.939,
+        "divergence_rms": 0.0,
+        "density_error": 0.11
+      },
+      {
+        "frame": 18,
+        "time": 0.75,
+        "front_x": 1.2,
+        "centroid": [
+          0.695,
+          0.302,
+          0.102
+        ],
+        "max_speed": 2.125,
+        "divergence_rms": 0.0,
+        "density_error": 0.1081
+      },
+      {
+        "frame": 19,
+        "time": 0.792,
+        "front_x": 1.2,
+        "centroid": [
+          0.706,
+          0.301,
+          0.102
+        ],
+        "max_speed": 1.612,
+        "divergence_rms": 0.0,
+        "density_error": 0.1053
+      },
+      {
+        "frame": 20,
+        "time": 0.833,
+        "front_x": 1.2,
+        "centroid": [
+          0.713,
+          0.3,
+          0.101
+        ],
+        "max_speed": 2.02,
+        "divergence_rms": 0.0,
+        "density_error": 0.1018
+      },
+      {
+        "frame": 21,
+        "time": 0.875,
+        "front_x": 1.2,
+        "centroid": [
+          0.717,
+          0.299,
+          0.099
+        ],
+        "max_speed": 2.429,
+        "divergence_rms": 0.0,
+        "density_error": 0.0984
+      },
+      {
+        "frame": 22,
+        "time": 0.917,
+        "front_x": 1.2,
+        "centroid": [
+          0.717,
+          0.299,
+          0.097
+        ],
+        "max_speed": 2.181,
+        "divergence_rms": 0.0,
+        "density_error": 0.0962
+      },
+      {
+        "frame": 23,
+        "time": 0.958,
+        "front_x": 1.2,
+        "centroid": [
+          0.714,
+          0.298,
+          0.095
+        ],
+        "max_speed": 1.925,
+        "divergence_rms": 0.0,
+        "density_error": 0.095
+      },
+      {
+        "frame": 24,
+        "time": 1.0,
+        "front_x": 1.2,
+        "centroid": [
+          0.709,
+          0.298,
+          0.092
+        ],
+        "max_speed": 2.257,
+        "divergence_rms": 0.0,
+        "density_error": 0.0943
+      }
+    ],
+    "final_density_error": 0.0943
+  },
+  "vdb": {
+    "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave4_liquid.vdb",
+    "modes": {
+      "none": {
+        "bytes": 676938,
+        "density_voxels": 1323,
+        "velocity_voxels": 1323
+      },
+      "active_mask": {
+        "bytes": 42760,
+        "density_voxels": 1323,
+        "velocity_voxels": 1323
+      },
+      "zip": {
+        "bytes": 44144,
+        "density_voxels": 1323,
+        "velocity_voxels": 1323
+      },
+      "zip+active_mask": {
+        "bytes": 42110,
+        "density_voxels": 1323,
+        "velocity_voxels": 1323
+      }
+    },
+    "density_max": 2.9734447070926846,
+    "header": {
+      "file_version": 224,
+      "library_version": [
+        10,
+        0
+      ],
+      "has_grid_offsets": true,
+      "uuid": "97f89a87-6494-4a7e-b9ba-bd34d852bab2",
+      "metadata": {},
+      "grid_count": 2,
+      "file_size": 42110
+    },
+    "grids": [
+      {
+        "name": "density",
+        "tree_type": "Tree_float_5_4_3",
+        "instance_parent": 0,
+        "descriptor_offset": 128,
+        "data_start": 128,
+        "data_end": 15966
+      },
+      {
+        "name": "velocity",
+        "tree_type": "Tree_vec3s_5_4_3",
+        "instance_parent": 0,
+        "descriptor_offset": 16026,
+        "data_start": 16026,
+        "data_end": 42110
+      }
+    ]
+  },
+  "surface_obj_faces": 1132,
+  "wall_seconds": 17.8,
+  "honest_limits": [
+    "VDB cross-tool open (Blender/Houdini) not verified: no OpenVDB binary on this machine; layout follows the documented 5-4-3 file format v224 and round-trips here",
+    "Blosc compression raises UnsupportedVDBError by name",
+    "surface OBJ is voxel faces, not marching cubes"
+  ]
+}

@@ -1,0 +1,189 @@
+{
+ "budget": {
+  "declared_before_hero_render": true,
+  "hero": [
+   1280,
+   720
+  ],
+  "render_s_max_each": 150.0,
+  "tris_max": 120000,
+  "scale_s_max": 30.0,
+  "script_s_max": 600.0,
+  "peak_rss_mib_max": 1024.0
+ },
+ "renders": {
+  "a09_hero": {
+   "s": 24.62,
+   "tris": 14496,
+   "unique_colours": 51338
+  },
+  "a09_off": {
+   "s": 24.8,
+   "tris": 12896,
+   "unique_colours": 53059
+  },
+  "a11_hero": {
+   "s": 26.48,
+   "tris": 7440,
+   "unique_colours": 19809
+  },
+  "a11_off": {
+   "s": 15.91,
+   "tris": 2928,
+   "unique_colours": 8573
+  }
+ },
+ "a09": {
+  "ik_sweep": {
+   "-1.0": {
+    "ik_weight": 0.0,
+    "hand": [
+     0.717,
+     -0.179,
+     1.596
+    ],
+    "reached": false
+   },
+   "0.5": {
+    "ik_weight": 0.5,
+    "hand": [
+     1.163,
+     -0.55,
+     2.203
+    ],
+    "reached": false
+   },
+   "1.4": {
+    "ik_weight": 1.0,
+    "hand": [
+     0.98,
+     -0.62,
+     3.02
+    ],
+    "reached": true
+   }
+  },
+  "fk_hand": [
+   0.717,
+   -0.179,
+   1.596
+  ],
+  "ik_hand": [
+   0.98,
+   -0.62,
+   3.02
+  ],
+  "target": [
+   0.98,
+   -0.62,
+   3.02
+  ],
+  "glow_clamped": 2.5,
+  "beacon_u_generator": 0.482,
+  "head_track_rotation": [
+   33.91,
+   0.0,
+   0.4
+  ],
+  "orb_in_hand_err_m": 0.0,
+  "tether_stretch_scale_y": 2.132,
+  "constraints": {
+   "Beacon": [
+    "beacon_path"
+   ],
+   "Head": [
+    "head_track",
+    "head_limits"
+   ],
+   "Orb": [
+    "orb_in_hand",
+    "orb_floor"
+   ],
+   "Tether": [
+    "tether"
+   ],
+   "Hero": [
+    "hero_floor_limit"
+   ]
+  },
+  "driver_errors": {
+   "div_zero": "DriverError: driver Hero.props.x = '1/d' failed: float division by zero",
+   "sqrt_neg": "DriverError: driver Hero.props.x = 'sqrt(d-1)' failed: math domain error",
+   "nonfinite": "DriverError: driver Hero.props.x = 'exp(9999)' failed: math range error",
+   "state_untouched": true,
+   "unbound": "DriverError: expression uses unbound ['nope']; pass variables={'nope': 'Obj.location.z'}",
+   "injection": "DriverError: only numbers allowed, got 'os'",
+   "muted_keeps_value": true
+  },
+  "hero_vs_off_changed_fraction": 0.1031
+ },
+ "a11": {
+  "bodies": 18,
+  "contacts": 8801,
+  "max_penetration_settled_m": 0.0566,
+  "stack_top_z": 3.528,
+  "crane_deg": -17.53,
+  "rope_len_m": 1.841,
+  "bullet_pos": [
+   1.324,
+   -2.899,
+   2.6
+  ],
+  "bullet_vel": [
+   -40.66,
+   -34.1,
+   0.0
+  ],
+  "ccd_hits": 1,
+  "bullet_off_pos": [
+   10.786,
+   -0.9,
+   2.6
+  ],
+  "debris_instances": 280,
+  "debris_size_m": [
+   0.111,
+   0.269
+  ],
+  "cloth_centre_moved_m": 0.956,
+  "cloth_bounds": [
+   [
+    -0.86,
+    0.82,
+    2.54
+   ],
+   [
+    2.18,
+    2.38,
+    3.89
+   ]
+  ],
+  "panel_pos": [
+   1.836,
+   -3.019,
+   1.54
+  ],
+  "motion_frames": 8,
+  "motion_duration_s": 2.4,
+  "motion_max_body_speed": 4.07,
+  "scale": {
+   "bodies": 10000,
+   "particles": 100000,
+   "steps": 60,
+   "bodies_s": 0.033,
+   "particles_s": 0.247,
+   "body_min_z": 0.24,
+   "body_max_speed": 9.81,
+   "particle_min_z": 0.05
+  },
+  "hero_vs_off_changed_fraction": 0.0583
+ },
+ "script_s": 222.83,
+ "peak_rss_mib": 868.1,
+ "limits": [
+  "pair contact = penetrating-corner manifold (not full clipping); stack is yawed OBB",
+  "scale-bench neighbour repulsion is sphere-proxy on spatial hash; hero bodies are full 15-axis SAT OBB",
+  "cloth one-way coupled (rigid bar drives pins)",
+  "hero figure is stylised armour primitives, large in frame"
+ ]
+}

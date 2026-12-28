@@ -1,0 +1,111 @@
+{
+  "a16": "passes/compositor/colour: AgX hero grade + compositor chain",
+  "scene": "wave12 PBR hero (normal/AO stone, transmission glass, emissive, alpha blend/mask) + metal/dielectric row, 5-light rig (sun/point/spot/area/point)",
+  "size": [
+    1280,
+    720
+  ],
+  "budget_predeclared": {
+    "wall_s_max": 90.0,
+    "peak_rss_mib_max": 800.0
+  },
+  "measured": {
+    "wall_s": 46.22,
+    "peak_rss_mib": 413.0,
+    "stage_ms": {
+      "multilight_stock": 18896,
+      "agx": 20001,
+      "compositor_chain": 2614
+    }
+  },
+  "device": {
+    "GL_VENDOR": "Mesa",
+    "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+    "GL_MAX_TEXTURE_SIZE": "16384",
+    "GL_MAX_SAMPLES": "4"
+  },
+  "frames": {
+    "multilight_stock": {
+      "size": [
+        1280,
+        720
+      ],
+      "unique_colours": 130580,
+      "mean_rgb": [
+        149.1,
+        128.7,
+        116.7
+      ],
+      "clipped_frac": 0.0,
+      "black_frac": 0.0
+    },
+    "agx": {
+      "size": [
+        1280,
+        720
+      ],
+      "unique_colours": 120796,
+      "mean_rgb": [
+        157.3,
+        138.9,
+        129.2
+      ],
+      "clipped_frac": 0.0,
+      "black_frac": 0.0
+    },
+    "agx_compositor": {
+      "size": [
+        1280,
+        720
+      ],
+      "unique_colours": 165726,
+      "mean_rgb": [
+        168.0,
+        140.4,
+        122.6
+      ],
+      "clipped_frac": 0.0068,
+      "black_frac": 0.0068
+    }
+  },
+  "mean_abs_diff": {
+    "agx_vs_stock": 11.35,
+    "compositor_vs_agx": 13.78
+  },
+  "bright_saturation": {
+    "stock": 104.1,
+    "agx": 68.7,
+    "graded": 73.9
+  },
+  "corner_mean": {
+    "agx": 139.6,
+    "graded": 97.0
+  },
+  "centre_mean": {
+    "agx": 125.9,
+    "graded": 131.7
+  },
+  "compositor_chain": [
+    "glare",
+    "color_balance",
+    "rgb_curves",
+    "vignette"
+  ],
+  "limits": "AgX = surface radiance only (sky/fog/transmission/mirror display-referred as stock); compositor grades post-AgX frame (no linear framebuffer export in GL path)",
+  "checks": {
+    "all_1280x720_ge_720p": true,
+    "agx_changes_frame": true,
+    "agx_highlight_desaturates": true,
+    "agx_highlight_desat_cpu": true,
+    "cpu_agx_mid_grey": true,
+    "compositor_changes_frame": true,
+    "vignette_darkens_corners": true,
+    "centre_not_crushed": true,
+    "graded_rich_not_black": true,
+    "graded_clipped_low": true,
+    "wall_within_budget": true,
+    "rss_within_budget": true
+  },
+  "all_checks_pass": true
+}

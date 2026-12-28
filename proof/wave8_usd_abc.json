@@ -1,0 +1,111 @@
+{
+ "wave": 8,
+ "checks": {
+  "usd_hierarchy_rotate_translate": true,
+  "usd_time_sample_midpoint": true,
+  "usd_time_sample_clamp": true,
+  "usd_variant_big": true,
+  "usd_variant_hidden_reported": true,
+  "abc_ogawa_header": true,
+  "abc_hierarchy": true,
+  "abc_mesh_samples": true,
+  "abc_constant_scalar": true,
+  "abc_time_samplings": true
+ },
+ "passed": 10,
+ "total": 10,
+ "usd_prims": [
+  "/World",
+  "/World/Rig",
+  "/World/Rig/Hero"
+ ],
+ "usd_vertices_t1": [
+  [
+   10.0,
+   0.0,
+   0.0
+  ],
+  [
+   10.0,
+   1.0,
+   0.0
+  ],
+  [
+   9.0,
+   6.123233995736766e-17,
+   0.0
+  ]
+ ],
+ "usd_vertices_t13": [
+  [
+   10.0,
+   0.0,
+   0.0
+  ],
+  [
+   10.0,
+   2.0,
+   0.0
+  ],
+  [
+   9.0,
+   6.123233995736766e-17,
+   0.0
+  ]
+ ],
+ "abc_objects": [
+  "/",
+  "/Hero",
+  "/Hero/Child"
+ ],
+ "abc_bytes": 958,
+ "abc_vertices_t0": [
+  [
+   0.0,
+   0.0,
+   0.0
+  ],
+  [
+   1.0,
+   0.0,
+   0.0
+  ],
+  [
+   0.0,
+   1.0,
+   0.0
+  ],
+  [
+   1.0,
+   1.0,
+   0.0
+  ]
+ ],
+ "abc_vertices_t1": [
+  [
+   0.0,
+   0.0,
+   0.0
+  ],
+  [
+   2.0,
+   0.0,
+   0.0
+  ],
+  [
+   0.0,
+   1.0,
+   0.0
+  ],
+  [
+   2.0,
+   1.0,
+   0.0
+  ]
+ ],
+ "limits": [
+  "USDA text only; USDC needs pxr",
+  "Ogawa subset; HDF5 .abc refused",
+  "sample hash prefixes zeroed; C++ SDK interop unverified (no alembic/pxr installed)"
+ ]
+}

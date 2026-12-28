@@ -1,0 +1,264 @@
+{
+  "fixtures": "Blender-exporter-style, hand-authored (no Blender binary here); analytic ground truth",
+  "rows": [
+    {
+      "format": "gltf",
+      "vertices": 4,
+      "faces": 2,
+      "area": 4.0,
+      "vertex1": [
+        10.0,
+        2.0,
+        0.0
+      ],
+      "normal0": [
+        -0.0,
+        1.0,
+        0.0
+      ],
+      "materials": [
+        "Red",
+        "Blue"
+      ],
+      "face_materials": [
+        0,
+        1
+      ],
+      "colors": 4,
+      "uvs": 4
+    },
+    {
+      "format": "obj+mtl",
+      "vertices": 8,
+      "faces": 4,
+      "area": 3.0,
+      "vertex1": [
+        2.0,
+        0.0,
+        0.0
+      ],
+      "normal0": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "materials": [
+        "Red",
+        "Blue"
+      ],
+      "face_materials": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "colors": 8,
+      "uvs": 8
+    },
+    {
+      "format": "usda",
+      "vertices": 6,
+      "faces": 2,
+      "area": 2.0,
+      "vertex1": [
+        5.0,
+        2.0,
+        0.0
+      ],
+      "normal0": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "materials": [
+        "Red"
+      ],
+      "face_materials": [
+        0,
+        0
+      ],
+      "colors": 6,
+      "uvs": 6
+    },
+    {
+      "format": "fbx-ascii",
+      "vertices": 4,
+      "faces": 2,
+      "area": 2.0,
+      "vertex1": [
+        1.0,
+        4.0,
+        3.0
+      ],
+      "normal0": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "materials": [
+        "Red"
+      ],
+      "face_materials": [
+        0,
+        0
+      ],
+      "colors": 4,
+      "uvs": 4
+    },
+    {
+      "format": "dae",
+      "vertices": 4,
+      "faces": 2,
+      "area": 2.0,
+      "vertex1": [
+        5.0,
+        2.0,
+        0.0
+      ],
+      "normal0": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "materials": [
+        "Red"
+      ],
+      "face_materials": [
+        0,
+        0
+      ],
+      "colors": 0,
+      "uvs": 4
+    },
+    {
+      "format": "stl",
+      "vertices": 6,
+      "faces": 2,
+      "area": 2.0,
+      "vertex1": [
+        2.0,
+        0.0,
+        0.0
+      ],
+      "normal0": null,
+      "materials": [],
+      "face_materials": [],
+      "colors": 0,
+      "uvs": 0
+    },
+    {
+      "format": "ply",
+      "vertices": 4,
+      "faces": 2,
+      "area": 2.0,
+      "vertex1": [
+        2.0,
+        0.0,
+        0.0
+      ],
+      "normal0": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "materials": [],
+      "face_materials": [],
+      "colors": 4,
+      "uvs": 4
+    },
+    {
+      "format": "abc",
+      "vertices": 4,
+      "faces": 2,
+      "area": 2.0,
+      "vertex1": [
+        0.0,
+        2.0,
+        3.0
+      ],
+      "normal0": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "materials": [],
+      "face_materials": [],
+      "colors": 0,
+      "uvs": 4
+    }
+  ],
+  "checks": {
+    "gltf": {
+      "vertex1": true,
+      "normal0": true,
+      "material0": true,
+      "area": true
+    },
+    "obj+mtl": {
+      "vertex1": true,
+      "normal0": true,
+      "material0": true,
+      "area": true
+    },
+    "usda": {
+      "vertex1": true,
+      "normal0": true,
+      "material0": true,
+      "area": true
+    },
+    "fbx-ascii": {
+      "vertex1": true,
+      "normal0": true,
+      "material0": true,
+      "area": true
+    },
+    "dae": {
+      "vertex1": true,
+      "normal0": true,
+      "material0": true,
+      "area": true
+    },
+    "stl": {
+      "vertex1": true,
+      "normal0": true,
+      "material0": true,
+      "area": true
+    },
+    "ply": {
+      "vertex1": true,
+      "normal0": true,
+      "material0": true,
+      "area": true
+    },
+    "abc": {
+      "vertex1": true,
+      "normal0": true,
+      "material0": true,
+      "area": true
+    }
+  },
+  "refusals": [
+    {
+      "file": "hero.blend",
+      "result": "FormatUnavailable",
+      "message": "Blender import needs an external library (trimesh + blender); install: install Blender and export glTF/OBJ, or pip insta"
+    },
+    {
+      "file": "x.usdc",
+      "result": "FormatUnavailable",
+      "message": "USD binary (USDC) import needs an external library (pxr (usd-core)); install: pip install usd-core."
+    },
+    {
+      "file": "x.abc",
+      "result": "FormatUnavailable",
+      "message": "HDF5-flavour Alembic import needs an external library (alembic); install: pip install alembic, or convert with abcconver"
+    }
+  ],
+  "all_checks_pass": true,
+  "contact_sheet": "proof/formats_external_contact.png",
+  "limits": [
+    "Not files exported by Blender itself; exporter-layout fixtures only. Alembic Ogawa container encoding is ours from a hand spec; C++ SDK interop unverified.",
+    "FBX: ASCII fixture here + binary subset in depth tests; Autodesk SDK interop unverified.",
+    ".blend/USDC/HDF5-Alembic: refused, never faked."
+  ]
+}

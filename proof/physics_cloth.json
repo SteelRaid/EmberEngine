@@ -1,0 +1,86 @@
+{
+  "rigid_particles": {
+    "bodies": {
+      "red": [
+        -1.633,
+        0.466,
+        1.332
+      ],
+      "teal": [
+        -0.592,
+        0.4,
+        0.445
+      ],
+      "gold": [
+        1.6,
+        0.0,
+        1.179
+      ],
+      "crate": [
+        0.023,
+        -0.688,
+        0.4
+      ]
+    },
+    "collision_events": 20,
+    "red_ball_drop_z": 3.2,
+    "red_ball_peak_after_first_bounce_z": 1.631,
+    "sparks_alive_at_1.5s": 0,
+    "never_below_ground": true
+  },
+  "flag": {
+    "particles": 273,
+    "constraints": {
+      "structural": 512,
+      "shear": 480,
+      "bend": 478
+    },
+    "pinned_edge_moved_m": 0.0,
+    "tip_at_1.75s": [
+      0.891,
+      0.799,
+      1.917
+    ],
+    "mean_strain": 0.0074,
+    "max_strain": 0.0371
+  },
+  "drape": {
+    "particles": 289,
+    "closest_particle_to_sphere_centre_m": 0.81,
+    "sphere_radius_m": 0.8,
+    "centre_particle": [
+      -0.001,
+      0.009,
+      1.61
+    ],
+    "corner_z": 1.07,
+    "kinetic_energy_at_2.5s": 0.0156,
+    "mean_strain": 0.0059,
+    "max_strain": 0.0275
+  },
+  "determinism": {
+    "flag_hash_run1": "807425b207dd9565",
+    "flag_hash_run2": "807425b207dd9565"
+  },
+  "sheet": {
+    "path": "physics_cloth.png",
+    "size": [
+      1920,
+      810
+    ],
+    "panels": [
+      "rigid+particles t=0.00s",
+      "rigid+particles t=0.45s",
+      "rigid+particles t=0.90s",
+      "rigid+particles t=1.50s",
+      "XPBD flag t=0.00s",
+      "XPBD flag t=0.50s",
+      "XPBD flag t=1.00s",
+      "XPBD flag t=1.75s",
+      "XPBD drape t=0.00s",
+      "XPBD drape t=0.40s",
+      "XPBD drape t=1.00s",
+      "XPBD drape t=2.50s"
+    ]
+  }
+}

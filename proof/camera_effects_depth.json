@@ -1,0 +1,66 @@
+{
+  "module": "camera_effects",
+  "panels": [
+    "sharp layered scene (depth 2.5/6/30m)",
+    "DOF f/1.8 focus 6m, 6-blade bokeh",
+    "DOF anamorphic ratio 0.5 (tall oval)",
+    "motion blur shutter centre (fg disc)",
+    "motion blur shutter start",
+    "rolling shutter velocity vx=60 readout .9",
+    "rolling shutter sub-frames (jello ball)",
+    "lens barrel k1=-0.28",
+    "pincushion k1=0.22 + dispersion .012",
+    "undistort(barrel) round-trip",
+    "DOF + barrel + rolling combined",
+    "motion blur triangle shutter curve"
+  ],
+  "checks": {
+    "coc_at_focus_px": 0.0,
+    "coc_30m_px": 5.79,
+    "coc_2p5m_px": 10.13,
+    "anamorphic_kernel_shape": [
+      25,
+      13
+    ],
+    "shutter_centroids_end_center_start": [
+      90.0,
+      100.0,
+      110.0
+    ],
+    "rolling_centroids_top_mid_bottom": [
+      80.0,
+      100.0,
+      120.0
+    ],
+    "distort_roundtrip_max_err_px": 1.7053025658242404e-13,
+    "dispersion_channel_centroids": [
+      162.0,
+      163.0,
+      164.0
+    ],
+    "barrel_black_wedge_frac": 0.3624,
+    "undistort_interior_mean_abs_err": 0.0349
+  },
+  "seconds": 2.31,
+  "describe": {
+    "module": "camera_effects",
+    "functions": {
+      "circle_of_confusion": "thin-lens blur diameter (px or mm)",
+      "dof_limits": "near/far/hyperfocal focus distances",
+      "bokeh_kernel": "normalised disc / N-blade aperture kernel",
+      "depth_of_field": "scatter DOF + bokeh from HxW depth metres",
+      "motion_blur": "velocity-buffer blur, centred shutter",
+      "motion_blur_frames": "temporal accumulation (reference)",
+      "distort_points/undistort_points": "Brown-Conrady k1/k2/k3/p1/p2 point mapping",
+      "lens_distortion": "barrel/pincushion warp + dispersion (CA) + fit",
+      "rolling_shutter": "velocity-field scanline skew",
+      "rolling_shutter_frames": "exact sub-frame jello/wobble"
+    },
+    "limits": [
+      "DOF is single-depth-layer scatter: no disocclusion reconstruction behind blurred foreground",
+      "velocity motion blur assumes linear motion over the shutter; use motion_blur_frames for rotation/deformation",
+      "rolling_shutter velocity path is a gather (no occlusion); rolling_shutter_frames is the exact path",
+      "alpha passes through untouched"
+    ]
+  }
+}

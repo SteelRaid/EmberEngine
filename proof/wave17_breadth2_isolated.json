@@ -1,0 +1,243 @@
+{
+  "wave": "wave17_breadth2",
+  "rows": [
+    {
+      "area": "8 Animation",
+      "parent": "Easing library",
+      "sub_feature": "steps easing",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "probes": {
+          "0": 0.0,
+          "0.24": 0.0,
+          "0.25": 0.25,
+          "0.49": 0.25,
+          "0.5": 0.5,
+          "0.74": 0.5,
+          "0.75": 0.75,
+          "0.99": 0.75,
+          "1": 1.0
+        },
+        "distinct_values_before_t1": 4
+      },
+      "proof_png": "wave17_breadth2_a1_steps_easing.png"
+    },
+    {
+      "area": "8 Animation",
+      "parent": "Keyframe tracks",
+      "sub_feature": "hold jumps next key",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "hold_at_1.999": 1.0,
+        "hold_at_2": 9.0,
+        "linear_at_1": 5.0
+      },
+      "proof_png": "wave17_breadth2_a2_hold_jumps_next_key.png"
+    },
+    {
+      "area": "8 Animation",
+      "parent": "Keyframe tracks",
+      "sub_feature": "angle shortest arc",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "angle_mid_mod360": 0.0,
+        "naive_mid": 180.0,
+        "sweep_deg": 20,
+        "max_dist_from_zero_deg": 10.0
+      },
+      "proof_png": "wave17_breadth2_a3_angle_shortest_arc.png"
+    },
+    {
+      "area": "9 NLA, Constraints, Drivers",
+      "parent": "NLA layers / blending",
+      "sub_feature": "add multiply modes",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "replace (base 2)": 10.0,
+        "add (base 2)": 12.0,
+        "add then multiply": 36.0
+      },
+      "proof_png": "wave17_breadth2_a4_nla_add_multiply_modes.png"
+    },
+    {
+      "area": "10 Rigging, Skinning, Shape Keys",
+      "parent": "Two-bone IK",
+      "sub_feature": "unreachable clamps",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "near_reached": true,
+        "far_reached": false,
+        "far_end": [
+          0.55,
+          0.0,
+          1.4
+        ],
+        "far_distance_to_target": 1.45,
+        "bone_lengths": [
+          0.3,
+          0.25
+        ]
+      },
+      "proof_png": "wave17_breadth2_r1_ik_unreachable_clamps.png"
+    },
+    {
+      "area": "10 Rigging, Skinning, Shape Keys",
+      "parent": "Shape keys",
+      "sub_feature": "shape blend values",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "up0_v1": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "up05_v1": [
+          1.0,
+          0.0,
+          0.5
+        ],
+        "up1_wide05_v1": [
+          1.5,
+          0.0,
+          1.0
+        ]
+      },
+      "proof_png": "wave17_breadth2_r2_shape_blend_values.png"
+    },
+    {
+      "area": "11 Rigid Body & Particles",
+      "parent": "Colliders",
+      "sub_feature": "static sphere deflect",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "final_velocity": [
+          -2.7597,
+          1.1765,
+          0.0
+        ],
+        "speed_after": 3.0,
+        "control_final_y": 0.3
+      },
+      "proof_png": "wave17_breadth2_p1_static_sphere_deflect.png"
+    },
+    {
+      "area": "11 Rigid Body & Particles",
+      "parent": "Rain/snow/sparks presets",
+      "sub_feature": "rain falls dies ground",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "drops_after_prewarm": 106,
+        "vz_min": -13.428,
+        "vz_max": -9.303,
+        "stretch": 8.0,
+        "remaining_after_2s_rate0": 0
+      },
+      "proof_png": "wave17_breadth2_p2_rain_falls_dies_ground.png"
+    },
+    {
+      "area": "11 Rigid Body & Particles",
+      "parent": "Particle emitter core",
+      "sub_feature": "alpha fades snapshot",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "alpha_at_age_frac": {
+          "0.0": 0.0,
+          "0.5": 1.0,
+          "0.75": 1.0,
+          "0.9": 0.4,
+          "1.0": 0.0
+        },
+        "snapshot_keys": [
+          "alpha",
+          "color",
+          "position",
+          "size",
+          "stretch",
+          "velocity"
+        ]
+      },
+      "proof_png": "wave17_breadth2_p3_alpha_fades_snapshot.png"
+    },
+    {
+      "area": "18 Output, Video, Timeline (VSE)",
+      "parent": "Output presets",
+      "sub_feature": "film 16:9 exact",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 24,
+        "aspect_label": "16:9",
+        "film_4k": [
+          3840,
+          2160
+        ],
+        "exact_file": "wave17_breadth2_film_exact_1920x1080.png"
+      },
+      "proof_png": "wave17_breadth2_o1_film_16x9_exact.png"
+    },
+    {
+      "area": "18 Output, Video, Timeline (VSE)",
+      "parent": "Safe areas / captions",
+      "sub_feature": "broadcast areas",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "action_rect": {
+          "x": 67,
+          "y": 38,
+          "width": 1786,
+          "height": 1004
+        },
+        "action_margins": {
+          "left": 67,
+          "top": 38,
+          "right": 67,
+          "bottom": 38
+        },
+        "title_rect": {
+          "x": 96,
+          "y": 54,
+          "width": 1728,
+          "height": 972
+        },
+        "title_margins": {
+          "left": 96,
+          "top": 54,
+          "right": 96,
+          "bottom": 54
+        },
+        "title_inside_action": true
+      },
+      "proof_png": "wave17_breadth2_o2_broadcast_areas.png"
+    },
+    {
+      "area": "18 Output, Video, Timeline (VSE)",
+      "parent": "Looks / grade on output",
+      "sub_feature": "fit modes",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "pad": {
+          "disc_w": 56,
+          "disc_h": 57,
+          "corner_mean": 0.0
+        },
+        "crop": {
+          "disc_w": 179,
+          "disc_h": 178,
+          "corner_mean": 94.7
+        },
+        "stretch": {
+          "disc_w": 179,
+          "disc_h": 57,
+          "corner_mean": 174.3
+        }
+      },
+      "proof_png": "wave17_breadth2_o3_fit_modes.png"
+    }
+  ],
+  "row_count": 12,
+  "contact_sheet": "wave17_breadth2_contact.png",
+  "checklist_final_edited": false,
+  "seconds": 3.88,
+  "checks_all_true": true
+}

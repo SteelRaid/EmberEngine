@@ -1,0 +1,447 @@
+{
+  "character": {
+    "height": 1.8,
+    "bones": 17,
+    "bone_names": [
+      "hips",
+      "spine",
+      "chest",
+      "neck",
+      "head",
+      "upper_arm.L",
+      "forearm.L",
+      "hand.L",
+      "thigh.L",
+      "shin.L",
+      "foot.L",
+      "upper_arm.R",
+      "forearm.R",
+      "hand.R",
+      "thigh.R",
+      "shin.R",
+      "foot.R"
+    ],
+    "vertices": 11136,
+    "triangles": 21020,
+    "parts": {
+      "skin": 6736,
+      "shirt": 2880,
+      "pants": 4080,
+      "shoes": 1760,
+      "hair": 928,
+      "eyes": 944,
+      "mouth": 260,
+      "teeth": 512,
+      "tongue": 320,
+      "lips": 1960,
+      "eyewhite": 640
+    },
+    "shape_keys": [
+      "flex",
+      "breathe",
+      "smile",
+      "blink",
+      "jaw_open",
+      "brow_raise",
+      "brow_frown",
+      "cheek_puff",
+      "lip_pucker",
+      "squint"
+    ],
+    "ik_chains": [
+      "foot.L",
+      "foot.R",
+      "hand.L",
+      "hand.R"
+    ],
+    "facial_keys": [
+      "jaw_open",
+      "brow_raise",
+      "brow_frown",
+      "cheek_puff",
+      "lip_pucker",
+      "squint"
+    ],
+    "ik_limits_deg": {
+      "hand.L": [
+        4.0,
+        148.0
+      ],
+      "hand.R": [
+        4.0,
+        148.0
+      ],
+      "foot.L": [
+        2.0,
+        138.0
+      ],
+      "foot.R": [
+        2.0,
+        138.0
+      ]
+    },
+    "drivers": [
+      "Face.props.jaw_open",
+      "Face.props.smile",
+      "Face.props.cheek_puff",
+      "Face.props.squint",
+      "Face.props.brow_raise",
+      "Face.props.brow_frown",
+      "Face.props.flex"
+    ]
+  },
+  "duration_s": 3.0,
+  "fps": 12,
+  "device": {
+    "GL_VENDOR": "Mesa",
+    "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+    "GL_MAX_TEXTURE_SIZE": "16384",
+    "GL_MAX_SAMPLES": "4"
+  },
+  "budget": {
+    "vertices": 11136,
+    "triangles": 21020,
+    "eval_ms_mean": 327.86,
+    "eval_ms_max": 898.91,
+    "render_ms_mean": 630.2,
+    "render_ms_max": 1094.6,
+    "peak_rss_mb": 462.2,
+    "caps": {
+      "vertices_max": 14000,
+      "triangles_max": 30000,
+      "eval_ms_mean_max": 600.0,
+      "render_ms_mean_max": 4000.0,
+      "peak_rss_mb_max": 768.0
+    }
+  },
+  "ik_probes": {
+    "over_fold": {
+      "target": [
+        -0.248,
+        0.1,
+        1.4040000000000001
+      ],
+      "constrained_target": [
+        -0.26721785909106494,
+        0.13843571818212988,
+        1.4040000000000001
+      ],
+      "end": [
+        -0.267217859091065,
+        0.13843571818212988,
+        1.4040000000000001
+      ],
+      "elbow": [
+        -0.3944571966456727,
+        0.02457049042470013,
+        1.1948472785584343
+      ],
+      "distance": 0.04297243930963354,
+      "distance_constrained": 5.551115123125783e-17,
+      "reached": false,
+      "limited": true,
+      "blend": 1.0,
+      "flexion_before_deg": 0.0,
+      "flexion_deg": 148.0,
+      "flexion_limits_deg": [
+        4.0,
+        148.0
+      ]
+    },
+    "over_extend": {
+      "target": [
+        -2.198,
+        0.0,
+        1.4040000000000001
+      ],
+      "constrained_target": [
+        -0.7556604352976888,
+        0.0,
+        1.4040000000000001
+      ],
+      "end": [
+        -0.7556604352976888,
+        1.0408340855860843e-17,
+        1.4040000000000001
+      ],
+      "elbow": [
+        -0.48583569783378733,
+        -0.007396627658599476,
+        1.3976832799795562
+      ],
+      "distance": 1.4423395647023112,
+      "distance_constrained": 1.0408340855860843e-17,
+      "reached": false,
+      "limited": true,
+      "blend": 1.0,
+      "flexion_before_deg": 0.0,
+      "flexion_deg": 4.000000000000132,
+      "flexion_limits_deg": [
+        4.0,
+        148.0
+      ]
+    },
+    "pole_elbows": [
+      [
+        -0.4584886920043324,
+        -0.024781828487001754,
+        1.524314181685755
+      ],
+      [
+        -0.3641800386551593,
+        0.22122843497261185,
+        1.4839135427329975
+      ]
+    ]
+  },
+  "frames": {
+    "0.0": {
+      "shapes": {
+        "flex": 0.0,
+        "breathe": 0.15,
+        "smile": 0.0,
+        "blink": 0.0,
+        "jaw_open": 0.0,
+        "brow_raise": 0.0,
+        "brow_frown": -0.0,
+        "cheek_puff": 0.0,
+        "lip_pucker": 0.0,
+        "squint": 0.0
+      },
+      "ik": {
+        "foot.L": {
+          "distance": 0.0,
+          "flexion_deg": 64.75,
+          "limited": false,
+          "weight": 1.0
+        },
+        "foot.R": {
+          "distance": 0.0,
+          "flexion_deg": 26.75,
+          "limited": false,
+          "weight": 1.0
+        }
+      },
+      "constraints": [
+        "HeadCtrl"
+      ],
+      "z_min": -0.0003
+    },
+    "0.5": {
+      "shapes": {
+        "flex": 0.0,
+        "breathe": 0.65,
+        "smile": 0.25,
+        "blink": 0.0,
+        "jaw_open": 0.214,
+        "brow_raise": 0.5,
+        "brow_frown": 0.0,
+        "cheek_puff": 0.028,
+        "lip_pucker": 0.0,
+        "squint": 0.0
+      },
+      "ik": {
+        "foot.L": {
+          "distance": 0.0,
+          "flexion_deg": 29.91,
+          "limited": false,
+          "weight": 1.0
+        },
+        "foot.R": {
+          "distance": 0.0,
+          "flexion_deg": 46.46,
+          "limited": false,
+          "weight": 1.0
+        }
+      },
+      "constraints": [
+        "HeadCtrl"
+      ],
+      "z_min": 0.006
+    },
+    "1.0": {
+      "shapes": {
+        "flex": 0.49,
+        "breathe": 0.35,
+        "smile": 0.629,
+        "blink": 1.0,
+        "jaw_open": 0.452,
+        "brow_raise": 0.857,
+        "brow_frown": 0.0,
+        "cheek_puff": 0.178,
+        "lip_pucker": 0.0,
+        "squint": 0.0
+      },
+      "ik": {
+        "hand.R": {
+          "distance": 0.089494,
+          "flexion_deg": 66.63,
+          "limited": false,
+          "weight": 0.905
+        },
+        "foot.L": {
+          "distance": 0.0,
+          "flexion_deg": 32.51,
+          "limited": false,
+          "weight": 1.0
+        },
+        "foot.R": {
+          "distance": 0.0,
+          "flexion_deg": 41.53,
+          "limited": false,
+          "weight": 1.0
+        }
+      },
+      "constraints": [
+        "HeadCtrl"
+      ],
+      "z_min": 0.029
+    },
+    "1.5": {
+      "shapes": {
+        "flex": 0.308,
+        "breathe": 0.45,
+        "smile": 0.98,
+        "blink": 0.0,
+        "jaw_open": 0.738,
+        "brow_raise": 1.0,
+        "brow_frown": 0.0,
+        "cheek_puff": 0.432,
+        "lip_pucker": 0.0,
+        "squint": 0.418
+      },
+      "ik": {
+        "hand.R": {
+          "distance": 0.0,
+          "flexion_deg": 51.16,
+          "limited": false,
+          "weight": 1.0
+        },
+        "foot.L": {
+          "distance": 0.0,
+          "flexion_deg": 58.3,
+          "limited": false,
+          "weight": 1.0
+        },
+        "foot.R": {
+          "distance": 0.0,
+          "flexion_deg": 32.04,
+          "limited": false,
+          "weight": 1.0
+        }
+      },
+      "constraints": [
+        "HeadCtrl"
+      ],
+      "z_min": 0.0244
+    },
+    "2.0": {
+      "shapes": {
+        "flex": 0.476,
+        "breathe": 0.55,
+        "smile": 0.633,
+        "blink": 0.0,
+        "jaw_open": 0.643,
+        "brow_raise": 0.0,
+        "brow_frown": 0.2,
+        "cheek_puff": 0.18,
+        "lip_pucker": 0.0,
+        "squint": 0.0
+      },
+      "ik": {
+        "hand.R": {
+          "distance": 0.0,
+          "flexion_deg": 65.49,
+          "limited": false,
+          "weight": 1.0
+        },
+        "foot.L": {
+          "distance": 0.0,
+          "flexion_deg": 30.94,
+          "limited": false,
+          "weight": 1.0
+        },
+        "foot.R": {
+          "distance": 0.0,
+          "flexion_deg": 70.91,
+          "limited": false,
+          "weight": 1.0
+        }
+      },
+      "constraints": [
+        "HeadCtrl"
+      ],
+      "z_min": 0.0174
+    },
+    "2.5": {
+      "shapes": {
+        "flex": 0.294,
+        "breathe": 0.25,
+        "smile": 0.025,
+        "blink": 0.0,
+        "jaw_open": 0.024,
+        "brow_raise": 0.0,
+        "brow_frown": 0.4,
+        "cheek_puff": 0.0,
+        "lip_pucker": 0.25,
+        "squint": 0.0
+      },
+      "ik": {
+        "hand.R": {
+          "distance": 0.287797,
+          "flexion_deg": 41.85,
+          "limited": false,
+          "weight": 0.573
+        },
+        "foot.L": {
+          "distance": 0.0,
+          "flexion_deg": 73.51,
+          "limited": false,
+          "weight": 1.0
+        },
+        "foot.R": {
+          "distance": 0.0,
+          "flexion_deg": 30.39,
+          "limited": false,
+          "weight": 1.0
+        }
+      },
+      "constraints": [
+        "HeadCtrl"
+      ],
+      "z_min": 0.0061
+    }
+  },
+  "checks": {
+    "closeup_1280x720": true,
+    "hero_1280x720": true,
+    "contact_1920x720": true,
+    "motion_frames": 36,
+    "motion_duration_s": 3.0,
+    "motion_at_least_2s": true,
+    "mp4_1280x720": true,
+    "foot_ik_exact_all_frames": true,
+    "hand_ik_exact_at_full_weight": true,
+    "flexions_within_limits_full_weight": true,
+    "over_fold_clamps_at_max": true,
+    "over_extend_clamps_at_min": true,
+    "pole_flip_moves_elbow": true,
+    "expression_peak": true,
+    "frown_at_2_2": true,
+    "pucker_visible": true,
+    "blink_visible": true,
+    "ik_fk_arc": true,
+    "constraints_engaged_in_take": true,
+    "feet_above_plinth": true,
+    "closeup_silhouette_height_frac": 0.999,
+    "closeup_fills_frame": true,
+    "closeup_on_off_roi_mean_abs_diff": 3.15,
+    "closeup_expression_changes_pixels": true,
+    "jaw_teeth_gap_growth_m": 0.0264,
+    "jaw_opens_geometry": true,
+    "hero_unique_colours": 7636,
+    "budget_within_caps": true
+  },
+  "ffmpeg": "/usr/bin/ffmpeg"
+}

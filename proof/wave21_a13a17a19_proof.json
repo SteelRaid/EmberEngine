@@ -1,0 +1,973 @@
+{
+  "wave": "wave21 A13/A17/A19 advanced next subs",
+  "starting_counts": {
+    "A13": "2/6 (1,2)",
+    "A17": "1/6 (6)",
+    "A19": "3/6 (1,2,6)"
+  },
+  "targeted_subs": {
+    "A13_sub5": "volume+lights+compositor compose",
+    "A17_sub2": "hero imported-asset scene",
+    "A17_sub4": "1M-tri import in stated time/RAM",
+    "A19_sub4": "10k-asset catalog scan in budget",
+    "A19_sub3_leg": "catalog/packs behave at library scale (500-asset pack from the 10k library)",
+    "A19_sub5": "assets compose with scatter/materials"
+  },
+  "budget_predeclared": {
+    "a13_hero_s_max": 240.0,
+    "a13_control_s_max": 90.0,
+    "a17_1m_import_s_max": 120.0,
+    "a17_hero_s_max": 60.0,
+    "a19_10k_scan_s_max": 60.0,
+    "a19_search_s_max": 10.0,
+    "a19_hero_s_max": 60.0,
+    "wall_s_max": 1500.0,
+    "peak_rss_mib_max": 1600.0,
+    "freeze_heavy_before": "07:15 IST"
+  },
+  "measured": {
+    "started_ist": "2026-12-28T06:37:55+05:30",
+    "finished_ist": "2026-12-28T06:40:41+05:30",
+    "wall_s": 165.8,
+    "peak_rss_mib": 1395.1,
+    "gl_device": {
+      "GL_VENDOR": "Mesa",
+      "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+      "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+      "GL_MAX_TEXTURE_SIZE": 16384,
+      "GL_MAX_SAMPLES": 4
+    },
+    "hdri_bake_s": 3.085,
+    "gl_frame_times_s": {
+      "a17_hero": 1.017,
+      "a17_imported_off": 0.792,
+      "a17_textures_off": 0.512,
+      "a19_hero": 3.913,
+      "a19_scatter_off": 0.562,
+      "a19_materials_off": 1.511
+    },
+    "gl_warmup_first_frame_s": {
+      "a17_hero": 3.486,
+      "a17_hero_deterministic": true,
+      "a19_hero": 5.291,
+      "a19_hero_deterministic": true
+    },
+    "a13_hero_s": 59.55,
+    "a13_control_times_s": {
+      "on": 9.0,
+      "vol_off": 9.8,
+      "lights_off": 4.91
+    }
+  },
+  "a13": {
+    "scene": "signal fire in harbour fog: fog+smoke+fire composite, sun+ambient, glare/colour-balance/vignette compositor",
+    "hero": {
+      "size": [
+        1280,
+        720
+      ],
+      "unique_colours": 11346,
+      "mean_rgb": [
+        118.8,
+        94.7,
+        95.6
+      ],
+      "mean": 103.03,
+      "std": 31.66,
+      "clipped_frac": 0.0008,
+      "black_frac": 0.0
+    },
+    "hero_render_stats": {
+      "width": 1280,
+      "height": 720,
+      "steps": 24,
+      "shadow_steps": 6,
+      "mean_transmittance": 0.82891,
+      "mean_opacity": 0.17109,
+      "max_emission": 2.71159,
+      "mean_emission": 0.00075,
+      "mean_scattering": 0.02603,
+      "max_image": 2.86375,
+      "render_seconds": 59.54909
+    },
+    "aovs": {
+      "mean_transmittance": {
+        "on": 0.82886,
+        "vol_off": 1.0,
+        "lights_off": 0.82886
+      },
+      "mean_scattering": {
+        "on": 0.026037,
+        "vol_off": 0.0,
+        "lights_off": 0.000986
+      },
+      "mean_emission": {
+        "on": 0.000749,
+        "vol_off": 0.0,
+        "lights_off": 0.000749
+      },
+      "max_emission": {
+        "on": 2.3069,
+        "vol_off": 0.0,
+        "lights_off": 2.3069
+      }
+    },
+    "material": {
+      "color": [
+        0.34,
+        0.36,
+        0.4
+      ],
+      "density": 0.85,
+      "anisotropy": 0.35,
+      "back_anisotropy": -0.4,
+      "back_weight": 0.15,
+      "absorption_color": [
+        0.35,
+        0.33,
+        0.3
+      ],
+      "emission_color": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "emission_strength": 0.0,
+      "blackbody_intensity": 9.0,
+      "blackbody_tint": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "density_power": 0.9,
+      "density_offset": 0.0,
+      "multiple_scattering": 0.15
+    },
+    "diffs": {
+      "volume_on_off": {
+        "changed_px_gt8": 119608,
+        "changed_frac_gt8": 0.5191,
+        "mean_abs_diff": 14.059
+      },
+      "lights_on_off": {
+        "changed_px_gt8": 163797,
+        "changed_frac_gt8": 0.7109,
+        "mean_abs_diff": 47.276
+      },
+      "compositor_on_off": {
+        "changed_px_gt8": 20781,
+        "changed_frac_gt8": 0.0902,
+        "mean_abs_diff": 2.959
+      }
+    }
+  },
+  "a17": {
+    "scene": "four external CC0 glTF models on marble plinths, diff/nor/ARM sampled, HDRI IBL + sun/spot",
+    "hero": {
+      "size": [
+        1280,
+        720
+      ],
+      "unique_colours": 26568,
+      "mean_rgb": [
+        201.0,
+        177.8,
+        146.0
+      ],
+      "mean": 174.94,
+      "std": 40.5,
+      "clipped_frac": 0.0,
+      "black_frac": 0.0
+    },
+    "models": {
+      "barrel_03": {
+        "vertices": 1126,
+        "triangles": 1473,
+        "native_height_m": 0.9305,
+        "gltf_sha256": "80e2faf48b7423bb522b573e459d99c5656a16763285ec8268e957fc7d41f9b8",
+        "licence": "proof/wave18_a06ext_LICENSE.md (Poly Haven CC0)",
+        "placed_height_m": 1.9
+      },
+      "ceramic_vase_01": {
+        "vertices": 6590,
+        "triangles": 10296,
+        "native_height_m": 0.4003,
+        "gltf_sha256": "c744a4c37c9a73e1dbf69d5c70e768995369861d24fb70e7160c60ad4a64c0e5",
+        "licence": "proof/wave18_a15ext_LICENSE.md (Poly Haven CC0)",
+        "placed_height_m": 2.3
+      },
+      "brass_pot_01": {
+        "vertices": 2250,
+        "triangles": 3760,
+        "native_height_m": 0.2909,
+        "gltf_sha256": "972fa20a81e322159a79cadf3812e1513a0001424198c7d9b423ced4cbf84473",
+        "licence": "proof/wave19_a19_LICENSE.md (Poly Haven CC0)",
+        "placed_height_m": 1.7
+      },
+      "wooden_stool_02": {
+        "vertices": 6299,
+        "triangles": 11146,
+        "native_height_m": 0.1819,
+        "gltf_sha256": "8bb8bc3e420db0f69cee3d2ee74eccad7cabd1110a864a7d945549684e6f32cf",
+        "licence": "proof/wave19_a19_LICENSE.md (Poly Haven CC0)",
+        "placed_height_m": 1.5
+      }
+    },
+    "diffs": {
+      "imported_on_off": {
+        "changed_px_gt8": 49095,
+        "changed_frac_gt8": 0.0533,
+        "mean_abs_diff": 4.341
+      },
+      "textures_on_off": {
+        "changed_px_gt8": 459091,
+        "changed_frac_gt8": 0.4981,
+        "mean_abs_diff": 15.601
+      }
+    },
+    "million_tri": {
+      "source": "ceramic_vase_01 external CC0 glTF (10,296 tris) tiled x98 by this proof; GLB written by formats.save_model, imported by formats.load_model",
+      "tiles": 98,
+      "expected_vertices": 645820,
+      "expected_faces": 1009008,
+      "imported_vertices": 645820,
+      "imported_faces": 1009008,
+      "imported_normals": 645820,
+      "imported_uvs": 645820,
+      "bounds_expected": [
+        [
+          -0.10181723535060883,
+          0.00120898790191859,
+          -0.10181842744350433
+        ],
+        [
+          3.351817235350609,
+          0.40147727727890015,
+          1.6018179059028625
+        ]
+      ],
+      "bounds_imported": [
+        [
+          -0.10181723535060883,
+          0.00120898790191859,
+          -0.10181842744350433
+        ],
+        [
+          3.3518171310424805,
+          0.40147727727890015,
+          1.6018178462982178
+        ]
+      ],
+      "vertex_sum_expected": 1630030.977,
+      "vertex_sum_imported": 1630030.977,
+      "glb_bytes": 32775572,
+      "write_s": 4.88,
+      "import_s": 18.22,
+      "peak_rss_mib_after": 1071.8
+    }
+  },
+  "a19": {
+    "catalog_scale": {
+      "generated_files": 10000,
+      "generation_s_untimed": 1.01,
+      "scan_s": 3.602,
+      "search_s": 0.6,
+      "pack_500_s": 0.13,
+      "assets_catalogued": 10000,
+      "by_type": {
+        "audio": 1000,
+        "environment": 1000,
+        "material": 1000,
+        "model": 4000,
+        "texture": 3000
+      },
+      "categories": 100,
+      "missing": 0,
+      "search_exact": [
+        "model_item_01234"
+      ],
+      "search_typo_top": [
+        "quixotic_lantern"
+      ],
+      "search_texture_count": 3000,
+      "search_catalog_batch07_count": 100,
+      "validate_ok": true,
+      "validate_errors": 0,
+      "validate_warnings": 30000,
+      "pack": {
+        "asset_count": 500,
+        "total_size": 33560
+      },
+      "verify_pack_ok": true
+    },
+    "catalog_library_assets": 12,
+    "catalog_paths": {
+      "brass_pot_01": [
+        "models/brass_pot_01/brass_pot_01_1k.gltf"
+      ],
+      "wooden_stool_02": [
+        "models/wooden_stool_02/wooden_stool_02_1k.gltf"
+      ],
+      "barrel_03": [],
+      "ceramic_vase_01": []
+    },
+    "scatter_variant_counts": {
+      "brass_pot_01": 13,
+      "wooden_stool_02": 12,
+      "ceramic_vase_01": 17,
+      "barrel_03": 14
+    },
+    "scatter_instances": [
+      {
+        "variant": "brass_pot_01",
+        "position": [
+          -5.696,
+          4.587,
+          0.0
+        ],
+        "scale": 1.095,
+        "rotation_z": 228.6
+      },
+      {
+        "variant": "wooden_stool_02",
+        "position": [
+          -0.355,
+          -0.624,
+          0.0
+        ],
+        "scale": 0.858,
+        "rotation_z": 285.3
+      },
+      {
+        "variant": "ceramic_vase_01",
+        "position": [
+          5.234,
+          2.637,
+          0.0
+        ],
+        "scale": 1.006,
+        "rotation_z": 181.8
+      },
+      {
+        "variant": "brass_pot_01",
+        "position": [
+          -4.487,
+          -2.965,
+          0.0
+        ],
+        "scale": 0.752,
+        "rotation_z": 133.6
+      },
+      {
+        "variant": "barrel_03",
+        "position": [
+          1.451,
+          -2.238,
+          0.0
+        ],
+        "scale": 0.785,
+        "rotation_z": 285.8
+      },
+      {
+        "variant": "brass_pot_01",
+        "position": [
+          -4.552,
+          -0.44,
+          0.0
+        ],
+        "scale": 0.866,
+        "rotation_z": 15.2
+      },
+      {
+        "variant": "ceramic_vase_01",
+        "position": [
+          8.459,
+          5.126,
+          0.0
+        ],
+        "scale": 1.119,
+        "rotation_z": 315.0
+      },
+      {
+        "variant": "barrel_03",
+        "position": [
+          -2.908,
+          2.473,
+          0.0
+        ],
+        "scale": 0.767,
+        "rotation_z": 118.4
+      },
+      {
+        "variant": "wooden_stool_02",
+        "position": [
+          7.683,
+          1.053,
+          0.0
+        ],
+        "scale": 0.808,
+        "rotation_z": 342.7
+      },
+      {
+        "variant": "wooden_stool_02",
+        "position": [
+          5.398,
+          -1.626,
+          0.0
+        ],
+        "scale": 0.827,
+        "rotation_z": 294.3
+      },
+      {
+        "variant": "brass_pot_01",
+        "position": [
+          -0.797,
+          3.072,
+          0.0
+        ],
+        "scale": 1.214,
+        "rotation_z": 163.1
+      },
+      {
+        "variant": "barrel_03",
+        "position": [
+          -7.869,
+          6.525,
+          0.0
+        ],
+        "scale": 0.921,
+        "rotation_z": 174.5
+      },
+      {
+        "variant": "brass_pot_01",
+        "position": [
+          7.969,
+          6.834,
+          0.0
+        ],
+        "scale": 0.769,
+        "rotation_z": 311.7
+      },
+      {
+        "variant": "brass_pot_01",
+        "position": [
+          -0.402,
+          6.097,
+          0.0
+        ],
+        "scale": 1.14,
+        "rotation_z": 75.1
+      },
+      {
+        "variant": "ceramic_vase_01",
+        "position": [
+          -1.537,
+          1.017,
+          0.0
+        ],
+        "scale": 1.197,
+        "rotation_z": 271.7
+      },
+      {
+        "variant": "ceramic_vase_01",
+        "position": [
+          -1.942,
+          7.943,
+          0.0
+        ],
+        "scale": 1.04,
+        "rotation_z": 262.7
+      },
+      {
+        "variant": "brass_pot_01",
+        "position": [
+          -8.044,
+          -1.974,
+          0.0
+        ],
+        "scale": 0.988,
+        "rotation_z": 297.7
+      },
+      {
+        "variant": "brass_pot_01",
+        "position": [
+          8.378,
+          2.456,
+          0.0
+        ],
+        "scale": 1.212,
+        "rotation_z": 319.5
+      },
+      {
+        "variant": "wooden_stool_02",
+        "position": [
+          0.96,
+          3.849,
+          0.0
+        ],
+        "scale": 0.933,
+        "rotation_z": 162.5
+      },
+      {
+        "variant": "wooden_stool_02",
+        "position": [
+          -5.608,
+          0.83,
+          0.0
+        ],
+        "scale": 1.247,
+        "rotation_z": 139.2
+      },
+      {
+        "variant": "brass_pot_01",
+        "position": [
+          -3.288,
+          -1.864,
+          0.0
+        ],
+        "scale": 0.797,
+        "rotation_z": 258.5
+      },
+      {
+        "variant": "ceramic_vase_01",
+        "position": [
+          5.333,
+          5.547,
+          0.0
+        ],
+        "scale": 0.998,
+        "rotation_z": 177.0
+      },
+      {
+        "variant": "barrel_03",
+        "position": [
+          3.117,
+          4.435,
+          0.0
+        ],
+        "scale": 1.124,
+        "rotation_z": 79.9
+      },
+      {
+        "variant": "barrel_03",
+        "position": [
+          1.539,
+          6.715,
+          0.0
+        ],
+        "scale": 1.028,
+        "rotation_z": 224.1
+      },
+      {
+        "variant": "brass_pot_01",
+        "position": [
+          -7.319,
+          0.719,
+          0.0
+        ],
+        "scale": 0.835,
+        "rotation_z": 125.4
+      },
+      {
+        "variant": "ceramic_vase_01",
+        "position": [
+          3.886,
+          -2.689,
+          0.0
+        ],
+        "scale": 0.923,
+        "rotation_z": 215.0
+      },
+      {
+        "variant": "wooden_stool_02",
+        "position": [
+          6.485,
+          3.615,
+          0.0
+        ],
+        "scale": 0.802,
+        "rotation_z": 23.6
+      },
+      {
+        "variant": "ceramic_vase_01",
+        "position": [
+          -3.808,
+          5.451,
+          0.0
+        ],
+        "scale": 1.139,
+        "rotation_z": 135.0
+      },
+      {
+        "variant": "barrel_03",
+        "position": [
+          3.15,
+          7.494,
+          0.0
+        ],
+        "scale": 1.088,
+        "rotation_z": 323.5
+      },
+      {
+        "variant": "ceramic_vase_01",
+        "position": [
+          -4.128,
+          1.462,
+          0.0
+        ],
+        "scale": 0.954,
+        "rotation_z": 356.1
+      },
+      {
+        "variant": "ceramic_vase_01",
+        "position": [
+          -6.106,
+          6.541,
+          0.0
+        ],
+        "scale": 1.045,
+        "rotation_z": 317.9
+      },
+      {
+        "variant": "wooden_stool_02",
+        "position": [
+          -6.349,
+          2.925,
+          0.0
+        ],
+        "scale": 0.938,
+        "rotation_z": 89.0
+      },
+      {
+        "variant": "ceramic_vase_01",
+        "position": [
+          -2.077,
+          4.81,
+          0.0
+        ],
+        "scale": 0.831,
+        "rotation_z": 25.0
+      },
+      {
+        "variant": "ceramic_vase_01",
+        "position": [
+          -7.715,
+          4.82,
+          0.0
+        ],
+        "scale": 1.137,
+        "rotation_z": 173.9
+      },
+      {
+        "variant": "ceramic_vase_01",
+        "position": [
+          -8.367,
+          2.103,
+          0.0
+        ],
+        "scale": 0.776,
+        "rotation_z": 92.9
+      },
+      {
+        "variant": "wooden_stool_02",
+        "position": [
+          3.595,
+          -0.218,
+          0.0
+        ],
+        "scale": 0.96,
+        "rotation_z": 61.4
+      },
+      {
+        "variant": "brass_pot_01",
+        "position": [
+          7.62,
+          -1.916,
+          0.0
+        ],
+        "scale": 0.919,
+        "rotation_z": 323.7
+      },
+      {
+        "variant": "ceramic_vase_01",
+        "position": [
+          3.391,
+          2.784,
+          0.0
+        ],
+        "scale": 1.123,
+        "rotation_z": 172.4
+      },
+      {
+        "variant": "wooden_stool_02",
+        "position": [
+          0.296,
+          1.283,
+          0.0
+        ],
+        "scale": 1.229,
+        "rotation_z": 189.2
+      },
+      {
+        "variant": "barrel_03",
+        "position": [
+          -4.065,
+          7.464,
+          0.0
+        ],
+        "scale": 0.764,
+        "rotation_z": 76.4
+      },
+      {
+        "variant": "ceramic_vase_01",
+        "position": [
+          5.102,
+          0.718,
+          0.0
+        ],
+        "scale": 1.148,
+        "rotation_z": 317.3
+      },
+      {
+        "variant": "barrel_03",
+        "position": [
+          -0.701,
+          -2.609,
+          0.0
+        ],
+        "scale": 0.963,
+        "rotation_z": 209.2
+      },
+      {
+        "variant": "ceramic_vase_01",
+        "position": [
+          -6.102,
+          -2.365,
+          0.0
+        ],
+        "scale": 0.904,
+        "rotation_z": 192.4
+      },
+      {
+        "variant": "wooden_stool_02",
+        "position": [
+          2.307,
+          1.023,
+          0.0
+        ],
+        "scale": 1.134,
+        "rotation_z": 3.7
+      },
+      {
+        "variant": "barrel_03",
+        "position": [
+          -4.377,
+          3.593,
+          0.0
+        ],
+        "scale": 1.227,
+        "rotation_z": 8.5
+      },
+      {
+        "variant": "barrel_03",
+        "position": [
+          6.326,
+          6.829,
+          0.0
+        ],
+        "scale": 1.072,
+        "rotation_z": 306.6
+      },
+      {
+        "variant": "barrel_03",
+        "position": [
+          -3.04,
+          0.346,
+          0.0
+        ],
+        "scale": 0.879,
+        "rotation_z": 146.0
+      },
+      {
+        "variant": "ceramic_vase_01",
+        "position": [
+          6.86,
+          5.276,
+          0.0
+        ],
+        "scale": 1.203,
+        "rotation_z": 48.1
+      },
+      {
+        "variant": "brass_pot_01",
+        "position": [
+          0.205,
+          7.725,
+          0.0
+        ],
+        "scale": 0.797,
+        "rotation_z": 9.1
+      },
+      {
+        "variant": "wooden_stool_02",
+        "position": [
+          5.017,
+          7.874,
+          0.0
+        ],
+        "scale": 0.82,
+        "rotation_z": 312.2
+      },
+      {
+        "variant": "barrel_03",
+        "position": [
+          -6.48,
+          -0.759,
+          0.0
+        ],
+        "scale": 0.813,
+        "rotation_z": 193.9
+      },
+      {
+        "variant": "wooden_stool_02",
+        "position": [
+          -1.916,
+          -0.781,
+          0.0
+        ],
+        "scale": 0.997,
+        "rotation_z": 79.1
+      },
+      {
+        "variant": "brass_pot_01",
+        "position": [
+          -6.655,
+          7.993,
+          0.0
+        ],
+        "scale": 0.842,
+        "rotation_z": 136.0
+      },
+      {
+        "variant": "barrel_03",
+        "position": [
+          6.604,
+          -0.411,
+          0.0
+        ],
+        "scale": 1.025,
+        "rotation_z": 16.6
+      },
+      {
+        "variant": "barrel_03",
+        "position": [
+          1.284,
+          -0.144,
+          0.0
+        ],
+        "scale": 1.187,
+        "rotation_z": 278.7
+      },
+      {
+        "variant": "ceramic_vase_01",
+        "position": [
+          6.343,
+          -2.879,
+          0.0
+        ],
+        "scale": 0.754,
+        "rotation_z": 167.0
+      }
+    ],
+    "hero": {
+      "size": [
+        1280,
+        720
+      ],
+      "unique_colours": 41214,
+      "mean_rgb": [
+        185.6,
+        165.5,
+        133.3
+      ],
+      "mean": 161.46,
+      "std": 47.05,
+      "clipped_frac": 0.0,
+      "black_frac": 0.0
+    },
+    "diffs": {
+      "scatter_on_off": {
+        "changed_px_gt8": 94860,
+        "changed_frac_gt8": 0.1029,
+        "mean_abs_diff": 7.663
+      },
+      "materials_on_off": {
+        "changed_px_gt8": 568982,
+        "changed_frac_gt8": 0.6174,
+        "mean_abs_diff": 20.539
+      }
+    }
+  },
+  "objects": {
+    "a17_hero": 15,
+    "a17_imported_off": 11,
+    "a17_textures_off": 15,
+    "a19_hero": 64,
+    "a19_scatter_off": 8,
+    "a19_materials_off": 64
+  },
+  "files": {
+    "a13_hero_720p": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a13_hero_720p.png",
+    "a13_raw_720p": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a13_raw_720p.png",
+    "a13_vol_off": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a13_vol_off.png",
+    "a13_lights_off": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a13_lights_off.png",
+    "a17_hero_720p": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a17_hero_720p.png",
+    "a17_imported_off": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a17_imported_off.png",
+    "a17_textures_off": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a17_textures_off.png",
+    "a19_hero_720p": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a19_hero_720p.png",
+    "a19_scatter_off": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a19_scatter_off.png",
+    "a19_materials_off": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_a19_materials_off.png",
+    "contact": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave21_a13a17a19_contact.png"
+  },
+  "honest_limits": [
+    "A13 fields are analytic fog/smoke/fire (no pressure projection; that is A13 sub3, not claimed here); volume occluders are lambert solids, not the GL renderer; single scattering + ambient term.",
+    "A17 hero models are scaled to plinth height (native heights in JSON); geometry/UVs/normals unmodified, Y-up->Z-up only. ARM ORM channels sampled.",
+    "A17 1M-tri file is the external vase tiled x98 and written by Ashen's own GLB writer: it proves import scale/time/RAM, not a third-party 1M-tri file (external truth for formats is A17 sub6, already counted).",
+    "A19 10k library files are generated placeholders with real extensions/folders (scan/search/pack scale proof); their contents are not real models/textures. The hero scatter uses the real external CC0 catalog assets.",
+    "llvmpipe software GL timing for A17/A19 heroes."
+  ],
+  "checks": {
+    "a13_hero_720p": true,
+    "a13_hero_rich_not_black": true,
+    "a13_volume_on_off_moves_pixels": true,
+    "a13_lights_on_off_moves_pixels": true,
+    "a13_compositor_on_off_moves_pixels": true,
+    "a13_lights_off_kills_scattering_not_emission": true,
+    "a13_hero_within_budget": true,
+    "a13_controls_within_budget": true,
+    "a17_hero_720p": true,
+    "a17_hero_rich_not_black": true,
+    "a17_imported_on_off_moves_pixels": true,
+    "a17_textures_on_off_moves_pixels": true,
+    "a17_four_external_models_imported": true,
+    "a17_1m_tri_imported_exact": true,
+    "a17_1m_bounds_and_checksum_match": true,
+    "a17_1m_import_within_budget": true,
+    "a17_hero_within_budget": true,
+    "a19_10k_catalogued": true,
+    "a19_10k_by_type_exact": true,
+    "a19_10k_search_exact_and_typo": true,
+    "a19_10k_validate_and_pack500": true,
+    "a19_10k_scan_within_budget": true,
+    "a19_hero_720p": true,
+    "a19_scatter_56_instances_4_variants": true,
+    "a19_catalog_resolved_pot_stool": true,
+    "a19_scatter_on_off_moves_pixels": true,
+    "a19_materials_on_off_moves_pixels": true,
+    "a19_hero_within_budget": true,
+    "wall_within_budget": true,
+    "peak_rss_within_budget": true,
+    "freeze_heavy_before_0715_ist": true
+  },
+  "all_checks_pass": true
+}

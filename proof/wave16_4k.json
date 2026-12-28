@@ -1,0 +1,257 @@
+{
+  "wave": "wave16_4k",
+  "budget": {
+    "width": 3840,
+    "height": 2160,
+    "pixels": 8294400,
+    "megapixels": 8.294,
+    "pixels_vs_720p": 9.0,
+    "pixels_vs_1080p": 4.0,
+    "samples": 4,
+    "shadow_size": 1536,
+    "raw_rgb_frame_bytes": 24883200,
+    "raw_rgb_frame_mb": 23.73,
+    "msaa_colour_mb_range": [
+      94.9,
+      126.6
+    ],
+    "msaa_depth_mb": 126.6,
+    "resolved_mb_range": [
+      23.7,
+      31.6
+    ],
+    "readback_mb": 23.7,
+    "shadow_mb": 27.0,
+    "framebuffer_mb_range": [
+      295.9,
+      335.5
+    ],
+    "frames": 60,
+    "fps": 60,
+    "duration_s": 1.0,
+    "raw_sequence_mb": 1423.8,
+    "realtime_frame_budget_ms": 16.667,
+    "golden_make_video_cap": "1280x720, 900 frames (golden.py) -- 4K sequence must use Renderer+encoder_pipe",
+    "note": "estimate: GL driver padding/geometry/textures excluded; measure RSS for the real number"
+  },
+  "still": {
+    "ok": true,
+    "path": "golden make_scene + render_png (Renderer defaults samples=4 shadow=1536)",
+    "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_4k_still_3840x2160.png",
+    "width": 3840,
+    "height": 2160,
+    "mode": "RGB",
+    "extrema": [
+      [
+        42,
+        255
+      ],
+      [
+        43,
+        189
+      ],
+      [
+        36,
+        124
+      ]
+    ],
+    "mean_rgb_thumb": [
+      173.3,
+      132.2,
+      99.8
+    ],
+    "unique_colours_thumb": 4622,
+    "build_s": 0.01,
+    "render_save_s": 2.068,
+    "total_s": 2.078,
+    "rss_peak_mb": 539.2,
+    "rss_peak_delta_mb": 501.7,
+    "file_bytes": 651031,
+    "sha256": "595c06ccf1a4247efe8884f004ff233229d7e61a61cde388f6ddb4cc17e63cf6",
+    "budget": {
+      "width": 3840,
+      "height": 2160,
+      "pixels": 8294400,
+      "megapixels": 8.294,
+      "pixels_vs_720p": 9.0,
+      "pixels_vs_1080p": 4.0,
+      "samples": 4,
+      "shadow_size": 1536,
+      "raw_rgb_frame_bytes": 24883200,
+      "raw_rgb_frame_mb": 23.73,
+      "msaa_colour_mb_range": [
+        94.9,
+        126.6
+      ],
+      "msaa_depth_mb": 126.6,
+      "resolved_mb_range": [
+        23.7,
+        31.6
+      ],
+      "readback_mb": 23.7,
+      "shadow_mb": 27.0,
+      "framebuffer_mb_range": [
+        295.9,
+        335.5
+      ],
+      "frames": 1,
+      "fps": 60,
+      "duration_s": 0.0167,
+      "raw_sequence_mb": 23.7,
+      "realtime_frame_budget_ms": 16.667,
+      "golden_make_video_cap": "1280x720, 900 frames (golden.py) -- 4K sequence must use Renderer+encoder_pipe",
+      "note": "estimate: GL driver padding/geometry/textures excluded; measure RSS for the real number"
+    }
+  },
+  "sequence": {
+    "ok": true,
+    "path": "golden make_scene + Ashen Core Renderer + encoder_pipe.render_sequence_pipe (ffmpeg libx264)",
+    "golden_make_video_note": "not used: capped at 1280x720",
+    "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_4k_seq_3840x2160_60.mp4",
+    "width": 3840,
+    "height": 2160,
+    "frames": 60,
+    "fps": 60,
+    "duration_s": 1.0,
+    "samples": 4,
+    "shadow_size": 1536,
+    "sweep_deg": 14.0,
+    "crf": 18,
+    "preset": "medium",
+    "ffmpeg_threads": 2,
+    "device": {
+      "GL_VENDOR": "Mesa",
+      "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+      "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+      "GL_MAX_TEXTURE_SIZE": "16384",
+      "GL_MAX_SAMPLES": "4"
+    },
+    "first_frame_s": 1.199,
+    "steady_frame_s_mean": 0.791,
+    "steady_frame_s_min": 0.288,
+    "steady_frame_s_max": 2.675,
+    "render_total_s": 47.88,
+    "total_wall_s": 62.13,
+    "rss_peak_mb": 539.2,
+    "rss_peak_delta_mb": 0.0,
+    "file_bytes": 753277,
+    "sha256": "6a98dd159102260f0573e3ea76bf32915459cf6456f003e875705b7801d6fa0f",
+    "encoder": {
+      "ok": true,
+      "out": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_4k_seq_3840x2160_60.mp4",
+      "frames": 60,
+      "width": 3840,
+      "height": 2160,
+      "bytes": 753277,
+      "elapsed_ms": 59845.026,
+      "ms_per_frame": 997.417,
+      "command": [
+        "ffmpeg",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-y",
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "rgb24",
+        "-s",
+        "3840x2160",
+        "-r",
+        "60",
+        "-i",
+        "-",
+        "-an",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "medium",
+        "-crf",
+        "18",
+        "-threads",
+        "2",
+        "-pix_fmt",
+        "yuv420p",
+        "-r",
+        "60",
+        "-color_primaries",
+        "bt709",
+        "-color_trc",
+        "bt709",
+        "-colorspace",
+        "bt709",
+        "-movflags",
+        "+faststart",
+        "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_4k_seq_3840x2160_60.mp4"
+      ]
+    },
+    "probe": {
+      "path": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_4k_seq_3840x2160_60.mp4",
+      "codec": "h264",
+      "width": 3840,
+      "height": 2160,
+      "pix_fmt": "yuv420p",
+      "fps": 60.0,
+      "r_frame_rate": "60/1",
+      "nb_frames": 60,
+      "duration_s": 1.0,
+      "bytes": 753277
+    },
+    "plan": {
+      "measured_frame_s": 0.7913,
+      "render_fps": 1.264,
+      "realtime_frame_budget_ms": 16.667,
+      "realtime_60fps": false,
+      "slowdown_vs_realtime": 47.5,
+      "frames": 60,
+      "fps": 60,
+      "video_seconds": 1.0,
+      "projected_render_s": 47.48,
+      "verdict": "offline render only: container is 60 fps, rendering is not realtime"
+    },
+    "budget": {
+      "width": 3840,
+      "height": 2160,
+      "pixels": 8294400,
+      "megapixels": 8.294,
+      "pixels_vs_720p": 9.0,
+      "pixels_vs_1080p": 4.0,
+      "samples": 4,
+      "shadow_size": 1536,
+      "raw_rgb_frame_bytes": 24883200,
+      "raw_rgb_frame_mb": 23.73,
+      "msaa_colour_mb_range": [
+        94.9,
+        126.6
+      ],
+      "msaa_depth_mb": 126.6,
+      "resolved_mb_range": [
+        23.7,
+        31.6
+      ],
+      "readback_mb": 23.7,
+      "shadow_mb": 27.0,
+      "framebuffer_mb_range": [
+        295.9,
+        335.5
+      ],
+      "frames": 60,
+      "fps": 60,
+      "duration_s": 1.0,
+      "raw_sequence_mb": 1423.8,
+      "realtime_frame_budget_ms": 16.667,
+      "golden_make_video_cap": "1280x720, 900 frames (golden.py) -- 4K sequence must use Renderer+encoder_pipe",
+      "note": "estimate: GL driver padding/geometry/textures excluded; measure RSS for the real number"
+    }
+  },
+  "contact": {
+    "contact": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave16_4k_contact.png",
+    "size": [
+      960,
+      720
+    ],
+    "first_vs_last_mean_abs_diff": 9.255,
+    "frames_differ": true
+  },
+  "total_wall_s": 75.6
+}

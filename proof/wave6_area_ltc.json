@@ -1,0 +1,92 @@
+{
+  "width": 1280,
+  "height": 720,
+  "device": {
+    "GL_VENDOR": "Mesa",
+    "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+    "GL_MAX_TEXTURE_SIZE": 16384,
+    "GL_MAX_SAMPLES": 4
+  },
+  "small_softbox": {
+    "max_drop": 64.0,
+    "shadow_px": 21737,
+    "penumbra_px": 9424,
+    "umbra_px": 7408,
+    "penumbra_ratio": 0.4335,
+    "lit_mean_lum": 104.2,
+    "shadowed_lit_mean_lum": 102.7
+  },
+  "big_softbox": {
+    "max_drop": 26.3,
+    "shadow_px": 90833,
+    "penumbra_px": 55741,
+    "umbra_px": 9235,
+    "penumbra_ratio": 0.6137,
+    "lit_mean_lum": 101.8,
+    "shadowed_lit_mean_lum": 100.0
+  },
+  "strip": {
+    "cyan_px": 268,
+    "bbox_h": 25,
+    "bbox_w": 14,
+    "aspect_h_w": 1.79
+  },
+  "cpu": {
+    "ltc_vs_quadrature_median_rel_err": 0.0012,
+    "ltc_vs_quadrature_max_rel_err": 0.0418,
+    "quadrature_channels": 24,
+    "visibility_gradient_x_0_to_4": [
+      0.0,
+      0.326,
+      0.583,
+      0.816,
+      0.993,
+      1.0
+    ]
+  },
+  "stats": {
+    "small_frame_ms": 1297.8,
+    "small_atlas": {
+      "atlas_size": 2048,
+      "tile_size": 512,
+      "tiles_used": 1,
+      "capacity": 16,
+      "shadow_lights": [
+        "softbox"
+      ],
+      "dropped": [],
+      "caster_vertices": 8652,
+      "atlas_ms": 77.9
+    },
+    "big_frame_ms": 1894.0,
+    "big_atlas": {
+      "atlas_size": 2048,
+      "tile_size": 512,
+      "tiles_used": 1,
+      "capacity": 16,
+      "shadow_lights": [
+        "softbox"
+      ],
+      "dropped": [],
+      "caster_vertices": 8652,
+      "atlas_ms": 66.14
+    }
+  },
+  "checks": {
+    "atlas_one_tile_per_area_light": true,
+    "casters_rendered": true,
+    "small_shadow_exists": true,
+    "big_shadow_exists": true,
+    "big_penumbra_wider_than_small": true,
+    "lit_ground_stays_lit": true,
+    "shadows_off_equals_unshadowed_exact": true,
+    "restore_returns_stock_exact": true,
+    "strip_highlight_elongated": true,
+    "ltc_median_err_under_12pct": true,
+    "visibility_gradient_umbra_to_lit": true
+  },
+  "ok": true,
+  "wall_seconds": 16.8,
+  "limits": "PCSS one centre depth map per area light; receivers beyond the 120deg tile frustum unshadowed; LTC roughness clamped 0.05..1"
+}

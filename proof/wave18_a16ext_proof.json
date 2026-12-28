@@ -1,0 +1,171 @@
+{
+  "wave": "wave18 A16 sub6 external EXR (CC0) load + grade",
+  "external_asset": {
+    "file": "proof/wave18_a16ext_venice_sunset_2k.exr",
+    "original_filename": "venice_sunset_2k.exr",
+    "asset": "Venice Sunset HDRI 2K (2048x1024 OpenEXR, float32 B/G/R, PIZ compression)",
+    "source": "Poly Haven",
+    "author": "Greg Zaal",
+    "licence": "CC0 1.0 (public domain, no attribution required)",
+    "licence_url": "https://polyhaven.com/license",
+    "download_url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/2k/venice_sunset_2k.exr",
+    "licence_record": "proof/wave18_a16ext_LICENSE.md",
+    "bytes": 4764846,
+    "sha256": "14c6480f538134595dc390530bfb8e5467df17ceaaea190b1bce135b1f5c32b9",
+    "downloaded": "2026-12-28 ~04:10 IST",
+    "external": true,
+    "procedural": false
+  },
+  "header": {
+    "width": 2048,
+    "height": 1024,
+    "compression": 4,
+    "compression_name": "piz",
+    "channels": {
+      "B": "float",
+      "G": "float",
+      "R": "float"
+    },
+    "data_window": [
+      0,
+      0,
+      2047,
+      1023
+    ],
+    "display_window": [
+      0,
+      0,
+      2047,
+      1023
+    ],
+    "metadata": {
+      "Orientation": 1,
+      "capDate": "2024:03:15 10:14:03"
+    }
+  },
+  "linear_measured": {
+    "size": [
+      2048,
+      1024
+    ],
+    "channel_max": {
+      "R": 8320.0,
+      "G": 1216.0,
+      "B": 2.484375
+    },
+    "channel_mean": {
+      "R": 0.40293,
+      "G": 0.41447,
+      "B": 0.57156
+    },
+    "luminance_p75": 0.53261,
+    "frac_luminance_over_1": 0.07477,
+    "auto_exposure_gain": 0.33796,
+    "auto_exposure_rule": "gain = 0.18 / p75 luminance"
+  },
+  "ffmpeg_crosscheck": {
+    "available": true,
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "exact_frac": 1.0
+  },
+  "agx_sample_max_err_vs_public_api": 1.27675647831893e-15,
+  "compositor_chain": [
+    "glare",
+    "color_balance",
+    "rgb_curves",
+    "vignette"
+  ],
+  "budget_predeclared": {
+    "wall_s_max": 900.0,
+    "peak_rss_mib_max": 1200.0,
+    "freeze_heavy_before": "08:00 IST"
+  },
+  "measured": {
+    "load_s": 5.5,
+    "grade_s": 6.0,
+    "wall_s": 17.4,
+    "peak_rss_mib": 668.5,
+    "started_ist": "2026-12-28T04:33:54+05:30",
+    "finished_ist": "2026-12-28T04:34:06+05:30"
+  },
+  "frames": {
+    "naive": {
+      "size": [
+        2048,
+        1024
+      ],
+      "unique_colours": 78389,
+      "mean_rgb": [
+        31.3,
+        35.3,
+        49.3
+      ],
+      "clipped_frac": 0.0139,
+      "black_frac": 0.0321
+    },
+    "agx": {
+      "size": [
+        2048,
+        1024
+      ],
+      "unique_colours": 95224,
+      "mean_rgb": [
+        91.1,
+        96.1,
+        107.9
+      ],
+      "clipped_frac": 0.0,
+      "black_frac": 0.0003
+    },
+    "graded": {
+      "size": [
+        2048,
+        1024
+      ],
+      "unique_colours": 122328,
+      "mean_rgb": [
+        86.6,
+        89.4,
+        99.5
+      ],
+      "clipped_frac": 0.0004,
+      "black_frac": 0.005
+    }
+  },
+  "bright_saturation": {
+    "naive": 92.7,
+    "agx": 27.3,
+    "graded": 39.5
+  },
+  "corner_mean": {
+    "agx": 82.1,
+    "graded": 52.6
+  },
+  "honest_limits": [
+    "PIZ reader: sampling 1x1 only (plain PassError otherwise); RLE/DWAA EXRs still unreadable; writer still emits none/zips/zip, not PIZ",
+    "pure-Python Huffman decode: seconds, not native speed, for 2K float (measured load_s in this report)",
+    "grade is on the external HDRI frame itself (equirect 2048x1024), not a re-rendered scene; auto-exposure is the stated p75 rule, not a creative choice by a human"
+  ],
+  "checks": {
+    "asset_hash_matches_licence_record": true,
+    "header_piz_float_2048x1024": true,
+    "loaded_channels_rgb_1024x2048": true,
+    "real_hdr_peak_gt_100": true,
+    "hdr_pixels_over_1_present": true,
+    "finite_nonnegative": true,
+    "ffmpeg_pixel_exact": true,
+    "agx_vectorised_matches_public_api": true,
+    "agx_changes_frame": true,
+    "agx_highlight_desaturates": true,
+    "compositor_changes_frame": true,
+    "vignette_darkens_corners": true,
+    "graded_2048x1024_ge_720p": true,
+    "graded_rich_not_black": true,
+    "graded_clipped_low": true,
+    "wall_within_budget": true,
+    "rss_within_budget": true,
+    "freeze_heavy_before_0800_ist": true
+  },
+  "all_checks_pass": true
+}

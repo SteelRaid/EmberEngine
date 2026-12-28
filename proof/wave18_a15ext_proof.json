@@ -1,0 +1,176 @@
+{
+  "wave": "wave18 A15 sub6 external CC0 texture/model hero",
+  "external_assets": {
+    "model": "Ceramic Vase 01 glTF 1K bundle, James Ray Cock, Poly Haven, CC0 1.0",
+    "texture": "Brick Floor diffuse 1K, Rob Tuytel, Poly Haven, CC0 1.0",
+    "licence": "CC0 1.0 (public domain, no attribution required)",
+    "licence_url": "https://polyhaven.com/license",
+    "licence_record": "proof/wave18_a15ext_LICENSE.md",
+    "files": {
+      "wave18_a15ext_ceramic_vase_01_1k.gltf": {
+        "bytes": 2735,
+        "sha256": "c744a4c37c9a73e1dbf69d5c70e768995369861d24fb70e7160c60ad4a64c0e5"
+      },
+      "wave18_a15ext_ceramic_vase_01.bin": {
+        "bytes": 272656,
+        "sha256": "56ffadcafff3f56538d04b0b43c06c9704baeec2ac3ec286ef01c313c82906f0"
+      },
+      "wave18_a15ext_ceramic_vase_01_diff_1k.jpg": {
+        "bytes": 32351,
+        "sha256": "5f7d22178b74a59fe92aa0ccc958b897e2fb80df514eb28b97000097c0e71beb"
+      },
+      "wave18_a15ext_ceramic_vase_01_nor_gl_1k.jpg": {
+        "bytes": 36504,
+        "sha256": "c35b59d15e0f08db44b0bc8a5870bc65ae781819e5abf0447996d0faf05b7722"
+      },
+      "wave18_a15ext_ceramic_vase_01_rough_1k.jpg": {
+        "bytes": 54396,
+        "sha256": "2f6e631a389ef2c751e089ae033a5b8dc4d4c370afee3f0b4868cc3b8da49f6b"
+      },
+      "wave18_a15ext_ceramic_vase_01_arm_1k.jpg": {
+        "bytes": 74240,
+        "sha256": "121469880a7900513717685e9035dfc1b04613f85c778ab4e9dba98c1675d660"
+      },
+      "wave18_a15ext_brick_floor_diff_1k.jpg": {
+        "bytes": 469580,
+        "sha256": "9c783b294d5a3127d7c5f5e52df67bbd418aebc90ec05696da5aac2bba834058"
+      }
+    },
+    "downloaded": "2026-12-28 ~04:11 IST",
+    "external": true,
+    "procedural": false,
+    "gltf_note": "on-disk .gltf differs from upstream only in 4 URI strings (prefixed flat filenames); upstream hash in licence record",
+    "arm_note": "packed ARM map in bundle, not sampled; separate Rough map sampled, metallic=0"
+  },
+  "model_measured": {
+    "vertices": 6590,
+    "faces": 10296,
+    "normals": 6590,
+    "uvs": 6590,
+    "hero_size_m_scaled_x4": [
+      0.8145,
+      0.8145,
+      1.6011
+    ],
+    "scale": 4.0,
+    "hero_height_m": 1.601,
+    "textures_sampled": [
+      "ceramic_vase_01_diff_1k (albedo)",
+      "ceramic_vase_01_nor_gl_1k (normal)",
+      "ceramic_vase_01_rough_1k (roughness)",
+      "brick_floor_diff_1k (floor albedo)"
+    ],
+    "texture_dims": [
+      1024,
+      1024
+    ]
+  },
+  "scene": "external CC0 vase (diffuse+normal+roughness maps) on local plinth, external CC0 brick floor, local chrome/copper spheres, sky + sun (disc off)",
+  "budget_predeclared": {
+    "hero_s_max": 1200.0,
+    "wall_s_max": 1800.0,
+    "peak_rss_mib_max": 1200.0,
+    "freeze_heavy_before": "08:00 IST"
+  },
+  "measured": {
+    "hero_s": 620.7,
+    "ablation_s": {
+      "base_320": 23.4,
+      "textures_off": 23.6,
+      "model_removed": 10.8
+    },
+    "wall_s": 689.5,
+    "peak_rss_mib": 443.7,
+    "hero_rays": 10923890,
+    "started_ist": "2026-12-28T04:20:13+05:30",
+    "finished_ist": "2026-12-28T04:31:39+05:30"
+  },
+  "hero": {
+    "size": [
+      1280,
+      720
+    ],
+    "unique_colours": 95584,
+    "mean_rgb": [
+      138.3,
+      134.9,
+      127.6
+    ],
+    "clipped_frac": 0.0,
+    "black_frac": 0.0
+  },
+  "base_320": {
+    "size": [
+      320,
+      180
+    ],
+    "unique_colours": 18378,
+    "mean_rgb": [
+      135.2,
+      130.9,
+      122.3
+    ],
+    "clipped_frac": 0.0,
+    "black_frac": 0.0
+  },
+  "textures_off_320": {
+    "size": [
+      320,
+      180
+    ],
+    "unique_colours": 9539,
+    "mean_rgb": [
+      138.2,
+      150.6,
+      165.0
+    ],
+    "clipped_frac": 0.0,
+    "black_frac": 0.0
+  },
+  "model_removed_320": {
+    "size": [
+      320,
+      180
+    ],
+    "unique_colours": 16145,
+    "mean_rgb": [
+      132.5,
+      127.9,
+      118.8
+    ],
+    "clipped_frac": 0.0,
+    "black_frac": 0.0
+  },
+  "diff_base_vs_textures_off": {
+    "changed_px_gt8": 40540,
+    "changed_frac_gt8": 0.7038,
+    "mean_abs_diff": 25.34
+  },
+  "diff_base_vs_model_removed": {
+    "changed_px_gt8": 4777,
+    "changed_frac_gt8": 0.0829,
+    "mean_abs_diff": 5.2
+  },
+  "honest_limits": [
+    "1K maps (1024x1024): vase/floor texture softens at 720p close-up; external-asset truth is the point, not 4K detail",
+    "CPU pathtrace spp4 hero / spp2 ablations + denoise: visible noise remains, not a clean high-spp reference; textured materials render on the Python path by design, no GL/Rust claim",
+    "vase scaled x4 for hero framing (0.40 m native -> 1.60 m); geometry/UVs/normals otherwise untouched, Y-up->Z-up rotation only",
+    "plinth, spheres, sky and sun are local Ashen; only the vase model+its maps and the brick floor texture are external"
+  ],
+  "checks": {
+    "asset_hashes_match_licence_record": true,
+    "model_counts_6590v_10296f": true,
+    "model_uvs_and_normals_carried": true,
+    "hero_1280x720": true,
+    "hero_backend_python_textured": true,
+    "hero_rich_not_black": true,
+    "hero_not_blown_out": true,
+    "textures_off_moves_pixels": true,
+    "model_removed_moves_pixels": true,
+    "hero_within_budget": true,
+    "wall_within_budget": true,
+    "peak_rss_within_budget": true,
+    "freeze_heavy_before_0800_ist": true
+  },
+  "all_checks_pass": true
+}

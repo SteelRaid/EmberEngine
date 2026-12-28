@@ -1,0 +1,240 @@
+{
+  "character": {
+    "height": 1.8,
+    "bones": 17,
+    "bone_names": [
+      "hips",
+      "spine",
+      "chest",
+      "neck",
+      "head",
+      "upper_arm.L",
+      "forearm.L",
+      "hand.L",
+      "thigh.L",
+      "shin.L",
+      "foot.L",
+      "upper_arm.R",
+      "forearm.R",
+      "hand.R",
+      "thigh.R",
+      "shin.R",
+      "foot.R"
+    ],
+    "vertices": 8654,
+    "triangles": 16588,
+    "parts": {
+      "skin": 6120,
+      "shirt": 2880,
+      "pants": 4080,
+      "shoes": 1760,
+      "hair": 928,
+      "eyes": 560,
+      "mouth": 260
+    },
+    "shape_keys": [
+      "flex",
+      "breathe",
+      "smile",
+      "blink"
+    ],
+    "ik_chains": [
+      "foot.L",
+      "foot.R",
+      "hand.L",
+      "hand.R"
+    ]
+  },
+  "duration_s": 2.4,
+  "fps": 10,
+  "device": {
+    "GL_VENDOR": "Mesa",
+    "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+    "GL_MAX_TEXTURE_SIZE": "16384",
+    "GL_MAX_SAMPLES": "4"
+  },
+  "budget": {
+    "vertices": 8654,
+    "triangles": 16588,
+    "eval_ms_mean": 425.43,
+    "eval_ms_max": 1000.96,
+    "render_ms_mean": 745.7,
+    "render_ms_max": 994.0,
+    "empty_render_ms": 804.0,
+    "peak_rss_mb": 372.8,
+    "caps": {
+      "vertices_max": 12000,
+      "triangles_max": 25000,
+      "eval_ms_mean_max": 500.0,
+      "render_ms_mean_max": 4000.0,
+      "peak_rss_mb_max": 768.0
+    }
+  },
+  "contact_centroids_px": [
+    [
+      642.7,
+      350.1
+    ],
+    [
+      633.6,
+      353.0
+    ],
+    [
+      628.5,
+      340.2
+    ],
+    [
+      643.3,
+      334.1
+    ],
+    [
+      628.1,
+      329.0
+    ],
+    [
+      634.0,
+      356.0
+    ]
+  ],
+  "frames": {
+    "0.0": {
+      "shapes": {
+        "flex": 0.153,
+        "breathe": 0.15,
+        "smile": 0.0,
+        "blink": 0.0
+      },
+      "ik_distance_m": {
+        "foot.L": 0.0,
+        "foot.R": 0.0
+      },
+      "wrist_R": [
+        -0.346,
+        0.163,
+        0.835
+      ],
+      "z_min": -0.0003
+    },
+    "0.4": {
+      "shapes": {
+        "flex": 0.075,
+        "breathe": 0.55,
+        "smile": 0.0,
+        "blink": 0.0
+      },
+      "ik_distance_m": {
+        "foot.L": 0.0,
+        "foot.R": 0.0
+      },
+      "wrist_R": [
+        -0.434,
+        -0.08,
+        0.866
+      ],
+      "z_min": 0.029
+    },
+    "0.8": {
+      "shapes": {
+        "flex": 0.303,
+        "breathe": 0.55,
+        "smile": 0.874,
+        "blink": 0.0
+      },
+      "ik_distance_m": {
+        "hand.R": 0.120137,
+        "foot.L": 0.0,
+        "foot.R": 0.0
+      },
+      "wrist_R": [
+        -0.652,
+        0.094,
+        1.605
+      ],
+      "z_min": 0.0174
+    },
+    "1.2": {
+      "shapes": {
+        "flex": 0.818,
+        "breathe": 0.15,
+        "smile": 1.0,
+        "blink": 0.0
+      },
+      "ik_distance_m": {
+        "hand.R": 0.0,
+        "foot.L": 0.0,
+        "foot.R": 0.0
+      },
+      "wrist_R": [
+        -0.393,
+        0.122,
+        1.675
+      ],
+      "z_min": -0.0003
+    },
+    "1.6": {
+      "shapes": {
+        "flex": 1.062,
+        "breathe": 0.55,
+        "smile": 1.0,
+        "blink": 0.0
+      },
+      "ik_distance_m": {
+        "hand.R": 0.0,
+        "foot.L": 0.0,
+        "foot.R": 0.0
+      },
+      "wrist_R": [
+        -0.547,
+        0.158,
+        1.725
+      ],
+      "z_min": 0.029
+    },
+    "2.0": {
+      "shapes": {
+        "flex": 0.294,
+        "breathe": 0.55,
+        "smile": 0.01,
+        "blink": 0.0
+      },
+      "ik_distance_m": {
+        "hand.R": 0.613815,
+        "foot.L": 0.0,
+        "foot.R": 0.0
+      },
+      "wrist_R": [
+        -0.455,
+        -0.088,
+        0.88
+      ],
+      "z_min": 0.0174
+    }
+  },
+  "checks": {
+    "hero_1280x720": true,
+    "contact_sheet_1920x720": true,
+    "motion_frames": 24,
+    "motion_duration_s": 2.4,
+    "motion_at_least_2s": true,
+    "mp4_1280x720": true,
+    "foot_ik_exact_all_frames": true,
+    "hand_ik_exact_at_full_wave": true,
+    "feet_above_plinth": true,
+    "smile_rises_and_falls": true,
+    "flex_pulse_visible": true,
+    "blink_visible": true,
+    "breathe_cycles": true,
+    "wrist_travels": true,
+    "silhouette_fraction": 0.0543,
+    "silhouette_sane": true,
+    "silhouette_height_frac": 0.699,
+    "silhouette_tall": true,
+    "frame0_vs_hero_mean_abs_diff": 0.9,
+    "motion_changes_pixels": true,
+    "hero_unique_colours": 7195,
+    "hero_rich": true,
+    "budget_within_caps": true
+  },
+  "ffmpeg": "/usr/bin/ffmpeg"
+}

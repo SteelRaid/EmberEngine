@@ -1,0 +1,205 @@
+{
+  "wave": "wave20_breadth2",
+  "rows": [
+    {
+      "parent": "Sun light",
+      "sub_feature": "sun from angles",
+      "named_test": "test_from_angles_and_at_time",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "top_direction": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "horizon_z": 0.0,
+        "unit_length_checked": 4
+      },
+      "proof_png": "wave20_breadth2_s1_sun_from_angles.png"
+    },
+    {
+      "parent": "Sun light",
+      "sub_feature": "sun at time of day",
+      "named_test": "test_from_angles_and_at_time",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "noon": {
+          "z": 0.9063,
+          "kelvin": 6500,
+          "power": 2.2
+        },
+        "dusk_17p8": {
+          "z": 0.0593,
+          "kelvin": 3338,
+          "power": 0.889
+        }
+      },
+      "proof_png": "wave20_breadth2_s2_sun_at_time_of_day.png"
+    },
+    {
+      "parent": "Sun light",
+      "sub_feature": "irradiance uses normal",
+      "named_test": "test_irradiance_uses_normal",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "facing": [
+          2.0,
+          2.0,
+          2.0
+        ],
+        "side": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "away": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "disabled": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "proof_png": "wave20_breadth2_s3_irradiance_uses_normal.png"
+    },
+    {
+      "parent": "Sun light",
+      "sub_feature": "cast shadow toggle",
+      "named_test": "test_cast_shadow_off_disables_shadow",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "cast_shadow_false_enabled": false,
+        "shadow_low_enabled": true,
+        "shadow_low_map_size": 1024
+      },
+      "proof_png": "wave20_breadth2_s4_cast_shadow_toggle.png"
+    },
+    {
+      "parent": "Area light",
+      "sub_feature": "area size disk",
+      "named_test": "test_area_faces_target_and_disk_area",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "rect_area": 2.0,
+        "disk_area": 3.141593,
+        "triangle_raises": true
+      },
+      "proof_png": "wave20_breadth2_a1_area_size_disk.png"
+    },
+    {
+      "parent": "Area light",
+      "sub_feature": "faces target",
+      "named_test": "test_area_faces_target_and_disk_area",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "front_irradiance": 1.123447,
+        "behind": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "direction": [
+          0.0,
+          0.9701,
+          -0.2425
+        ]
+      },
+      "proof_png": "wave20_breadth2_a2_faces_target.png"
+    },
+    {
+      "parent": "Area light",
+      "sub_feature": "disk area power",
+      "named_test": "test_area_faces_target_and_disk_area",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "small_area": 0.785398,
+        "big_area": 12.566371,
+        "ratio": 16.0,
+        "power_both": 60.0
+      },
+      "proof_png": "wave20_breadth2_a3_disk_area_power.png"
+    },
+    {
+      "parent": "Spot light",
+      "sub_feature": "self-aim rejected",
+      "named_test": "test_spot_direction_and_self_aim_rejected",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "direction": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "target": null,
+        "raised": 2
+      },
+      "proof_png": "wave20_breadth2_a4_self_aim_rejected.png"
+    },
+    {
+      "parent": "Principled material core",
+      "sub_feature": "replace without mutate",
+      "named_test": "test_replace_and_blend_do_not_mutate",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "gold_roughness": 0.26,
+        "changed_roughness": 0.9,
+        "color_kept": "#e4aa59"
+      },
+      "proof_png": "wave20_breadth2_t1_replace_without_mutate.png"
+    },
+    {
+      "parent": "Material presets library",
+      "sub_feature": "aliases normalised",
+      "named_test": "test_aliases_and_normalisation",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "Rose Gold": "rose_gold",
+        "neon-cyan": "glow_cyan",
+        "ALUMINUM": "aluminium"
+      },
+      "proof_png": "wave20_breadth2_t2_aliases_normalised.png"
+    },
+    {
+      "parent": "Color handling",
+      "sub_feature": "blend endpoints",
+      "named_test": "test_blend_endpoints",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "sunset_power": 3.2,
+        "night_power": 0.55,
+        "mid_ambient": 0.2,
+        "mid_direction_length": 1.0
+      },
+      "proof_png": "wave20_breadth2_t3_blend_endpoints.png"
+    },
+    {
+      "parent": "Atmosphere & looks on material",
+      "sub_feature": "neutral identity",
+      "named_test": "test_neutral_is_identity",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "metrics": {
+        "identity": {
+          "#3a86ff": "#3a86ff",
+          "#e03131": "#e03131",
+          "#808080": "#808080",
+          "#2f9e44": "#2f9e44",
+          "#f08c00": "#f08c00"
+        },
+        "warm_control": "#908271"
+      },
+      "proof_png": "wave20_breadth2_t4_neutral_identity.png"
+    }
+  ],
+  "row_count": 12,
+  "already_pass_check": "all 12 API+TEST NO INSPECTED PROOF in CHECKLIST-FINAL; named tests absent from wave14/16/17/18/19 breadth",
+  "contact_sheet": "wave20_breadth2_contact.png",
+  "checklist_final_edited": false,
+  "seconds": 0.48,
+  "started_ist": "2026-12-28T05:46:48.270640+05:30",
+  "finished_ist": "2026-12-28T05:46:48.749199+05:30",
+  "freeze_heavy_before_0715_ist": true,
+  "checks_all_true": true
+}

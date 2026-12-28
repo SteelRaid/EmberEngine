@@ -1,0 +1,79 @@
+{
+ "scene": "crate pyramid+tower island-slept, hinge crane + rope crate, spring/point pendulums, slider cart, hinged door, 140 m/s bullet vs 8 cm wall (CCD), colliding particle fountain + impact sparks; baseline CCD off",
+ "budget": {
+  "declared_before_hero_render": true,
+  "max_bodies": 40,
+  "max_particles": 600,
+  "max_triangles": 90000,
+  "physics_s_max": 30.0,
+  "render_s_max_each": 180.0,
+  "script_s_max": 480.0,
+  "peak_rss_mib_max": 1024.0,
+  "width": 1280,
+  "height": 720
+ },
+ "metrics": {
+  "bodies": 23,
+  "crates_sleeping": 16,
+  "crates_total": 16,
+  "pyramid_top_z": 3.501,
+  "tower_top_z": 5.483,
+  "max_penetration_m": 0.0045,
+  "crane_hinge_deg": -49.97,
+  "rope_length_m": 1.9,
+  "spring_length_m": 2.174,
+  "point_length_m": 2.1,
+  "slider_travel_m": 5.142,
+  "door_hinge_deg": 105.0,
+  "bullet_x": 3.46,
+  "bullet_vx": -49.0,
+  "baseline_bullet_x": 7.2,
+  "ccd_hits": 1,
+  "ccd_impact_m_s": 140.0,
+  "particle_collisions": 630,
+  "physics_s": 11.918,
+  "world_stats": {
+   "ccd_hits": 1,
+   "ccd_bodies": 3,
+   "contacts": 2177,
+   "islands_slept": 6,
+   "max_impact": 140.0
+  }
+ },
+ "renders": {
+  "hero": {
+   "render_s": 69.68,
+   "triangles": 9976,
+   "particles_rendered": 479,
+   "mean_rgb": [
+    137.87,
+    137.21,
+    141.11
+   ]
+  },
+  "baseline": {
+   "render_s": 39.189,
+   "triangles": 6144,
+   "particles_rendered": 0,
+   "mean_rgb": [
+    136.8,
+    136.31,
+    140.58
+   ]
+  }
+ },
+ "hero_vs_baseline_changed_pixel_fraction": 0.036,
+ "script_s": 123.496,
+ "peak_rss_mib": 843.2,
+ "limits": [
+  "sphere/AABB collision shapes; rotation visual, no torque tensor (stacks cannot tip from off-centre loads)",
+  "CCD vs dynamic bodies sweeps against substep-start pose",
+  "particle-particle is positional repulsion, not SPH",
+  "freeze-safe: new wave19_a11_* files only, no shared edits"
+ ],
+ "files": [
+  "proof/wave19_a11_hero_720p.png",
+  "proof/wave19_a11_baseline_720p.png",
+  "proof/wave19_a11_contact.png"
+ ]
+}

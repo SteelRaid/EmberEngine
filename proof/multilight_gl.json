@@ -1,0 +1,53 @@
+{
+  "width": 1280,
+  "height": 720,
+  "device": {
+    "GL_VENDOR": "Mesa",
+    "GL_RENDERER": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "GL_VERSION": "4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5",
+    "GL_MAX_TEXTURE_SIZE": 16384,
+    "GL_MAX_SAMPLES": 4
+  },
+  "lights": [
+    "sun",
+    "magenta_point",
+    "cyan_spot",
+    "violet_area"
+  ],
+  "multi_left_mean_rgb": [
+    116.1,
+    77.1,
+    95.3
+  ],
+  "multi_right_mean_rgb": [
+    80.2,
+    79.0,
+    85.7
+  ],
+  "stock_left_mean_rgb": [
+    128.6,
+    122.7,
+    113.7
+  ],
+  "stock_right_mean_rgb": [
+    129.5,
+    123.5,
+    114.4
+  ],
+  "mean_abs_diff_multi_vs_stock": 33.14,
+  "mean_abs_diff_three_point_vs_stock": 40.63,
+  "magenta_pixel_frac_left": 0.0858,
+  "cyan_pixel_frac_right": 0.1294,
+  "restore_max_abs_diff": 0.0,
+  "empty_max_abs_diff": 0.0,
+  "checks": {
+    "left_magenta_R_gt_B": true,
+    "magenta_pixels_left_half_gt_3pct": true,
+    "cyan_pixels_right_half_gt_3pct": true,
+    "multi_differs_from_stock_meanabs_gt_10": true,
+    "three_point_rig_differs_meanabs_gt_5": true,
+    "restore_returns_stock_exact": true,
+    "empty_rig_fallback_equals_stock": true
+  },
+  "ok": true
+}

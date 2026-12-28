@@ -1,0 +1,148 @@
+{
+  "times": [
+    0.0,
+    0.6,
+    1.2
+  ],
+  "scenes": {
+    "fire": [
+      {
+        "time": 0.0,
+        "width": 264,
+        "height": 330,
+        "steps": 52,
+        "shadow_steps": 8,
+        "mean_transmittance": 0.92472,
+        "mean_opacity": 0.07528,
+        "max_emission": 2.85857,
+        "mean_emission": 0.01472,
+        "mean_scattering": 0.00741,
+        "max_image": 2.9641,
+        "render_seconds": 29.0099
+      },
+      {
+        "time": 0.6,
+        "width": 264,
+        "height": 330,
+        "steps": 52,
+        "shadow_steps": 8,
+        "mean_transmittance": 0.92719,
+        "mean_opacity": 0.07281,
+        "max_emission": 2.98881,
+        "mean_emission": 0.01165,
+        "mean_scattering": 0.00714,
+        "max_image": 3.09256,
+        "render_seconds": 24.99619
+      },
+      {
+        "time": 1.2,
+        "width": 264,
+        "height": 330,
+        "steps": 52,
+        "shadow_steps": 8,
+        "mean_transmittance": 0.92939,
+        "mean_opacity": 0.07061,
+        "max_emission": 2.38475,
+        "mean_emission": 0.00999,
+        "mean_scattering": 0.00693,
+        "max_image": 2.47923,
+        "render_seconds": 32.99469
+      }
+    ],
+    "smoke": [
+      {
+        "time": 0.0,
+        "width": 264,
+        "height": 330,
+        "steps": 52,
+        "shadow_steps": 8,
+        "mean_transmittance": 0.93087,
+        "mean_opacity": 0.06913,
+        "max_emission": 0.0,
+        "mean_emission": 0.0,
+        "mean_scattering": 0.01477,
+        "max_image": 0.45319,
+        "render_seconds": 12.98472
+      },
+      {
+        "time": 0.6,
+        "width": 264,
+        "height": 330,
+        "steps": 52,
+        "shadow_steps": 8,
+        "mean_transmittance": 0.92993,
+        "mean_opacity": 0.07007,
+        "max_emission": 0.0,
+        "mean_emission": 0.0,
+        "mean_scattering": 0.01497,
+        "max_image": 0.45319,
+        "render_seconds": 14.38738
+      },
+      {
+        "time": 1.2,
+        "width": 264,
+        "height": 330,
+        "steps": 52,
+        "shadow_steps": 8,
+        "mean_transmittance": 0.9291,
+        "mean_opacity": 0.0709,
+        "max_emission": 0.0,
+        "mean_emission": 0.0,
+        "mean_scattering": 0.01522,
+        "max_image": 0.45319,
+        "render_seconds": 11.19874
+      }
+    ],
+    "fog": [
+      {
+        "time": 0.0,
+        "width": 264,
+        "height": 330,
+        "steps": 52,
+        "shadow_steps": 8,
+        "mean_transmittance": 0.8714,
+        "mean_opacity": 0.1286,
+        "max_emission": 0.0,
+        "mean_emission": 0.0,
+        "mean_scattering": 0.29375,
+        "max_image": 2.0143,
+        "render_seconds": 25.21328
+      },
+      {
+        "time": 0.6,
+        "width": 264,
+        "height": 330,
+        "steps": 52,
+        "shadow_steps": 8,
+        "mean_transmittance": 0.871,
+        "mean_opacity": 0.129,
+        "max_emission": 0.0,
+        "mean_emission": 0.0,
+        "mean_scattering": 0.29436,
+        "max_image": 2.01368,
+        "render_seconds": 18.69014
+      },
+      {
+        "time": 1.2,
+        "width": 264,
+        "height": 330,
+        "steps": 52,
+        "shadow_steps": 8,
+        "mean_transmittance": 0.87061,
+        "mean_opacity": 0.12939,
+        "max_emission": 0.0,
+        "mean_emission": 0.0,
+        "mean_scattering": 0.29489,
+        "max_image": 2.03136,
+        "render_seconds": 28.27463
+      }
+    ]
+  },
+  "phase": {
+    "hg_g0.65_forward": 1.0718598208229677,
+    "hg_g0.65_back": 0.010230345285980413,
+    "dual_forward": 2.511995518467077,
+    "dual_back": 0.146677981503827,
+    "isotropic": 0.07957747154594767
+  }
+}
