@@ -36,6 +36,7 @@ dependencies = [
 
 [project.optional-dependencies]
 core = ["moderngl>=5.10", "glcontext>=3.0"]
+video = ["imageio-ffmpeg>=0.5"]  # bundled ffmpeg for MP4 export (LOW-4)
 dev = ["build>=1.0", "twine>=5.0", "pytest>=8.0", "ruff>=0.5", "pyyaml>=6.0"]
 all = ["emberengine[core,dev]"]
 

@@ -11,10 +11,10 @@ try:  # installed distribution metadata is the single version source
     from importlib.metadata import version as _dist_version
 
     __version__ = _dist_version("emberengine")
-except Exception:  # source tree, not installed
+except Exception:  # noqa: BLE001 -- source tree, not installed
     __version__ = "0.1.0"
 
-__all__ = ["__version__", "make_scene", "make_video", "check", "preview", "help"]
+__all__ = ["__version__", "check", "help", "make_scene", "make_video", "preview"]
 
 _GOLDEN = {"make_scene", "make_video", "check", "preview", "help"}
 
