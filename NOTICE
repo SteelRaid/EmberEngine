@@ -1,0 +1,14 @@
+EmberEngine
+Fork/extension of Ashen Engine. Upstream notices below must be retained.
+See LICENSE (Apache-2.0), NOTICES.md and CC-BY-4.0.txt at repo root, and the
+identical upstream copies in "Ashen Core/" (LICENSE.txt, NOTICE, NOTICES.md).
+Named upstream pictures/textures are CC BY 4.0; USGS terrain and separately
+installed dependencies keep their own terms (see NOTICES.md). EmberEngine
+additions in contrib/ and "Ashen Core/" changes are offered under Apache-2.0
+for eligible original software/guide text, with attribution retained.
+
+--- Upstream NOTICE ---
+Ashen Core 0.1.0rc6
+Copyright 2026 Nick
+Ashen Engine was created and directed by Nick, with AI-assisted development.
+See NOTICES.md for image credits and separate terms.

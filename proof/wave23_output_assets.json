@@ -1,0 +1,242 @@
+{
+ "wave": 23,
+ "area": "18 Output/Video/Timeline (VSE) + 19 Assets & Library",
+ "date_ist": "2026-12-28T07:09:59+05:30",
+ "rows_flipped": 12,
+ "rows": [
+  {
+   "parent": "Looks / grade on output",
+   "sub_feature": "named looks overrides",
+   "api": "get_look",
+   "existing_test": "test_named_looks_and_overrides",
+   "proof": "wave23_output_assets_01_named_looks_overrides.png",
+   "metrics": {
+    "glow": 0.55,
+    "tuned": 0.1
+   },
+   "status_before": "API+TEST, NO INSPECTED PROOF"
+  },
+  {
+   "parent": "Looks / grade on output",
+   "sub_feature": "look dict roundtrip",
+   "api": "Look",
+   "existing_test": "test_look_from_dict_and_roundtrip",
+   "proof": "wave23_output_assets_02_look_dict_roundtrip.png",
+   "metrics": {
+    "name": "custom",
+    "roundtrip": true
+   },
+   "status_before": "API+TEST, NO INSPECTED PROOF"
+  },
+  {
+   "parent": "Looks / grade on output",
+   "sub_feature": "glow radius scales",
+   "api": "Look",
+   "existing_test": "test_glow_radius_scales_with_width",
+   "proof": "wave23_output_assets_03_glow_radius_scales.png",
+   "metrics": {
+    "sigma_1080": 36,
+    "sigma_2160": 72
+   },
+   "status_before": "API+TEST, NO INSPECTED PROOF"
+  },
+  {
+   "parent": "Looks / grade on output",
+   "sub_feature": "clean simple graph",
+   "api": "_SAFE_ALIASES",
+   "existing_test": "test_filter_complex_clean_is_simple",
+   "proof": "wave23_output_assets_04_clean_simple_graph.png",
+   "metrics": {
+    "graph": "[0:v]scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=24,format=yuv420p[vout]",
+    "has_split": false,
+    "has_vignette": false
+   },
+   "status_before": "API+TEST, NO INSPECTED PROOF"
+  },
+  {
+   "parent": "ffmpeg mux builder",
+   "sub_feature": "film no audio",
+   "api": "mux_command",
+   "existing_test": "test_film_video_input_no_audio",
+   "proof": "wave23_output_assets_05_film_no_audio.png",
+   "metrics": {
+    "command": [
+     "ffmpeg",
+     "-hide_banner",
+     "-n",
+     "-i",
+     "render.mov",
+     "-filter_complex",
+     "[0:v]scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=24,format=yuv420p[vout]",
+     "-map",
+     "[vout]",
+     "-c:v",
+     "libx264",
+     "-preset",
+     "medium",
+     "-crf",
+     "16",
+     "-pix_fmt",
+     "yuv420p",
+     "-r",
+     "24",
+     "-color_primaries",
+     "bt709",
+     "-color_trc",
+     "bt709",
+     "-colorspace",
+     "bt709",
+     "-movflags",
+     "+faststart",
+     "film.mp4"
+    ],
+    "audio_map": false
+   },
+   "status_before": "API+TEST, NO INSPECTED PROOF"
+  },
+  {
+   "parent": "ffmpeg mux builder",
+   "sub_feature": "still needs duration",
+   "api": "mux_command",
+   "existing_test": "test_still_image_needs_duration",
+   "proof": "wave23_output_assets_06_still_needs_duration.png",
+   "metrics": {
+    "error": "a single still image needs duration_s",
+    "loop": true
+   },
+   "status_before": "API+TEST, NO INSPECTED PROOF"
+  },
+  {
+   "parent": "ffmpeg mux builder",
+   "sub_feature": "normalize overwrite",
+   "api": "mux_command",
+   "existing_test": "test_normalize_and_overwrite_flags",
+   "proof": "wave23_output_assets_07_normalize_overwrite.png",
+   "metrics": {
+    "command": [
+     "ffmpeg",
+     "-hide_banner",
+     "-y",
+     "-framerate",
+     "60",
+     "-start_number",
+     "1",
+     "-i",
+     "f/%04d.png",
+     "-i",
+     "a.wav",
+     "-filter_complex",
+     "[0:v]scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=60,format=yuv420p[vout]",
+     "-map",
+     "[vout]",
+     "-map",
+     "1:a:0",
+     "-af",
+     "loudnorm=I=-14:TP=-1:LRA=11",
+     "-c:a",
+     "aac",
+     "-b:a",
+     "192k",
+     "-ar",
+     "48000",
+     "-c:v",
+     "libx264",
+     "-preset",
+     "medium",
+     "-crf",
+     "18",
+     "-pix_fmt",
+     "yuv420p",
+     "-r",
+     "60",
+     "-color_primaries",
+     "bt709",
+     "-color_trc",
+     "bt709",
+     "-colorspace",
+     "bt709",
+     "-movflags",
+     "+faststart",
+     "x.mp4"
+    ],
+    "overwrite": true,
+    "loudnorm": "I=-14"
+   },
+   "status_before": "API+TEST, NO INSPECTED PROOF"
+  },
+  {
+   "parent": "ffmpeg mux builder",
+   "sub_feature": "command quoted",
+   "api": "mux_command_str",
+   "existing_test": "test_command_str_is_quoted",
+   "proof": "wave23_output_assets_08_command_quoted.png",
+   "metrics": {
+    "command_str": "ffmpeg -hide_banner -n -framerate 60 -start_number 1 -i 'my frames/%06d.png' -filter_complex '[0:v]scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=60,format=yuv420p[vout]' -map '[vout]' -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p -r 60 -color_primaries bt709 -color_trc bt709 -colorspace bt709 -movflags +faststart 'my short.mp4'"
+   },
+   "status_before": "API+TEST, NO INSPECTED PROOF"
+  },
+  {
+   "parent": "Transitions",
+   "sub_feature": "queued transition",
+   "api": "Timeline.transition",
+   "existing_test": "test_queued_transition_without_previous_strip",
+   "proof": "wave23_output_assets_09_queued_transition.png",
+   "metrics": {
+    "error": "crossfade()/transition() was queued but there is no earlier strip on channel 2 to transition from. Add a strip first, then queue the transition.",
+    "valid_validate": []
+   },
+   "status_before": "API+TEST, NO INSPECTED PROOF"
+  },
+  {
+   "parent": "Transitions",
+   "sub_feature": "fade audio",
+   "api": "audio_strip",
+   "existing_test": "test_audio_strip_factory_and_filters",
+   "proof": "wave23_output_assets_10_fade_audio.png",
+   "metrics": {
+    "filters": [
+     "volume=-18dB",
+     "pan=stereo|c0=0.8660*c0|c1=0.5000*c1",
+     "afade=t=in:st=0:d=1",
+     "afade=t=out:st=8:d=2"
+    ]
+   },
+   "status_before": "API+TEST, NO INSPECTED PROOF"
+  },
+  {
+   "parent": "Relink / fix missing",
+   "sub_feature": "fix_missing saves",
+   "api": "fix_missing",
+   "existing_test": "test_relink_ambiguous_never_guessed_and_fix_missing_saves",
+   "proof": "wave23_output_assets_11_fix_missing_saves.png",
+   "metrics": {
+    "relinked": 1,
+    "how": "sha256",
+    "saved": true,
+    "sha256_12": "9b6d6f1a6d98"
+   },
+   "status_before": "API+TEST, NO INSPECTED PROOF"
+  },
+  {
+   "parent": "Relink / fix missing",
+   "sub_feature": "bare paths relink",
+   "api": "relink_references",
+   "existing_test": "test_relink_references_bare_paths",
+   "proof": "wave23_output_assets_12_bare_paths_relink.png",
+   "metrics": {
+    "wood_fixed": true,
+    "stone_ambiguous": 2,
+    "still_missing": [
+     "old/ghost.png",
+     "old/stone.png"
+    ]
+   },
+   "status_before": "API+TEST, NO INSPECTED PROOF"
+  }
+ ],
+ "contact": "wave23_output_assets_contact.png",
+ "remaining_unflipped_after": "14 of 26: batch queue 5, mux validation 1, transition aliases GAP 1, search folders 1, Asset API ease 6; CHECKLIST-FINAL not edited",
+ "seconds": 0.83,
+ "tests": "wave23 12/12 OK (0.005s); existing test_output+test_timeline 72 OK (2.7s)",
+ "proof_inspected": "contact sheet visually inspected, 12/12 panels match rows"
+}

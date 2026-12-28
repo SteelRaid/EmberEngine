@@ -1,0 +1,103 @@
+{
+  "wave": 23,
+  "area": "Textures/Procedural+Scatter/GN",
+  "rows": 12,
+  "row_names": [
+    "PNG load all filters",
+    "PNG rgba gray palette 16bit",
+    "BMP 24bit",
+    "sample_linear srgb decode",
+    "solid color",
+    "procedural dispatch",
+    "mask thins density",
+    "noise mask",
+    "distance mask",
+    "with_attribute scalar list fn",
+    "filter attribute",
+    "color ramp attribute"
+  ],
+  "checks": {
+    "png_all_filters_identical": true,
+    "png_variants": true,
+    "bmp_bottom_up": true,
+    "sample_linear": true,
+    "solid": true,
+    "procedural_dispatch": true,
+    "mask_thins": true,
+    "noise_mask": true,
+    "distance_mask": true,
+    "with_attribute": true,
+    "filter_attribute": true,
+    "color_ramp": true
+  },
+  "all_pass": true,
+  "facts": {
+    "png_filters": [
+      [
+        255,
+        0,
+        0
+      ],
+      [
+        255,
+        0,
+        0
+      ],
+      [
+        255,
+        0,
+        0
+      ],
+      [
+        255,
+        0,
+        0
+      ],
+      [
+        255,
+        0,
+        0
+      ]
+    ],
+    "png_variants": {
+      "rgba": [
+        10,
+        200,
+        30,
+        40
+      ],
+      "palette": [
+        255,
+        0,
+        0,
+        128
+      ],
+      "16bit": [
+        255,
+        128,
+        0
+      ]
+    },
+    "sample_linear": {
+      "sample": 0.502,
+      "linear": 0.2159
+    },
+    "mask_thins_count": 60,
+    "noise_mask_values": [
+      0.0,
+      1.0,
+      0.006
+    ],
+    "min_pairwise": 2.503,
+    "filter": {
+      "kept_x_pos": 22,
+      "of": 50,
+      "random>=0.8": 10
+    },
+    "ramp_first_last": [
+      "#63c563",
+      "#20a5bc"
+    ]
+  },
+  "proof_png": "proof/wave23_textures_scatter.png"
+}

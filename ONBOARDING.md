@@ -1,3 +1,5 @@
+> **Note:** This is the upstream Ashen visitor guide, preserved for the Core kit. For EmberEngine features/counts/speed/RAM see `README.md` and `docs/STATUS.md` (breadth candidate 740/1,038, advanced 103/120, RAM not yet below main).
+
 # Help the visitor direct a film
 
 Speak their language from the first reply through permissions, progress, problems and edits. Ask one question at a time and wait. Handle routine details within permission. Answer questions without starting work. Keep logs private and explain code on request.

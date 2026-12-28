@@ -1,0 +1,176 @@
+{
+  "wave": 23,
+  "kind": "advanced light flips only, no heavy",
+  "budget_predeclared": {
+    "hero_s_max_each": 60,
+    "wall_s_max": 150
+  },
+  "a05": {
+    "sub": "A05 sub6 external PBR texture set in, render out",
+    "source": "Poly Haven marble_01 CC0 1K diff/nor/rough, on disk since wave19; licence proof/wave19_a19_LICENSE.md",
+    "files": {
+      "diff": {
+        "file": "proof/wave19_a19_library/textures/marble_01/marble_01_diff_1k.jpg",
+        "bytes": 305029,
+        "sha256": "b10dabea976d68baa976a0d4e8dac58789df8d26a1b50697f320106f1b00a229",
+        "image_size": [
+          1024,
+          1024
+        ],
+        "mode": "RGB"
+      },
+      "nor": {
+        "file": "proof/wave19_a19_library/textures/marble_01/marble_01_nor_gl_1k.jpg",
+        "bytes": 110230,
+        "sha256": "77c2a9b549a6a408659f8197be91945aeb0abc33e697f1dd2ce24ee8dc7c2bc0",
+        "image_size": [
+          1024,
+          1024
+        ],
+        "mode": "RGB"
+      },
+      "rough": {
+        "file": "proof/wave19_a19_library/textures/marble_01/marble_01_rough_1k.jpg",
+        "bytes": 91848,
+        "sha256": "a3e9f373d22aebc449af73f6a18c9817e2146f17e567a083609ba8fbb62a72f5",
+        "image_size": [
+          1024,
+          1024
+        ],
+        "mode": "L"
+      }
+    },
+    "hero": {
+      "size": [
+        1280,
+        720
+      ],
+      "unique_colours": 9762,
+      "mean_rgb": [
+        169.9,
+        157.7,
+        128.5
+      ],
+      "black_frac": 0.0
+    },
+    "hero_s": 0.62,
+    "ablation_textures_off_640x360": {
+      "mean_abs_diff": 30.88,
+      "changed_frac_gt8": 0.8581
+    },
+    "checks": {
+      "hero_1280x720": true,
+      "hero_rich_not_black": true,
+      "hero_within_60s": true,
+      "textures_off_moves_pixels": true,
+      "external_files_present": true
+    },
+    "all_checks_pass": true,
+    "limits": [
+      "1K set, triplanar mapping (not UV-authored)",
+      "core shading is the existing approx, maps modulate it",
+      "no metallic/AO map in this set (diff/nor/rough only)"
+    ]
+  },
+  "a20": {
+    "sub": "A20 sub3 structured self-fix errors",
+    "errors_before": [
+      {
+        "code": "E_UNKNOWN_KEY",
+        "what": "items[1]: unknown key 'colour'. Did you mean 'color'? Valid keys: align, at, bevel, color, depth, font, height, letter_spacing, line_spacing, material, name, profile, radius, resolution, rotate, scale, shadow, shape, shear, sides, size, text, texture, tube, width, word_spacing.",
+        "where": "items[1].colour",
+        "fix": "rename 'colour' to 'color'",
+        "try_this": "color",
+        "message": "items[1]: unknown key 'colour'. Did you mean 'color'? Valid keys: align, at, bevel, color, depth, font, height, letter_spacing, line_spacing, material, name, profile, radius, resolution, rotate, scale, shadow, shape, shear, sides, size, text, texture, tube, width, word_spacing."
+      },
+      {
+        "code": "E_UNKNOWN_SHAPE",
+        "what": "items[1]: unknown shape 'sphre'. Did you mean 'sphere'? Valid: box, cube, cylinder, cone, sphere, ball, torus, ring, vase, column, prism, roof, text.",
+        "where": "items[1].shape",
+        "fix": "use 'sphere' instead of 'sphre'",
+        "try_this": "sphere",
+        "message": "items[1]: unknown shape 'sphre'. Did you mean 'sphere'? Valid: box, cube, cylinder, cone, sphere, ball, torus, ring, vase, column, prism, roof, text."
+      }
+    ],
+    "applied": [
+      {
+        "code": "E_UNKNOWN_KEY",
+        "where": "items[1].colour",
+        "from": "colour",
+        "to": "color"
+      },
+      {
+        "code": "E_UNKNOWN_SHAPE",
+        "where": "items[1].shape",
+        "from": "sphre",
+        "to": "sphere"
+      }
+    ],
+    "never_guesses_codes": [
+      "E_UNKNOWN_LIGHTING_PRESET",
+      "E_BAD_SCALE"
+    ],
+    "hero": {
+      "size": [
+        1280,
+        720
+      ],
+      "unique_colours": 659,
+      "mean_rgb": [
+        205.9,
+        165.8,
+        132.4
+      ],
+      "black_frac": 0.0
+    },
+    "hero_s": 5.27,
+    "off_s": 5.5,
+    "object_pixels": {
+      "ground": {
+        "pixels": 507945,
+        "bbox_w": 1280,
+        "bbox_h": 536
+      },
+      "plinth": {
+        "pixels": 56293,
+        "bbox_w": 535,
+        "bbox_h": 219
+      },
+      "uniform": {
+        "pixels": 16074,
+        "bbox_w": 139,
+        "bbox_h": 147
+      },
+      "disc": {
+        "pixels": 27821,
+        "bbox_w": 179,
+        "bbox_h": 202
+      },
+      "tall": {
+        "pixels": 17398,
+        "bbox_w": 83,
+        "bbox_h": 273
+      }
+    },
+    "ablation_scale_off_720p": {
+      "mean_abs_diff": 2.22,
+      "changed_frac_gt8": 0.0414
+    },
+    "checks": {
+      "hero_1280x720": true,
+      "errors_structured": true,
+      "fix_applied_2": true,
+      "never_guesses": true,
+      "hero_within_60s": true,
+      "scale_off_moves_pixels": true,
+      "disc_and_tall_visible": true
+    },
+    "all_checks_pass": true,
+    "limits": [
+      "hero is flat primitives (error loop is the subject, not beauty); CPU passes renderer, not core GL",
+      "only typo-class fixes auto-apply; ambiguous errors stay structured errors (never guesses)"
+    ]
+  },
+  "wall_s": 16.29,
+  "all_checks_pass": true
+}

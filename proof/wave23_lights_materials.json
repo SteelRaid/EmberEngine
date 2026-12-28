@@ -1,0 +1,308 @@
+{
+  "wave": "wave23_lights_materials",
+  "area": "3 Lights & World + 4 Materials (remaining)",
+  "baseline_breadth": "608/1038",
+  "baseline_advanced": "101/120",
+  "breadth_if_flipped": "620/1038",
+  "rows": [
+    {
+      "parent": "Point light",
+      "sub_feature": "kelvin color",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "3/6 -> 4/6",
+      "named_test": "test_wave23_point_kelvin_color",
+      "metrics": {
+        "warm_hex": "#ffa757",
+        "cool_hex": "#fffefa",
+        "warm_srgb": [
+          1.0,
+          0.6538,
+          0.3428
+        ],
+        "cool_srgb": [
+          1.0,
+          0.9965,
+          0.9806
+        ]
+      },
+      "proof_png": "wave23_lights_materials_01_point_kelvin_color.png"
+    },
+    {
+      "parent": "World / sky / HDRI",
+      "sub_feature": "world presets",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "4/6 -> 5/6",
+      "named_test": "test_wave23_world_presets",
+      "metrics": {
+        "presets": [
+          "morning",
+          "night",
+          "noon",
+          "overcast",
+          "studio",
+          "sunset"
+        ],
+        "ambient": {
+          "morning": 0.39,
+          "night": 0.08,
+          "noon": 0.42,
+          "overcast": 0.62,
+          "studio": 0.55,
+          "sunset": 0.3
+        },
+        "fog": {
+          "morning": 0.009,
+          "night": 0.006,
+          "noon": 0.006,
+          "overcast": 0.014,
+          "studio": 0.0,
+          "sunset": 0.012
+        }
+      },
+      "proof_png": "wave23_lights_materials_02_world_presets.png"
+    },
+    {
+      "parent": "Light rigs",
+      "sub_feature": "rig scale target",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "3/6 -> 4/6",
+      "named_test": "test_wave23_rig_scale_target",
+      "metrics": {
+        "scale2": {
+          "key": [
+            -1.8,
+            -2.0,
+            2.6
+          ],
+          "fill": [
+            2.0,
+            -1.6,
+            1.6
+          ],
+          "rim": [
+            0.8,
+            2.2,
+            3.0
+          ]
+        },
+        "scale4_target10": {
+          "key": [
+            6.4,
+            -4.0,
+            4.2
+          ],
+          "fill": [
+            14.0,
+            -3.2,
+            2.2
+          ],
+          "rim": [
+            11.6,
+            4.4,
+            5.0
+          ]
+        }
+      },
+      "proof_png": "wave23_lights_materials_03_rig_scale_target.png"
+    },
+    {
+      "parent": "Lighting presets",
+      "sub_feature": "sunset preset",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "0/6 -> 1/6",
+      "named_test": "test_wave23_sunset_preset",
+      "metrics": {
+        "preset": "sunset",
+        "direction": [
+          -1.0,
+          0.25,
+          0.28
+        ],
+        "power": 1.9,
+        "color": [
+          1,
+          0.62,
+          0.38
+        ],
+        "ambient": 0.3,
+        "fog": 0.012,
+        "preset_scene_objects": 4
+      },
+      "proof_png": "wave23_lights_materials_04_sunset_preset.png"
+    },
+    {
+      "parent": "Lighting presets",
+      "sub_feature": "studio preset",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "1/6 -> 2/6",
+      "named_test": "test_wave23_studio_preset",
+      "metrics": {
+        "preset": "studio",
+        "direction": [
+          -0.6,
+          -0.8,
+          0.9
+        ],
+        "power": 2.0,
+        "color": [
+          1,
+          0.95,
+          0.88
+        ],
+        "ambient": 0.55,
+        "fog": 0.0,
+        "preset_scene_objects": 3
+      },
+      "proof_png": "wave23_lights_materials_05_studio_preset.png"
+    },
+    {
+      "parent": "Lighting presets",
+      "sub_feature": "lighting changes sun",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "2/6 -> 3/6",
+      "named_test": "test_wave23_lighting_changes_sun",
+      "metrics": {
+        "noon_dir": [
+          -0.3,
+          -0.3,
+          1.0
+        ],
+        "sunset_dir": [
+          -1.0,
+          0.25,
+          0.28
+        ],
+        "noon_ambient": 0.42,
+        "sunset_ambient": 0.3
+      },
+      "proof_png": "wave23_lights_materials_06_lighting_changes_sun.png"
+    },
+    {
+      "parent": "Lighting presets",
+      "sub_feature": "unknown lighting suggestion",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "3/6 -> 4/6",
+      "named_test": "test_wave23_unknown_lighting_suggestion",
+      "metrics": {
+        "error": "Unknown lighting preset 'sunsett'. Did you mean 'sunset'? Valid lighting presets: dramatic, morning, noon, overcast, studio, sunset."
+      },
+      "proof_png": "wave23_lights_materials_07_unknown_lighting_suggestion.png"
+    },
+    {
+      "parent": "Volumetric light / fog light",
+      "sub_feature": "fog color",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "0/6 -> 1/6",
+      "named_test": "test_wave23_fog_color",
+      "metrics": {
+        "volumetric_color": "#e6eaec",
+        "parsed": [
+          "#e6eaec",
+          "#e6eaec",
+          "#e6eaec"
+        ]
+      },
+      "proof_png": "wave23_lights_materials_08_fog_color.png"
+    },
+    {
+      "parent": "Volumetric light / fog light",
+      "sub_feature": "atmosphere presets",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "1/6 -> 2/6",
+      "named_test": "test_wave23_atmosphere_presets",
+      "metrics": {
+        "presets": [
+          "clear",
+          "dense_fog",
+          "dust",
+          "fog",
+          "haze",
+          "mist",
+          "night_mist",
+          "smoke"
+        ],
+        "fog": {
+          "clear": 0.002,
+          "dense_fog": 0.09,
+          "dust": 0.025,
+          "fog": 0.045,
+          "haze": 0.009,
+          "mist": 0.02,
+          "night_mist": 0.03,
+          "smoke": 0.06
+        }
+      },
+      "proof_png": "wave23_lights_materials_09_atmosphere_presets.png"
+    },
+    {
+      "parent": "Volumetric light / fog light",
+      "sub_feature": "with_fog keeps sky",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "2/6 -> 3/6",
+      "named_test": "test_wave23_with_fog_keeps_sky",
+      "metrics": {
+        "rig_fog": 0.006,
+        "kept_fog": 0.045,
+        "kept_horizon": [
+          0.72,
+          0.82,
+          0.88
+        ],
+        "adopted_horizon": [
+          0.78,
+          0.8,
+          0.82
+        ]
+      },
+      "proof_png": "wave23_lights_materials_10_with_fog_keeps_sky.png"
+    },
+    {
+      "parent": "Atmosphere & looks on material",
+      "sub_feature": "warm cool noir",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "1/6 -> 2/6",
+      "named_test": "test_wave23_warm_cool_noir",
+      "metrics": {
+        "warm": [
+          0.5647,
+          0.5098,
+          0.4431
+        ],
+        "cool": [
+          0.451,
+          0.502,
+          0.5647
+        ],
+        "noir": [
+          0.3255,
+          0.2627,
+          0.2627
+        ],
+        "orig_spread": 0.6863,
+        "noir_spread": 0.0627
+      },
+      "proof_png": "wave23_lights_materials_11_warm_cool_noir.png"
+    },
+    {
+      "parent": "Atmosphere & looks on material",
+      "sub_feature": "look validation",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "2/6 -> 3/6",
+      "named_test": "test_wave23_look_validation",
+      "metrics": {
+        "errors": [
+          "temperature must be in [-1, 1]",
+          "unknown colour look 'sepia_plus'. Available: cool, map_pop, neutral, noir, pastel, sunset_glow, teal_orange, vintage, vivid, warm",
+          "unknown colour look 'warmm'. Closest: warm. Available: cool, map_pop, neutral, noir, pastel, sunset_glow, teal_orange, vintage, vivid, warm"
+        ]
+      },
+      "proof_png": "wave23_lights_materials_12_look_validation.png"
+    }
+  ],
+  "row_count": 12,
+  "checks_all_true": true,
+  "contact_png": "wave23_lights_materials_contact.png",
+  "generated_ist": "2026-12-28T07:09:56+05:30",
+  "seconds": 1.2,
+  "note": "CHECKLIST-FINAL not edited; existing API only; no overlap with wave20/21/22 proof JSONs; no push"
+}

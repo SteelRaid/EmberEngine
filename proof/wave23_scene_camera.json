@@ -1,0 +1,370 @@
+{
+ "wave": 23,
+ "area": "Scene&Objects+Camera",
+ "baseline_breadth": 608,
+ "candidate_flip_to": 620,
+ "advanced": 101,
+ "rows": [
+  {
+   "area": "1 Scene & Objects",
+   "parent": "One-call scene build",
+   "row": "preset scenes",
+   "api": "preset_scene",
+   "named_test": "test_make_scene_builds_real_scene_and_camera",
+   "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+   "metrics": {
+    "objects_per_preset": {
+     "studio": 3,
+     "sunset": 4,
+     "colonnade": 17,
+     "product": 3
+    }
+   },
+   "check": true
+  },
+  {
+   "area": "1 Scene & Objects",
+   "parent": "One-call scene build",
+   "row": "lighting preset applied",
+   "api": "LIGHTING_PRESETS",
+   "named_test": "test_unknown_lighting_and_camera_and_preset",
+   "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+   "metrics": {
+    "presets": {
+     "noon": {
+      "sun_dir": [
+       -0.3,
+       -0.3,
+       1.0
+      ],
+      "power": 2.2,
+      "ambient": 0.42
+     },
+     "morning": {
+      "sun_dir": [
+       -1.0,
+       -0.35,
+       0.55
+      ],
+      "power": 2.0,
+      "ambient": 0.39
+     },
+     "sunset": {
+      "sun_dir": [
+       -1.0,
+       0.25,
+       0.28
+      ],
+      "power": 1.9,
+      "ambient": 0.3
+     },
+     "overcast": {
+      "sun_dir": [
+       -0.4,
+       -0.4,
+       1.0
+      ],
+      "power": 0.9,
+      "ambient": 0.62
+     },
+     "dramatic": {
+      "sun_dir": [
+       1.0,
+       -0.2,
+       0.35
+      ],
+      "power": 2.8,
+      "ambient": 0.16
+     },
+     "studio": {
+      "sun_dir": [
+       -0.6,
+       -0.8,
+       0.9
+      ],
+      "power": 2.0,
+      "ambient": 0.55
+     }
+    }
+   },
+   "check": true
+  },
+  {
+   "area": "1 Scene & Objects",
+   "parent": "One-call scene build",
+   "row": "camera preset applied",
+   "api": "make_scene(camera=)/VIEW_PRESETS",
+   "named_test": "test_unknown_lighting_and_camera_and_preset",
+   "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+   "metrics": {
+    "cameras": {
+     "hero": {
+      "eye": [
+       4.466,
+       -7.204,
+       3.726
+      ],
+      "fov": 40
+     },
+     "low": {
+      "eye": [
+       4.015,
+       -8.029,
+       1.342
+      ],
+      "fov": 46
+     },
+     "close": {
+      "eye": [
+       4.147,
+       -7.539,
+       3.339
+      ],
+      "fov": 32
+     }
+    }
+   },
+   "check": true
+  },
+  {
+   "area": "1 Scene & Objects",
+   "parent": "Primitive objects",
+   "row": "torus and ring",
+   "api": "SHAPES",
+   "named_test": "test_torus_base_sits_at_at",
+   "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+   "metrics": {
+    "torus": {
+     "objects": 1,
+     "pos_z": 0.18
+    },
+    "ring": {
+     "objects": 1,
+     "pos_z": 0.18
+    }
+   },
+   "check": true
+  },
+  {
+   "area": "1 Scene & Objects",
+   "parent": "Primitive objects",
+   "row": "vase column prism roof",
+   "api": "SHAPES",
+   "named_test": "test_column_is_three_parts",
+   "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+   "metrics": {
+    "vase": {
+     "objects": 1,
+     "z": [
+      0.0
+     ]
+    },
+    "column": {
+     "objects": 3,
+     "z": [
+      0.0,
+      0.35,
+      1.65
+     ]
+    },
+    "prism": {
+     "objects": 1,
+     "z": [
+      0.0
+     ]
+    },
+    "roof": {
+     "objects": 1,
+     "z": [
+      0.0
+     ]
+    }
+   },
+   "check": true
+  },
+  {
+   "area": "1 Scene & Objects",
+   "parent": "Ground & environment object",
+   "row": "no-ground mode",
+   "api": "EasyScene.__init__(ground=None)",
+   "named_test": "test_empty_scene_is_ground_only",
+   "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+   "metrics": {
+    "with_ground_objects": 2,
+    "no_ground_objects": 1
+   },
+   "check": true
+  },
+  {
+   "area": "2 Camera",
+   "parent": "Camera creation",
+   "row": "make_camera",
+   "api": "make_camera",
+   "named_test": "test_make_scene_builds_real_scene_and_camera",
+   "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+   "metrics": {
+    "eye": [
+     4.466,
+     -7.204,
+     3.726
+    ],
+    "target": [
+     0.0,
+     0.0,
+     0.7
+    ],
+    "fov": 40,
+    "type": "Camera"
+   },
+   "check": true
+  },
+  {
+   "area": "2 Camera",
+   "parent": "Camera creation",
+   "row": "eye position",
+   "api": "make_camera(eye=)",
+   "named_test": "test_bad_position",
+   "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+   "metrics": {
+    "eye": [
+     4.0,
+     -7.0,
+     3.0
+    ],
+    "target": [
+     0.0,
+     0.0,
+     0.5
+    ]
+   },
+   "check": true
+  },
+  {
+   "area": "2 Camera",
+   "parent": "View presets",
+   "row": "top view",
+   "api": "VIEW_PRESETS['top']",
+   "named_test": "test_camera_views_differ_and_top_is_high",
+   "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+   "metrics": {
+    "top_eye": [
+     2.067,
+     -2.894,
+     8.968
+    ],
+    "hero_eye": [
+     4.466,
+     -7.204,
+     3.726
+    ],
+    "top_fov": 42
+   },
+   "check": true
+  },
+  {
+   "area": "2 Camera",
+   "parent": "View presets",
+   "row": "front side views",
+   "api": "VIEW_PRESETS",
+   "named_test": "test_camera_views_differ_and_top_is_high",
+   "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+   "metrics": {
+    "front_eye": [
+     0.0,
+     -8.79,
+     2.634
+    ],
+    "side_eye": [
+     8.731,
+     0.0,
+     2.883
+    ]
+   },
+   "check": true
+  },
+  {
+   "area": "2 Camera",
+   "parent": "Camera animation paths",
+   "row": "fly path",
+   "api": "CameraPath/fly",
+   "named_test": "test_shot_combines_path_mixer_constraints",
+   "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+   "metrics": {
+    "eyes_t0_2_4": [
+     [
+      0.0,
+      -10.0,
+      2.0
+     ],
+     [
+      5.0,
+      -5.0,
+      4.0
+     ],
+     [
+      10.0,
+      0.0,
+      3.0
+     ]
+    ],
+    "duration": 4.0
+   },
+   "check": true
+  },
+  {
+   "area": "2 Camera",
+   "parent": "Camera animation paths",
+   "row": "map path north-up",
+   "api": "MapPath/map_path",
+   "named_test": "test_north_up_invariants",
+   "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+   "metrics": {
+    "eye_target_t0_3_6": [
+     [
+      [
+       0.0,
+       -34.641,
+       60.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0
+      ]
+     ],
+     [
+      [
+       0.0,
+       15.463,
+       42.5
+      ],
+      [
+       0.0,
+       40.0,
+       0.0
+      ]
+     ],
+     [
+      [
+       30.0,
+       25.566,
+       25.0
+      ],
+      [
+       30.0,
+       40.0,
+       0.0
+      ]
+     ]
+    ]
+   },
+   "check": true
+  }
+ ],
+ "row_count": 12,
+ "checks_all_true": true,
+ "contact_sheet": "proof/wave23_scene_camera_contact.png",
+ "seconds": 0.392,
+ "heavy_render": false,
+ "github_push": false
+}

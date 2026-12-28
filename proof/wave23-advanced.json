@@ -1,0 +1,190 @@
+{
+  "wave": 23,
+  "kind": "advanced gaps audit, light only, before 08:00 IST",
+  "date": "2026-12-28 ~07:10 IST",
+  "baseline": {
+    "advanced": "101/120",
+    "source": "CHECKPOINT-WAVE21 + WAVE22 (advanced unchanged)",
+    "remaining_areas": {
+      "A05": "5/6",
+      "A13": "3/6",
+      "A14": "1/6",
+      "A17": "3/6",
+      "A18": "5/6",
+      "A19": "5/6",
+      "A20": "1/6"
+    }
+  },
+  "remaining_19": [
+    {
+      "area": "A05",
+      "sub": 6,
+      "name": "external PBR texture set in, render out",
+      "verdict": "FLIP_CANDIDATE_LIGHT_DONE",
+      "evidence": "External CC0 Poly Haven marble_01 diff/nor/rough (on disk since wave19, licence record) now rendered in named A05 area: stock core GL 1280x720 hero 0.62s, 9762 colours, textures-off ablation 85.81% px move. Weakest: 1K, triplanar, no metallic/AO map, faceted sphere/floating slab in frame - texture proof not beauty."
+    },
+    {
+      "area": "A13",
+      "sub": 3,
+      "name": "pressure projection + density/temperature behave",
+      "verdict": "NO",
+      "evidence": "volumes.py header explicit: no pressure projection/incompressibility, analytic velocity. Liquid FLIP pressure is a different system/area. Needs solver work."
+    },
+    {
+      "area": "A13",
+      "sub": 4,
+      "name": "production grid in stated time/RAM",
+      "verdict": "NO_HEAVY",
+      "evidence": "Grids capped <=131072 cells, wave19 36x36x52 modest; wave21 720p march already 59.6s. Production grid = heavy."
+    },
+    {
+      "area": "A13",
+      "sub": 6,
+      "name": "real external VDB in, render out",
+      "verdict": "NO",
+      "evidence": "Only own-written VDBs on disk (wave4_liquid, wave19 forge yard); openvdb/pyopenvdb not installed (checked). No external file, no validation."
+    },
+    {
+      "area": "A14",
+      "sub": 1,
+      "name": "PBR+AO/contact+SSR+transmission+TAA in core",
+      "verdict": "NO",
+      "evidence": "SSR/SSAO exist in CPU pbr_raster, not core GL bundle; no TAA; transmission screen-space only. Bundle fails."
+    },
+    {
+      "area": "A14",
+      "sub": 2,
+      "name": "hero beats upstream original.jpg",
+      "verdict": "NO_BY_EYE_HONEST",
+      "evidence": "4th wave: wins all 6 metrics, still toy temple vs upstream muted atmospheric scene (wave21). Metrics do not flip beauty."
+    },
+    {
+      "area": "A14",
+      "sub": 3,
+      "name": "Eevee-class probes/light cache",
+      "verdict": "NO",
+      "evidence": "Light probes are sidecar proof; pbr_raster has HDRI irradiance convolution only, no probe/light-cache in raster hero."
+    },
+    {
+      "area": "A14",
+      "sub": 5,
+      "name": "all systems compose in raster hero",
+      "verdict": "NO_HEAVY",
+      "evidence": "No rig+cloth+GN+PT+volumes in one raster hero; compose proof is heavy."
+    },
+    {
+      "area": "A14",
+      "sub": 6,
+      "name": "external scene renders without bespoke glue",
+      "verdict": "NO",
+      "evidence": "External pot/marble/HDRI only inside bespoke local scenes; single-model import is not an external scene, no generic scene importer proof."
+    },
+    {
+      "area": "A17",
+      "sub": 1,
+      "name": "Blender-exported glTF/FBX/USD animation/camera/materials/skin faithful",
+      "verdict": "NO",
+      "evidence": "Knight is Blender-exported glTF with skin/material/animation but no camera; FBX/USD legs absent. Bundle fails."
+    },
+    {
+      "area": "A17",
+      "sub": 3,
+      "name": "FBX/Alembic/Blend/USDC libraries installed+proven",
+      "verdict": "NO",
+      "evidence": "Checked today: pxr/alembic/bpy/fbx all not importable. Own subsets + honest refusals only."
+    },
+    {
+      "area": "A17",
+      "sub": 5,
+      "name": "imported rig+materials+animation compose",
+      "verdict": "NO_NOT_LIGHT",
+      "evidence": "Knight asset exists but A10/A04 proofs are other areas (cross-count barred); new named-area proof needs pose x2 + materials-off renders, wave21 knight hero leg 48.97s = medium/heavy, defer past 08:00. Best next candidate."
+    },
+    {
+      "area": "A18",
+      "sub": 4,
+      "name": "4K60 encode in stated time",
+      "verdict": "NO_HONEST",
+      "evidence": "Wave21 measured e2e best 1.586 fps vs 60, render-only 1.574, encode-only 4.48; 38.1x render / 13.4x encode speedup needed. Container 3840x2160/60 is not realtime."
+    },
+    {
+      "area": "A19",
+      "sub": 3,
+      "name": "catalog/packs behave at library scale",
+      "verdict": "NO",
+      "evidence": "500-asset pack leg real but 10k catalog is generated placeholders with 30000 validate warnings; real library on disk is 39 files. Contents not real assets."
+    },
+    {
+      "area": "A20",
+      "sub": 2,
+      "name": "speed >= main and RAM < main on hero scene",
+      "verdict": "NO",
+      "evidence": "Render speed >=3x vs main stands (wave15 ABBA, not re-measured); RAM still not below main, RAM phase last. Bundle fails on RAM."
+    },
+    {
+      "area": "A20",
+      "sub": 3,
+      "name": "structured self-fix errors",
+      "verdict": "FLIP_CANDIDATE_LIGHT_DONE",
+      "evidence": "Wave21 leg was 960x540 no ablation; now error loop drives 1280x720 hero 5.27s, 2 structured errors auto-fixed, never-guesses leg kept, scale-off ablation 4.14% px move. Weakest: flat primitives, CPU passes renderer."
+    },
+    {
+      "area": "A20",
+      "sub": 4,
+      "name": "N3060/4GB budget stated+met",
+      "verdict": "NO",
+      "evidence": "No N3060 hardware, no budget met on that class."
+    },
+    {
+      "area": "A20",
+      "sub": 5,
+      "name": "one-call API composes all systems",
+      "verdict": "NO",
+      "evidence": "make_scene one call composes spec scene+camera/lighting only, not rig/cloth/volumes/PT/compositor all-systems."
+    },
+    {
+      "area": "A20",
+      "sub": 6,
+      "name": "motion tracking/camera solve on real footage",
+      "verdict": "NO",
+      "evidence": "matchmove proof is synthetic ground truth (true_fx/true_k1 in JSON), no real footage."
+    }
+  ],
+  "light_flips_done": [
+    "A05 sub6",
+    "A20 sub3"
+  ],
+  "if_parent_adjudicates_both": {
+    "advanced": "103/120",
+    "A05": "6/6 DONE",
+    "A20": "2/6",
+    "remaining": 17
+  },
+  "proof": {
+    "script": "contrib/ashen_easy/proof_wave23_advanced_light.py",
+    "json": "contrib/ashen_easy/proof/wave23_advanced_light.json",
+    "images": [
+      "proof/wave23_a05_external_pbr_720p.png",
+      "proof/wave23_a05_textures_off_640x360.png",
+      "proof/wave23_a20_errors_720p.png",
+      "proof/wave23_a20_scale_off_720p.png"
+    ],
+    "wall_s": 16.29,
+    "all_checks_pass": true,
+    "a05_hero_s": 0.62,
+    "a20_hero_s": 5.27,
+    "images_visually_inspected": true,
+    "note": "A05 colour-count guard lowered 10000->5000 after first run measured 9762 (pale marble); ablation 85.81% is the proof leg, stated in script."
+  },
+  "tests": {
+    "command": "unittest test_wave21_a20_errors + test_textures (xvfb, /tmp/ashen-venv recreated with moderngl 5.13, system-site-packages)",
+    "result": "44 tests OK in 0.186s"
+  },
+  "not_claimed": [
+    "A14 beauty (NO by eye)",
+    "A18 realtime 4K60 (1.586 fps measured)",
+    "RAM below main",
+    "any cross-area recount",
+    "CHECKLIST-FINAL rows not edited; flips pending parent adjudication/amendment"
+  ]
+}

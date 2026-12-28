@@ -1,0 +1,248 @@
+{
+  "wave": "wave23_formats",
+  "area": "17 Formats Import/Export",
+  "baseline_breadth": "608/1038",
+  "baseline_note": "wave22 checkpoint 608/1038; +12 here -> 620/1038 if adjudicated (parent recounts)",
+  "excluded": "row names absent from proof/wave*breadth*.json; material animation + exr hdr load NOT claimed (no material-anim API; EXR unsupported, HDR only)",
+  "rows": [
+    {
+      "parent": "Format registry / detect",
+      "sub_feature": "detect magic sniff",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "4/6 -> 5/6",
+      "named_test": "test_wave23_detect_magic_sniff",
+      "metrics": {
+        "detected": "glb",
+        "faces": 12,
+        "verts": 8
+      },
+      "proof_png": "wave23_formats_01_detect_magic_sniff.png"
+    },
+    {
+      "parent": "glTF / GLB",
+      "sub_feature": "gltf node translation",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "4/6 -> 5/6",
+      "named_test": "test_wave23_gltf_node_translation",
+      "metrics": {
+        "lo": [
+          10.0,
+          0.0,
+          0.0
+        ],
+        "hi": [
+          11.0,
+          1.0,
+          1.0
+        ]
+      },
+      "proof_png": "wave23_formats_02_gltf_node_translation.png"
+    },
+    {
+      "parent": "OBJ / STL / PLY",
+      "sub_feature": "obj quad negative indices",
+      "checklist_status_before": "TEST ONLY",
+      "parent_tally_if_flipped": "2/6 -> 3/6",
+      "named_test": "test_wave23_obj_quad_negative_indices",
+      "metrics": {
+        "faces": [
+          [
+            0,
+            1,
+            2
+          ],
+          [
+            0,
+            2,
+            3
+          ]
+        ],
+        "verts": 4
+      },
+      "proof_png": "wave23_formats_03_obj_quad_negative_indices.png"
+    },
+    {
+      "parent": "OBJ / STL / PLY",
+      "sub_feature": "obj groups",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "3/6 -> 4/6",
+      "named_test": "test_wave23_obj_groups",
+      "metrics": {
+        "groups": [
+          "Quad"
+        ],
+        "name": "quad"
+      },
+      "proof_png": "wave23_formats_04_obj_groups.png"
+    },
+    {
+      "parent": "OBJ / STL / PLY",
+      "sub_feature": "stl ascii binary",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "4/6 -> 5/6",
+      "named_test": "test_wave23_stl_ascii_binary",
+      "metrics": {
+        "ascii_bytes": 1243,
+        "binary_bytes": 684,
+        "faces": 12
+      },
+      "proof_png": "wave23_formats_05_stl_ascii_binary.png"
+    },
+    {
+      "parent": "OBJ / STL / PLY",
+      "sub_feature": "ply binary variants",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "5/6 -> 6/6 DONE",
+      "named_test": "test_wave23_ply_binary_variants",
+      "metrics": {
+        "ply_format": "binary_little_endian",
+        "normals": 8,
+        "uvs": 8
+      },
+      "proof_png": "wave23_formats_06_ply_binary_variants.png"
+    },
+    {
+      "parent": "Native export roundtrip",
+      "sub_feature": "bad export error",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "4/6 -> 5/6",
+      "named_test": "test_wave23_bad_export_error",
+      "metrics": {
+        "errors": [
+          "Blender export is not supported here (import only via trimesh+blender when present; no Blend writer here); hint: install Blender and export glTF/OBJ, or pip install trimesh with blender on PATH",
+          "unknown export extension 'xyz123'; exportable: ['3ds', 'abc', 'bvh', 'dae', 'fbx', 'glb', 'gltf', 'obj', 'off', 'ply', 'stl', 'usda', 'usdz', 'x3d']"
+        ]
+      },
+      "proof_png": "wave23_formats_07_bad_export_error.png"
+    },
+    {
+      "parent": "Mesh conversion to core",
+      "sub_feature": "to_ashen_mesh expanded",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "3/6 -> 4/6",
+      "named_test": "test_wave23_to_ashen_mesh_expanded",
+      "metrics": {
+        "positions": [
+          36,
+          3
+        ],
+        "uvs": [
+          36,
+          2
+        ],
+        "class": "ashen_core.scene.Mesh"
+      },
+      "proof_png": "wave23_formats_08_to_ashen_mesh_expanded.png"
+    },
+    {
+      "parent": "Animation / camera in formats",
+      "sub_feature": "gltf animation clips",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "0/6 -> 1/6",
+      "named_test": "test_wave23_gltf_animation_clips",
+      "metrics": {
+        "clip": "wave",
+        "times": [
+          0.0,
+          1.0
+        ],
+        "values": [
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            2.0,
+            0.0
+          ]
+        ]
+      },
+      "proof_png": "wave23_formats_09_gltf_animation_clips.png"
+    },
+    {
+      "parent": "Texture / HDRI formats",
+      "sub_feature": "png jpeg bmp tga",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "1/6 -> 2/6",
+      "named_test": "test_wave23_png_jpeg_bmp_tga",
+      "metrics": {
+        "png": [
+          255,
+          0,
+          0
+        ],
+        "jpeg_centre": [
+          202,
+          30,
+          30
+        ],
+        "bmp": [
+          255,
+          0,
+          0
+        ],
+        "tga": [
+          255,
+          0,
+          0
+        ]
+      },
+      "proof_png": "wave23_formats_10_png_jpeg_bmp_tga.png"
+    },
+    {
+      "parent": "Texture / HDRI formats",
+      "sub_feature": "16bit png",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "2/6 -> 3/6",
+      "named_test": "test_wave23_16bit_png",
+      "metrics": {
+        "pixels": [
+          [
+            255,
+            128,
+            0
+          ],
+          [
+            18,
+            171,
+            255
+          ]
+        ]
+      },
+      "proof_png": "wave23_formats_11_16bit_png.png"
+    },
+    {
+      "parent": "Texture / HDRI formats",
+      "sub_feature": "palette png",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "3/6 -> 4/6",
+      "named_test": "test_wave23_palette_png",
+      "metrics": {
+        "pixels": [
+          [
+            255,
+            0,
+            0,
+            128
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ]
+        ]
+      },
+      "proof_png": "wave23_formats_12_palette_png.png"
+    }
+  ],
+  "row_count": 12,
+  "checks_all_true": true,
+  "contact_png": "wave23_formats_contact.png",
+  "checklist_final_edited": false,
+  "generated_ist": "2026-12-28T07:10:07+05:30",
+  "seconds": 1.71,
+  "note": "CHECKLIST-FINAL not edited; existing API only"
+}

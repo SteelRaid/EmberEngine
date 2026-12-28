@@ -58,7 +58,7 @@ __all__ = [
     "DifferenceKey", "ChannelKey", "DistanceKey", "SetAlpha",
     "Premultiply", "HueSaturationValue", "BrightContrast", "GammaNode",
     "Invert", "ColorCorrection", "ToneMap", "Normalize", "MapValue",
-    "Posterize", "ConvertColorSpace",
+    "Posterize", "ConvertColorSpace", "FilmGrain", "Sharpen",
     "glare", "bloom", "color_balance", "vignette", "defocus", "alpha_over",
     "rgb_curves", "hue_curves", "lut", "load_cube", "chroma_key", "branch",
     "masked", "parallel", "switch", "blur", "denoise", "transform",
@@ -67,7 +67,8 @@ __all__ = [
     "channel_key", "distance_key", "set_alpha", "premultiply",
     "hue_saturation_value", "bright_contrast", "gamma_node", "invert",
     "color_correction", "tone_map", "normalize", "map_value",
-    "posterize", "convert_color_space", "separate_channels",
+    "posterize", "convert_color_space", "film_grain", "sharpen",
+    "separate_channels",
     "combine_channels",
     "comp", "apply_preset", "parse_node", "list_presets", "describe",
 ]
@@ -853,6 +854,7 @@ class Defocus(Node):
     """
 
     radius: float = 6.0            # gaussian sigma in pixels
+    max_blur: Any = None           # cap on effective sigma (pixels)
     amount: float = 1.0
     depth: Any = field(default=None, repr=False)
     focus: float = 0.0
@@ -862,6 +864,10 @@ class Defocus(Node):
 
     def __post_init__(self) -> None:
         self.radius = _check_range("defocus radius", self.radius, 0, 64)
+        if self.max_blur is not None:
+            self.max_blur = _check_range("defocus max_blur",
+                                         self.max_blur, 0, 64)
+            self.radius = min(self.radius, self.max_blur)
         self.amount = _check_range("defocus amount", self.amount, 0, 1)
         self.focus = _check_range("defocus focus", self.focus, -1e6, 1e6)
         if not _is_number(self.focus_range) or float(self.focus_range) <= 0:
@@ -916,7 +922,8 @@ class Defocus(Node):
                  for x, px in enumerate(row)] for y, row in enumerate(data)]
 
     def to_dict(self) -> dict[str, Any]:
-        return {"type": "defocus", "radius": self.radius, "amount": self.amount,
+        return {"type": "defocus", "radius": self.radius,
+                "max_blur": self.max_blur, "amount": self.amount,
                 "focus": self.focus, "focus_range": self.focus_range,
                 "has_depth": self.depth is not None, "clamp": self.clamp}
 
@@ -1758,6 +1765,117 @@ class Blur(Node):
         return {"type": "blur", "sigma": self.sigma,
                 "sigma_x": self.sigma_x, "sigma_y": self.sigma_y,
                 "blur_alpha": self.blur_alpha, "clamp": self.clamp}
+
+
+@dataclass
+class FilmGrain(Node):
+    """Deterministic film grain: per-pixel monochrome (or per-channel
+    with ``color=True``) gaussian-ish noise added in display space,
+    scaled by ``amount`` and optionally stronger in shadows
+    (``shadow_weight`` 0..1, like real film). Same ``seed`` + same
+    frame size = identical grain, so animation can hold or re-roll it
+    per frame by changing the seed. Alpha is preserved."""
+
+    amount: float = 0.08
+    seed: int = 1
+    color: bool = False
+    shadow_weight: float = 0.5
+    clamp: bool = False
+    type_name = "film_grain"
+
+    def __post_init__(self) -> None:
+        self.amount = _check_range("film grain amount", self.amount, 0, 1)
+        if not isinstance(self.seed, int) or isinstance(self.seed, bool):
+            raise ValueError(f"film grain seed must be an int, got "
+                             f"{self.seed!r}. Example: seed=7.")
+        self.shadow_weight = _check_range(
+            "film grain shadow_weight", self.shadow_weight, 0, 1)
+
+    def _apply(self, data: Any) -> Any:
+        if self.amount == 0:
+            return data
+        import random as _random
+        rng = _random.Random(self.seed)
+        rows = _rows(data)
+        out = []
+        for row in rows:
+            orow = []
+            for px in row:
+                lum = sum(_LUMA[i] * px[i] for i in range(3))
+                scale = self.amount * (1.0 - self.shadow_weight
+                                       * min(1.0, max(0.0, lum)))
+                if self.color:
+                    noise = [(rng.random() + rng.random() - 1.0) * scale
+                             for _ in range(3)]
+                else:
+                    n = (rng.random() + rng.random() - 1.0) * scale
+                    noise = [n, n, n]
+                orow.append([px[i] + noise[i] if i < 3 else px[i]
+                             for i in range(len(px))])
+            out.append(orow)
+        return _unrows(out, data)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"type": "film_grain", "amount": self.amount,
+                "seed": self.seed, "color": self.color,
+                "shadow_weight": self.shadow_weight, "clamp": self.clamp}
+
+
+@dataclass
+class Sharpen(Node):
+    """Unsharp-mask sharpen filter: out = in + amount*(in - blur(in)).
+    ``radius`` is the blur sigma in pixels, ``threshold`` (0..1) keeps
+    flat areas untouched (only detail stronger than the threshold is
+    boosted, Blender Sharpen-style). Alpha is preserved."""
+
+    amount: float = 1.0
+    radius: float = 1.5
+    threshold: float = 0.0
+    clamp: bool = False
+    type_name = "sharpen"
+
+    def __post_init__(self) -> None:
+        self.amount = _check_range("sharpen amount", self.amount, 0, 8)
+        self.radius = _check_range("sharpen radius", self.radius, 0, 64)
+        self.threshold = _check_range("sharpen threshold",
+                                      self.threshold, 0, 1)
+
+    def _apply(self, data: Any) -> Any:
+        if self.amount == 0 or self.radius == 0:
+            return data
+        blurred = _blur(data, self.radius)
+        amt, thr = self.amount, self.threshold
+        if np is not None and isinstance(data, np.ndarray):
+            detail = data - blurred
+            if thr:
+                detail = np.sign(detail) * np.maximum(
+                    np.abs(detail) - thr, 0.0)
+            out = data + amt * detail
+            if data.shape[-1] == 4:
+                out[..., 3] = data[..., 3]
+            return out
+        brows = _rows(blurred)
+        out = []
+        for y, row in enumerate(_rows(data)):
+            orow = []
+            for x, px in enumerate(row):
+                opx = []
+                for i in range(len(px)):
+                    if i >= 3:
+                        opx.append(px[i])
+                        continue
+                    d = px[i] - brows[y][x][i]
+                    if thr:
+                        d = math.copysign(max(abs(d) - thr, 0.0), d)
+                    opx.append(px[i] + amt * d)
+                orow.append(opx)
+            out.append(orow)
+        return _unrows(out, data)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"type": "sharpen", "amount": self.amount,
+                "radius": self.radius, "threshold": self.threshold,
+                "clamp": self.clamp}
 
 
 def _guide_image(guide: Any, h: int, w: int, name: str) -> Any:
@@ -3451,6 +3569,14 @@ def blur(**kw: Any) -> Blur:
     return Blur(**kw)
 
 
+def film_grain(**kw: Any) -> FilmGrain:
+    return FilmGrain(**kw)
+
+
+def sharpen(**kw: Any) -> Sharpen:
+    return Sharpen(**kw)
+
+
 def denoise(**kw: Any) -> Denoise:
     """Denoise node (not denoiser.denoise): comp(img, denoise(quality='high'))."""
     return Denoise(**kw)
@@ -3617,6 +3743,7 @@ _NODE_TYPES: dict[str, type] = {
     "tone_map": ToneMap, "tonemap": ToneMap, "normalize": Normalize,
     "map_value": MapValue, "posterize": Posterize,
     "convert_color_space": ConvertColorSpace,
+    "film_grain": FilmGrain, "grain": FilmGrain, "sharpen": Sharpen,
 }
 
 
@@ -3728,6 +3855,12 @@ class Pipeline:
 
     def blur(self, **kw: Any) -> "Pipeline":
         return self.add(Blur(**kw))
+
+    def film_grain(self, **kw: Any) -> "Pipeline":
+        return self.add(FilmGrain(**kw))
+
+    def sharpen(self, **kw: Any) -> "Pipeline":
+        return self.add(Sharpen(**kw))
 
     def denoise(self, **kw: Any) -> "Pipeline":
         return self.add(Denoise(**kw))
@@ -3879,6 +4012,8 @@ def describe() -> dict[str, Any]:
             "map_value": MapValue().to_dict(),
             "posterize": Posterize().to_dict(),
             "convert_color_space": ConvertColorSpace().to_dict(),
+            "film_grain": FilmGrain().to_dict(),
+            "sharpen": Sharpen().to_dict(),
             "separate_combine": "separate_channels(img, 'rgba|hsv|hsl|"
                                 "yuv|yiq|ycbcr') -> {ch: grey image}; "
                                 "combine_channels({ch: img}, mode)",
@@ -3898,5 +4033,6 @@ def describe() -> dict[str, Any]:
                       "bright_contrast", "gamma_node", "invert",
                       "color_correction", "tone_map", "normalize",
                       "map_value", "posterize", "convert_color_space",
+                      "film_grain", "sharpen",
                       "separate_channels", "combine_channels"],
     }

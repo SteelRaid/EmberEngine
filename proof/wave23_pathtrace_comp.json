@@ -1,0 +1,211 @@
+{
+  "wave": 23,
+  "area": "Pathtrace + Passes/Compositor/Color",
+  "generated_ist": "2026-12-28T07:11:14+05:30",
+  "light_only": "one 64x36 spp2 python render x2 + synthetic plates; no heavy render",
+  "baseline_breadth": 608,
+  "baseline_note": "wave22 checkpoint 608/1038; +12 candidate => 620 if parent adjudicates; CHECKLIST-FINAL not edited",
+  "candidate_flip_to": 620,
+  "rows": [
+    {
+      "parent": "Sky / environment lighting",
+      "sub_feature": "world strength",
+      "api": "Scene(world_strength=)",
+      "test": "test_world_strength_scales_sky"
+    },
+    {
+      "parent": "Path trace output",
+      "sub_feature": "tonemap byte",
+      "api": "pathtrace.tonemap_byte",
+      "test": "test_tonemap_byte"
+    },
+    {
+      "parent": "Path trace output",
+      "sub_feature": "linear exr output",
+      "api": "pathtrace.save_exr",
+      "test": "test_linear_exr_output"
+    },
+    {
+      "parent": "Path trace output",
+      "sub_feature": "float buffer",
+      "api": "Image.float_buffer",
+      "test": "test_float_buffer"
+    },
+    {
+      "parent": "Path trace output",
+      "sub_feature": "render metadata",
+      "api": "Image.metadata",
+      "test": "test_render_metadata"
+    },
+    {
+      "parent": "Compositor glare/bloom",
+      "sub_feature": "glare threshold",
+      "api": "Glare.threshold",
+      "test": "test_glare_threshold"
+    },
+    {
+      "parent": "Vignette / lens effects",
+      "sub_feature": "film grain",
+      "api": "FilmGrain/film_grain",
+      "test": "test_film_grain"
+    },
+    {
+      "parent": "Vignette / lens effects",
+      "sub_feature": "sharpen filter",
+      "api": "Sharpen/sharpen",
+      "test": "test_sharpen_filter"
+    },
+    {
+      "parent": "Defocus compositor",
+      "sub_feature": "max blur",
+      "api": "Defocus(max_blur=)",
+      "test": "test_max_blur"
+    },
+    {
+      "parent": "Compositor pipeline code",
+      "sub_feature": "describe json complete",
+      "api": "describe()",
+      "test": "test_describe_json_complete"
+    },
+    {
+      "parent": "Compositor pipeline code",
+      "sub_feature": "node to_dict",
+      "api": "Node.to_dict/parse_node",
+      "test": "test_node_to_dict"
+    },
+    {
+      "parent": "Color management",
+      "sub_feature": "white balance",
+      "api": "color_management.white_balance",
+      "test": "test_white_balance"
+    }
+  ],
+  "row_count": 12,
+  "parents_closing_to_6_of_6": [
+    "Path trace output (2/6 -> 6/6)",
+    "Compositor glare/bloom (5/6 -> 6/6 after wave21)",
+    "Vignette / lens effects (4/6 -> 6/6 after wave21)",
+    "Defocus compositor (5/6 -> 6/6 after wave21)",
+    "Compositor pipeline code (4/6 -> 6/6 after wave21)"
+  ],
+  "parents_advancing": [
+    "Sky / environment lighting (4/6 -> 5/6)",
+    "Color management (4/6 -> 5/6 after wave21)"
+  ],
+  "remaining_after": [
+    "ambient occlusion bounce",
+    "light portals",
+    "color balance params",
+    "look contrast",
+    "temporal denoise",
+    "oidn external"
+  ],
+  "checks_all_true": true,
+  "metrics": {
+    "world_strength": {
+      "sky_full": [
+        0.19999999999999996,
+        0.42,
+        0.68
+      ],
+      "sky_half": [
+        0.09999999999999998,
+        0.21,
+        0.34
+      ],
+      "render_mean_dim": 0.8851,
+      "render_mean_full": 1.4323
+    },
+    "tonemap_byte": {
+      "0": 0,
+      "0.01": 20,
+      "0.18": 140,
+      "0.5": 205,
+      "1.0": 231,
+      "4.0": 252,
+      "64.0": 255
+    },
+    "linear_exr": {
+      "file": "wave23_pathtrace_comp.exr",
+      "bytes": 28914,
+      "max_linear_value": 7.5831
+    },
+    "float_buffer": {
+      "typecode": "f",
+      "len": 6912,
+      "max": 7.5831
+    },
+    "render_metadata": {
+      "width": 64,
+      "height": 36,
+      "spp": 2,
+      "seed": 3,
+      "max_depth": 4,
+      "backend": "python",
+      "threads": 1,
+      "rays": 17768,
+      "elapsed_ms": 296.072,
+      "rays_per_second": 60012.4,
+      "mean_spp": 2.0,
+      "denoiser": null,
+      "passes": [],
+      "color_space": "Linear Rec.709",
+      "pixel_format": "float32 RGB (float_buffer())"
+    },
+    "glare_threshold": {
+      "glow_low": 5402.4,
+      "glow_high": 2539.3,
+      "glow_base": 2539.3
+    },
+    "film_grain": {
+      "rms_delta": 0.0499,
+      "deterministic": true
+    },
+    "sharpen": {
+      "edge_before": 0.625,
+      "edge_after": 1.36
+    },
+    "max_blur": {
+      "effective_radius": 1.0,
+      "centre_capped": 1.0,
+      "centre_wide": 0.5322
+    },
+    "describe": {
+      "nodes": 43,
+      "presets": 8,
+      "functions": 48,
+      "json_bytes": 10112
+    },
+    "node_to_dict": {
+      "roundtrip": [
+        "glare",
+        "film_grain",
+        "sharpen",
+        "defocus"
+      ]
+    },
+    "white_balance": {
+      "3200": [
+        0.3613,
+        0.5,
+        0.7338
+      ],
+      "6500": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "10000": [
+        0.5425,
+        0.5,
+        0.4207
+      ]
+    }
+  },
+  "contact_png": "proof/wave23_pathtrace_comp_contact.png",
+  "exr": "proof/wave23_pathtrace_comp.exr",
+  "tests": "tests/test_wave23_pathtrace_comp.py (12 tests)",
+  "already_pass_check": "no (parent,sub) overlap in 51 breadth/wave2x JSONs",
+  "checklist_final_edited": false,
+  "elapsed_s": 0.96
+}

@@ -64,6 +64,10 @@ def _axes(axes):
 
 
 def _lerp_angle(a, b, t):
+    if t >= 1.0:
+        return float(b)  # exact goal; 180-degree edge otherwise lands a-180
+    if t <= 0.0:
+        return float(a)
     return a + ((b - a + 180.0) % 360.0 - 180.0) * t
 
 

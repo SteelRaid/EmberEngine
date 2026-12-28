@@ -169,7 +169,8 @@ __all__ = [
     "Material", "Sphere", "Plane", "Triangle", "TriangleMesh", "Mesh",
     "RayVisibility", "LightPath", "RAY_KINDS",
     "box_mesh", "uv_sphere_mesh", "Camera", "Scene", "Hit", "Image",
-    "Medium", "BVH", "render", "denoise", "save_png", "benchmark",
+    "Medium", "BVH", "render", "denoise", "save_png", "save_exr",
+    "tonemap_byte", "benchmark",
     "benchmark_bvh", "default_scene", "mesh_scene", "advanced_scene",
     "render_aovs", "fresnel_schlick", "ggx_distribution",
     "fresnel_dielectric",
@@ -1727,7 +1728,8 @@ class Scene:
                  sun_direction=(-0.4, -0.3, 1.0), sun_colour=(1.0, 0.97, 0.90),
                  sun_power=2.2, sun_angle_deg=2.2, use_bvh=None,
                  environment=None, env_strength=1.0, env_rotation_deg=0.0,
-                 world=None, medium=None, backend=None, light_path=None):
+                 world=None, medium=None, backend=None, light_path=None,
+                 world_strength=1.0):
         self.spheres = tuple(spheres)
         self.planes = tuple(planes)
         self.meshes = tuple(meshes)
@@ -1788,6 +1790,14 @@ class Scene:
             raise ValueError(f"medium must be a Medium, got {medium!r}. "
                              "Example: medium=Medium(density=0.05, "
                              "anisotropy=0.3).")
+        if not isinstance(world_strength, (int, float)) \
+                or isinstance(world_strength, bool) \
+                or not math.isfinite(world_strength) or world_strength < 0:
+            raise ValueError(f"world_strength must be a finite number "
+                             f">= 0, got {world_strength!r}. Example: "
+                             f"world_strength=0.5 halves sky/world light "
+                             f"(the sun disc keeps sun_power).")
+        self.world_strength = float(world_strength)
         self.medium = medium
         # MIS area lights: emissive spheres, chosen ∝ emitted power
         # (area * luminance(emission)). _light_power_total normalises.
@@ -2366,10 +2376,11 @@ class Scene:
         if self.environment is not None:
             rad = self.environment.sample_direction(
                 direction, rotation_deg=self.env_rotation_deg)
-            return tuple(c * self.env_strength for c in rad)
+            return tuple(c * self.env_strength * self.world_strength
+                         for c in rad)
         k = min(1.0, max(0.0, 0.5 + 0.5 * direction[2]))
         k = k ** 0.7
-        colour = [h + (z - h) * k
+        colour = [(h + (z - h) * k) * self.world_strength
                   for h, z in zip(self.sky_horizon, self.sky_zenith)]
         if include_sun_disc and self.sun_power > 0.0 \
                 and self.sun_angle_deg > 0.0:
@@ -3070,6 +3081,9 @@ class Image:
     threads: int = 1               # Rust render threads (1 for Python)
     denoiser: object = None        # None | 'fast'|'balanced'|'high'|'custom'
     passes: object = None          # None | {PASS_NAMES: array('d') flat RGB}
+    spp: object = None             # samples/pixel cap render() was asked for
+    seed: object = None            # deterministic seed render() was given
+    max_depth: object = None       # bounce cap render() was given
 
     @property
     def rays_per_second(self):
@@ -3084,6 +3098,32 @@ class Image:
 
     def pixel(self, x, y):
         return self.pixels[y * self.width + x]
+
+    def float_buffer(self):
+        """Flat scene-linear RGB float32 buffer (array('f'), row-major,
+        top row first, HDR values unclamped -- no tonemap). Length is
+        width*height*3; pair with metadata() for shape/colour space."""
+        return array("f", (float(c) for px in self.pixels for c in px[:3]))
+
+    def metadata(self):
+        """Render metadata as a plain JSON-able dict (Blender-style
+        stamp data): size, spp/seed/depth render() was asked for,
+        backend, rays, timing, mean spp actually spent, denoiser,
+        pass names present, and the float buffer's colour space."""
+        return {
+            "width": self.width, "height": self.height,
+            "spp": self.spp, "seed": self.seed,
+            "max_depth": self.max_depth, "backend": self.backend,
+            "threads": self.threads, "rays": self.rays,
+            "elapsed_ms": round(float(self.elapsed_ms), 3),
+            "rays_per_second": round(float(self.rays_per_second), 1),
+            "mean_spp": (round(float(self.mean_spp), 3)
+                         if self.mean_spp is not None else None),
+            "denoiser": self.denoiser,
+            "passes": sorted(self.passes) if self.passes else [],
+            "color_space": "Linear Rec.709",
+            "pixel_format": "float32 RGB (float_buffer())",
+        }
 
 
 def _render_strip(args):
@@ -3171,6 +3211,8 @@ def _rust_render_blocker(scene):
     MIS lights, medium, sun disc and adaptive are ported."""
     if scene.environment is not None:
         return "HDRI environment (environment=/world=)"
+    if getattr(scene, "world_strength", 1.0) != 1.0:
+        return "world strength (world_strength=)"
     if scene._has_ray_visibility:
         return "ray-visibility object (ray_visibility=)"
     if scene.light_path is not None and not scene.light_path.is_default:
@@ -3308,7 +3350,8 @@ def _apply_denoiser(image, scene, camera, denoiser, backend, threads):
                  + (time.perf_counter() - started) * 1000.0,
                  image.rays, image.sample_counts,
                  backend=image.backend, threads=image.threads,
-                 denoiser=label, passes=image.passes)
+                 denoiser=label, passes=image.passes, spp=image.spp,
+                 seed=image.seed, max_depth=image.max_depth)
 
 
 def _depth_grid(aovs, image):
@@ -3464,7 +3507,8 @@ def render(scene, camera, width=192, height=108, spp=16, max_depth=4,
             pixels = denoise(pixels, width, height)
         elapsed_ms = (time.perf_counter() - started) * 1000.0
         image = Image(width, height, pixels, elapsed_ms, total_rays,
-                      counts, backend="rust", threads=n_threads)
+                      counts, backend="rust", threads=n_threads,
+                      spp=spp, seed=seed, max_depth=max_depth)
         if denoiser:
             image = _apply_denoiser(image, scene, camera, denoiser,
                                     "rust", n_threads)
@@ -3506,7 +3550,8 @@ def render(scene, camera, width=192, height=108, spp=16, max_depth=4,
         pixels = denoise(pixels, width, height)
     elapsed_ms = (time.perf_counter() - started) * 1000.0
     image = Image(width, height, pixels, elapsed_ms, total_rays, counts,
-                  passes=pass_pixels)
+                  passes=pass_pixels, spp=spp, seed=seed,
+                  max_depth=max_depth)
     if denoiser:
         image = _apply_denoiser(image, scene, camera, denoiser,
                                 backend, threads)
@@ -3608,6 +3653,55 @@ def save_png(image, path):
     with open(path, "wb") as fh:
         fh.write(png)
     return path
+
+
+def tonemap_byte(value):
+    """One scene-linear channel -> display byte 0..255 (ACES-ish filmic
+    curve + gamma). 0 -> 0, monotonic, HDR > 1 rolls off toward 255
+    instead of clipping hard; negatives clamp to 0. This is exactly
+    the mapping save_png applies per channel."""
+    if not isinstance(value, (int, float)) or isinstance(value, bool) \
+            or not math.isfinite(value):
+        raise ValueError(f"tonemap_byte needs a finite number, got "
+                         f"{value!r}. Example: tonemap_byte(0.18).")
+    return _tonemap_byte(float(value))
+
+
+def save_exr(image, path, *, half=False):
+    """Write an Image as scene-linear float OpenEXR (R/G/B channels,
+    HDR values unclamped, no tonemap -- the linear counterpart of
+    save_png). half=True stores float16. Render metadata (spp/seed/
+    backend/...) rides in the EXR header. Uses passes.write_exr
+    (stdlib+numpy); returns the path."""
+    if not str(path).lower().endswith(".exr"):
+        raise ValueError(f"output path must end in .exr, got {path!r}. "
+                         f"Example: save_exr(img, 'proof/render.exr').")
+    if len(image.pixels) != image.width * image.height:
+        raise ValueError(f"image has {len(image.pixels)} pixels for "
+                         f"{image.width}x{image.height}.")
+    try:
+        from . import passes as _passes
+    except Exception:
+        import importlib.util as _ilu
+        _spec = _ilu.spec_from_file_location(
+            "ashen_easy_passes",
+            os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                         "passes.py"))
+        _passes = _ilu.module_from_spec(_spec)
+        import sys as _sys
+        _sys.modules.setdefault("ashen_easy_passes", _passes)
+        _spec.loader.exec_module(_passes)
+    channels = {}
+    for i, name in enumerate(("R", "G", "B")):
+        channels[name] = [[float(image.pixel(x, y)[i])
+                           for x in range(image.width)]
+                          for y in range(image.height)]
+    meta = {k: v for k, v in image.metadata().items()
+            if isinstance(v, (str, int, float)) and v is not None}
+    meta["software"] = "EmberEngine pathtrace (scene-linear)"
+    folder = os.path.dirname(os.path.abspath(path))
+    os.makedirs(folder, exist_ok=True)
+    return _passes.write_exr(path, channels, half=half, metadata=meta)
 
 
 def benchmark(scene=None, camera=None, width=128, height=72, spp=8,

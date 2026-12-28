@@ -1,0 +1,213 @@
+{
+ "wave": "wave23_easyapi",
+ "area": "Easy API/CLI/Platform (Area 20)",
+ "baseline_breadth": 608,
+ "candidate_flip_to": 620,
+ "row_count": 12,
+ "excluded": "wave20-22 breadth rows + PASS rows; RAM rows not claimed (RAM last); platform debian13/qemu/n3060/llvmpipe/headless/install not claimed (Ubuntu 24.04 box, no moderngl)",
+ "parents": "Easy API surface 0/6->5/6, CLI easy 0/6->6/6 DONE, Docs 4/6->5/6 (if adjudicated)",
+ "rows": [
+  {
+   "parent": "Easy API surface",
+   "sub_feature": "make_scene one call",
+   "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+   "named_test": "test_wave23_make_scene_one_call",
+   "metrics": {
+    "objects": 3,
+    "sun_power": 1.9,
+    "ambient": 0.3,
+    "fov": 40
+   },
+   "proof_png": "wave23_easyapi_01_make_scene_one_call.png"
+  },
+  {
+   "parent": "Easy API surface",
+   "sub_feature": "cheat_sheet lists all",
+   "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+   "named_test": "test_wave23_cheat_sheet_lists_all",
+   "metrics": {
+    "chars": 1428,
+    "counts": {
+     "shapes": 13,
+     "colors": 24,
+     "materials": 11,
+     "lighting": 6,
+     "cameras": 8
+    },
+    "missing": 0
+   },
+   "proof_png": "wave23_easyapi_02_cheat_sheet_lists_all.png"
+  },
+  {
+   "parent": "Easy API surface",
+   "sub_feature": "json scene spec",
+   "checklist_status_before": "GAP",
+   "named_test": "test_wave23_json_scene_spec",
+   "metrics": {
+    "roundtrip": true,
+    "objects": 3,
+    "bad_json_refused": true
+   },
+   "proof_png": "wave23_easyapi_03_json_scene_spec.png"
+  },
+  {
+   "parent": "Easy API surface",
+   "sub_feature": "presets over params",
+   "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+   "named_test": "test_wave23_presets_over_params",
+   "metrics": {
+    "preset_objects": {
+     "studio": 3,
+     "sunset": 4,
+     "colonnade": 17,
+     "product": 3
+    },
+    "noon": [
+     2.2,
+     0.42
+    ],
+    "sunset": [
+     1.9,
+     0.3
+    ]
+   },
+   "proof_png": "wave23_easyapi_04_presets_over_params.png"
+  },
+  {
+   "parent": "Easy API surface",
+   "sub_feature": "self-fix error fix try_this",
+   "checklist_status_before": "API ONLY",
+   "named_test": "test_wave23_self_fix_error_fix_try_this",
+   "metrics": {
+    "error": {
+     "code": "E_UNKNOWN_SHAPE",
+     "where": "shape",
+     "fix": "use one of: ball, box, column, cone, cube, cylinder, prism, ring, roof, sphere, text, torus, vase",
+     "try_this": "sphere"
+    },
+    "fixed_objects": 2
+   },
+   "proof_png": "wave23_easyapi_05_self_fix_error_try_this.png"
+  },
+  {
+   "parent": "CLI easy",
+   "sub_feature": "check command",
+   "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+   "named_test": "test_wave23_check_command",
+   "metrics": {
+    "valid_exit": 0,
+    "items": 2,
+    "bad_exit": 1,
+    "bad_errors": 2
+   },
+   "proof_png": "wave23_easyapi_06_cli_check_command.png"
+  },
+  {
+   "parent": "CLI easy",
+   "sub_feature": "preview command",
+   "checklist_status_before": "GAP",
+   "named_test": "test_wave23_preview_command",
+   "metrics": {
+    "items": 2,
+    "scene_objects": 3,
+    "bounds": {
+     "min": [
+      -1.5,
+      -1.0,
+      0
+     ],
+     "max": [
+      1.5,
+      1.0,
+      1.6
+     ],
+     "note": "approx, ignoring rotate"
+    },
+    "wrote_nothing": true
+   },
+   "proof_png": "wave23_easyapi_07_cli_preview_command.png"
+  },
+  {
+   "parent": "CLI easy",
+   "sub_feature": "render command",
+   "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+   "named_test": "test_wave23_render_command",
+   "metrics": {
+    "dry_run_exit": 0,
+    "plan": {
+     "width": 320,
+     "height": 180
+    },
+    "bad_override_exit": 1,
+    "real_pixels_claimed": false
+   },
+   "proof_png": "wave23_easyapi_08_cli_render_command.png"
+  },
+  {
+   "parent": "CLI easy",
+   "sub_feature": "presets command",
+   "checklist_status_before": "GAP",
+   "named_test": "test_wave23_presets_command",
+   "metrics": {
+    "kinds": {
+     "scenes": 4,
+     "lighting": 6,
+     "cameras": 8,
+     "materials": 11,
+     "colors": 24,
+     "shapes": 13
+    }
+   },
+   "proof_png": "wave23_easyapi_09_cli_presets_command.png"
+  },
+  {
+   "parent": "CLI easy",
+   "sub_feature": "help version",
+   "checklist_status_before": "TEST ONLY",
+   "named_test": "test_wave23_help_version",
+   "metrics": {
+    "help_exit": 0,
+    "version": "ashen-easy 1.0.0",
+    "no_args_exit": 2
+   },
+   "proof_png": "wave23_easyapi_10_cli_help_version.png"
+  },
+  {
+   "parent": "CLI easy",
+   "sub_feature": "unknown command usage",
+   "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+   "named_test": "test_wave23_unknown_command_usage",
+   "metrics": {
+    "exit": 2,
+    "stderr_has_invalid_choice": true
+   },
+   "proof_png": "wave23_easyapi_11_cli_unknown_command_usage.png"
+  },
+  {
+   "parent": "Docs / fresh-agent test",
+   "sub_feature": "example spec template",
+   "checklist_status_before": "GAP",
+   "named_test": "test_wave23_example_spec_template",
+   "metrics": {
+    "examples": [
+     "map_short",
+     "film_shot",
+     "product",
+     "city"
+    ],
+    "items": {
+     "map_short": 23,
+     "film_shot": 18,
+     "product": 10,
+     "city": 51
+    },
+    "fresh_copy": true
+   },
+   "proof_png": "wave23_easyapi_12_example_spec_template.png"
+  }
+ ],
+ "contact_png": "wave23_easyapi_contact.png",
+ "checks_all_true": true,
+ "seconds": 0.6,
+ "generated_ist": "2026-12-28T07:10:27.883520+05:30"
+}

@@ -1,0 +1,235 @@
+{
+  "wave": "wave23_animation",
+  "area": "8 Animation (keyframe) + 9 NLA, Constraints, Drivers",
+  "baseline_breadth": "608/1038 (wave22 checkpoint)",
+  "candidate_flip_to": "620/1038 if adjudicated",
+  "excluded": "row names absent from all proof/*.json rows wave16-22; no double count",
+  "rows": [
+    {
+      "parent": "Clips / actions",
+      "sub_feature": "clip dict fluent build",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "0/6 -> 1/6",
+      "api": "Clip / Clip.key",
+      "named_test": "test_wave23_clip_dict_fluent_build",
+      "metrics": {
+        "dict_mid": 45.0,
+        "fluent_end": 90.0,
+        "duration": 1.0
+      },
+      "proof_png": "wave23_animation_01_clip_dict_fluent_build.png"
+    },
+    {
+      "parent": "Clips / actions",
+      "sub_feature": "sample modes duration",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "1/6 -> 2/6",
+      "api": "Clip.sample mode",
+      "named_test": "test_wave23_sample_modes_duration",
+      "metrics": {
+        "duration": 4.0,
+        "clamp99": 10.0,
+        "loop5": 5.0,
+        "pingpong6": 10.0,
+        "error": "mode must be 'clamp', 'loop' or 'pingpong'"
+      },
+      "proof_png": "wave23_animation_02_sample_modes_duration.png"
+    },
+    {
+      "parent": "Camera animation",
+      "sub_feature": "orbit azimuth elevation",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "0/6 -> 1/6",
+      "api": "OrbitPath/orbit",
+      "named_test": "test_wave23_orbit_azimuth_elevation",
+      "metrics": {
+        "eye0": [
+          10,
+          0,
+          1
+        ],
+        "eye4": [
+          0.0,
+          10,
+          1
+        ],
+        "top": [
+          0,
+          0,
+          10
+        ]
+      },
+      "proof_png": "wave23_animation_03_orbit_azimuth_elevation.png"
+    },
+    {
+      "parent": "Camera animation",
+      "sub_feature": "keyframed poses easing",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "1/6 -> 2/6",
+      "api": "PoseTrack",
+      "named_test": "test_wave23_keyframed_poses_easing",
+      "metrics": {
+        "mid_eye": [
+          2.5,
+          -7.5,
+          2.0
+        ],
+        "mid_fov": 45.0,
+        "duration": 2.0
+      },
+      "proof_png": "wave23_animation_04_keyframed_poses_easing.png"
+    },
+    {
+      "parent": "NLA layers / blending",
+      "sub_feature": "layered sample",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "1/6 -> 2/6",
+      "api": "Mixer/Layer/Strip",
+      "named_test": "test_wave23_layered_sample",
+      "metrics": {
+        "at_1_25": {
+          "bob": 0.05,
+          "arm": 22.5
+        },
+        "duration": 4.0
+      },
+      "proof_png": "wave23_animation_05_layered_sample.png"
+    },
+    {
+      "parent": "NLA layers / blending",
+      "sub_feature": "replace blend base",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "2/6 -> 3/6",
+      "api": "Strip blend_in + Mixer base",
+      "named_test": "test_wave23_replace_blend_base",
+      "metrics": {
+        "x_0_1_2": [
+          0,
+          50.0,
+          100.0
+        ]
+      },
+      "proof_png": "wave23_animation_06_replace_blend_base.png"
+    },
+    {
+      "parent": "NLA layers / blending",
+      "sub_feature": "blend_out weight",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "3/6 -> 4/6",
+      "api": "Strip blend_out/weight",
+      "named_test": "test_wave23_blend_out_weight",
+      "metrics": {
+        "x0": 50.0,
+        "x1": 25.0,
+        "x2": 0
+      },
+      "proof_png": "wave23_animation_07_blend_out_weight.png"
+    },
+    {
+      "parent": "Constraints: track/follow",
+      "sub_feature": "influence weight",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "3/6 -> 4/6",
+      "api": "LookAtConstraint influence",
+      "named_test": "test_wave23_influence_weight",
+      "metrics": {
+        "aim_x": [
+          0.0,
+          5.0,
+          10.0
+        ]
+      },
+      "proof_png": "wave23_animation_08_influence_weight.png"
+    },
+    {
+      "parent": "Constraints: copy/limit",
+      "sub_feature": "copy rotation",
+      "checklist_status_before": "GAP (API+test already in code)",
+      "parent_tally_if_flipped": "2/6 -> 3/6",
+      "api": "constraints.CopyRotation",
+      "named_test": "test_wave23_copy_rotation",
+      "metrics": {
+        "copy": [
+          0,
+          0,
+          90
+        ],
+        "invert": [
+          0,
+          0,
+          -90
+        ]
+      },
+      "proof_png": "wave23_animation_09_copy_rotation.png"
+    },
+    {
+      "parent": "Constraints: copy/limit",
+      "sub_feature": "limit rotation",
+      "checklist_status_before": "GAP (API+test already in code)",
+      "parent_tally_if_flipped": "3/6 -> 4/6",
+      "api": "constraints.LimitRotation",
+      "named_test": "test_wave23_limit_rotation",
+      "metrics": {
+        "in": [
+          -270,
+          -45,
+          45,
+          270
+        ],
+        "out": [
+          -90.0,
+          -45.0,
+          45.0,
+          90.0
+        ]
+      },
+      "proof_png": "wave23_animation_10_limit_rotation.png"
+    },
+    {
+      "parent": "Drivers",
+      "sub_feature": "scripted driver",
+      "checklist_status_before": "GAP (API+test already in code)",
+      "parent_tally_if_flipped": "3/6 -> 4/6",
+      "api": "drivers.Driver driver_type=scripted",
+      "named_test": "test_wave23_scripted_driver",
+      "metrics": {
+        "type": "scripted",
+        "values": [
+          0.0,
+          20.0,
+          48.0
+        ],
+        "error": "scripted driver needs an expression; or use driver_type='average'/'sum'/'min'/'max'"
+      },
+      "proof_png": "wave23_animation_11_scripted_driver.png"
+    },
+    {
+      "parent": "Drivers",
+      "sub_feature": "driver fcurve modifier",
+      "checklist_status_before": "GAP (API+test already in code)",
+      "parent_tally_if_flipped": "4/6 -> 5/6",
+      "api": "Driver modifiers=[FModifier]",
+      "named_test": "test_wave23_driver_fcurve_modifier",
+      "metrics": {
+        "generator": [
+          0.0,
+          5.0,
+          10.0
+        ],
+        "limits": [
+          30.0,
+          30.0,
+          30.0
+        ]
+      },
+      "proof_png": "wave23_animation_12_driver_fcurve_modifier.png"
+    }
+  ],
+  "row_count": 12,
+  "checks_all_true": true,
+  "contact_png": "wave23_animation_contact.png",
+  "checklist_final_edited": false,
+  "generated_ist": "2026-12-28T07:10:22+05:30",
+  "seconds": 0.47,
+  "note": "CHECKLIST-FINAL not edited; existing API only, constraints.py _lerp_angle exact-goal bugfix (LimitRotation -270 gave -450); no push"
+}

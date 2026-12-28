@@ -1,0 +1,393 @@
+{
+ "wave": "wave23_rigging",
+ "baseline_breadth": 608,
+ "advanced": 101,
+ "candidate_flip_to": 620,
+ "rows": [
+  {
+   "parent": "Armature bones",
+   "sub_feature": "remove reparent",
+   "parent_tally_if_flipped": "3/6 -> 4/6",
+   "api": "Armature.remove_bone/set_parent",
+   "named_test": "test_wave23_remove_reparent",
+   "prior_status": "API+TEST, NO INSPECTED PROOF",
+   "lines": [
+    "remove fore (has child) refused",
+    "remove fore reparent_children=True",
+    "hand.parent: fore -> upper",
+    "names now [upper, hand]",
+    "cycle upper->hand refused",
+    "set_parent(hand,None) roots=[upper,hand]"
+   ],
+   "metrics": {
+    "hand_parent": "upper",
+    "roots": [
+     "upper",
+     "hand"
+    ]
+   },
+   "check": true,
+   "proof_png": "wave23_rigging_01_remove_reparent.png"
+  },
+  {
+   "parent": "Armature bones",
+   "sub_feature": "dict roundtrip pose",
+   "parent_tally_if_flipped": "4/6 -> 5/6",
+   "api": "Armature.to_dict/from_dict",
+   "named_test": "test_wave23_dict_roundtrip_pose",
+   "prior_status": "API+TEST, NO INSPECTED PROOF",
+   "lines": [
+    "rotate upper 30deg Z + move x+0.1",
+    "fore tail (0.5763, 0.275, 1.4)",
+    "to_dict -> from_dict clone",
+    "clone fore tail identical (dist<1e-9)",
+    "clone upper head (0.1, 0, 1.4)",
+    "copy() hand tail identical"
+   ],
+   "metrics": {
+    "fore_tail": [
+     0.5763139720814413,
+     0.27499999999999997,
+     1.4
+    ],
+    "clone_dist": 0.0
+   },
+   "check": true,
+   "proof_png": "wave23_rigging_02_dict_roundtrip_pose.png"
+  },
+  {
+   "parent": "Armature bones",
+   "sub_feature": "bone validation",
+   "parent_tally_if_flipped": "5/6 -> 6/6 DONE",
+   "api": "Armature.add_bone/add_chain",
+   "named_test": "test_wave23_bone_validation",
+   "prior_status": "API+TEST, NO INSPECTED PROOF",
+   "lines": [
+    "duplicate hips refused",
+    "unknown parent 'nope' refused",
+    "zero-length dot refused",
+    "non-finite inf refused",
+    "unknown lookup refused",
+    "bad chain count refused, nothing added",
+    "names still [hips] only"
+   ],
+   "metrics": {
+    "rejected": 6,
+    "names": [
+     "hips"
+    ]
+   },
+   "check": true,
+   "proof_png": "wave23_rigging_03_bone_validation.png"
+  },
+  {
+   "parent": "Humanoid rig preset",
+   "sub_feature": "humanoid preset bones",
+   "parent_tally_if_flipped": "0/6 -> 1/6",
+   "api": "humanoid()",
+   "named_test": "test_wave23_humanoid_preset_bones",
+   "prior_status": "API+TEST, NO INSPECTED PROOF",
+   "lines": [
+    "humanoid(1.8) bones: 17",
+    "hips, spine, chest, neck, head, upper_arm.L",
+    "forearm.R, hand.L, thigh.L, shin.R, foot.L",
+    "head tail (0,0,1.8) exact height",
+    "arms symmetric L/R, foot z<0.05",
+    "leg IK thigh.L->shin.L reached"
+   ],
+   "metrics": {
+    "bones": 17,
+    "names": [
+     "hips",
+     "spine",
+     "chest",
+     "neck",
+     "head",
+     "upper_arm.L",
+     "forearm.L",
+     "hand.L",
+     "thigh.L",
+     "shin.L",
+     "foot.L",
+     "upper_arm.R",
+     "forearm.R",
+     "hand.R",
+     "thigh.R",
+     "shin.R",
+     "foot.R"
+    ],
+    "head_tail": [
+     0.0,
+     0.0,
+     1.8
+    ]
+   },
+   "check": true,
+   "proof_png": "wave23_rigging_04_humanoid_preset_bones.png"
+  },
+  {
+   "parent": "Humanoid rig preset",
+   "sub_feature": "rig object deform",
+   "parent_tally_if_flipped": "1/6 -> 2/6",
+   "api": "Rig.deform/solve_ik/reset_pose",
+   "named_test": "test_wave23_rig_object_deform",
+   "prior_status": "API+TEST, NO INSPECTED PROOF",
+   "lines": [
+    "Rig(humanoid, 3 verts) auto-weights",
+    "rest deform == input verts exact",
+    "solve_ik upper_arm.L target (.3,.3,1.2)",
+    "hand vertex moved 0.583 m (>0.05)",
+    "reset_pose -> deform == rest exact"
+   ],
+   "metrics": {
+    "hand_moved": 0.5827091897643285
+   },
+   "check": true,
+   "proof_png": "wave23_rigging_05_rig_object_deform.png"
+  },
+  {
+   "parent": "Skinning weights",
+   "sub_feature": "weighted average normalised",
+   "parent_tally_if_flipped": "2/6 -> 3/6",
+   "api": "skin() LBS",
+   "named_test": "test_wave23_weighted_average_normalised",
+   "prior_status": "API+TEST, NO INSPECTED PROOF",
+   "lines": [
+    "fore rotated 90deg (points down)",
+    "wrist (.55,0,1.4) weights upper:2 fore:2",
+    "upper-only -> (.55,0,1.4) fore-only -> (.3,0,1.15)",
+    "blend -> (0.425, 0, 1.275) exact midpoint",
+    "weights 1:1 give identical result",
+    "=> normalised weighted average"
+   ],
+   "metrics": {
+    "blended": [
+     0.42500000000000004,
+     0.0,
+     1.275
+    ]
+   },
+   "check": true,
+   "proof_png": "wave23_rigging_06_weighted_average_normalised.png"
+  },
+  {
+   "parent": "Skinning weights",
+   "sub_feature": "weight formats zero",
+   "parent_tally_if_flipped": "3/6 -> 4/6",
+   "api": "skin() weight formats/on_zero",
+   "named_test": "test_wave23_weight_formats_zero",
+   "prior_status": "API+TEST, NO INSPECTED PROOF",
+   "lines": [
+    "upper rotated -90deg, elbow vert (.3,0,1.4)",
+    "format 'upper'        -> (0,0,1.7)",
+    "format ('upper',3)    -> (0,0,1.7)",
+    "format [('upper',1)]  -> (0,0,1.7)",
+    "format {} zero-weight -> stays (.3,0,1.4)",
+    "on_zero='error' / unknown / count mismatch refused"
+   ],
+   "metrics": {
+    "zero_stays": [
+     0.3,
+     0.0,
+     1.4
+    ]
+   },
+   "check": true,
+   "proof_png": "wave23_rigging_07_weight_formats_zero.png"
+  },
+  {
+   "parent": "Skinning weights",
+   "sub_feature": "groups normalize prune",
+   "parent_tally_if_flipped": "4/6 -> 5/6",
+   "api": "weights_from_groups/normalize/prune",
+   "named_test": "test_wave23_groups_normalize_prune",
+   "prior_status": "API+TEST, NO INSPECTED PROOF",
+   "lines": [
+    "groups upper:[0,1] fore:{1:3}",
+    "vert0 {upper:1.0}",
+    "vert1 normalised fore=0.75 upper=0.25 sum=1",
+    "prune a.6/b.3/c.1 max2 -> {a,b} renormalised sum=1",
+    "out-of-range group index 5 refused"
+   ],
+   "metrics": {
+    "vert1": {
+     "upper": 0.25,
+     "fore": 0.75
+    },
+    "pruned": {
+     "a": 0.6666666666666667,
+     "b": 0.33333333333333337
+    }
+   },
+   "check": true,
+   "proof_png": "wave23_rigging_08_groups_normalize_prune.png"
+  },
+  {
+   "parent": "Skinning weights",
+   "sub_feature": "skin matrices dict",
+   "parent_tally_if_flipped": "5/6 -> 6/6 DONE",
+   "api": "Armature.skin_matrices()+skin()",
+   "named_test": "test_wave23_skin_matrices_dict",
+   "prior_status": "API+TEST, NO INSPECTED PROOF",
+   "lines": [
+    "skin_matrices() dict keys [upper,fore,hand]",
+    "upper rotated -90deg",
+    "skin(vert, ['upper'], matrices_dict)",
+    "-> (0,0,1.7) posed elbow exact",
+    "identical to skin(..., armature) result"
+   ],
+   "metrics": {
+    "result": [
+     0.0,
+     0.0,
+     1.7
+    ],
+    "keys": [
+     "fore",
+     "hand",
+     "upper"
+    ]
+   },
+   "check": true,
+   "proof_png": "wave23_rigging_09_skin_matrices_dict.png"
+  },
+  {
+   "parent": "Shape keys",
+   "sub_feature": "stored values extrapolation",
+   "parent_tally_if_flipped": "2/6 -> 3/6",
+   "api": "ShapeKeys.set/blend(clamp)",
+   "named_test": "test_wave23_stored_values_extrapolation",
+   "prior_status": "API+TEST, NO INSPECTED PROOF",
+   "lines": [
+    "shape 'up' lifts z +1",
+    "set('up', 2.0) stored value",
+    "blend() -> (0,0,2) extrapolation",
+    "blend(clamp=True) -> (0,0,1)",
+    "reset() -> blend == base exact"
+   ],
+   "metrics": {
+    "extrapolated": [
+     0,
+     0,
+     2
+    ],
+    "clamped": [
+     0,
+     0,
+     1
+    ]
+   },
+   "check": true,
+   "proof_png": "wave23_rigging_10_stored_values_extrapolation.png"
+  },
+  {
+   "parent": "Shape keys",
+   "sub_feature": "shape validation roundtrip",
+   "parent_tally_if_flipped": "3/6 -> 4/6",
+   "api": "ShapeKeys add/blend/to_dict",
+   "named_test": "test_wave23_shape_validation_roundtrip",
+   "prior_status": "API+TEST, NO INSPECTED PROOF",
+   "lines": [
+    "duplicate 'up' refused",
+    "wrong vertex count refused",
+    "unknown key 'nope' in blend refused",
+    "to_dict -> from_dict clone",
+    "clone blend wide=1 vert1 -> (2,0,0) exact"
+   ],
+   "metrics": {
+    "rejected": 3
+   },
+   "check": true,
+   "proof_png": "wave23_rigging_11_shape_validation_roundtrip.png"
+  },
+  {
+   "parent": "Shape keys",
+   "sub_feature": "deform shape then skin",
+   "parent_tally_if_flipped": "4/6 -> 5/6",
+   "api": "deform(shape_keys=...)",
+   "named_test": "test_wave23_deform_shape_then_skin",
+   "prior_status": "API+TEST, NO INSPECTED PROOF",
+   "lines": [
+    "wrist vert (.55,0,1.4), shape reach +0.1 X (rest)",
+    "upper rotated -90deg: +X becomes +Z",
+    "deform shape-then-skin -> (0,0,2.05)",
+    "= 1.4 + 0.55 + 0.10 exact",
+    "without shape -> (0.0, 0.0, 1.95)"
+   ],
+   "metrics": {
+    "result": [
+     2.220446049250313e-16,
+     0.0,
+     2.05
+    ],
+    "without_shape": [
+     2.220446049250313e-16,
+     0.0,
+     1.9500000000000002
+    ]
+   },
+   "check": true,
+   "proof_png": "wave23_rigging_12_deform_shape_then_skin.png"
+  }
+ ],
+ "checks_all_true": true,
+ "excluded_checked_jsons": [
+  "wave14_breadth_isolated.json",
+  "wave16_breadth1.json",
+  "wave16_breadth2_isolated.json",
+  "wave17_breadth1.json",
+  "wave17_breadth2_isolated.json",
+  "wave18_breadth1.json",
+  "wave18_breadth2_isolated.json",
+  "wave19_breadth1.json",
+  "wave19_breadth2_isolated.json",
+  "wave20_breadth1.json",
+  "wave20_breadth2_isolated.json",
+  "wave21_breadth1.json",
+  "wave21_breadth2.json",
+  "wave21_breadth3.json",
+  "wave21_breadth4.json",
+  "wave21_breadth5.json",
+  "wave21_breadth6.json",
+  "wave21_breadth7.json",
+  "wave21_breadth8.json",
+  "wave22_breadth10.json",
+  "wave22_breadth11.json",
+  "wave22_breadth12.json",
+  "wave20_a10_proof.json",
+  "wave20_a14_proof_1080p.json",
+  "wave20_a14_proof_preview.json",
+  "wave20_a20_proof.json",
+  "wave20_a20_scene.json",
+  "wave20_breadth1.json",
+  "wave20_breadth2_isolated.json",
+  "wave20_docs.json",
+  "wave21_a01a02_lock_yard.scene.json",
+  "wave21_a01a02_proof.json",
+  "wave21_a04a05_proof.json",
+  "wave21_a07a08_proof_720p.json",
+  "wave21_a09a11.json",
+  "wave21_a13a17a19_proof.json",
+  "wave21_a14_proof_1080p.json",
+  "wave21_a14_proof_preview.json",
+  "wave21_a18.json",
+  "wave21_a20_errors.json",
+  "wave21_breadth1.json",
+  "wave21_breadth2.json",
+  "wave21_breadth3.json",
+  "wave21_breadth4.json",
+  "wave21_breadth5.json",
+  "wave21_breadth6.json",
+  "wave21_breadth7.json",
+  "wave21_breadth8.json",
+  "wave21_rust_bench.json",
+  "wave22_breadth10.json",
+  "wave22_breadth11.json",
+  "wave22_breadth12.json"
+ ],
+ "excluded_note": "no (parent,sub) overlap with wave19-22 breadth/wave JSONs on disk; wave21 breadth4 rigging flips excluded by selection",
+ "contact_png": "wave23_rigging_contact.png",
+ "generated_ist": "2026-12-28T07:10:08.578147+05:30",
+ "seconds": 1.314,
+ "checklist_final_edited": false
+}

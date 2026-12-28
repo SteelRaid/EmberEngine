@@ -58,6 +58,7 @@ __all__ = [
     "filmic_log_encode", "filmic_log_decode",
     "logc3_encode", "logc3_decode", "acescct_encode", "acescct_decode",
     "apply_exposure", "camera_exposure_gain", "apply_gamma",
+    "white_balance", "white_balance_gains",
     "agx", "filmic", "aces_filmic", "reinhard", "false_color",
     "agx_glsl", "patch_agx_fragment",
     "view_transform", "tonemap", "apply_to_image",
@@ -541,6 +542,51 @@ def camera_exposure_gain(aperture=2.8, shutter_s=1 / 50, iso=100,
     return (float(shutter_s) / ref_shutter_s) \
         * (float(ref_aperture) / aperture) ** 2 \
         * (float(iso) / ref_iso)
+
+
+def _blackbody_rgb(kelvin):
+    """Planckian-locus RGB (Tanner Helland fit), sRGB-ish 0..1."""
+    k = float(kelvin) / 100.0
+    r = 255.0 if k <= 66 else 329.698727446 * (k - 60) ** -0.1332047592
+    g = (99.4708025861 * math.log(k) - 161.1195681661) if k <= 66 \
+        else 288.1221695283 * (k - 60) ** -0.0755148492
+    if k >= 66:
+        b = 255.0
+    elif k <= 19:
+        b = 0.0
+    else:
+        b = 138.5177312231 * math.log(k - 10) - 305.0447927307
+    return tuple(min(255.0, max(0.0, v)) / 255.0 for v in (r, g, b))
+
+
+def white_balance_gains(temperature_k=6500.0, tint=0.0):
+    """Per-channel gains that neutralise a ``temperature_k`` illuminant
+    (1000..20000 K) relative to D65-ish 6500 K, green-magenta ``tint``
+    -1..1 (positive = magenta correction, i.e. green cut). Gains are
+    normalised so green stays 1.0 before tint; 6500 K / tint 0 is the
+    identity (1, 1, 1)."""
+    if not _is_num(temperature_k) or not 1000 <= temperature_k <= 20000:
+        raise ValueError(f"temperature_k must be 1000..20000, got "
+                         f"{temperature_k!r}. Example: 3200 (tungsten), "
+                         f"6500 (daylight).")
+    if not _is_num(tint) or not -1 <= tint <= 1:
+        raise ValueError(f"tint must be -1..1, got {tint!r}.")
+    src = _blackbody_rgb(temperature_k)
+    ref = _blackbody_rgb(6500.0)
+    gains = [ (ref[i] / src[i]) if src[i] > 1e-6 else 1.0
+              for i in range(3)]
+    gains = [g / gains[1] for g in gains]
+    gains[1] *= 1.0 - 0.25 * float(tint)
+    return tuple(gains)
+
+
+def white_balance(pixel, temperature_k=6500.0, tint=0.0):
+    """White-balance a scene-linear pixel shot under ``temperature_k``
+    light: warm (3200 K) footage gets blue boosted / red cut, cool
+    shade the reverse. Alpha (4th channel) passes through."""
+    px = _pixel(pixel)
+    gains = white_balance_gains(temperature_k, tint)
+    return tuple(c * gains[i] for i, c in enumerate(px[:3])) + px[3:]
 
 
 def apply_gamma(pixel, gamma=1.0):
