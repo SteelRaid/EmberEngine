@@ -4,3 +4,4 @@
 - Not Blender parity yet. A14 beauty NO by eye, A18 4K60 realtime NO, RAM not below main yet (reduction last).
 - Proof compressed in `proof/` (wave24 included), under 100MB total, no feature removed.
 - Main render 3.06-4.41x vs Ashen main is wave15, stale until rerun after BistroClips slot.
+- Next (after BistroClips 08:00 slot): wave25 speed matrix — vs-main ABBA rerun (gate >=3x render, >1x every comparable op), Rust-vs-Python every-op (fix any <1x), no-equivalent ops on stated budgets; remaining breadth 298 frozen rows, advanced 16 subs. RAM last.
