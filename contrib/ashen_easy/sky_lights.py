@@ -830,5 +830,5 @@ def cheat_sheet():
         f"           scale=1, softness=.06); patterns: {', '.join(GOBO_PATTERNS)}\n"
         "           or grid rows 0..1 or callable(u, v); .factor(p) .irradiance_at(p, n)\n"
         "  Limits: sky = single-scattering approximation; IES TILT=NONE only;\n"
-        "  IES/gobo analytic only (not in multilight GL shader yet)."
+        "  IES/gobo analytic + multilight GL (baked factor textures)."
     )

@@ -204,6 +204,14 @@ class BakeCache:
             total = (max(indices) + 1) if indices else 0
         return [self.read_frame(i) for i in range(total)]
 
+    def frames_dict(self, total_frames=None):
+        """Cached frames as ``{frame_index: frame}`` (missing omitted)."""
+        total = total_frames or self._manifest.get("total_frames")
+        indices = (range(total) if total is not None
+                   else self.cached_indices())
+        return {i: self.read_frame(i) for i in indices
+                if self.has_frame(i)}
+
     # -- housekeeping -----------------------------------------------------
     def size_bytes(self):
         return sum(e["bytes"] for e in self._manifest["frames"].values())

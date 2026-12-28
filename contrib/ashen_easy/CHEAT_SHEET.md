@@ -896,6 +896,15 @@ claimed on llvmpipe + CPU x264; stage times measured, not assumed).
 `import_svg_curve`/`parse_svg_path`, `bake_fcurve`.
 `wave21_breadth6` formats/output/timeline delivery audit, one call per
 row: `run_all(dir)`, `ROWS` (12 rows, plain dicts, real APIs probed).
+`bench_wave21_rust` ABBA bench of the wave21 Rust hot paths vs the
+Python loops they replace (equality asserted first; writes
+`proof/wave21_rust_bench.json`; no vs-main claim).
+`wave22_breadth12` assets catalog/packs/relink probes: `run_all()`,
+`ROWS` (12 rows, plain dicts, real `assets` API on a temp library).
+`wave23_rigging` rigging/skinning/shape-key probes: `run_all()`,
+`ROWS` (12 rows against real `rigging`).
+`wave23_volumes_raster` volumes + raster probes: `run_all()`, `ROWS`
+(12 rows against real `volumes`/`scene_easy`/`materials`/`cli_easy`).
 `wave21_rust_hot` PyO3 Rust hot paths behind unchanged formats/
 instancing APIs (OBJ/PLY/OFF/ascii-STL, normals, mesh packing, Morton
 order): `available()`/`status()` per-kernel counts, Python fallback
@@ -949,7 +958,11 @@ extreme_close over_shoulder top_down low_angle aerial` (aliases
 `ews/ws/ms/mcu/cu/ecu/ots`). Moves: `still push pull orbit arc crane_up
 crane_down pan_left/right tilt_up/down track_left/right zoom_in/out
 reveal flyover spiral handheld` (+ `dolly_in/out`, `orbit_left/right`).
-Aspects: `16:9 9:16 1:1 4:5 4:3 2.39:1` (+ `vertical/shorts/cinema`).
+Aspects: `16:9 9:16 1:1 4:5 4:3 3:2 2.39:1 2.35:1 1.85:1 21:9`
+(+ `vertical/shorts/reels/square/portrait/cinema/scope/widescreen/academy`).
+Easings: `linear ease_in ease_out ease_in_out smooth`.
+CLI vocab: `cli_easy.py presets shots|moves|aspects|easings` (plus
+`scenes|lighting|cameras|materials|colors|shapes`).
 
 ```python
 from ashen_easy import EasyScene

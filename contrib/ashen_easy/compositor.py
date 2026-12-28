@@ -58,7 +58,8 @@ __all__ = [
     "DifferenceKey", "ChannelKey", "DistanceKey", "SetAlpha",
     "Premultiply", "HueSaturationValue", "BrightContrast", "GammaNode",
     "Invert", "ColorCorrection", "ToneMap", "Normalize", "MapValue",
-    "Posterize", "ConvertColorSpace", "FilmGrain", "Sharpen",
+    "Posterize", "ConvertColorSpace", "FilmGrain", "Sharpen", "TemporalDenoise",
+    "OidnExternal",
     "glare", "bloom", "color_balance", "vignette", "defocus", "alpha_over",
     "rgb_curves", "hue_curves", "lut", "load_cube", "chroma_key", "branch",
     "masked", "parallel", "switch", "blur", "denoise", "transform",
@@ -67,8 +68,8 @@ __all__ = [
     "channel_key", "distance_key", "set_alpha", "premultiply",
     "hue_saturation_value", "bright_contrast", "gamma_node", "invert",
     "color_correction", "tone_map", "normalize", "map_value",
-    "posterize", "convert_color_space", "film_grain", "sharpen",
-    "separate_channels",
+    "posterize", "convert_color_space", "film_grain", "sharpen", "temporal_denoise", "oidn_external",
+    "color_balance_params", "separate_channels",
     "combine_channels",
     "comp", "apply_preset", "parse_node", "list_presets", "describe",
 ]
@@ -777,6 +778,32 @@ class ColorBalance(Node):
             return tuple(rgb) + ((a,) if a is not None else ())
 
         return _pixel_map(data, grade)
+
+    def params(self) -> dict[str, Any]:
+        """Validated colour-balance parameters as a plain dict
+        (JSON-able; ColorBalance.from_params / color_balance_params
+        round-trip it)."""
+        return {"lift": list(self.lift), "gamma": list(self.gamma),
+                "gain": list(self.gain),
+                "temperature": self.temperature, "tint": self.tint,
+                "saturation": self.saturation,
+                "contrast": self.contrast,
+                "brightness": self.brightness, "clamp": self.clamp}
+
+    @classmethod
+    def from_params(cls, params: Any) -> "ColorBalance":
+        """Node from a params dict (unknown keys rejected by name)."""
+        if not isinstance(params, dict):
+            raise ValueError(f"color balance params must be a dict, "
+                             f"got {params!r}")
+        data = {k: v for k, v in params.items() if k != "type"}
+        known = {"lift", "gamma", "gain", "temperature", "tint",
+                 "saturation", "contrast", "brightness", "clamp"}
+        unknown = sorted(set(data) - known)
+        if unknown:
+            raise ValueError(f"unknown color balance params {unknown}; "
+                             f"choose from {sorted(known)}")
+        return cls(**data)
 
     def to_dict(self) -> dict[str, Any]:
         return {"type": "color_balance", "lift": list(self.lift),
@@ -2043,6 +2070,116 @@ class Denoise(Node):
                 "prefilter": self.prefilter, "hdr": self.hdr,
                 "use_albedo": self.use_albedo,
                 "use_normal": self.use_normal}
+
+
+@dataclass
+class TemporalDenoise(Node):
+    """Temporal denoise node: TAA accumulation of ``history`` (previous
+    denoised frame) into the current frame, reprojected by ``motion``
+    (HxWx2 pixel offsets, optional) and clamped to the current local
+    colour box (anti-ghosting) via denoiser.temporal_denoise.
+    ``alpha`` = current-frame weight (0..1]; history=None = identity
+    (first frame). Alpha channel passes through untouched."""
+
+    history: Any = field(default=None, repr=False)
+    motion: Any = field(default=None, repr=False)
+    alpha: float = 0.25
+    clamp_k: float = 2.0
+    clamp: bool = False
+    type_name = "temporal_denoise"
+
+    def __post_init__(self) -> None:
+        self.alpha = _check_range("temporal alpha", self.alpha, 0.001, 1)
+        self.clamp_k = _check_range("temporal clamp_k", self.clamp_k,
+                                    0, 16)
+        if self.history is not None:
+            _to_internal(self.history)  # validate now
+
+    def _apply(self, data: Any) -> Any:
+        if self.history is None or self.alpha >= 1.0:
+            return data
+        if np is None:
+            raise RuntimeError("temporal_denoise node needs numpy")
+        try:
+            from . import denoiser as _dn
+        except Exception:
+            import denoiser as _dn  # type: ignore[no-redef]
+        arr = data if isinstance(data, np.ndarray) else np.array(
+            data, dtype="float64")
+        hist, _ = _to_internal(self.history)
+        hist = hist if isinstance(hist, np.ndarray) else np.array(
+            hist, dtype="float64")
+        motion = None
+        if self.motion is not None:
+            motion = np.asarray(self.motion, dtype="float64")
+        out = arr.copy()
+        out[..., :3] = _dn.temporal_denoise(
+            arr[..., :3], hist[..., :3], motion, alpha=self.alpha,
+            clamp_k=self.clamp_k)
+        return _restore_alpha(out, data)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"type": "temporal_denoise", "alpha": self.alpha,
+                "clamp_k": self.clamp_k,
+                "has_history": self.history is not None,
+                "has_motion": self.motion is not None,
+                "clamp": self.clamp}
+
+
+@dataclass
+class OidnExternal(Node):
+    """External Intel OIDN node: runs the real oidnDenoise binary via
+    denoiser.oidn_external (PFM IO, optional albedo/normal guides).
+    ``binary=None`` searches $OIDN_DENOISE_BIN then PATH; missing
+    binary raises unless ``fallback=True`` (then the internal Denoise
+    node runs and ``last_backend`` records 'internal-fallback' --
+    never silently claimed as OIDN)."""
+
+    albedo: Any = field(default=None, repr=False)
+    normal: Any = field(default=None, repr=False)
+    binary: Any = None
+    hdr: bool = True
+    device: str = "cpu"
+    fallback: bool = False
+    clamp: bool = False
+    type_name = "oidn_external"
+    last_backend: str = field(default="", repr=False)
+
+    def _apply(self, data: Any) -> Any:
+        if np is None:
+            raise RuntimeError("oidn_external node needs numpy")
+        try:
+            from . import denoiser as _dn
+        except Exception:
+            import denoiser as _dn  # type: ignore[no-redef]
+        arr = data if isinstance(data, np.ndarray) else np.array(
+            data, dtype="float64")
+        h, w, _c = _shape(data)
+        kw: dict[str, Any] = {}
+        if self.albedo is not None:
+            kw["albedo"] = _guide_image(self.albedo, h, w, "albedo")
+        if self.normal is not None:
+            kw["normal"] = _guide_image(self.normal, h, w, "normal")
+        try:
+            clean_rgb = _dn.oidn_external(
+                arr[..., :3], binary=self.binary, hdr=self.hdr,
+                device=self.device, **kw)
+            self.last_backend = "oidn-external"
+        except RuntimeError:
+            if not self.fallback:
+                raise
+            clean_rgb = _dn.denoise(arr[..., :3], **kw)
+            self.last_backend = "internal-fallback"
+        out = arr.copy()
+        out[..., :3] = clean_rgb
+        return _restore_alpha(out, data)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"type": "oidn_external", "hdr": self.hdr,
+                "device": self.device, "fallback": self.fallback,
+                "has_albedo": self.albedo is not None,
+                "has_normal": self.normal is not None,
+                "clamp": self.clamp}
 
 
 @dataclass
@@ -3499,6 +3636,13 @@ def color_balance(**kw: Any) -> ColorBalance:
     return ColorBalance(**kw)
 
 
+def color_balance_params(**kw: Any) -> dict[str, Any]:
+    """Validated colour-balance parameter dict (lift/gamma/gain/
+    temperature/tint/saturation/contrast/brightness/clamp), ready for
+    JSON, ColorBalance.from_params, or a dict node spec."""
+    return ColorBalance(**kw).params()
+
+
 def vignette(**kw: Any) -> Vignette:
     return Vignette(**kw)
 
@@ -3575,6 +3719,14 @@ def film_grain(**kw: Any) -> FilmGrain:
 
 def sharpen(**kw: Any) -> Sharpen:
     return Sharpen(**kw)
+
+
+def temporal_denoise(**kw: Any) -> TemporalDenoise:
+    return TemporalDenoise(**kw)
+
+
+def oidn_external(**kw: Any) -> OidnExternal:
+    return OidnExternal(**kw)
 
 
 def denoise(**kw: Any) -> Denoise:
@@ -3744,6 +3896,8 @@ _NODE_TYPES: dict[str, type] = {
     "map_value": MapValue, "posterize": Posterize,
     "convert_color_space": ConvertColorSpace,
     "film_grain": FilmGrain, "grain": FilmGrain, "sharpen": Sharpen,
+    "temporal_denoise": TemporalDenoise,
+    "oidn_external": OidnExternal, "oidn": OidnExternal,
 }
 
 
@@ -3864,6 +4018,11 @@ class Pipeline:
 
     def denoise(self, **kw: Any) -> "Pipeline":
         return self.add(Denoise(**kw))
+    def temporal_denoise(self, **kw: Any) -> "Pipeline":
+        return self.add(TemporalDenoise(**kw))
+
+    def oidn_external(self, **kw: Any) -> "Pipeline":
+        return self.add(OidnExternal(**kw))
 
     def transform(self, **kw: Any) -> "Pipeline":
         return self.add(Transform(**kw))
@@ -3987,6 +4146,9 @@ def describe() -> dict[str, Any]:
                            "streaks|star', iterations=3, angle=0, "
                            "streaks=4, fade=0.9, color_modulation=0.25, "
                            "mix=0) Blender Glare types + Mix -1..1",
+            "temporal_denoise": TemporalDenoise().to_dict(),
+            "oidn_external": OidnExternal().to_dict(),
+            "color_balance_params": color_balance_params(),
             "denoise_depth": "denoise(prefilter='none|fast|accurate', "
                              "hdr=True, use_albedo=True, use_normal=True)",
             "keying": Keying().to_dict(),
@@ -4033,7 +4195,8 @@ def describe() -> dict[str, Any]:
                       "bright_contrast", "gamma_node", "invert",
                       "color_correction", "tone_map", "normalize",
                       "map_value", "posterize", "convert_color_space",
-                      "film_grain", "sharpen",
+                      "film_grain", "sharpen", "temporal_denoise", "oidn_external",
+                      "color_balance_params",
                       "separate_channels", "combine_channels"],
     }
 

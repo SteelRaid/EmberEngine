@@ -544,7 +544,12 @@ class Texture:
         return replace(self, width=w, height=h, data=bytes(out))
 
     def mip_levels(self):
-        """[self, half, quarter, ..., 1x1] box-filtered (for upload/tests)."""
+        """[self, half, quarter, ..., 1x1] box-filtered (for upload/tests).
+        Cached on the instance: sample_lod/sample_mip per fragment must
+        not rebuild the pyramid every call."""
+        cached = self.__dict__.get("_mip_cache")
+        if cached is not None:
+            return cached
         levels, cur = [self], self
         while cur.width > 1 or cur.height > 1:
             w, h = max(1, cur.width // 2), max(1, cur.height // 2)
@@ -558,7 +563,28 @@ class Texture:
                         out[(y * w + x) * c + ch] = round(sum(vals) / 4)
             cur = replace(cur, width=w, height=h, data=bytes(out))
             levels.append(cur)
+        self.__dict__["_mip_cache"] = levels
         return levels
+
+    def sample_mip(self, u, v, lod=0.0):
+        """Trilinear mip sample at fractional ``lod`` (0 = full res).
+        UV transform applies once at level 0; levels share sampler wrap."""
+        levels = self.mip_levels()
+        lod = max(0.0, min(float(len(levels) - 1), float(lod)))
+        lo, hi = int(math.floor(lod)), int(math.ceil(lod))
+        a = levels[lo].sample(u, v)
+        if lo == hi:
+            return a
+        b = levels[hi].sample(u, v)
+        f = lod - lo
+        return tuple(a[i] + (b[i] - a[i]) * f for i in range(len(a)))
+
+    def sample_footprint(self, u, v, dudx=0.0, dvdx=0.0,
+                         dudy=0.0, dvdy=0.0):
+        """Sample with screen-space UV derivatives -> automatic LOD
+        (minification picks coarser mips, magnification stays level 0)."""
+        return self.sample_mip(u, v, lod_from_uv_derivatives(
+            self, dudx, dvdx, dudy, dvdy))
 
     # -- numpy / files ------------------------------------------------------
     def to_numpy(self):
@@ -672,7 +698,8 @@ def load_texture_bytes(data, *, format=None, role="albedo", color_space="auto",
     data = bytes(data)
     fmt = (format or _detect(data)).lower().lstrip(".")
     decoders = {"png": _decode_png, "ppm": _decode_pnm, "pgm": _decode_pnm,
-                "pnm": _decode_pnm, "bmp": _decode_bmp, "tga": _decode_tga}
+                "pnm": _decode_pnm, "bmp": _decode_bmp, "tga": _decode_tga,
+                "hdr": _decode_hdr_texture, "exr": _decode_exr}
     if fmt in decoders:
         try:
             w, h, ch, pixels = decoders[fmt](data)
@@ -707,6 +734,10 @@ def _detect(data):
         return "ppm"
     if data[:2] == b"BM":
         return "bmp"
+    if data[:10] == b"#?RADIANCE" or data[:6] == b"#?RGBE":
+        return "hdr"
+    if data[:4] == b"\x76\x2f\x31\x01":
+        return "exr"
     if data[:3] == b"\xff\xd8\xff":
         return "jpg"
     if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
@@ -2790,3 +2821,198 @@ __all__ += [
     "texture_set_from_filenames", "derive_pbr_set", "validate_texture_set",
     "equirect_to_cubemap_faces",
 ]
+
+
+# --------------------------------------------------------------------------
+# Wave25: UV-derivative LOD, white balance, look contrast, HDR/EXR load.
+# --------------------------------------------------------------------------
+
+def lod_from_uv_derivatives(tex, dudx=0.0, dvdx=0.0, dudy=0.0, dvdy=0.0):
+    """Mip LOD from screen-space UV derivatives (GPU textureGrad rule):
+    rho = max footprint in texels, lod = log2(rho), clamped to the
+    pyramid.  Zero derivatives (magnification) -> 0."""
+    _check_tex(tex)
+    rho_x = math.hypot(float(dudx) * tex.width, float(dvdx) * tex.height)
+    rho_y = math.hypot(float(dudy) * tex.width, float(dvdy) * tex.height)
+    rho = max(rho_x, rho_y)
+    if rho <= 1.0:
+        return 0.0
+    return min(math.log2(rho), float(len(tex.mip_levels()) - 1))
+
+
+LOOK_CONTRASTS = {"none": 1.0, "very_low": 0.82, "low": 0.91,
+                  "medium_low": 0.96, "medium": 1.0, "medium_high": 1.06,
+                  "high": 1.14, "very_high": 1.24}
+
+
+def look_contrast(tex, look="medium_high"):
+    """Blender colour-management Look (contrast) applied to a texture:
+    none/very_low/low/medium_low/medium/medium_high/high/very_high,
+    contrast around mid-grey in display space, alpha untouched."""
+    _check_tex(tex)
+    key = str(look).strip().lower().replace(" ", "_").replace("-", "_")
+    if key not in LOOK_CONTRASTS:
+        raise TextureError(
+            f"look must be one of {sorted(LOOK_CONTRASTS)}, got {look!r}")
+    c = LOOK_CONTRASTS[key]
+    if c == 1.0:
+        return replace(tex, name=tex.name + f"_look_{key}")
+    return _map_rgb(tex, lambda r, g, b, a: (
+        _clamp_byte(((r / 255 - 0.5) * c + 0.5) * 255),
+        _clamp_byte(((g / 255 - 0.5) * c + 0.5) * 255),
+        _clamp_byte(((b / 255 - 0.5) * c + 0.5) * 255), a),
+        name_suffix=f"_look_{key}")
+
+
+def white_balance(tex, temperature_k=6500.0, tint=0.0):
+    """White-balance a texture to a target illuminant temperature.
+
+    Gains are the reciprocal blackbody colour (Tanner Helland approx,
+    normalised so 6500K is ~identity and green stays 1); ``tint`` in
+    [-1,1] shifts green<->magenta.  Warm target (3200K) cools the
+    image, cool target (9000K) warms it.  Alpha untouched."""
+    _check_tex(tex)
+    k = float(temperature_k)
+    if not 1000.0 <= k <= 20000.0:
+        raise TextureError(f"temperature_k must be in [1000, 20000], got {k}")
+    t = float(tint)
+    if not -1.0 <= t <= 1.0:
+        raise TextureError(f"tint must be in [-1, 1], got {tint!r}")
+
+    def blackbody(kelvin):
+        x = kelvin / 100.0
+        r = 255.0 if x <= 66 else 329.698727446 * (x - 60) ** -0.1332047592
+        g = (99.4708025861 * math.log(x) - 161.1195681661) if x <= 66 else \
+            288.1221695283 * (x - 60) ** -0.0755148492
+        b = 255.0 if x >= 66 else (0.0 if x <= 19 else
+                                   138.5177312231 * math.log(x - 10)
+                                   - 305.0447927307)
+        return tuple(min(255.0, max(1.0, v)) / 255.0 for v in (r, g, b))
+
+    src, ref = blackbody(k), blackbody(6500.0)
+    gains = tuple((ref[i] / src[i]) / (ref[1] / src[1]) for i in range(3))
+    gains = (gains[0], gains[1] * (1.0 - 0.25 * t), gains[2])
+    return _map_rgb(tex, lambda r, g, b, a: (
+        _clamp_byte(r * gains[0]), _clamp_byte(g * gains[1]),
+        _clamp_byte(b * gains[2]), a), name_suffix=f"_wb{int(k)}k")
+
+
+def _tonemap_hdr_pixels(pixels):
+    """Linear HDR RGB floats -> 8-bit sRGB bytes (Reinhard x/(1+x))."""
+    out = bytearray()
+    for px in pixels:
+        for c in px[:3]:
+            v = max(0.0, float(c))
+            out.append(_clamp_byte(linear_to_srgb(v / (1.0 + v)) * 255))
+    return bytes(out)
+
+
+def _decode_hdr_texture(data):
+    """Radiance .hdr -> (w,h,3,sRGB bytes) for load_texture; full HDR
+    range stays available via load_environment()."""
+    env = _decode_hdr(data)
+    return env.width, env.height, 3, _tonemap_hdr_pixels(env.pixels)
+
+
+def _half_to_float(h):
+    sign = -1.0 if h & 0x8000 else 1.0
+    exp, frac = (h >> 10) & 0x1F, h & 0x3FF
+    if exp == 0:
+        return sign * (frac / 1024.0) * 2.0 ** -14
+    if exp == 31:
+        return sign * (math.inf if frac == 0 else math.nan)
+    return sign * (1.0 + frac / 1024.0) * 2.0 ** (exp - 15)
+
+
+def _decode_exr(data):
+    """Minimal OpenEXR scanline decoder -> (w,h,ch,sRGB bytes).
+
+    Supports uncompressed + ZIP/ZIPS scanline EXR with HALF/FLOAT/UINT
+    channels (the Blender default output).  Tiled/deep/DWAA raise with
+    the fix instead of faking pixels."""
+    if data[:4] != b"\x76\x2f\x31\x01":
+        raise TextureError("not an EXR file (bad magic)")
+    version = struct.unpack("<I", data[4:8])[0]
+    if version & 0x200:   # tiled bit
+        raise TextureError("tiled EXR not supported; save scanline EXR "
+                           "from Blender (ZIP compression is supported)")
+    pos, attrs = 8, {}
+    while data[pos] != 0:
+        end = data.index(b"\0", pos)
+        name = data[pos:end].decode("ascii", "replace"); pos = end + 1
+        end = data.index(b"\0", pos)
+        atype = data[pos:end].decode("ascii", "replace"); pos = end + 1
+        size = struct.unpack("<I", data[pos:pos + 4])[0]; pos += 4
+        attrs[name] = (atype, data[pos:pos + size]); pos += size
+    pos += 1
+    if "channels" not in attrs or "dataWindow" not in attrs:
+        raise TextureError("EXR missing channels/dataWindow header")
+    raw, channels, p = attrs["channels"][1], [], 0
+    while raw[p] != 0:
+        end = raw.index(b"\0", p)
+        cname = raw[p:end].decode("ascii", "replace"); p = end + 1
+        ptype, _plin, xs, ys = struct.unpack("<iB3xii", raw[p:p + 16])
+        p += 16
+        channels.append((cname, ptype, xs, ys))
+    xmin, ymin, xmax, ymax = struct.unpack("<iiii", attrs["dataWindow"][1])
+    w, h = xmax - xmin + 1, ymax - ymin + 1
+    _size((w, h))
+    comp = attrs.get("compression", ("", b"\0"))[1][0]
+    if comp not in (0, 3, 4):   # none, ZIP, ZIPS
+        raise TextureError(
+            f"EXR compression {comp} not supported (use none/ZIP/ZIPS)")
+    lines_per_chunk = {0: 1, 3: 16, 4: 1}[comp]
+    n_chunks = (h + lines_per_chunk - 1) // lines_per_chunk
+    offsets = struct.unpack(f"<{n_chunks}Q", data[pos:pos + 8 * n_chunks])
+    chan = {c[0]: c for c in channels}
+    want = [c for c in ("R", "G", "B", "A") if c in chan] or \
+        [channels[0][0]]
+    if len(want) == 1:
+        want = want * 3
+    rows = [[(0.0, 0.0, 0.0)] * w for _ in range(h)]
+    type_size = {0: 4, 1: 2, 2: 4}   # UINT, HALF, FLOAT
+    for off in offsets:
+        y0, packed = struct.unpack("<iI", data[off:off + 8])
+        blob = data[off + 8:off + 8 + packed]
+        if comp in (3, 4):
+            try:
+                blob = zlib.decompress(blob)
+            except zlib.error:
+                pass   # stored uncompressed when larger (EXR rule)
+            # ZIP predictor + interleave undo (OpenEXR spec).
+            raw_b = bytearray(blob)
+            for i in range(1, len(raw_b)):
+                raw_b[i] = (raw_b[i - 1] + raw_b[i] - 128) & 0xFF
+            half = (len(raw_b) + 1) // 2
+            blob = bytes(v for pair in zip(raw_b[:half], raw_b[half:])
+                         for v in pair) + \
+                (bytes(raw_b[half - 1:half]) if len(raw_b) % 2 else b"")
+        # Scanline layout: per line, channels in header order.
+        cursor, line = 0, y0 - ymin
+        n_lines = min(lines_per_chunk, h - line)
+        for li in range(n_lines):
+            per_chan = {}
+            for cname, ptype, xs, ys in channels:
+                count = (w + xs - 1) // xs if xs else w
+                sz = type_size[ptype]
+                vals = []
+                for i in range(count):
+                    chunk = blob[cursor + i * sz:cursor + (i + 1) * sz]
+                    if ptype == 1:
+                        vals.append(_half_to_float(
+                            struct.unpack("<H", chunk)[0]))
+                    elif ptype == 2:
+                        vals.append(struct.unpack("<f", chunk)[0])
+                    else:
+                        vals.append(struct.unpack("<I", chunk)[0] / 4294967295.0)
+                cursor += count * sz
+                per_chan[cname] = vals
+            for x in range(w):
+                rows[line + li][x] = tuple(
+                    per_chan[c][min(x, len(per_chan[c]) - 1)] for c in want[:3])
+    pixels = [px for row in rows for px in row]
+    return w, h, 3, _tonemap_hdr_pixels(pixels)
+
+
+__all__ += ["lod_from_uv_derivatives", "look_contrast", "LOOK_CONTRASTS",
+            "white_balance"]

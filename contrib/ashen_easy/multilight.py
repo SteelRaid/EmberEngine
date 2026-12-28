@@ -51,6 +51,12 @@ Honest limits:
   diffuse matches the old Lambertian approximation exactly; shape,
   elongated highlights and horizon clipping are new. One-sided:
   receivers behind the light plane get nothing.
+- IES/gobo/spread/portal/disk are wired in GL too (wave25): IES candela
+  baked per light into a 64x16 texture (vertical angle, phi=0 slice;
+  CPU shade_point keeps full horizontal variation), gobo into a
+  512x32 tile atlas, area spread/portal/two-sided via ml_extra, disk
+  via its area-matched octagon corners. Portal area lights guide
+  sampling only and emit nothing (Blender/Cycles semantics).
 - Sky, fog, mirror and ambient behaviour are untouched upstream code.
 """
 from __future__ import annotations
@@ -71,7 +77,8 @@ __all__ = [
     "stock_shaders", "render_with_lights",
     "shade_point", "render_proof_png", "proof_lights", "cheat_sheet",
     "estimate_contribution", "cull_lights", "cluster_lights",
-    "select_lights_importance", "shade_point_grouped",
+    "select_lights_importance", "shade_point_grouped", "factor_texture_bytes",
+    "IES_TEX_UNIT", "GOBO_TEX_UNIT",
 ]
 
 
@@ -116,6 +123,10 @@ def _sibling(name):
 
 
 MAX_LIGHTS = 16
+IES_TEX_UNIT = 14   # LTC 12/13, shadow atlas 11, core 0-9
+GOBO_TEX_UNIT = 15
+IES_SAMPLES = 64    # vertical-angle samples 0..180 per light
+GOBO_TILE = 32      # gobo tile px per light (atlas 512x32)
 _TYPE = {"sun": 0.0, "directional": 0.0, "point": 1.0, "bulb": 1.0,
          "spot": 2.0, "spotlight": 2.0, "area": 3.0, "softbox": 3.0,
          "rect": 3.0}
@@ -331,9 +342,57 @@ class PackedLights:
     names: tuple = ()
     area_pts: tuple = ()  # 8 polygon corners per light (vec4, w unused),
                           # rect repeats its last corner; 128 vec4 total
+    extra: tuple = ()     # per light: spread cos outer/inner, portal, 2-sided
+    ies_data: bytes = b""   # float32 64x16 IES factor rows (1.0 = none)
+    gobo_data: bytes = b""  # float32 512x32 gobo tiles (1.0 = none)
 
     def flat(self, field):
         return tuple(v for vec in getattr(self, field) for v in vec)
+
+
+def _extra_for(n):
+    """ml_extra vec4: (spread cos outer, spread cos inner, portal, two_sided)."""
+    if n["kind"] in ("area", "softbox", "rect"):
+        spread = float(n.get("spread_deg", 180.0) or 180.0)
+        if spread < 180.0:
+            half = math.radians(spread / 2)
+            outer, inner = math.cos(half), math.cos(half * 0.9)
+        else:
+            outer, inner = -1.0, -0.9   # smoothstep == 1 for cos >= 0
+        return (outer, inner, 1.0 if n.get("is_portal") else 0.0,
+                1.0 if n.get("two_sided") else 0.0)
+    return (-1.0, -0.9, 0.0, 0.0)
+
+
+def factor_texture_bytes(norm):
+    """Bake per-light IES/gobo factors for the GL textures.
+
+    Returns (ies_bytes, gobo_bytes) float32: IES 64 wide x 16 rows
+    (row = light, x = vertical angle 0..180, phi=0 slice), gobo
+    512x32 (32px tile per light, u/v in -1..1). Lights without
+    IES/gobo bake 1.0, so the shader factor is a no-op for them.
+    """
+    ies = [1.0] * (IES_SAMPLES * MAX_LIGHTS)
+    gobo = [1.0] * (GOBO_TILE * MAX_LIGHTS * GOBO_TILE)
+    lights_mod = None
+    for i, n in enumerate(norm[:MAX_LIGHTS]):
+        if n.get("ies") is not None or n.get("gobo") is not None:
+            lights_mod = lights_mod or _sibling("lights")
+        if n.get("ies") is not None:
+            profile = lights_mod.IESProfile.from_dict(n["ies"])
+            for j in range(IES_SAMPLES):
+                ies[i * IES_SAMPLES + j] = profile.factor_at(
+                    180.0 * j / (IES_SAMPLES - 1))
+        if n.get("gobo") is not None and n["kind"] in ("spot", "spotlight"):
+            pattern = lights_mod.GoboPattern.from_dict(n["gobo"])
+            for y in range(GOBO_TILE):
+                v = 2.0 * (y + 0.5) / GOBO_TILE - 1.0
+                for x in range(GOBO_TILE):
+                    u = 2.0 * (x + 0.5) / GOBO_TILE - 1.0
+                    gobo[y * GOBO_TILE * MAX_LIGHTS + i * GOBO_TILE + x] = \
+                        pattern.factor(u, v)
+    return (struct.pack(f"<{len(ies)}f", *ies),
+            struct.pack(f"<{len(gobo)}f", *gobo))
 
 
 def pack_lights(lights, truncate=False):
@@ -347,6 +406,7 @@ def pack_lights(lights, truncate=False):
                 f"keep the {MAX_LIGHTS} strongest automatically.")
         norm = sorted(norm, key=lambda n: n["power"], reverse=True)[:MAX_LIGHTS]
     pad = [(0.0, 0.0, 0.0, 0.0)] * (MAX_LIGHTS - len(norm))
+    ies_data, gobo_data = factor_texture_bytes(norm)
     area_pts = []
     for n in norm:
         corners = [tuple(c) for c in n.get("corners", [])]
@@ -363,6 +423,8 @@ def pack_lights(lights, truncate=False):
                        n["decay"]) for n in norm] + pad),
         names=tuple(n["name"] for n in norm),
         area_pts=tuple(area_pts),
+        extra=tuple([_extra_for(n) for n in norm] + pad),
+        ies_data=ies_data, gobo_data=gobo_data,
     )
 
 
@@ -375,6 +437,9 @@ uniform vec4 ml_dir_range[16];
 uniform vec4 ml_color_power[16];
 uniform vec4 ml_params[16];
 uniform vec4 ml_area_pts[128];  // 8 LTC polygon corners per light
+uniform vec4 ml_extra[16];  // spread cos outer/inner, portal, two-sided
+uniform sampler2D ml_ies;   // 64x16 baked IES factor (row per light)
+uniform sampler2D ml_gobo;  // 512x32 baked gobo tiles (32px per light)
 // LTC lookup (area_ltc.py): mat texel (a,b,c,d) of Minv, amp texel
 // (A,C) GGX amplitudes; axes: x view angle, y roughness (sqrt scale).
 uniform sampler2D ml_ltc_mat;
@@ -513,6 +578,34 @@ float ashen_ltc_integral(vec3 pts[8], mat3 minv) {
     }
     return abs(total) / (2.0 * 3.14159265);
 }
+float ashen_ies_gobo(int i, float type, vec3 p, vec3 l) {
+    // IES: spot angle from emission axis, point angle from nadir (-Z emit
+    // => cos = l.z). Gobo: spot cone uv, same frame as CPU cone_uv.
+    float f = 1.0;
+    float cosang = type > 1.5 ? dot(-l, ml_dir_range[i].xyz) : l.z;
+    float theta = acos(clamp(cosang, -1.0, 1.0)) / 3.14159265;
+    f *= texture(ml_ies, vec2(theta, (float(i) + 0.5) / 16.0)).r;
+    if (type > 1.5) {
+        vec3 dir = ml_dir_range[i].xyz;
+        vec3 helper = abs(dir.z) < 0.9 ? vec3(0.0, 0.0, 1.0)
+                                       : vec3(0.0, 1.0, 0.0);
+        vec3 right = normalize(cross(dir, helper));
+        vec3 up = cross(right, dir);
+        vec3 delta = p - ml_pos_radius[i].xyz;
+        float axial = max(dot(delta, dir), 1e-9);
+        float cos_outer = ml_params[i].y;
+        float tan_half = cos_outer > 0.0
+            ? sqrt(max(1.0 - cos_outer * cos_outer, 1e-9)) / cos_outer : 1.0;
+        vec2 uv = vec2(dot(delta, right), dot(delta, up))
+                  / (axial * tan_half);
+        if (abs(uv.x) <= 1.0 && abs(uv.y) <= 1.0)
+            f *= texture(ml_gobo, vec2((float(i) + uv.x * 0.5 + 0.5) / 16.0,
+                                       uv.y * 0.5 + 0.5)).r;
+        else
+            f = 0.0;
+    }
+    return f;
+}
 vec3 ashen_multilight(vec3 p, vec3 n, vec3 v, vec3 base,
                       float roughness, float metallic, float sun_vis) {
     vec3 total = vec3(0.0);
@@ -523,7 +616,9 @@ vec3 ashen_multilight(vec3 p, vec3 n, vec3 v, vec3 base,
         float power = ml_color_power[i].w;
         if (type > 2.5) {               // area: LTC diffuse + GGX specular
             vec3 centre = ml_pos_radius[i].xyz;
-            if (dot(ml_dir_range[i].xyz, p - centre) <= 0.0) continue;
+            if (ml_extra[i].z > 0.5) continue;  // portal: guides, no emit
+            float facing = dot(ml_dir_range[i].xyz, p - centre);
+            if (facing <= 0.0 && ml_extra[i].w < 0.5) continue;
             vec3 t = v - n * dot(v, n);
             vec3 tangent = length(t) > 1e-4 ? normalize(t)
                 : normalize(cross(abs(n.z) < 0.9 ? vec3(0.0, 0.0, 1.0)
@@ -552,6 +647,10 @@ vec3 ashen_multilight(vec3 p, vec3 n, vec3 v, vec3 base,
                 float d = length(centre - p);
                 radiance *= pow(max(0.0, 1.0 - pow(d / range, 4.0)), 2.0);
             }
+            float spread_cos = dot(ml_dir_range[i].xyz,
+                                   normalize(p - centre));
+            if (ml_extra[i].w > 0.5) spread_cos = abs(spread_cos);
+            radiance *= smoothstep(ml_extra[i].x, ml_extra[i].y, spread_cos);
             float vis = ashen_shadow_vis(i, type, p, n);
             vec3 f0 = mix(vec3(0.04), base, metallic);
             total += radiance * color * vis
@@ -578,6 +677,7 @@ vec3 ashen_multilight(vec3 p, vec3 n, vec3 v, vec3 base,
                 float cosang = dot(-l, ml_dir_range[i].xyz);
                 atten *= smoothstep(ml_params[i].y, ml_params[i].z, cosang);
             }
+            atten *= ashen_ies_gobo(i, type, p, l);
         }
         float nl = max(dot(n, l), 0.0);
         if (nl <= 0.0 || atten <= 0.0) continue;
@@ -747,6 +847,16 @@ def apply_uniforms(program, packed):
     else:
         uniform.value = packed.area_pts
     done.append("ml_area_pts")
+    try:
+        uniform = program["ml_extra"]
+    except Exception:
+        return done
+    flat = packed.flat("extra") if packed.extra else (0.0,) * 64
+    if hasattr(uniform, "write"):
+        uniform.write(struct.pack(f"<{len(flat)}f", *flat))
+    else:
+        uniform.value = packed.extra
+    done.append("ml_extra")
     return done
 
 
@@ -840,20 +950,68 @@ def _restore_renderer_program(renderer, saved):
     _clear_gpu_cache(renderer)
 
 
+def _create_factor_textures(ctx, packed):
+    """IES/gobo factor textures (units 14/15); None on fake ctx."""
+    make = getattr(ctx, "texture", None)
+    if make is None or not packed.ies_data:
+        return None
+    textures = []
+    for size, data in (((IES_SAMPLES, MAX_LIGHTS), packed.ies_data),
+                       ((GOBO_TILE * MAX_LIGHTS, GOBO_TILE),
+                        packed.gobo_data)):
+        tex = make(size, 1, data=data, dtype="f4")
+        try:
+            import moderngl as gl
+            tex.filter = (gl.LINEAR, gl.LINEAR)
+        except Exception:
+            pass
+        tex.repeat_x = tex.repeat_y = False
+        textures.append(tex)
+    return tuple(textures)
+
+
+def _bind_factor_textures(program, textures):
+    if not textures:
+        return []
+    done = []
+    for name, unit, tex in (("ml_ies", IES_TEX_UNIT, textures[0]),
+                            ("ml_gobo", GOBO_TEX_UNIT, textures[1])):
+        tex.use(unit)
+        try:
+            uniform = program[name]
+        except Exception:
+            continue
+        if hasattr(uniform, "value"):
+            uniform.value = unit
+        else:
+            uniform.write(struct.pack("<i", unit))
+        done.append(name)
+    return done
+
+
 class MultiLightHandle:
     """Owns the swapped-in program; restore() puts the stock one back."""
 
     def __init__(self, renderer, old_program, new_program, packed,
-                 ltc_textures=None, saved_state=None):
+                 ltc_textures=None, saved_state=None, factor_textures=None):
         self.renderer, self.old = renderer, old_program
         self.program, self.packed = new_program, packed
         self.ltc_textures = ltc_textures
+        self.factor_textures = factor_textures
         self._saved_state = saved_state
 
     def set_lights(self, lights, truncate=False):
         self.packed = pack_lights(lights, truncate=truncate)
         apply_uniforms(self.program, self.packed)
         self._bind_ltc()
+        if self.factor_textures:  # rebake IES/gobo for the new rig
+            for tex, data in zip(self.factor_textures,
+                                 (self.packed.ies_data,
+                                  self.packed.gobo_data)):
+                write = getattr(tex, "write", None)
+                if callable(write):
+                    write(data)
+            _bind_factor_textures(self.program, self.factor_textures)
         return self.packed
 
     def _bind_ltc(self):
@@ -871,11 +1029,12 @@ class MultiLightHandle:
         release = getattr(self.program, "release", None)
         if callable(release):
             release()
-        for tex in self.ltc_textures or ():
+        for tex in (self.ltc_textures or ()) + (self.factor_textures or ()):
             release = getattr(tex, "release", None)
             if callable(release):
                 release()
         self.ltc_textures = None
+        self.factor_textures = None
 
     def __enter__(self):
         return self
@@ -933,10 +1092,14 @@ def install_multilight(renderer, lights, vertex_shader=None,
     ltc_textures = _ltc.create_ltc_textures(renderer.ctx)
     if ltc_textures:
         _ltc.bind_ltc_textures(program, ltc_textures)
+    factor_textures = _create_factor_textures(renderer.ctx, packed)
+    if factor_textures:
+        _bind_factor_textures(program, factor_textures)
     old = renderer.surface
     saved_state = _swap_renderer_program(renderer, program)
     return MultiLightHandle(renderer, old, program, packed, ltc_textures,
-                            saved_state=saved_state)
+                            saved_state=saved_state,
+                            factor_textures=factor_textures)
 
 
 def render_with_lights(renderer, scene, camera, lights, truncate=False,
@@ -957,8 +1120,8 @@ def render_with_lights(renderer, scene, camera, lights, truncate=False,
 def _ies_gobo_factor(light, point):
     """IES candela + gobo cookie factor for point/spot CPU shading.
     Specs may be lights.IESProfile/GoboPattern objects, preset names or
-    dicts. (GL path: not packed into uniforms yet -- CPU/proof only,
-    stated plainly rather than silently dropped in docs.)"""
+    dicts. GL path bakes the same factors into textures at pack time
+    (IES phi=0 slice; CPU keeps full horizontal variation)."""
     factor = 1.0
     ies, gobo = light.get("ies"), light.get("gobo")
     if ies is None and gobo is None:
@@ -1019,7 +1182,19 @@ def estimate_contribution(light, point, normal=None):
         if norm["range"] > 0 and d >= norm["range"]:
             return 0.0
         if norm["kind"] in ("area", "softbox", "rect"):
-            cos_emit = max(0.0, -sum(norm["direction"][k] * l[k] for k in range(3)))
+            if norm.get("is_portal"):
+                return 0.0            # portal guides sampling, no emit
+            cos_emit = -sum(norm["direction"][k] * l[k] for k in range(3))
+            if norm.get("two_sided"):
+                cos_emit = abs(cos_emit)
+            cos_emit = max(0.0, cos_emit)
+            spread = float(norm.get("spread_deg", 180.0) or 180.0)
+            if spread < 180.0:
+                half = math.radians(spread / 2)
+                t = min(1.0, max(0.0, (cos_emit - math.cos(half))
+                                 / max(math.cos(half * 0.9)
+                                       - math.cos(half), 1e-9)))
+                cos_emit *= t * t * (3 - 2 * t)
             atten = norm["power"] * cos_emit / (math.pi * max(d, 0.05) ** 2)
         else:
             atten = norm["power"] / math.sqrt(d * d + norm["radius"] ** 2) ** norm["decay"]
@@ -1138,6 +1313,8 @@ def shade_point(point, normal, view_dir, albedo, lights, roughness=0.7,
         if vis <= 0.0:
             continue
         if light["kind"] in ("area", "softbox", "rect"):
+            if light.get("is_portal"):
+                continue              # portal guides sampling, no emit
             _ltc = _sibling("area_ltc")
             # diffuse/glossy contribution split via two LTC evaluations
             # (metallic=1, albedo=white isolates specular approximately

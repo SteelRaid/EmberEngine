@@ -1,0 +1,854 @@
+{
+  "wave": "wave25 SPEED-A vs-main comparable ops",
+  "upstream_commit": "5a0eb6f (git HEAD, extracted verbatim)",
+  "method": "ABBA blocks x5 rounds (scene load x8, finer blocks), warmup, gc off in blocks, median of per-block per-call us; small inputs; single-thread env recommended OMP_NUM_THREADS=1",
+  "python": "3.12.3",
+  "numpy": "1.26.4",
+  "rust_pack_available": true,
+  "load_average_at_start": [
+    0.7421875,
+    0.95458984375,
+    0.556640625
+  ],
+  "ops": {
+    "triangles grid 1058tri": {
+      "upstream": {
+        "median_us": 164.55,
+        "min_us": 163.41,
+        "blocks_us": [
+          167.3,
+          166.38,
+          164.23,
+          164.71,
+          163.58,
+          164.19,
+          164.42,
+          163.41,
+          164.67,
+          164.71
+        ]
+      },
+      "fork": {
+        "median_us": 102.0,
+        "min_us": 101.25,
+        "blocks_us": [
+          102.99,
+          102.18,
+          101.41,
+          101.47,
+          102.56,
+          103.0,
+          101.81,
+          101.31,
+          102.58,
+          101.25
+        ]
+      },
+      "ratio_median": 1.613,
+      "ratio_min": 1.614,
+      "inner_per_block": 200,
+      "checksum": {
+        "verts": 3174,
+        "positions_max_abs_diff": 0.0,
+        "normals_max_abs_diff": 0.0,
+        "pos_norm_sha256_upstream": "01132947bddf1fabf9afc8621bcdde92f4e1b7b10f275be83369bd47536858bd",
+        "pos_norm_sha256_fork": "01132947bddf1fabf9afc8621bcdde92f4e1b7b10f275be83369bd47536858bd",
+        "pos_norm_identical": true,
+        "fork_uvs": null,
+        "upstream_uvs": null
+      },
+      "note": "fork also builds corner UVs; upstream none"
+    },
+    "box 1x2x3": {
+      "upstream": {
+        "median_us": 52.85,
+        "min_us": 52.39,
+        "blocks_us": [
+          52.9,
+          52.89,
+          52.97,
+          52.51,
+          52.61,
+          52.39,
+          52.52,
+          54.41,
+          53.59,
+          52.81
+        ]
+      },
+      "fork": {
+        "median_us": 5.8,
+        "min_us": 5.75,
+        "blocks_us": [
+          5.82,
+          5.81,
+          5.82,
+          5.8,
+          5.77,
+          5.79,
+          5.81,
+          5.75,
+          5.75,
+          5.8
+        ]
+      },
+      "ratio_median": 9.112,
+      "ratio_min": 9.111,
+      "inner_per_block": 600,
+      "checksum": {
+        "verts": 36,
+        "positions_max_abs_diff": 0.0,
+        "normals_max_abs_diff": 0.0,
+        "pos_norm_sha256_upstream": "d863710828682a255f292e37cfcd8290d4d0694aa2724027ae7ea119460a7510",
+        "pos_norm_sha256_fork": "0fff0ca2e7f99f5aff2ffb41b343d47dc81ccdf79b0c939166a3d0d241025ad2",
+        "pos_norm_identical": false,
+        "fork_uvs": {
+          "shape": [
+            36,
+            2
+          ],
+          "sha256": "c58fe34fddcd44c50c7005938a0ee5c11d54fde6a33f33f25fb8bca89ee26a10"
+        },
+        "upstream_uvs": null
+      },
+      "note": "fork also builds corner UVs; upstream none"
+    },
+    "prism hexagon": {
+      "upstream": {
+        "median_us": 56.71,
+        "min_us": 56.5,
+        "blocks_us": [
+          57.34,
+          56.65,
+          56.67,
+          56.71,
+          57.14,
+          56.5,
+          56.62,
+          56.71,
+          58.43,
+          57.68
+        ]
+      },
+      "fork": {
+        "median_us": 33.91,
+        "min_us": 33.27,
+        "blocks_us": [
+          35.08,
+          34.11,
+          33.7,
+          33.68,
+          34.9,
+          33.27,
+          33.64,
+          33.65,
+          34.29,
+          34.35
+        ]
+      },
+      "ratio_median": 1.672,
+      "ratio_min": 1.698,
+      "inner_per_block": 600,
+      "checksum": {
+        "verts": 60,
+        "positions_max_abs_diff": 0.0,
+        "normals_max_abs_diff": 5.960464477539063e-08,
+        "pos_norm_sha256_upstream": "df76d34227f7e88304f46947955b6fd72a6ec218ddc2fedb5e1a5b5fd638ae9e",
+        "pos_norm_sha256_fork": "ae31affe52b2f38ff30061701709775f745c9984a79a3b85d77da98d52d2117c",
+        "pos_norm_identical": false,
+        "fork_uvs": {
+          "shape": [
+            60,
+            2
+          ],
+          "sha256": "22072b915742f76f6db48f794771614b41d590eebd0e628d8f1a9048e405c65e"
+        },
+        "upstream_uvs": null
+      },
+      "note": "fork also builds corner UVs; upstream none"
+    },
+    "cylinder sides48": {
+      "upstream": {
+        "median_us": 159.71,
+        "min_us": 158.66,
+        "blocks_us": [
+          161.51,
+          159.95,
+          172.46,
+          159.0,
+          161.61,
+          158.66,
+          159.29,
+          160.73,
+          159.47,
+          158.68
+        ]
+      },
+      "fork": {
+        "median_us": 50.27,
+        "min_us": 49.8,
+        "blocks_us": [
+          50.57,
+          50.14,
+          52.3,
+          49.8,
+          50.32,
+          50.13,
+          50.44,
+          51.01,
+          50.23,
+          49.86
+        ]
+      },
+      "ratio_median": 3.177,
+      "ratio_min": 3.186,
+      "inner_per_block": 200,
+      "checksum": {
+        "verts": 564,
+        "positions_max_abs_diff": 0.0,
+        "normals_max_abs_diff": 0.0,
+        "pos_norm_sha256_upstream": "e0b0d1d1821f361a29e813c7fe324de8d0d06bdc4ce6f6706d81bf6762e63cd9",
+        "pos_norm_sha256_fork": "e0b0d1d1821f361a29e813c7fe324de8d0d06bdc4ce6f6706d81bf6762e63cd9",
+        "pos_norm_identical": true,
+        "fork_uvs": {
+          "shape": [
+            564,
+            2
+          ],
+          "sha256": "79008c4a23419b28eb5f4cbbdead8f0ce623d839924d4e4e22f7010caa848d74"
+        },
+        "upstream_uvs": null
+      },
+      "note": "fork also builds corner UVs; upstream none"
+    },
+    "lathe 4row sides48": {
+      "upstream": {
+        "median_us": 270.78,
+        "min_us": 269.35,
+        "blocks_us": [
+          270.76,
+          270.79,
+          271.98,
+          270.42,
+          269.45,
+          272.51,
+          271.54,
+          271.01,
+          269.35,
+          269.87
+        ]
+      },
+      "fork": {
+        "median_us": 66.0,
+        "min_us": 65.52,
+        "blocks_us": [
+          65.74,
+          65.52,
+          66.06,
+          66.05,
+          66.36,
+          66.24,
+          66.56,
+          65.56,
+          65.69,
+          65.96
+        ]
+      },
+      "ratio_median": 4.103,
+      "ratio_min": 4.111,
+      "inner_per_block": 150,
+      "checksum": {
+        "verts": 1140,
+        "positions_max_abs_diff": 0.0,
+        "normals_max_abs_diff": 0.0,
+        "pos_norm_sha256_upstream": "6737c9a24671aac5a0c99c35249d199d729941b808d8912941ef527e9d0ecf21",
+        "pos_norm_sha256_fork": "6737c9a24671aac5a0c99c35249d199d729941b808d8912941ef527e9d0ecf21",
+        "pos_norm_identical": true,
+        "fork_uvs": {
+          "shape": [
+            1140,
+            2
+          ],
+          "sha256": "94f6e284616c058b82cb8464a885cfb644f5a9e1e6799e2cae22f0ec3f96c862"
+        },
+        "upstream_uvs": null
+      },
+      "note": "fork also builds corner UVs; upstream none"
+    },
+    "ring 96x10": {
+      "upstream": {
+        "median_us": 1794.08,
+        "min_us": 1789.2,
+        "blocks_us": [
+          1828.65,
+          1802.77,
+          1789.2,
+          1789.55,
+          1793.89,
+          1820.47,
+          1806.99,
+          1794.26,
+          1793.6,
+          1791.51
+        ]
+      },
+      "fork": {
+        "median_us": 156.54,
+        "min_us": 150.63,
+        "blocks_us": [
+          159.91,
+          158.35,
+          157.72,
+          154.0,
+          160.36,
+          160.96,
+          153.0,
+          150.63,
+          155.36,
+          152.93
+        ]
+      },
+      "ratio_median": 11.461,
+      "ratio_min": 11.878,
+      "inner_per_block": 20,
+      "checksum": {
+        "verts": 5760,
+        "positions_max_abs_diff": 0.0,
+        "normals_max_abs_diff": 0.0,
+        "pos_norm_sha256_upstream": "21e9d9fcb6d5c974ff7616aa12ddacf64f2cf76a198773f600f350f1ba0bbef8",
+        "pos_norm_sha256_fork": "21e9d9fcb6d5c974ff7616aa12ddacf64f2cf76a198773f600f350f1ba0bbef8",
+        "pos_norm_identical": true,
+        "fork_uvs": {
+          "shape": [
+            5760,
+            2
+          ],
+          "sha256": "696239ef46915ea59dfcf5290e116832dce5ec6784322dd5c02194072fc30d28"
+        },
+        "upstream_uvs": null
+      },
+      "note": "fork also builds corner UVs; upstream none"
+    },
+    "Mesh construct 3000verts": {
+      "upstream": {
+        "median_us": 48.43,
+        "min_us": 48.05,
+        "blocks_us": [
+          48.45,
+          48.7,
+          48.05,
+          48.28,
+          48.16,
+          50.33,
+          48.67,
+          48.23,
+          48.42,
+          48.88
+        ]
+      },
+      "fork": {
+        "median_us": 48.9,
+        "min_us": 48.26,
+        "blocks_us": [
+          48.73,
+          49.13,
+          48.42,
+          48.26,
+          49.06,
+          50.82,
+          50.81,
+          49.58,
+          48.51,
+          48.35
+        ]
+      },
+      "ratio_median": 0.99,
+      "ratio_min": 0.996,
+      "inner_per_block": 400,
+      "checksum": {
+        "verts": 3000,
+        "positions_max_abs_diff": 0.0,
+        "normals_max_abs_diff": 0.0,
+        "pos_norm_sha256_upstream": "b8491ee29a838996c89213fa77947ad16b024760fb7a872eea0e76039c65ffc8",
+        "pos_norm_sha256_fork": "b8491ee29a838996c89213fa77947ad16b024760fb7a872eea0e76039c65ffc8",
+        "pos_norm_identical": true,
+        "fork_uvs": null,
+        "upstream_uvs": null
+      }
+    },
+    "packing _geometry 40obj": {
+      "upstream": {
+        "median_us": 2954.17,
+        "min_us": 2930.55,
+        "blocks_us": [
+          2948.62,
+          2941.02,
+          2947.05,
+          2963.07,
+          3029.55,
+          2959.73,
+          2961.49,
+          2934.61,
+          2998.97,
+          2930.55
+        ]
+      },
+      "fork": {
+        "median_us": 706.88,
+        "min_us": 676.45,
+        "blocks_us": [
+          724.45,
+          692.68,
+          721.08,
+          677.26,
+          731.23,
+          676.45,
+          733.33,
+          680.11,
+          731.36,
+          679.11
+        ]
+      },
+      "ratio_median": 4.179,
+      "ratio_min": 4.332,
+      "inner_per_block": 15,
+      "checksum": {
+        "upstream_chunk_shape": [
+          22560,
+          13
+        ],
+        "fork_chunk_shape": [
+          22560,
+          30
+        ],
+        "shared13_max_abs_diff": 0.0,
+        "casters_shape_upstream": [
+          22560,
+          3
+        ],
+        "casters_shape_fork": [
+          22560,
+          3
+        ],
+        "casters_max_abs_diff": 0.0
+      },
+      "note": "fork packs 30 floats/vert (uv+pbr) vs upstream 13; Rust pack30 path when built, else NumPy"
+    },
+    "scene load colonnade": {
+      "upstream": {
+        "median_us": 721.38,
+        "min_us": 709.25,
+        "blocks_us": [
+          741.26,
+          713.72,
+          732.97,
+          714.35,
+          709.25,
+          721.76,
+          721.0,
+          725.01,
+          754.9,
+          737.87,
+          749.47,
+          739.43,
+          714.31,
+          717.68,
+          713.79,
+          720.16
+        ]
+      },
+      "fork": {
+        "median_us": 719.02,
+        "min_us": 704.06,
+        "blocks_us": [
+          732.83,
+          726.98,
+          715.67,
+          714.77,
+          711.07,
+          713.39,
+          743.24,
+          725.71,
+          720.9,
+          716.77,
+          769.52,
+          761.3,
+          713.32,
+          704.06,
+          722.69,
+          717.15
+        ]
+      },
+      "ratio_median": 1.003,
+      "ratio_min": 1.007,
+      "inner_per_block": 8,
+      "checksum": {
+        "upstream": {
+          "objects": 25,
+          "total_verts": 15540,
+          "positions_sum": 26643.964118003845
+        },
+        "fork": {
+          "objects": 25,
+          "total_verts": 15540,
+          "positions_sum": 26643.964118003845
+        },
+        "objects_equal": true,
+        "total_verts_equal": true,
+        "positions_sum_abs_diff": 0.0
+      }
+    },
+    "scene load courtyard": {
+      "upstream": {
+        "median_us": 628.44,
+        "min_us": 616.22,
+        "blocks_us": [
+          627.88,
+          627.14,
+          616.22,
+          628.99,
+          623.23,
+          643.71,
+          638.0,
+          630.51,
+          649.22,
+          630.57,
+          623.36,
+          623.49,
+          632.23,
+          622.44,
+          640.95,
+          627.47
+        ]
+      },
+      "fork": {
+        "median_us": 628.92,
+        "min_us": 617.1,
+        "blocks_us": [
+          638.71,
+          627.13,
+          621.29,
+          619.96,
+          635.23,
+          617.1,
+          653.71,
+          630.68,
+          628.55,
+          636.31,
+          626.27,
+          622.19,
+          641.56,
+          629.29,
+          637.37,
+          626.34
+        ]
+      },
+      "ratio_median": 0.999,
+      "ratio_min": 0.999,
+      "inner_per_block": 8,
+      "checksum": {
+        "upstream": {
+          "objects": 8,
+          "total_verts": 8640,
+          "positions_sum": 7897.319225311279
+        },
+        "fork": {
+          "objects": 8,
+          "total_verts": 8640,
+          "positions_sum": 7897.319225311279
+        },
+        "objects_equal": true,
+        "total_verts_equal": true,
+        "positions_sum_abs_diff": 0.0
+      }
+    },
+    "scene load mobile": {
+      "upstream": {
+        "median_us": 918.19,
+        "min_us": 893.35,
+        "blocks_us": [
+          934.28,
+          959.67,
+          896.18,
+          917.45,
+          918.93,
+          940.41,
+          897.58,
+          930.09,
+          925.91,
+          894.75,
+          913.92,
+          893.35,
+          920.86,
+          900.64,
+          895.83,
+          920.59
+        ]
+      },
+      "fork": {
+        "median_us": 924.62,
+        "min_us": 895.28,
+        "blocks_us": [
+          915.09,
+          912.27,
+          947.09,
+          925.23,
+          999.6,
+          912.59,
+          916.04,
+          978.55,
+          942.99,
+          924.01,
+          932.43,
+          931.79,
+          1015.55,
+          901.19,
+          895.28,
+          904.74
+        ]
+      },
+      "ratio_median": 0.993,
+      "ratio_min": 0.998,
+      "inner_per_block": 3,
+      "checksum": {
+        "upstream": {
+          "objects": 6,
+          "total_verts": 18444,
+          "positions_sum": 1056.2798309326172
+        },
+        "fork": {
+          "objects": 6,
+          "total_verts": 18444,
+          "positions_sum": 1056.2798309326172
+        },
+        "objects_equal": true,
+        "total_verts_equal": true,
+        "positions_sum_abs_diff": 0.0
+      }
+    },
+    "scene load meridian (cold, cache cleared)": {
+      "upstream": {
+        "median_us": 31710.13,
+        "min_us": 30835.85,
+        "blocks_us": [
+          49678.2,
+          35751.95,
+          30835.85,
+          31758.85,
+          32102.26,
+          31221.62,
+          31902.52,
+          31451.65,
+          30951.36,
+          31531.74,
+          31661.41,
+          33054.49
+        ]
+      },
+      "fork": {
+        "median_us": 31194.52,
+        "min_us": 30863.82,
+        "blocks_us": [
+          42591.1,
+          42809.12,
+          31040.87,
+          30863.82,
+          31018.15,
+          30886.12,
+          31348.18,
+          31000.46,
+          31389.42,
+          30932.78,
+          31698.64,
+          31367.16
+        ]
+      },
+      "checksum": {
+        "upstream": {
+          "objects": 748,
+          "total_verts": 133104,
+          "positions_sum": 1668332.461464882
+        },
+        "fork": {
+          "objects": 748,
+          "total_verts": 133104,
+          "positions_sum": 1668332.461464882
+        },
+        "objects_equal": true,
+        "total_verts_equal": true,
+        "positions_sum_abs_diff": 0.0
+      },
+      "ratio_median": 1.017,
+      "ratio_min": 0.999,
+      "inner_per_block": 1
+    },
+    "Scene build 40 adds (mesh+mat prebuilt)": {
+      "upstream": {
+        "median_us": 1154.34,
+        "min_us": 1124.46,
+        "blocks_us": [
+          1185.22,
+          1124.46,
+          1151.71,
+          1175.32,
+          1139.86,
+          1156.98,
+          1145.51,
+          1147.2,
+          1301.93,
+          1167.55
+        ]
+      },
+      "fork": {
+        "median_us": 878.26,
+        "min_us": 860.56,
+        "blocks_us": [
+          871.12,
+          879.16,
+          877.36,
+          860.56,
+          874.57,
+          881.14,
+          871.42,
+          885.38,
+          922.28,
+          990.59
+        ]
+      },
+      "ratio_median": 1.314,
+      "ratio_min": 1.307,
+      "inner_per_block": 30
+    },
+    "Material construct": {
+      "upstream": {
+        "median_us": 1.8,
+        "min_us": 1.77,
+        "blocks_us": [
+          1.87,
+          1.81,
+          1.78,
+          1.78,
+          1.77,
+          1.82,
+          1.85,
+          1.79,
+          1.85,
+          1.79
+        ]
+      },
+      "fork": {
+        "median_us": 31.67,
+        "min_us": 31.36,
+        "blocks_us": [
+          32.09,
+          31.94,
+          31.72,
+          31.39,
+          31.36,
+          31.59,
+          31.62,
+          32.86,
+          31.42,
+          31.93
+        ]
+      },
+      "ratio_median": 0.057,
+      "ratio_min": 0.056,
+      "inner_per_block": 3000,
+      "note": "fork Material validates ~35 PBR/map fields vs upstream 5"
+    },
+    "Material.linear_rgb (prebuilt)": {
+      "upstream": {
+        "median_us": 6.98,
+        "min_us": 6.84,
+        "blocks_us": [
+          7.09,
+          6.92,
+          6.84,
+          7.02,
+          6.95,
+          7.15,
+          6.98,
+          6.92,
+          6.97,
+          7.08
+        ]
+      },
+      "fork": {
+        "median_us": 7.43,
+        "min_us": 7.36,
+        "blocks_us": [
+          7.41,
+          7.49,
+          7.38,
+          7.4,
+          7.53,
+          7.45,
+          7.36,
+          7.41,
+          7.69,
+          7.5
+        ]
+      },
+      "ratio_median": 0.939,
+      "ratio_min": 0.929,
+      "inner_per_block": 5000,
+      "checksum": {
+        "max_abs_diff": 0.0
+      }
+    }
+  },
+  "fork_only_no_upstream_equivalent": {
+    "Texture construct 64x64": {
+      "median_us": 15.73,
+      "budget_us": 50,
+      "within_budget": true,
+      "blocks_us": [
+        15.81,
+        15.65,
+        15.65,
+        16.1
+      ]
+    },
+    "Texture.transform_uvs 10k": {
+      "median_us": 367.91,
+      "budget_us": 1000,
+      "within_budget": true,
+      "blocks_us": [
+        368.65,
+        374.06,
+        367.17,
+        367.16
+      ]
+    },
+    "triangles with uvs grid 1058tri": {
+      "median_us": 135.51,
+      "budget_us": 400,
+      "within_budget": true,
+      "blocks_us": [
+        135.1,
+        135.92,
+        141.38,
+        134.77
+      ]
+    },
+    "packing textured 1 box": {
+      "median_us": 83.03,
+      "budget_us": 200,
+      "within_budget": true,
+      "blocks_us": [
+        82.63,
+        80.79,
+        83.42,
+        84.14
+      ]
+    }
+  },
+  "ops_below_1x_median": [
+    "Mesh construct 3000verts",
+    "scene load courtyard",
+    "scene load mobile",
+    "Material construct",
+    "Material.linear_rgb (prebuilt)"
+  ]
+}

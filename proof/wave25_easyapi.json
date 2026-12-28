@@ -1,0 +1,79 @@
+{
+ "wave": 25,
+ "light": "<=480p",
+ "docs": {
+  "CHEAT_SHEET.md": {
+   "python_blocks_executed": 13,
+   "render_blocks_compiled": 1
+  },
+  "EXAMPLES.md": {
+   "python_blocks_executed": 8,
+   "render_blocks_compiled": 1
+  },
+  "GOLDEN.md": {
+   "python_blocks_compiled": 2,
+   "note": "render block compile-only, moderngl absent"
+  }
+ },
+ "modules_named": "117/117",
+ "cli_presets": {
+  "shots": 12,
+  "moves": 24,
+  "aspects": 19,
+  "easings": 5,
+  "scenes": 4,
+  "lighting": 6,
+  "cameras": 8,
+  "materials": 11,
+  "colors": 24,
+  "shapes": 13
+ },
+ "one_call": {
+  "objects": 9,
+  "preview_objects": 9,
+  "plan": {
+   "ok": true,
+   "out": "proof/wave25_easyapi.mp4",
+   "frames": 12,
+   "fps": 12,
+   "seconds": 1,
+   "width": 320,
+   "height": 180,
+   "move": "push",
+   "aspect": "16:9",
+   "easing": "smooth",
+   "dry_run": true
+  },
+  "storyboard_frames": 48,
+  "film_plan": {
+   "shot": "medium",
+   "move": "push",
+   "view": "hero",
+   "lens_mm": 50.0,
+   "fov": 26.991,
+   "distance": 2.73,
+   "target": [
+    0,
+    0,
+    1.045
+   ],
+   "aspect": "16:9",
+   "width": 1280,
+   "height": 720,
+   "seconds": 2.0,
+   "fps": 12,
+   "frames": 24
+  }
+ },
+ "film": {
+  "mp4": "proof/wave25_easyapi.mp4",
+  "size": "320x180",
+  "frames": 12,
+  "fps": 12,
+  "seconds": 1,
+  "renderer": "CPU pbr_raster mirror; moderngl absent, make_video real render not claimed",
+  "contact": "proof/wave25_easyapi_contact.png",
+  "bytes": 10119
+ },
+ "ok": true
+}

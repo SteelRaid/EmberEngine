@@ -533,6 +533,114 @@ def denoise_report(noisy, clean, reference=None):
     return rep
 
 
+# ---------------------------------------------------------------------------
+# External OIDN bridge (wave25): real Intel oidnDenoise subprocess over
+# PFM (the CLI's native format: PF, little-endian float32, bottom-up).
+# No binary on this box by default: find_oidn_binary() -> None and
+# oidn_external() raises with the fix, never silently fakes OIDN.
+# ---------------------------------------------------------------------------
+
+def find_oidn_binary(binary=None):
+    """Locate oidnDenoise: explicit path, $OIDN_DENOISE_BIN, then PATH."""
+    import os
+    import shutil
+    cand = binary or os.environ.get("OIDN_DENOISE_BIN")
+    if cand:
+        return cand if (os.path.isfile(cand)
+                        and os.access(cand, os.X_OK)) else None
+    return shutil.which("oidnDenoise") or shutil.which("oidn-denoise")
+
+
+def write_pfm(path, image, width=None, height=None):
+    """Write HxWx3 float image as little-endian PFM (bottom-up rows)."""
+    arr, _ = _as_array(image, width, height, "pfm image")
+    h, w = arr.shape[:2]
+    with open(path, "wb") as fh:
+        fh.write(f"PF\n{w} {h}\n-1.0\n".encode("ascii"))
+        fh.write(np.ascontiguousarray(
+            arr[::-1], dtype="<f4").tobytes())
+    return path
+
+
+def read_pfm(path):
+    """Read PFM -> HxWx3 float64 array (top row first)."""
+    with open(path, "rb") as fh:
+        magic = fh.readline().strip()
+        if magic not in (b"PF", b"Pf"):
+            raise ValueError(f"not a PFM file: {path!r} magic={magic!r}")
+        line = fh.readline()
+        while line.startswith(b"#"):
+            line = fh.readline()
+        w, h = (int(v) for v in line.split())
+        scale = float(fh.readline())
+        dtype = "<f4" if scale < 0 else ">f4"
+        chans = 3 if magic == b"PF" else 1
+        data = np.frombuffer(fh.read(), dtype=dtype)
+    if data.size != w * h * chans:
+        raise ValueError(f"PFM {path!r}: expected {w*h*chans} floats, "
+                         f"got {data.size}")
+    arr = data.reshape(h, w, chans)[::-1].astype(np.float64)
+    return np.repeat(arr, 3, axis=2) if chans == 1 else arr
+
+
+def oidn_external(image, albedo=None, normal=None, *, binary=None,
+                  hdr=True, device="cpu", timeout=180,
+                  width=None, height=None):
+    """Denoise via external Intel OIDN (oidnDenoise subprocess, PFM IO).
+
+    Same input kinds as denoise(). Raises RuntimeError with the fix if
+    no binary is found (install OIDN or set OIDN_DENOISE_BIN / pass
+    binary=); subprocess failures raise with stderr. Never falls back
+    silently -- callers wanting fallback catch and call denoise()."""
+    import os
+    import subprocess
+    import tempfile
+    exe = find_oidn_binary(binary)
+    if exe is None:
+        raise RuntimeError(
+            "oidn_external: no oidnDenoise binary found. Fix: install "
+            "Intel Open Image Denoise and put oidnDenoise on PATH, or "
+            "pass binary='/path/to/oidnDenoise' / set OIDN_DENOISE_BIN. "
+            "Internal alternative: denoiser.denoise() (classical, "
+            "not OIDN's net).")
+    arr, kind = _as_array(image, width, height, "oidn image")
+    with tempfile.TemporaryDirectory(prefix="ashen_oidn_") as td:
+        color_p = os.path.join(td, "color.pfm")
+        out_p = os.path.join(td, "output.pfm")
+        write_pfm(color_p, arr)
+        cmd = [exe, "-d", str(device),
+               "--hdr" if hdr else "--ldr", color_p]
+        for guide, flag, name in ((albedo, "--alb", "albedo"),
+                                  (normal, "--nrm", "normal")):
+            if guide is not None:
+                garr, _ = _as_array(guide, width, height, name)
+                if garr.shape != arr.shape:
+                    raise ValueError(f"{name} guide shape {garr.shape} "
+                                     f"!= image {arr.shape}")
+                gp = os.path.join(td, f"{name}.pfm")
+                write_pfm(gp, garr)
+                cmd += [flag, gp]
+        cmd += ["-o", out_p]
+        proc = subprocess.run(cmd, capture_output=True, text=True,
+                              timeout=timeout)
+        if proc.returncode != 0 or not os.path.isfile(out_p):
+            raise RuntimeError(
+                f"oidnDenoise failed (exit {proc.returncode}): "
+                f"{(proc.stderr or proc.stdout).strip()[:500]}")
+        out = read_pfm(out_p)
+    if out.shape != arr.shape:
+        raise RuntimeError(f"oidnDenoise output shape {out.shape} "
+                           f"!= input {arr.shape}")
+    if kind == "image":
+        from pathtrace import Image
+        return Image(image.width, image.height,
+                     [tuple(px) for px in out.reshape(-1, 3)],
+                     image.elapsed_ms, image.rays)
+    if kind == "flat":
+        return [tuple(px) for px in out.reshape(-1, 3)]
+    return out
+
+
 def breadth_selftest():
     """Deterministic proof: every breadth API on synthetic frames."""
     rng = np.random.default_rng(7)
@@ -580,4 +688,5 @@ __all__ += ["luminance", "estimate_noise", "variance_map", "firefly_clamp",
             "median_filter", "bilateral_filter", "guided_filter",
             "non_local_means", "reproject", "temporal_denoise",
             "denoise_sequence", "auto_quality", "blend_images",
-            "denoise_report", "breadth_selftest"]
+            "denoise_report", "breadth_selftest", "find_oidn_binary",
+            "write_pfm", "read_pfm", "oidn_external"]

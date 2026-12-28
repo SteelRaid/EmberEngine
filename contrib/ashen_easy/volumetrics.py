@@ -61,6 +61,7 @@ __all__ = [
     "cloud_material", "MATERIAL_PRESETS", "make_material",
     "DensityField", "UniformField", "SphereField", "BoxField",
     "FogField", "SmokeField", "FireField", "GridField", "CompositeField",
+    "BooleanField", "boolean_field",
     "fog_field", "smoke_field", "fire_field", "bake_field",
     "MarchResult", "march_ray",
     "Camera", "Sphere", "Box", "RenderResult", "render", "HAS_NUMPY",
@@ -750,6 +751,50 @@ class CompositeField(DensityField):
                                weighted_temp / np.maximum(density, 1e-9),
                                AMBIENT_K)
         return density, temperature
+
+
+class BooleanField(DensityField):
+    """Volume boolean of two fields: union=max, intersection=min,
+    difference=max(0,a-b), xor=|a-b| density; temperature follows
+    the winning/limiting side (ambient where result density is 0).
+    Same semantics as volumes.Volume.boolean, for analytic fields."""
+
+    def __init__(self, a, b, op="union"):
+        if op not in ("union", "intersection", "difference", "xor"):
+            raise ValueError(
+                f"op must be union/intersection/difference/xor, got {op!r}")
+        self.a, self.b, self.op = a, b, op
+        if op == "intersection":
+            lo = tuple(max(a.bounds[0][i], b.bounds[0][i]) for i in range(3))
+            hi = tuple(min(a.bounds[1][i], b.bounds[1][i]) for i in range(3))
+            hi = tuple(max(hi[i], lo[i]) for i in range(3))
+        elif op == "difference":
+            lo, hi = a.bounds
+        else:
+            lo = tuple(min(a.bounds[0][i], b.bounds[0][i]) for i in range(3))
+            hi = tuple(max(a.bounds[1][i], b.bounds[1][i]) for i in range(3))
+        self.bounds = (lo, hi)
+
+    def sample(self, points):
+        np = _require_numpy()
+        da, ta = self.a.sample(points)
+        db, tb = self.b.sample(points)
+        if self.op == "union":
+            density = np.maximum(da, db)
+            temperature = np.where(da >= db, ta, tb)
+        elif self.op == "intersection":
+            density = np.minimum(da, db)
+            temperature = np.where(da <= db, ta, tb)
+        elif self.op == "difference":
+            density, temperature = np.maximum(0.0, da - db), ta
+        else:
+            density = np.abs(da - db)
+            temperature = np.where(da >= db, ta, tb)
+        return density, np.where(density > 0, temperature, AMBIENT_K)
+
+
+def boolean_field(a, b, op="union"):
+    return BooleanField(a, b, op)
 
 
 def fog_field(**kw):

@@ -2924,18 +2924,12 @@ class MaterialNodeGraph:
                                     _vnorm(ctx["view"], "view")))
             return _schlick(cos_nv, ((ior - 1) / (ior + 1)) ** 2)
         if t == "layer_weight":
-            blend = _clamp01(float(get("blend")), "layer_weight blend")
-            cos_nv = min(1.0, max(0.0, _vdot(
-                _vnorm(ctx["normal"], "normal"),
-                _vnorm(ctx["view"], "view"))))
-            # Blender facing: 0 face-on -> 1 grazing, blend shapes curve.
-            return (1.0 - cos_nv) ** (0.25 + 2.0 * blend)
+            return layer_weight(ctx["normal"], ctx["view"],
+                                blend=float(get("blend")))
         if t == "shader_to_rgb":
-            params = get("shader")
-            rgb = shade_principled(params, ctx["normal"], ctx["view"],
-                                   ctx["light_dir"], ctx["light_color"],
-                                   ctx.get("tangent"))
-            return tuple(min(1.0, max(0.0, c)) for c in rgb)
+            return shader_to_rgb(get("shader"), ctx["normal"], ctx["view"],
+                                 ctx["light_dir"], ctx["light_color"],
+                                 ctx.get("tangent"))
         if t == "geometry":
             if out in ("backfacing", "pointiness", "random_per_island"):
                 return float(ctx[out])
@@ -4566,4 +4560,226 @@ __all__ += [
     "color_palette", "validate_pbr", "list_node_types", "node_catalog",
     "easy_graph", "NODE_CATEGORIES", "VECTOR_MATH_OPERATIONS",
     "MAP_RANGE_INTERPOLATIONS",
+]
+
+
+# --------------------------------------------------------------------------
+# Wave25: public Layer Weight / Shader-to-RGB / node-group reuse /
+# image PBR maps / fog+god-rays / grain reflection.  All wired into the
+# render path: node evaluation below delegates to layer_weight() and
+# shader_to_rgb(), and the graph builders return MaterialNodeGraph objects
+# pathtrace.Material(shader_graph=...) evaluates per hit.
+# --------------------------------------------------------------------------
+
+def layer_weight(normal, view, blend=0.5):
+    """Blender Layer Weight Facing output: 0 face-on -> 1 at grazing.
+
+    ``blend`` in [0,1] shapes the curve (0.5 = Blender default-ish);
+    the Fresnel output is fresnel via _schlick at the same angle --
+    use ``facing_ratio`` for the raw cos.  Deterministic, no state."""
+    blend = _clamp01(float(blend), "layer_weight blend")
+    cos_nv = min(1.0, max(0.0, _vdot(_vnorm(normal, "normal"),
+                                     _vnorm(view, "view"))))
+    return (1.0 - cos_nv) ** (0.25 + 2.0 * blend)
+
+
+def facing_ratio(normal, view):
+    """Raw |cos(normal, view)| clamped to [0,1] (1 face-on, 0 grazing)."""
+    return min(1.0, max(0.0, _vdot(_vnorm(normal, "normal"),
+                                   _vnorm(view, "view"))))
+
+
+def shader_to_rgb(shader, normal=(0, 0, 1), view=(0, 0, 1),
+                  light_dir=(0.4, 0.4, 0.8), light_color=(1.0, 1.0, 1.0),
+                  tangent=None, context=None):
+    """Blender Shader-to-RGB: evaluate a shader to a plain colour.
+
+    ``shader`` may be PrincipledParams, a MaterialNodeGraph (compiled
+    with ``context`` merged over normal/view/light), a MaterialSpec,
+    or a dict of PrincipledParams fields.  Returns linear RGB clamped
+    to [0,1] per channel (Eevee-style display-ready), so it can feed a
+    colour ramp / mix exactly as in Blender."""
+    if isinstance(shader, MaterialNodeGraph):
+        ctx = {"normal": normal, "view": view, "light_dir": light_dir,
+               "light_color": light_color}
+        if tangent is not None:
+            ctx["tangent"] = tangent
+        ctx.update(context or {})
+        params = shader.evaluate_surface(ctx)
+    elif isinstance(shader, MaterialSpec):
+        params = PrincipledParams(base_color=shader.color,
+                                  roughness=shader.roughness,
+                                  metallic=shader.metallic)
+    elif isinstance(shader, PrincipledParams):
+        params = shader
+    elif isinstance(shader, dict):
+        params = PrincipledParams.from_dict(shader)
+    else:
+        raise ValueError(
+            "shader_to_rgb needs PrincipledParams, MaterialNodeGraph, "
+            f"MaterialSpec or dict, got {type(shader).__name__}")
+    rgb = shade_principled(params, normal, view, light_dir,
+                           light_color, tangent)
+    return tuple(min(1.0, max(0.0, float(c))) for c in rgb)
+
+
+def make_node_group(name, graph, exposed=None):
+    """Build+validate a reusable NodeGroup (Blender node-group reuse).
+
+    ``exposed`` maps public input name -> (inner_node_id, input_name).
+    Validation fails loudly on a dangling exposed socket instead of
+    silently ignoring the override at render time."""
+    if not isinstance(graph, MaterialNodeGraph):
+        raise ValueError("make_node_group needs a MaterialNodeGraph")
+    group = NodeGroup(str(name), graph, exposed or {})
+    for pub, (inner_id, inner_in) in group.exposed.items():
+        inner = graph.nodes.get(inner_id)
+        if inner is None:
+            raise ValueError(
+                f"group {name!r}: exposed {pub!r} points at missing "
+                f"node {inner_id!r}; nodes: {', '.join(graph.nodes)}")
+        if inner_in not in NODE_TYPES[inner.type][1]:
+            raise ValueError(
+                f"group {name!r}: exposed {pub!r} -> {inner_id}.{inner_in} "
+                f"is not an input of {inner.type}; inputs: "
+                f"{', '.join(sorted(NODE_TYPES[inner.type][1]))}")
+    graph.validate()
+    return group
+
+
+def node_group_reuse_graph(color_a="#b03a2e", color_b="#2e6fb0",
+                           roughness_a=0.85, roughness_b=0.15,
+                           blend=0.35, name="group_reuse"):
+    """One node group, two instances, mixed by Layer Weight.
+
+    Proves reuse: a single ``tinted_surface`` group definition is
+    instantiated twice with different exposed colour/roughness and the
+    instances are mixed face-on->grazing.  Renderable via
+    pathtrace.Material(shader_graph=node_group_reuse_graph())."""
+    inner = MaterialNodeGraph("tinted_surface")
+    surf = inner.add_node("principled", node_id="surf",
+                          base_color=color_a, roughness=roughness_a)
+    inner.set_output(surf)
+    group = make_node_group("tinted_surface", inner,
+                            {"base_color": ("surf", "base_color"),
+                             "roughness": ("surf", "roughness")})
+    graph = MaterialNodeGraph(name)
+    graph.register_group(group)
+    a = graph.add_group("tinted_surface", node_id="inst_a",
+                        base_color=color_a, roughness=roughness_a)
+    b = graph.add_group("tinted_surface", node_id="inst_b",
+                        base_color=color_b, roughness=roughness_b)
+    lw = graph.add_node("layer_weight", node_id="lw", blend=blend)
+    mix = graph.add_node("mix_shader", node_id="mix")
+    graph.connect(a, mix, "shader1")
+    graph.connect(b, mix, "shader2")
+    graph.connect(lw, mix, "fac", output="fac")
+    graph.set_output(mix)
+    graph.validate()
+    return graph
+
+
+def image_pbr_graph(albedo=None, metallic=None, emission=None,
+                    roughness=None, emission_strength=1.0,
+                    base_color="#cccccc", metallic_value=0.0,
+                    roughness_value=0.5, name="image_pbr"):
+    """Image-texture PBR graph: file/procedural textures drive albedo,
+    metallic map, roughness map and emission map (the slots pathtrace
+    Material has no direct texture fields for).  Each argument is a
+    textures.Texture (anything with sample_linear/sample); data maps
+    are sampled non-colour so values are not gamma-decoded.  UVs come
+    from the hit context (TexCoord UV), so it shades per pixel."""
+    graph = MaterialNodeGraph(name)
+    coord = graph.add_node("tex_coord", node_id="coord")
+    surf = graph.add_node(
+        "principled", node_id="surf", base_color=base_color,
+        metallic=metallic_value, roughness=roughness_value,
+        emission_strength=float(emission_strength) if emission is not None
+        else 0.0)
+    for tex, socket, space in (
+            (albedo, "base_color", "srgb"),
+            (metallic, "metallic", "non_color"),
+            (roughness, "roughness", "non_color"),
+            (emission, "emission", "srgb")):
+        if tex is None:
+            continue
+        node = graph.add_node(
+            "image", node_id=f"img_{socket}",
+            params={"image": tex, "color_space": space})
+        graph.connect(coord, node, "vector", output="uv")
+        graph.connect(node, surf, socket, output="color")
+    graph.set_output(surf)
+    graph.validate()
+    return graph
+
+
+def apply_fog(color, fog_color, density, distance):
+    """Exponential fog maths: mix surface colour toward fog colour by
+    1-exp(-density*distance).  density=0 or distance=0 is identity;
+    large density*distance converges to the fog colour."""
+    f = fog_factor(density, distance)
+    c = hex_to_rgb(color) if isinstance(color, str) else _v3(color, "color")
+    g = (hex_to_rgb(fog_color) if isinstance(fog_color, str)
+         else _v3(fog_color, "fog_color"))
+    return tuple(c[i] * f + g[i] * (1.0 - f) for i in range(3))
+
+
+def god_rays_factor(view_dir, light_dir, density=0.05, distance=10.0,
+                    anisotropy=0.6):
+    """Volumetric shaft (god-ray) strength: Henyey-Greenstein phase
+    toward the light times the fog in-scatter fraction over
+    ``distance``.  Peaks looking toward the light, ~0 looking away,
+    0 with no density -- the maths a volumetric pass integrates."""
+    density = _positive(density, "density", allow_zero=True)
+    distance = _positive(distance, "distance", allow_zero=True)
+    g = float(anisotropy)
+    if not math.isfinite(g) or not -0.99 <= g <= 0.99:
+        raise ValueError("anisotropy must be in [-0.99, 0.99]")
+    if density == 0.0 or distance == 0.0:
+        return 0.0
+    cos_t = max(-1.0, min(1.0, _vdot(_vnorm(view_dir, "view_dir"),
+                                     _vnorm(light_dir, "light_dir"))))
+    phase = (1.0 - g * g) / (4.0 * math.pi
+                             * (1.0 + g * g - 2.0 * g * cos_t) ** 1.5)
+    return phase * (1.0 - fog_factor(density, distance))
+
+
+# Back-compat / discoverable alias.
+volumetric_shaft = god_rays_factor
+
+
+def grain_reflection(normal, view, light_dir, grain=0.5, roughness=0.4,
+                     tangent=(1.0, 0.0, 0.0)):
+    """Raster grain reflection: anisotropic micro-grain specular.
+
+    ``grain`` 0 = smooth GGX-ish highlight, 1 = highlight stretched
+    hard along the grain tangent (brushed/wood grain).  Returns a
+    non-negative scalar; peak when the half-vector aligns with the
+    normal, elongated along tangent as grain rises."""
+    grain = _clamp01(float(grain), "grain")
+    roughness = _clamp01(float(roughness), "roughness")
+    n = _vnorm(normal, "normal")
+    v, l = _vnorm(view, "view"), _vnorm(light_dir, "light_dir")
+    if _vdot(n, l) <= 0.0 or _vdot(n, v) <= 0.0:
+        return 0.0
+    h = _vnorm(tuple(v[i] + l[i] for i in range(3)), "half vector")
+    t_raw = _as_vector(tangent)
+    d = _vdot(t_raw, n)
+    t = tuple(t_raw[i] - n[i] * d for i in range(3))
+    t = _vnorm(t, "tangent") if _vdot(t, t) > 1e-12 else (1.0, 0.0, 0.0)
+    b = (n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2],
+         n[0] * t[1] - n[1] * t[0])
+    # Wider lobe across the grain, tighter along it, as grain -> 1.
+    ax = max(0.02, roughness * (1.0 - 0.7 * grain))
+    ay = max(0.02, roughness * (1.0 + 1.5 * grain))
+    ht, hb, hn = _vdot(h, t), _vdot(h, b), max(1e-6, _vdot(h, n))
+    denom = math.pi * ax * ay * (1.0 + (ht / ax) ** 2
+                                 + (hb / ay) ** 2) ** 2
+    return float(hn / denom) if denom > 0 else 0.0
+
+
+__all__ += [
+    "layer_weight", "facing_ratio", "shader_to_rgb", "make_node_group",
+    "node_group_reuse_graph", "image_pbr_graph", "apply_fog",
+    "god_rays_factor", "volumetric_shaft", "grain_reflection",
 ]

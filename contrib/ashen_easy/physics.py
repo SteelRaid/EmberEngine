@@ -36,6 +36,7 @@ __all__ = [
     "World", "RigidBody", "Collision", "Plane", "StaticBox", "StaticSphere",
     "StaticMesh",
     "Emitter", "Particle", "rain", "sparks", "snow",
+    "combine_value", "bake_world_cached", "bake_emitter_cached",
     "Placement", "scatter", "grid", "ring", "add_to_scene",
 ]
 
@@ -102,6 +103,22 @@ def _unit(a, name="direction"):
 
 
 def _clamp(v, lo, hi): return lo if v < lo else hi if v > hi else v
+
+
+COMBINE_MODES = ("average", "multiply", "maximum", "minimum")
+
+
+def combine_value(a, b, mode="average"):
+    """Combine two bodies' restitution/friction (Bullet combine modes)."""
+    if mode == "average":
+        return (a + b) / 2
+    if mode == "multiply":
+        return a * b
+    if mode == "maximum":
+        return max(a, b)
+    if mode == "minimum":
+        return min(a, b)
+    raise ValueError(f"combine mode must be one of {COMBINE_MODES}, got {mode!r}")
 
 
 # ---------------------------------------------------------------- colliders
@@ -264,6 +281,9 @@ class RigidBody:
     drag: float = 0.0                        # exponential air damping /s
     gravity_scale: float = 1.0
     collision_margin: float = 0.0  # extra contact skin, metres (Blender margin)
+    restitution_combine: str = "average"   # average|multiply|maximum|minimum
+    friction_combine: object = None        # None=legacy (no pair friction);
+                                           # a mode enables pair friction
     angular_velocity: Vec = (0.0, 0.0, 0.0)  # degrees/s, visual rotation
     rotation: Vec = (0.0, 0.0, 0.0)          # degrees, for scene.add
     name: str = "body"
@@ -288,6 +308,13 @@ class RigidBody:
         self.gravity_scale = _num(self.gravity_scale, "gravity_scale")
         self.collision_margin = _num(self.collision_margin,
                                      "collision_margin", lo=0)
+        if self.restitution_combine not in COMBINE_MODES:
+            raise ValueError(
+                f"restitution_combine must be one of {COMBINE_MODES}")
+        if (self.friction_combine is not None
+                and self.friction_combine not in COMBINE_MODES):
+            raise ValueError(
+                f"friction_combine must be None or one of {COMBINE_MODES}")
 
     @property
     def speed(self): return _len(self.velocity)
@@ -342,6 +369,7 @@ class World:
             self.colliders.append(Plane.ground(ground_z))
         self.time = 0.0
         self._counter = 0
+        self.cache: dict = {}   # frame index -> baked frame (bake/clear_cache)
 
     # -- construction -----------------------------------------------------
     def _name(self, name, prefix):
@@ -411,6 +439,9 @@ class World:
         if substeps < 1:
             raise ValueError("substeps must be >= 1")
         python_only = (self.joints
+                       or any(b.restitution_combine != "average"
+                              or b.friction_combine is not None
+                              for b in self.bodies)
                        or any(b.collision_margin for b in self.bodies)
                        or any(isinstance(c, StaticMesh)
                               for c in self.colliders))
@@ -619,18 +650,35 @@ class World:
         rel = _dot(_sub(a.velocity, b.velocity), normal)
         if rel >= 0:
             return None
-        rest = 0.0 if -rel <= self.rest_speed else (a.bounciness + b.bounciness) / 2
+        rest = (0.0 if -rel <= self.rest_speed else
+                combine_value(a.bounciness, b.bounciness,
+                              a.restitution_combine))
         j = -(1 + rest) * rel / total_inv
         a.velocity = _add(a.velocity, _mul(normal, j * a.inverse_mass))
         b.velocity = _sub(b.velocity, _mul(normal, j * b.inverse_mass))
+        if a.friction_combine is not None or b.friction_combine is not None:
+            # Coulomb pair friction: cut tangential relative velocity by
+            # the combined mu, capped at mu * normal impulse.
+            mu = combine_value(a.friction, b.friction,
+                               a.friction_combine or b.friction_combine)
+            rel_v = _sub(a.velocity, b.velocity)
+            rel_t = _sub(rel_v, _mul(normal, _dot(rel_v, normal)))
+            jt = _mul(rel_t, -mu / total_inv)
+            cap = mu * j
+            if _len(jt) > cap and _len(jt) > 0:
+                jt = _mul(jt, cap / _len(jt))
+            a.velocity = _add(a.velocity, _mul(jt, a.inverse_mass))
+            b.velocity = _sub(b.velocity, _mul(jt, b.inverse_mass))
         return Collision(a.name, b.name, normal, -rel,
                          _mul(_add(a.position, b.position), 0.5))
 
-    def bake(self, duration=2.0, fps=24, substeps=1):
+    def bake(self, duration=2.0, fps=24, substeps=1, store=True):
         """Simulate and return per-frame positions, ready to animate from.
 
         ``[{"time": t, "bodies": {name: (x,y,z)}, "rotations": {...}}]``
-        including frame 0.  Advances the world.
+        including frame 0, so ``round(duration*fps)+1`` frames.  Advances
+        the world.  With ``store`` the frames also land in ``self.cache``
+        as ``{frame_index: frame}`` (see cache_frames/clear_cache).
         """
         duration = _num(duration, "duration", lo=0)
         fps = _num(fps, "fps", lo=1e-9)
@@ -638,7 +686,23 @@ class World:
         for _ in range(round(duration * fps)):
             self.step(1.0 / fps, substeps=substeps)
             frames.append(self._frame())
+        if store:
+            self.cache = {i: frame for i, frame in enumerate(frames)}
         return frames
+
+    def cache_frames(self):
+        """Baked frames as ``{frame_index: frame}`` ({} before a bake)."""
+        return dict(self.cache)
+
+    def cached_frame(self, index):
+        """One baked frame by index; KeyError if not cached."""
+        return self.cache[int(index)]
+
+    def clear_cache(self):
+        """Drop baked frames; returns how many were dropped."""
+        dropped = len(self.cache)
+        self.cache = {}
+        return dropped
 
     def _frame(self):
         return {"time": self.time,
@@ -689,6 +753,8 @@ class Emitter:
     size: object = (0.03, 0.07)
     color: str = "#ffffff"
     spawn_box: Vec = (0.0, 0.0, 0.0)
+    emit_shape: str = "box"           # box|disc|sphere|point (spawn area)
+    emit_radius: float = 1.0          # disc/sphere radius, metres
     max_particles: int = 5000
     seed: int = 0
     ground_z: object = 0.0            # None disables the floor
@@ -726,6 +792,10 @@ class Emitter:
             raise ValueError("ground_action must be kill|bounce|rest|none")
         if self.ground_z is not None:
             self.ground_z = _num(self.ground_z, "ground_z")
+        if self.emit_shape not in ("box", "disc", "sphere", "point"):
+            raise ValueError("emit_shape must be box|disc|sphere|point")
+        self.emit_radius = _num(self.emit_radius, "emit_radius", lo=0)
+        self.cache: dict = {}
         self._rng = random.Random(self.seed)
 
     # -- presets ----------------------------------------------------------
@@ -785,9 +855,27 @@ class Emitter:
                          _mul(_add(_mul(u, math.cos(phi)),
                                    _mul(v, math.sin(phi))), sin_t))
         speed = rng.uniform(*self.speed)
-        pos = tuple(self.origin[i] + rng.uniform(-self.spawn_box[i],
-                                                  self.spawn_box[i])
-                    for i in range(3))
+        if self.emit_shape == "disc":
+            # Uniform over the disc AREA (sqrt), in the XY plane at origin.
+            r = self.emit_radius * math.sqrt(rng.random())
+            theta = rng.uniform(0, 2 * math.pi)
+            pos = (self.origin[0] + r * math.cos(theta),
+                   self.origin[1] + r * math.sin(theta), self.origin[2])
+        elif self.emit_shape == "sphere":
+            # Uniform in the ball volume (cube-root radius).
+            r = self.emit_radius * rng.random() ** (1 / 3)
+            z = rng.uniform(-1, 1)
+            theta = rng.uniform(0, 2 * math.pi)
+            ring = r * math.sqrt(max(0.0, 1 - z * z))
+            pos = (self.origin[0] + ring * math.cos(theta),
+                   self.origin[1] + ring * math.sin(theta),
+                   self.origin[2] + r * z)
+        elif self.emit_shape == "point":
+            pos = self.origin
+        else:  # box: legacy spawn volume, same RNG sequence as before
+            pos = tuple(self.origin[i] + rng.uniform(-self.spawn_box[i],
+                                                      self.spawn_box[i])
+                        for i in range(3))
         self.particles.append(Particle(
             position=pos, velocity=_mul(direction, speed),
             lifetime=rng.uniform(*self.lifetime),
@@ -858,15 +946,26 @@ class Emitter:
                  "size": p.size, "color": p.color, "alpha": p.alpha,
                  "stretch": p.stretch} for p in self.particles]
 
-    def bake(self, duration=2.0, fps=24):
-        """Advance and return ``[{time, particles: [snapshot...]}]``."""
+    def bake(self, duration=2.0, fps=24, store=True):
+        """Advance and return ``[{time, particles: [snapshot...]}]``
+        (frame 0 included); also stored as ``{index: frame}`` cache."""
         duration = _num(duration, "duration", lo=0)
         fps = _num(fps, "fps", lo=1e-9)
         frames = [{"time": self.time, "particles": self.snapshot()}]
         for _ in range(round(duration * fps)):
             self.step(1.0 / fps)
             frames.append({"time": self.time, "particles": self.snapshot()})
+        if store:
+            self.cache = {i: frame for i, frame in enumerate(frames)}
         return frames
+
+    def cache_frames(self):
+        return dict(self.cache)
+
+    def clear_cache(self):
+        dropped = len(self.cache)
+        self.cache = {}
+        return dropped
 
     def __len__(self):
         return len(self.particles)
@@ -1287,3 +1386,58 @@ __all__ += ["body_volume", "body_inertia", "apply_density",
             "ballistic_trajectory", "smoke", "fire", "confetti",
             "CONFETTI_PALETTE", "recolour_confetti",
             "kill_particles_in_box"]
+
+
+# ---------------------------------------------------------------- disk cache
+def _disk_cache():
+    try:
+        from . import disk_cache
+    except ImportError:
+        import disk_cache
+    return disk_cache
+
+
+def bake_world_cached(world_factory, root, spec, duration=2.0, fps=24,
+                      substeps=1, name="physics"):
+    """Bake a World to the disk cache with resume; return (frames, stats).
+
+    ``world_factory()`` must return a fresh, deterministic World (same
+    bodies every call).  Frame ``i`` is produced by replaying that world
+    ``i`` steps, so a resumed bake recomputes only missing/corrupt
+    frames and reuses the rest verbatim (stats computed/reused).
+    Changing anything in ``spec`` starts a fresh cache directory.
+    Frames are JSON-shaped: bodies/rotations values are [x, y, z] lists.
+    """
+    duration = _num(duration, "duration", lo=0)
+    fps = _num(fps, "fps", lo=1e-9)
+    total = round(duration * fps) + 1
+
+    def producer(index):
+        world = world_factory()
+        for _ in range(index):
+            world.step(1.0 / fps, substeps=substeps)
+        frame = world._frame()
+        return {"time": frame["time"],
+                "bodies": {k: list(v) for k, v in frame["bodies"].items()},
+                "rotations": {k: list(v)
+                              for k, v in frame["rotations"].items()}}
+
+    return _disk_cache().resume_bake(root, spec, total, producer, name=name)
+
+
+def bake_emitter_cached(emitter_factory, root, spec, duration=2.0, fps=24,
+                        name="particles"):
+    """Particle version of bake_world_cached (deterministic emitter)."""
+    duration = _num(duration, "duration", lo=0)
+    fps = _num(fps, "fps", lo=1e-9)
+    total = round(duration * fps) + 1
+
+    def producer(index):
+        emitter = emitter_factory()
+        for _ in range(index):
+            emitter.step(1.0 / fps)
+        return {"time": emitter.time, "particles": [
+            {**p, "position": list(p["position"]),
+             "velocity": list(p["velocity"])} for p in emitter.snapshot()]}
+
+    return _disk_cache().resume_bake(root, spec, total, producer, name=name)

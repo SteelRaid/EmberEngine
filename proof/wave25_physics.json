@@ -1,0 +1,209 @@
+{
+ "checks": {
+  "bake_duration_fps": true,
+  "cache_frames_dict": true,
+  "cache_clear": true,
+  "deterministic_world": true,
+  "cache_resume": true,
+  "collision_margin": true,
+  "collider_shapes_mesh": true,
+  "substeps_stability": true,
+  "restitution_combine": true,
+  "friction_combine": true,
+  "bounciness_zero": true,
+  "angular_velocity_rotates": true,
+  "drag_gravity_scale": true,
+  "box_ball_no_overlap": true,
+  "impulse_wakes_sleeping": true,
+  "world_validation": true,
+  "wind_field": true,
+  "drag_field": true,
+  "force_falloff": true,
+  "gravity_scale_per_body": true,
+  "prewarm_emitter": true,
+  "emitter_shape_area": true,
+  "particle_bake": true,
+  "particle_cache_resume": true,
+  "emitter_validation": true,
+  "scatter_rows": true
+ },
+ "data": {
+  "bake_duration_fps": {
+   "frames": 13,
+   "last_time": 1.0
+  },
+  "cache_frames_dict": {
+   "keys": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+   ]
+  },
+  "cache_clear": {
+   "dropped": 13
+  },
+  "deterministic_world": {
+   "identical": true
+  },
+  "cache_resume": {
+   "first": [
+    13,
+    0
+   ],
+   "second": [
+    0,
+    13
+   ],
+   "frames_dict": 13,
+   "after_clear": [],
+   "final_ball": [
+    0.0,
+    0.0,
+    1.094875
+   ]
+  },
+  "collision_margin": {
+   "rest_z": 0.75,
+   "radius+margin": 0.75
+  },
+  "collider_shapes_mesh": {
+   "ball": [
+    0.0,
+    0.79,
+    1.48
+   ],
+   "perp_dist": 0.3,
+   "radius": 0.3
+  },
+  "substeps_stability": {
+   "substeps1_x_vx_hits": [
+    8.25,
+    30.0,
+    0
+   ],
+   "substeps16": [
+    -4.344,
+    -15.0,
+    1
+   ]
+  },
+  "restitution_combine": {
+   "separation_speed": {
+    "average": 2.0,
+    "multiply": 0.36,
+    "maximum": 3.6,
+    "minimum": 0.4
+   }
+  },
+  "friction_combine": {
+   "tangential_rel_speed_from_2": {
+    "multiply": 1.6869,
+    "average": 1.0041,
+    "maximum": 0.4016
+   }
+  },
+  "bounciness_zero": {
+   "rest_z": 0.5
+  },
+  "angular_velocity_rotates": {
+   "rotation": [
+    0.0,
+    0.0,
+    90.0
+   ]
+  },
+  "drag_gravity_scale": {
+   "gravity_scale_vz": -4.905,
+   "drag_vx": 1.4715
+  },
+  "box_ball_no_overlap": {
+   "centre_dx": 1.439
+  },
+  "impulse_wakes_sleeping": {
+   "vx": 1.0
+  },
+  "world_validation": {
+   "value_errors": 6
+  },
+  "wind_field": {
+   "vy": 2.368
+  },
+  "drag_field": {
+   "vx_from_4": 2.421
+  },
+  "force_falloff": {
+   "falloff_at_0_1_2_3_4_5_r4": [
+    1.0,
+    0.8438,
+    0.5,
+    0.1562,
+    0.0,
+    0.0
+   ]
+  },
+  "gravity_scale_per_body": {
+   "vz": -2.4525
+  },
+  "prewarm_emitter": {
+   "prewarmed_counts": {
+    "rain": 266,
+    "snow": 120,
+    "sparks": 115
+   }
+  },
+  "emitter_shape_area": {
+   "disc": {
+    "max_xy": 1.999,
+    "max_3d": 1.999,
+    "mean_xy_r": 1.338
+   },
+   "sphere": {
+    "max_xy": 1.984,
+    "max_3d": 2.0,
+    "mean_xy_r": 1.149
+   },
+   "point": {
+    "max_xy": 0.0,
+    "max_3d": 0.0,
+    "mean_xy_r": 0.0
+   }
+  },
+  "particle_bake": {
+   "frames": 6,
+   "last_particles": 60
+  },
+  "particle_cache_resume": {
+   "computed_then_reused": [
+    6,
+    6
+   ]
+  },
+  "emitter_validation": {
+   "value_errors": 5
+  },
+  "scatter_rows": {
+   "min_distance_impossible_raises": true,
+   "height_terrain_follow": true,
+   "placement_dict_keys": [
+    "index",
+    "position",
+    "rotation",
+    "scale"
+   ]
+  },
+  "timing": {
+   "30_bodies_120_steps_ms": 8.93,
+   "per_step_ms": 0.074
+  }
+ }
+}

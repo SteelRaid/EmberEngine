@@ -1,0 +1,140 @@
+{
+  "sheet": [
+    480,
+    360
+  ],
+  "tiles": [
+    "1 group reuse x2",
+    "2 layer weight",
+    "3 img metal+emit",
+    "4 shader->rgb",
+    "5 musgrave",
+    "6 magic",
+    "7 mip lod ramp",
+    "8 png/ppm/hdr/exr",
+    "9 wb 3200|9000",
+    "10 look v.high",
+    "11 fog+godrays",
+    "12 grain refl"
+  ],
+  "layer_weight_face_graze": [
+    0.0,
+    1.0
+  ],
+  "group_reuse_face_color": "#b03a2e",
+  "group_reuse_graze_color": "#3f689f",
+  "shader_to_rgb_car_paint": [
+    0.06950011389181968,
+    0.0029235094226260816,
+    0.005803543239546879
+  ],
+  "image_pbr_metallic_lo_hi": [
+    0.05019607843137254,
+    0.9498039215686274
+  ],
+  "image_pbr_emission_strength": 1.5,
+  "file_loads": {
+    "png": [
+      128,
+      128,
+      "png"
+    ],
+    "ppm": [
+      128,
+      64,
+      "ppm"
+    ],
+    "hdr": [
+      64,
+      32,
+      "hdr"
+    ],
+    "exr": [
+      16,
+      16,
+      "exr"
+    ]
+  },
+  "musgrave_avg": [
+    0.4634057138480392,
+    0.4634057138480392,
+    0.4634057138480392
+  ],
+  "magic_avg": [
+    0.4999253216911765,
+    0.5024002374387255,
+    0.6240579044117647
+  ],
+  "mip_levels_128": [
+    [
+      128,
+      128
+    ],
+    [
+      64,
+      64
+    ],
+    [
+      32,
+      32
+    ],
+    [
+      16,
+      16
+    ],
+    [
+      8,
+      8
+    ],
+    [
+      4,
+      4
+    ],
+    [
+      2,
+      2
+    ],
+    [
+      1,
+      1
+    ]
+  ],
+  "lod_footprint": 5.0,
+  "wb_3200_avg": [
+    0.4576593137254902,
+    0.5686274509803921,
+    0.6762254901960785
+  ],
+  "wb_9000_avg": [
+    0.6757352941176471,
+    0.5686274509803921,
+    0.39626225490196076
+  ],
+  "looks": {
+    "neutral": "#808080",
+    "warm": "#908271",
+    "cool": "#738090",
+    "noir": "#787878"
+  },
+  "recipe_names": [
+    "copper_sunset",
+    "flag_vivid",
+    "glass_studio",
+    "map_pop",
+    "night_glow",
+    "studio_product",
+    "sunset_gold"
+  ],
+  "hex_roundtrip": "#3a6ea5",
+  "fog_identity": [
+    1.0,
+    0.0,
+    0.0
+  ],
+  "god_rays_toward_away": [
+    0.31311295230920744,
+    0.004892389879831363
+  ],
+  "seconds": 51.77,
+  "png": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave25_materials.png"
+}

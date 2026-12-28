@@ -1,0 +1,177 @@
+{
+ "video_audio_formats": {
+  "mp4": {
+   "ok": true,
+   "bytes": 29352,
+   "codecs": {
+    "container": "mp4",
+    "video_codec": "libx264",
+    "audio_codec": "aac",
+    "legal_video": [
+     "libx264",
+     "libx265"
+    ],
+    "legal_audio": [
+     "aac",
+     "libmp3lame"
+    ]
+   },
+   "streams": [
+    [
+     "video",
+     "h264",
+     320,
+     180
+    ],
+    [
+     "audio",
+     "aac",
+     null,
+     null
+    ]
+   ],
+   "duration_s": 1.0
+  },
+  "mov": {
+   "ok": true,
+   "bytes": 29403,
+   "codecs": {
+    "container": "mov",
+    "video_codec": "libx264",
+    "audio_codec": "aac",
+    "legal_video": [
+     "libx264",
+     "libx265",
+     "prores_ks"
+    ],
+    "legal_audio": [
+     "aac",
+     "pcm_s16le"
+    ]
+   },
+   "streams": [
+    [
+     "video",
+     "h264",
+     320,
+     180
+    ],
+    [
+     "audio",
+     "aac",
+     null,
+     null
+    ]
+   ],
+   "duration_s": 1.0
+  },
+  "webm": {
+   "ok": true,
+   "bytes": 32908,
+   "codecs": {
+    "container": "webm",
+    "video_codec": "libvpx-vp9",
+    "audio_codec": "libopus",
+    "legal_video": [
+     "libvpx",
+     "libvpx-vp9"
+    ],
+    "legal_audio": [
+     "libopus",
+     "libvorbis"
+    ]
+   },
+   "streams": [
+    [
+     "video",
+     "vp9",
+     320,
+     180
+    ],
+    [
+     "audio",
+     "opus",
+     null,
+     null
+    ]
+   ],
+   "duration_s": 1.008
+  }
+ },
+ "render_settings": {
+  "preset": "film",
+  "width": 1280,
+  "height": 720,
+  "fps": 24.0,
+  "frame_start": 1,
+  "frame_end": 48,
+  "frame_step": 1,
+  "frame_count": 48,
+  "duration_s": 2.0,
+  "output_path": "f/render_####.png",
+  "overwrite": true,
+  "region": {
+   "x": 100,
+   "y": 50,
+   "width": 1280,
+   "height": 720
+  },
+  "orientation": "landscape",
+  "first": "f/render_0001.png",
+  "last": "f/render_0048.png",
+  "region_filter": "crop=1280:720:100:50"
+ },
+ "lens": {
+  "sensor_full_frame": [
+   36.0,
+   24.0
+  ],
+  "sensor_aps_c": [
+   23.6,
+   15.7
+  ],
+  "fov_24mm": 53.13,
+  "fov_50mm": 26.99,
+  "fov_50mm_aps_c": 17.85
+ },
+ "shot_framing": {
+  "safe_rect": {
+   "x": 43,
+   "y": 134,
+   "width": 875,
+   "height": 1402
+  },
+  "caption_rect": {
+   "x": 65,
+   "y": 1190,
+   "width": 853,
+   "height": 250
+  },
+  "orientation": "portrait"
+ },
+ "color": {
+  "srgb_0.5_to_linear": 0.214041,
+  "looks": {
+   "Very Low Contrast": [
+    0.6221,
+    0.5487,
+    0.4247
+   ],
+   "None": [
+    0.6492,
+    0.5601,
+    0.409
+   ],
+   "Very High Contrast": [
+    0.6818,
+    0.5741,
+    0.3901
+   ]
+  },
+  "white_balance_3200": [
+   0.5781,
+   0.6,
+   0.587
+  ]
+ }
+}

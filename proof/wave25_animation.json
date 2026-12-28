@@ -1,0 +1,315 @@
+{
+  "wave": "wave25_animation",
+  "area": "8 Animation (keyframe) + 9 NLA, Constraints, Drivers",
+  "baseline_breadth": "740/1038, advanced 104/120 (wave24)",
+  "candidate_flip": "+18 -> 758/1038 if adjudicated; advanced +0",
+  "excluded": "row names absent from all proof/*.json rows before wave25 (checked in-script); no double count",
+  "rows": [
+    {
+      "parent": "Action editor data",
+      "sub_feature": "action channels list",
+      "checklist_status_before": "GAP",
+      "api": "Action.channels",
+      "named_test": "test_wave25_action_channels_list",
+      "metrics": {
+        "channels": [
+          [
+            "location",
+            2,
+            "Loc",
+            2
+          ],
+          [
+            "rotation",
+            2,
+            "Rot",
+            2
+          ]
+        ]
+      },
+      "proof_png": "wave25_animation_01_action_channels_list.png"
+    },
+    {
+      "parent": "Action editor data",
+      "sub_feature": "keyframe insert delete",
+      "checklist_status_before": "GAP",
+      "api": "Action.keyframe_insert/delete",
+      "named_test": "test_wave25_keyframe_insert_delete",
+      "metrics": {
+        "mid_before_delete": 6.0,
+        "at_10_after_delete": 1.0
+      },
+      "proof_png": "wave25_animation_02_keyframe_insert_delete.png"
+    },
+    {
+      "parent": "Action editor data",
+      "sub_feature": "keyframe move scale",
+      "checklist_status_before": "GAP",
+      "api": "Action.move_keyframes/scale_keyframes",
+      "named_test": "test_wave25_keyframe_move_scale",
+      "metrics": {
+        "location_range": [
+          24.0,
+          48.0
+        ],
+        "rotation_at_48": 45.0
+      },
+      "proof_png": "wave25_animation_03_keyframe_move_scale.png"
+    },
+    {
+      "parent": "Action editor data",
+      "sub_feature": "channel mute lock",
+      "checklist_status_before": "GAP",
+      "api": "Action.set_channel_mute/lock + FCurve lock enforcement",
+      "named_test": "test_wave25_channel_mute_lock",
+      "metrics": {
+        "muted_evaluate_keys": [
+          "location[2]"
+        ],
+        "lock_error": "F-curve location[2] is locked; unlock it before inserting keys"
+      },
+      "proof_png": "wave25_animation_04_channel_mute_lock.png"
+    },
+    {
+      "parent": "Action editor data",
+      "sub_feature": "group channels",
+      "checklist_status_before": "GAP",
+      "api": "Action.set_group/groups",
+      "named_test": "test_wave25_group_channels",
+      "metrics": {
+        "groups": {
+          "Loc": [
+            "location",
+            "rotation"
+          ]
+        }
+      },
+      "proof_png": "wave25_animation_05_group_channels.png"
+    },
+    {
+      "parent": "Action editor data",
+      "sub_feature": "action strip from action",
+      "checklist_status_before": "GAP",
+      "api": "Action.to_strip",
+      "named_test": "test_wave25_action_strip_from_action",
+      "metrics": {
+        "sample_1_2_14_26": [
+          null,
+          0.0,
+          1.5,
+          3.0
+        ]
+      },
+      "proof_png": "wave25_animation_06_action_strip_from_action.png"
+    },
+    {
+      "parent": "F-curve modifiers",
+      "sub_feature": "limits modifier",
+      "checklist_status_before": "GAP",
+      "api": "LimitsModifier",
+      "named_test": "test_wave25_limits_modifier",
+      "metrics": {
+        "at_0_3_10": [
+          10.0,
+          30.0,
+          40.0
+        ]
+      },
+      "proof_png": "wave25_animation_07_limits_modifier.png"
+    },
+    {
+      "parent": "F-curve modifiers",
+      "sub_feature": "stepped modifier",
+      "checklist_status_before": "GAP",
+      "api": "SteppedModifier",
+      "named_test": "test_wave25_stepped_modifier",
+      "metrics": {
+        "at_0_1_3.9_4_7_11": [
+          0.0,
+          0.0,
+          0.0,
+          4.0,
+          4.0,
+          8.0
+        ]
+      },
+      "proof_png": "wave25_animation_08_stepped_modifier.png"
+    },
+    {
+      "parent": "F-curve modifiers",
+      "sub_feature": "generator polynomial",
+      "checklist_status_before": "GAP",
+      "api": "GeneratorModifier",
+      "named_test": "test_wave25_generator_polynomial",
+      "metrics": {
+        "poly_1+2x+x2/2_at_0_2_4": [
+          1.0,
+          7.0,
+          17.0
+        ],
+        "additive_at_4": 104.0
+      },
+      "proof_png": "wave25_animation_09_generator_polynomial.png"
+    },
+    {
+      "parent": "F-curve modifiers",
+      "sub_feature": "modifier stack order",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "api": "FCurve modifier stack + move_modifier",
+      "named_test": "test_wave25_modifier_stack_order",
+      "metrics": {
+        "gen_then_limits_at_10": 5.0,
+        "limits_then_gen_at_10": 10.0,
+        "after_move_modifier": 10.0
+      },
+      "proof_png": "wave25_animation_10_modifier_stack_order.png"
+    },
+    {
+      "parent": "Animation bake / export",
+      "sub_feature": "bake frames list",
+      "checklist_status_before": "GAP",
+      "api": "bake_frames",
+      "named_test": "test_wave25_bake_frames_list",
+      "metrics": {
+        "frames": [
+          0.0,
+          12.0,
+          24.0
+        ],
+        "odd_step_frames": [
+          0.0,
+          4.0,
+          8.0,
+          10.0
+        ],
+        "mid_location": 1.5
+      },
+      "proof_png": "wave25_animation_11_bake_frames_list.png"
+    },
+    {
+      "parent": "Animation bake / export",
+      "sub_feature": "sample many times",
+      "checklist_status_before": "GAP",
+      "api": "sample_many",
+      "named_test": "test_wave25_sample_many_times",
+      "metrics": {
+        "times": [
+          24,
+          0,
+          12
+        ],
+        "rotation": [
+          90.0,
+          0.0,
+          45.0
+        ]
+      },
+      "proof_png": "wave25_animation_12_sample_many_times.png"
+    },
+    {
+      "parent": "Animation bake / export",
+      "sub_feature": "frames iterator",
+      "checklist_status_before": "GAP",
+      "api": "iter_frames",
+      "named_test": "test_wave25_frames_iterator",
+      "metrics": {
+        "first": [
+          0.0,
+          {
+            "x": 0.0
+          }
+        ],
+        "rest_count": 3
+      },
+      "proof_png": "wave25_animation_13_frames_iterator.png"
+    },
+    {
+      "parent": "Animation bake / export",
+      "sub_feature": "to_clip conversion",
+      "checklist_status_before": "GAP",
+      "api": "Action.to_clip + bake_to_clip",
+      "named_test": "test_wave25_to_clip_conversion",
+      "metrics": {
+        "tracks": [
+          "location[2]",
+          "rotation[2]"
+        ],
+        "clip_mid": 1.5,
+        "baked_clip_at_10": {
+          "x[0]": 10.0
+        }
+      },
+      "proof_png": "wave25_animation_14_to_clip_conversion.png"
+    },
+    {
+      "parent": "Animation bake / export",
+      "sub_feature": "bake constraints",
+      "checklist_status_before": "GAP",
+      "api": "bake_constraints (ConstraintStack visual keying)",
+      "named_test": "test_wave25_bake_constraints",
+      "metrics": {
+        "cam_x_at_2": 2.0,
+        "cam_z_capped": 3.0,
+        "cam_y": 4.0
+      },
+      "proof_png": "wave25_animation_15_bake_constraints.png"
+    },
+    {
+      "parent": "Animation bake / export",
+      "sub_feature": "bake physics cache",
+      "checklist_status_before": "GAP",
+      "api": "bake_physics_cache",
+      "named_test": "test_wave25_bake_physics_cache",
+      "metrics": {
+        "frame_range": [
+          0.0,
+          2.0
+        ],
+        "ball_z_at_1": 2.0
+      },
+      "proof_png": "wave25_animation_16_bake_physics_cache.png"
+    },
+    {
+      "parent": "NLA layers / blending",
+      "sub_feature": "inactive absent",
+      "checklist_status_before": "TEST ONLY",
+      "api": "Mixer/Layer/Strip",
+      "named_test": "test_wave25_inactive_absent",
+      "metrics": {
+        "at_1_3_6": [
+          {
+            "x": 1.0
+          },
+          {},
+          {
+            "x": 9.0
+          }
+        ]
+      },
+      "proof_png": "wave25_animation_17_inactive_absent.png"
+    },
+    {
+      "parent": "NLA layers / blending",
+      "sub_feature": "layer order",
+      "checklist_status_before": "GAP",
+      "api": "Mixer.move_layer/layer_names",
+      "named_test": "test_wave25_layer_order",
+      "metrics": {
+        "top_wins_before": 9.0,
+        "after_move_down": 1.0,
+        "order": [
+          "high",
+          "low"
+        ]
+      },
+      "proof_png": "wave25_animation_18_layer_order.png"
+    }
+  ],
+  "row_count": 18,
+  "checks_all_true": true,
+  "contact_png": "wave25_animation_contact.png",
+  "checklist_final_edited": false,
+  "generated_ist": "2026-12-28T07:53:07+05:30",
+  "seconds": 0.87,
+  "note": "animation.py wiring only; drivers/constraints/timeline untouched; no push"
+}

@@ -42,10 +42,17 @@ class Mesh:
     uvs: np.ndarray | None = None
 
     def __post_init__(self):
-        p, n = (np.asarray(data, dtype='f4') for data in (self.positions, self.normals))
+        p = np.asarray(self.positions, dtype='f4')
+        n = np.asarray(self.normals, dtype='f4')
         if p.ndim != 2 or p.shape[1] != 3 or len(p) == 0 or len(p) % 3 or p.shape != n.shape:
             raise ValueError("Mesh needs N×3 positions and normals with N divisible by three")
-        if not np.isfinite(p).all() or not np.isfinite(n).all() or np.any(np.linalg.norm(n, axis=1) < 1e-8):
+        # Squared column norms instead of np.linalg.norm(axis=1): same
+        # reject set (zero/tiny/NaN rows; inf rows fail isfinite, huge
+        # finite rows overflow to inf and pass, as norm did) at a
+        # fraction of the dispatch cost. Threshold is (1e-8)^2.
+        if not (np.isfinite(p).all() and np.isfinite(n).all()) \
+                or (n[:, 0] * n[:, 0] + n[:, 1] * n[:, 1]
+                    + n[:, 2] * n[:, 2]).min() < 1e-16:
             raise ValueError("Mesh vertices and normals must be finite with nonzero normals")
         self.positions, self.normals = p, n
         if self.uvs is not None:
@@ -108,7 +115,7 @@ class Texture:
         if str(self.filter).lower() not in ("linear", "nearest"):
             raise ValueError("filter must be 'linear' or 'nearest'")
         object.__setattr__(self, "filter", str(self.filter).lower())
-        if not np.isfinite(self.anisotropy) or not 1 <= self.anisotropy <= 16:
+        if not 1 <= self.anisotropy <= 16:  # bounded: excludes nan/inf
             raise ValueError("anisotropy must lie between 1 and 16")
         for name in ("uv_scale", "uv_offset", "uv_center"):
             value = getattr(self, name)
@@ -136,12 +143,43 @@ class Texture:
         return (xy + self.uv_center + self.uv_offset).astype('f4')
 
 
-def _hex_linear(value, name):
-    text = str(value).removeprefix("#")
-    if len(text) != 6 or any(c not in "0123456789abcdefABCDEF" for c in text):
+# Hex colours repeat constantly (every Material validates three and
+# linear_rgb() re-parses per draw), so parsed linear RGB is cached by
+# the exact input string. Bounded: cleared wholesale past the cap.
+_HEX_CACHE = {}
+
+
+def _hex_cached(value, name):
+    """Cached linear RGB array for a hex colour. Internal: callers
+    must not mutate the returned array (see _hex_linear)."""
+    key = value if type(value) is str else str(value)
+    cached = _HEX_CACHE.get(key)
+    if cached is not None:
+        return cached
+    text = key.removeprefix("#")
+    if len(text) != 6:
         raise ValueError(f"{name} must be an RGB hex triplet such as #cb7545")
-    rgb = np.array([int(text[i:i+2], 16) / 255 for i in (0, 2, 4)])
-    return np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+    try:
+        packed = int(text, 16)
+    except ValueError:
+        raise ValueError(
+            f"{name} must be an RGB hex triplet such as #cb7545") from None
+    # int() also accepts signs, spaces, underscores and 0x prefixes;
+    # only a plain six-digit triplet reformats to itself.
+    if packed < 0 or f"{packed:06x}" != text.lower():
+        raise ValueError(f"{name} must be an RGB hex triplet such as #cb7545")
+    rgb = np.array([(packed >> shift & 255) / 255 for shift in (16, 8, 0)])
+    result = np.where(rgb <= 0.04045, rgb / 12.92,
+                      ((rgb + 0.055) / 1.055) ** 2.4)
+    if len(_HEX_CACHE) >= 4096:
+        _HEX_CACHE.clear()
+    _HEX_CACHE[key] = result
+    return result
+
+
+def _hex_linear(value, name):
+    # Copy: each caller gets its own mutable array, as before caching.
+    return _hex_cached(value, name).copy()
 
 
 def _grain_np(p):
@@ -206,11 +244,11 @@ class ProceduralNode:
         if kind not in self.KINDS:
             raise ValueError(f"procedural kind must be one of {self.KINDS}")
         object.__setattr__(self, "kind", kind)
-        if not np.isfinite(self.scale) or not 0 < self.scale <= 1000:
+        if not 0 < self.scale <= 1000:
             raise ValueError("procedural scale must lie in (0, 1000]")
         if not isinstance(self.detail, int) or not 1 <= self.detail <= 8:
             raise ValueError("procedural detail must be an int in 1..8")
-        if not np.isfinite(self.distortion) or not 0 <= self.distortion <= 10:
+        if not 0 <= self.distortion <= 10:
             raise ValueError("procedural distortion must lie in [0, 10]")
         object.__setattr__(self, "offset",
                            tuple(float(v) for v in vector(self.offset,
@@ -219,9 +257,9 @@ class ProceduralNode:
         _hex_linear(self.color_b, "color_b")
         for name in ("roughness_a", "roughness_b", "metallic_a", "metallic_b"):
             value = getattr(self, name)
-            if value is not None and not (np.isfinite(value) and 0 <= value <= 1):
+            if value is not None and not 0 <= value <= 1:
                 raise ValueError(f"{name} must lie between 0 and 1 or be None")
-        if not np.isfinite(self.bump) or not -4 <= self.bump <= 4:
+        if not -4 <= self.bump <= 4:
             raise ValueError("procedural bump must lie in [-4, 4]")
 
     @property
@@ -231,8 +269,8 @@ class ProceduralNode:
             return (-1.0, -1.0) if a is None or b is None else (float(a), float(b))
         return (self.KINDS.index(self.kind), float(self.scale), self.detail,
                 float(self.distortion), self.offset,
-                tuple(_hex_linear(self.color_a, "color_a")),
-                tuple(_hex_linear(self.color_b, "color_b")),
+                tuple(_hex_cached(self.color_a, "color_a")),
+                tuple(_hex_cached(self.color_b, "color_b")),
                 pair(self.roughness_a, self.roughness_b),
                 pair(self.metallic_a, self.metallic_b), float(self.bump))
 
@@ -274,7 +312,45 @@ class ProceduralNode:
         return np.clip((f2 - f1) * 1.5, 0.0, 1.0)
 
 
-@dataclass(frozen=True)
+# Canonical Material defaults. The custom __init__ below compares
+# arguments by identity against these objects: an argument still
+# holding its canonical default is not stored on the instance at all
+# (the class attribute supplies it), and when every field past
+# `reflection` is canonical, validation is the upstream five-field
+# check only. Anything explicitly passed -- even a value equal to a
+# default, e.g. alpha=1 or double_sided=0 -- is a different object,
+# so it is stored and fully validated exactly as before.
+_MAT_ROUGHNESS = 0.7
+_MAT_METALLIC = 0.0
+_MAT_GRAIN = 0.0
+_MAT_REFLECTION = 0.0
+_MAT_EMISSIVE = "#000000"
+_MAT_EMISSIVE_STRENGTH = 1.0
+_MAT_ALPHA = 1.0
+_MAT_ALPHA_MODE = "opaque"
+_MAT_ALPHA_CUTOFF = 0.5
+_MAT_TRANSMISSION = 0.0
+_MAT_IOR = 1.5
+_MAT_THICKNESS = 0.5
+_MAT_ATTENUATION = "#ffffff"
+_MAT_NORMAL_STRENGTH = 1.0
+_MAT_AO_STRENGTH = 1.0
+_MAT_OCCLUSION = 1.0
+_MAT_TRIPLANAR_SCALE = 1.0
+_MAT_TRIPLANAR_BLEND = 4.0
+_MAT_MAPPING = "uv"
+# Fields after `reflection`, in declaration order, at their defaults.
+_MAT_EXTRA_DEFAULTS = (None, _MAT_EMISSIVE, _MAT_EMISSIVE_STRENGTH, None,
+                       _MAT_ALPHA, _MAT_ALPHA_MODE, _MAT_ALPHA_CUTOFF, None,
+                       _MAT_TRANSMISSION, _MAT_IOR, _MAT_THICKNESS,
+                       _MAT_ATTENUATION, None, _MAT_NORMAL_STRENGTH, None,
+                       _MAT_AO_STRENGTH, _MAT_OCCLUSION, False, None, None,
+                       _MAT_MAPPING, _MAT_TRIPLANAR_SCALE,
+                       _MAT_TRIPLANAR_BLEND, None)
+_MAT_EXTRA_DEFAULT_IDS = tuple(map(id, _MAT_EXTRA_DEFAULTS))
+
+
+@dataclass(frozen=True, init=False)
 class Material:
     """PBR surface. All maps share the mesh UVs (one UV transform, taken
     from the first map present in albedo/emissive/normal/ao/alpha/
@@ -299,27 +375,27 @@ class Material:
     procedural is a ProceduralNode evaluated in-shader (see its docs).
     """
     color: str
-    roughness: float = 0.7
-    metallic: float = 0.0
-    grain: float = 0.0
-    reflection: float = 0.0
+    roughness: float = _MAT_ROUGHNESS
+    metallic: float = _MAT_METALLIC
+    grain: float = _MAT_GRAIN
+    reflection: float = _MAT_REFLECTION
     texture: Texture | None = None
-    emissive: str = "#000000"
-    emissive_strength: float = 1.0
+    emissive: str = _MAT_EMISSIVE
+    emissive_strength: float = _MAT_EMISSIVE_STRENGTH
     emissive_map: Texture | None = None
-    alpha: float = 1.0
-    alpha_mode: str = "opaque"
-    alpha_cutoff: float = 0.5
+    alpha: float = _MAT_ALPHA
+    alpha_mode: str = _MAT_ALPHA_MODE
+    alpha_cutoff: float = _MAT_ALPHA_CUTOFF
     alpha_map: Texture | None = None
-    transmission: float = 0.0
-    ior: float = 1.5
-    thickness: float = 0.5
-    attenuation_color: str = "#ffffff"
+    transmission: float = _MAT_TRANSMISSION
+    ior: float = _MAT_IOR
+    thickness: float = _MAT_THICKNESS
+    attenuation_color: str = _MAT_ATTENUATION
     normal_map: Texture | None = None
-    normal_strength: float = 1.0
+    normal_strength: float = _MAT_NORMAL_STRENGTH
     ao_map: Texture | None = None
-    ao_strength: float = 1.0
-    occlusion: float = 1.0
+    ao_strength: float = _MAT_AO_STRENGTH
+    occlusion: float = _MAT_OCCLUSION
     # Back faces are culled for opaque materials (closed-mesh fast
     # path); set True for open/single-surface geometry (cards,
     # sheets) that must render from both sides. Mask/blend materials
@@ -327,49 +403,114 @@ class Material:
     double_sided: bool = False
     roughness_map: Texture | None = None
     metallic_map: Texture | None = None
-    mapping: str = "uv"  # 'uv' | 'triplanar' (wave19 A05)
-    triplanar_scale: float = 1.0
-    triplanar_blend: float = 4.0
+    mapping: str = _MAT_MAPPING  # 'uv' | 'triplanar' (wave19 A05)
+    triplanar_scale: float = _MAT_TRIPLANAR_SCALE
+    triplanar_blend: float = _MAT_TRIPLANAR_BLEND
     procedural: ProceduralNode | None = None
 
+    def __init__(self, color, roughness=_MAT_ROUGHNESS,
+                 metallic=_MAT_METALLIC, grain=_MAT_GRAIN,
+                 reflection=_MAT_REFLECTION, texture=None,
+                 emissive=_MAT_EMISSIVE,
+                 emissive_strength=_MAT_EMISSIVE_STRENGTH, emissive_map=None,
+                 alpha=_MAT_ALPHA, alpha_mode=_MAT_ALPHA_MODE,
+                 alpha_cutoff=_MAT_ALPHA_CUTOFF, alpha_map=None,
+                 transmission=_MAT_TRANSMISSION, ior=_MAT_IOR,
+                 thickness=_MAT_THICKNESS,
+                 attenuation_color=_MAT_ATTENUATION, normal_map=None,
+                 normal_strength=_MAT_NORMAL_STRENGTH, ao_map=None,
+                 ao_strength=_MAT_AO_STRENGTH, occlusion=_MAT_OCCLUSION,
+                 double_sided=False, roughness_map=None, metallic_map=None,
+                 mapping=_MAT_MAPPING,
+                 triplanar_scale=_MAT_TRIPLANAR_SCALE,
+                 triplanar_blend=_MAT_TRIPLANAR_BLEND, procedural=None):
+        # Only non-default fields are stored; the rest read through
+        # to the class defaults above. Equality, hash, repr,
+        # dataclasses.replace/asdict and pickling all go through
+        # getattr, so they see the full field set either way.
+        set_attr = object.__setattr__
+        set_attr(self, "color", color)
+        if roughness is not _MAT_ROUGHNESS:
+            set_attr(self, "roughness", roughness)
+        if metallic is not _MAT_METALLIC:
+            set_attr(self, "metallic", metallic)
+        if grain is not _MAT_GRAIN:
+            set_attr(self, "grain", grain)
+        if reflection is not _MAT_REFLECTION:
+            set_attr(self, "reflection", reflection)
+        extras = (texture, emissive, emissive_strength, emissive_map,
+                  alpha, alpha_mode, alpha_cutoff, alpha_map, transmission,
+                  ior, thickness, attenuation_color, normal_map,
+                  normal_strength, ao_map, ao_strength, occlusion,
+                  double_sided, roughness_map, metallic_map, mapping,
+                  triplanar_scale, triplanar_blend, procedural)
+        if tuple(map(id, extras)) == _MAT_EXTRA_DEFAULT_IDS:
+            # Upstream-equivalent validation: every other field is a
+            # known-valid canonical default.
+            if type(color) is not str or color not in _HEX_CACHE:
+                _hex_cached(color, "color")
+            if not (0 <= roughness <= 1 and 0 <= metallic <= 1
+                    and 0 <= grain <= 1 and 0 <= reflection <= 1):
+                raise ValueError("roughness, metallic, grain, reflection, alpha, alpha_cutoff, "
+                                 "transmission, ao_strength and occlusion must lie between 0 and 1")
+            return
+        for name, value, default in zip(
+                ("texture", "emissive", "emissive_strength", "emissive_map",
+                 "alpha", "alpha_mode", "alpha_cutoff", "alpha_map",
+                 "transmission", "ior", "thickness", "attenuation_color",
+                 "normal_map", "normal_strength", "ao_map", "ao_strength",
+                 "occlusion", "double_sided", "roughness_map",
+                 "metallic_map", "mapping", "triplanar_scale",
+                 "triplanar_blend", "procedural"),
+                extras, _MAT_EXTRA_DEFAULTS):
+            if value is not default:
+                set_attr(self, name, value)
+        self.__post_init__()
+
     def __post_init__(self):
-        _hex_linear(self.color, "color")
-        _hex_linear(self.emissive, "emissive")
-        _hex_linear(self.attenuation_color, "attenuation_color")
-        if not all(0 <= x <= 1 for x in (self.roughness, self.metallic, self.grain,
-                                          self.reflection, self.alpha, self.alpha_cutoff,
-                                          self.transmission, self.ao_strength, self.occlusion)):
+        # Full validation (any non-default field past `reflection`).
+        # Order and messages are the pre-wave25 ones; bounded range
+        # checks need no isfinite, as nan/inf fail them.
+        _hex_cached(self.color, "color")
+        _hex_cached(self.emissive, "emissive")
+        _hex_cached(self.attenuation_color, "attenuation_color")
+        if not (0 <= self.roughness <= 1 and 0 <= self.metallic <= 1
+                and 0 <= self.grain <= 1 and 0 <= self.reflection <= 1
+                and 0 <= self.alpha <= 1 and 0 <= self.alpha_cutoff <= 1
+                and 0 <= self.transmission <= 1
+                and 0 <= self.ao_strength <= 1
+                and 0 <= self.occlusion <= 1):
             raise ValueError("roughness, metallic, grain, reflection, alpha, alpha_cutoff, "
                              "transmission, ao_strength and occlusion must lie between 0 and 1")
-        if not (np.isfinite(self.emissive_strength) and 0 <= self.emissive_strength <= 100):
+        if not 0 <= self.emissive_strength <= 100:
             raise ValueError("emissive_strength must lie between 0 and 100")
-        if not (np.isfinite(self.ior) and 1.0 <= self.ior <= 2.5):
+        if not 1.0 <= self.ior <= 2.5:
             raise ValueError("ior must lie between 1.0 and 2.5")
-        if not (np.isfinite(self.thickness) and 0 <= self.thickness <= 10):
+        if not 0 <= self.thickness <= 10:
             raise ValueError("thickness must lie between 0 and 10")
-        if not (np.isfinite(self.normal_strength) and 0 <= self.normal_strength <= 4):
+        if not 0 <= self.normal_strength <= 4:
             raise ValueError("normal_strength must lie between 0 and 4")
         if not isinstance(self.double_sided, bool):
             raise ValueError("double_sided must be a bool")
-        mode = str(self.alpha_mode).lower()
-        if mode not in ("opaque", "mask", "blend"):
-            raise ValueError("alpha_mode must be 'opaque', 'mask' or 'blend'")
-        object.__setattr__(self, "alpha_mode", mode)
+        if type(self.alpha_mode) is not str or self.alpha_mode not in ("opaque", "mask", "blend"):
+            mode = str(self.alpha_mode).lower()
+            if mode not in ("opaque", "mask", "blend"):
+                raise ValueError("alpha_mode must be 'opaque', 'mask' or 'blend'")
+            object.__setattr__(self, "alpha_mode", mode)
         for name in ("texture", "emissive_map", "alpha_map", "normal_map",
                      "ao_map", "roughness_map", "metallic_map"):
             value = getattr(self, name)
             if value is not None and not isinstance(value, Texture):
                 raise ValueError(f"{name} must be an ashen_core Texture or None; "
                                  "colour multiplies the texel, so use #ffffff for the raw image")
-        mapping = str(self.mapping).lower()
-        if mapping not in ("uv", "triplanar"):
-            raise ValueError("mapping must be 'uv' or 'triplanar'")
-        object.__setattr__(self, "mapping", mapping)
-        if not np.isfinite(self.triplanar_scale) \
-                or not 0 < self.triplanar_scale <= 1000:
+        if type(self.mapping) is not str or self.mapping not in ("uv", "triplanar"):
+            mapping = str(self.mapping).lower()
+            if mapping not in ("uv", "triplanar"):
+                raise ValueError("mapping must be 'uv' or 'triplanar'")
+            object.__setattr__(self, "mapping", mapping)
+        if not 0 < self.triplanar_scale <= 1000:
             raise ValueError("triplanar_scale must lie in (0, 1000]")
-        if not np.isfinite(self.triplanar_blend) \
-                or not 1 <= self.triplanar_blend <= 32:
+        if not 1 <= self.triplanar_blend <= 32:
             raise ValueError("triplanar_blend must lie in [1, 32]")
         if self.procedural is not None \
                 and not isinstance(self.procedural, ProceduralNode):
@@ -417,15 +558,30 @@ class Camera:
 
     @classmethod
     def look_at(cls, eye, target, fov=45, near=0.08, far=250):
-        return cls(tuple(eye), tuple(target), fov, near, far)
+        return cls(eye if type(eye) is tuple else tuple(eye),
+                   target if type(target) is tuple else tuple(target),
+                   fov, near, far)
 
     @classmethod
     def orbit(cls, target, radius, azimuth, elevation, fov=45):
-        if not math.isfinite(radius) or radius <= 0:
-            raise ValueError("orbit radius must be positive")
-        a, e = np.radians([azimuth, elevation])
-        offset = radius * np.array([np.cos(a)*np.cos(e), np.sin(a)*np.cos(e), np.sin(e)])
-        return cls.look_at(vector(target, "target") + offset, target, fov)
+        if type(radius) not in (int, float, bool) \
+                or not math.isfinite(radius) or radius <= 0:
+            # Non-plain-number radius: original check, original error.
+            if not np.isfinite(radius) or radius <= 0:
+                raise ValueError("orbit radius must be positive")
+        try:
+            a = math.radians(float(azimuth))
+            e = math.radians(float(elevation))
+        except (TypeError, ValueError):
+            a, e = np.radians([azimuth, elevation])  # original error
+            a, e = float(a), float(e)
+        centre = vector(target, "target")
+        offset = (radius * math.cos(a) * math.cos(e),
+                  radius * math.sin(a) * math.cos(e),
+                  radius * math.sin(e))
+        eye = (float(centre[0]) + offset[0], float(centre[1]) + offset[1],
+               float(centre[2]) + offset[2])
+        return cls.look_at(eye, target, fov)
 
     def matrix(self, aspect):
         if not 0 < self.near < self.far or not 1 < self.fov < 175 or not np.isfinite(self.far):
@@ -467,6 +623,39 @@ class Sun:
     color: tuple = (1.0, 0.86, 0.67)
 
     def __post_init__(self):
+        # Plain-number fast path; anything else takes the original
+        # vector()/np.isfinite route so its errors are unchanged.
+        if type(self.direction) in (tuple, list) \
+                and type(self.color) in (tuple, list) \
+                and type(self.power) in (int, float, bool):
+            try:
+                dx, dy, dz = (float(v) for v in self.direction)
+            except (TypeError, ValueError):
+                pass
+            else:
+                if not (math.isfinite(dx) and math.isfinite(dy)
+                        and math.isfinite(dz)):
+                    raise ValueError(
+                        "sun direction requires three finite numbers")
+                if math.sqrt(dx * dx + dy * dy + dz * dz) < 1e-9:
+                    raise ValueError(
+                        "sun direction must have nonzero length")
+                if not math.isfinite(self.power) or self.power < 0:
+                    raise ValueError("sun intensity and linear color "
+                                     "must be nonnegative")
+                try:
+                    cx, cy, cz = (float(v) for v in self.color)
+                except (TypeError, ValueError):
+                    pass
+                else:
+                    if not (math.isfinite(cx) and math.isfinite(cy)
+                            and math.isfinite(cz)):
+                        raise ValueError(
+                            "sun color requires three finite numbers")
+                    if cx < 0 or cy < 0 or cz < 0:
+                        raise ValueError("sun intensity and linear color "
+                                         "must be nonnegative")
+                    return
         unit(self.direction, "sun direction")
         if not np.isfinite(self.power) or self.power < 0 or (vector(self.color, "sun color") < 0).any():
             raise ValueError("sun intensity and linear color must be nonnegative")
@@ -495,6 +684,57 @@ class Scene:
     def add(self, mesh, material, position=(0,0,0), rotation=(0,0,0), scale=(1,1,1), casts_shadow=True):
         if not isinstance(mesh, Mesh) or not isinstance(material, Material):
             raise TypeError("add requires a Mesh and Material")
+        # Plain tuple/list fast path: analytic Rz@Ry@Rx@diag(scale)
+        # in pure math instead of four small matrix builds + three
+        # matmuls. Validation order (rotation, scale, position) and
+        # messages match the original route below, which still
+        # handles every other input type (arrays, scalars-as-strings,
+        # generators, ...) with its original errors.
+        if type(position) in (tuple, list) and type(rotation) in (tuple, list) \
+                and (type(scale) in (tuple, list, int, float, bool)):
+            try:
+                ax, ay, az = (float(v) for v in rotation)
+                if type(scale) in (tuple, list):
+                    sx, sy, sz = (float(v) for v in scale)
+                else:
+                    sx = sy = sz = float(scale)
+                px, py, pz = (float(v) for v in position)
+            except (TypeError, ValueError):
+                pass
+            else:
+                if not (math.isfinite(ax) and math.isfinite(ay)
+                        and math.isfinite(az)):
+                    raise ValueError(
+                        "rotation requires three finite numbers")
+                if not (math.isfinite(sx) and math.isfinite(sy)
+                        and math.isfinite(sz)) or sx <= 0 or sy <= 0 \
+                        or sz <= 0:
+                    raise ValueError("scale must be finite and positive")
+                if not (math.isfinite(px) and math.isfinite(py)
+                        and math.isfinite(pz)):
+                    raise ValueError(
+                        "position requires three finite numbers")
+                if ax == 0.0 and ay == 0.0 and az == 0.0:
+                    transform = np.array([[sx, 0.0, 0.0], [0.0, sy, 0.0],
+                                          [0.0, 0.0, sz]])
+                else:
+                    rx, ry, rz = (math.radians(ax), math.radians(ay),
+                                  math.radians(az))
+                    cx, cy, cz = math.cos(rx), math.cos(ry), math.cos(rz)
+                    nx, ny, nz = math.sin(rx), math.sin(ry), math.sin(rz)
+                    transform = np.array([
+                        [(cz * cy) * sx,
+                         (cz * ny * nx - nz * cx) * sy,
+                         (cz * ny * cx + nz * nx) * sz],
+                        [(nz * cy) * sx,
+                         (nz * ny * nx + cz * cx) * sy,
+                         (nz * ny * cx - cz * nx) * sz],
+                        [-ny * sx, (cy * nx) * sy, (cy * cx) * sz]])
+                instance = Instance(mesh, material,
+                                    np.array((px, py, pz)), transform,
+                                    bool(casts_shadow))
+                self.objects.append(instance)
+                return instance
         angles = np.radians(vector(rotation, "rotation"))
         sx, sy, sz = np.sin(angles)
         cx, cy, cz = np.cos(angles)

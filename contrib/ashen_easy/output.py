@@ -49,7 +49,8 @@ __all__ = [
     "mux_command", "mux_command_str", "run_mux",
     "plan", "describe",
     "frame_path", "frame_sequence", "stamp_text", "stamp_filter",
-    "aspect_fit",
+    "aspect_fit", "RenderSettings", "CONTAINER_CODECS",
+    "container_codecs",
 ]
 
 PathLike = Union[str, os.PathLike]
@@ -494,6 +495,35 @@ _IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff", ".exr"
 _PATTERN_RE = re.compile(r"%0?\d*d")
 
 
+# container -> (default video codec, default audio codec). Blender
+# Output > Encoding: MP4/MOV = H.264+AAC, WebM = VP9+Opus, MKV = either.
+CONTAINER_CODECS: dict[str, tuple[str, str]] = {
+    ".mp4": ("libx264", "aac"), ".m4v": ("libx264", "aac"),
+    ".mov": ("libx264", "aac"), ".webm": ("libvpx-vp9", "libopus"),
+    ".mkv": ("libx264", "aac"),
+}
+_LEGAL_VIDEO = {".mp4": {"libx264", "libx265"}, ".m4v": {"libx264", "libx265"},
+                ".mov": {"libx264", "libx265", "prores_ks"},
+                ".webm": {"libvpx-vp9", "libvpx"},
+                ".mkv": {"libx264", "libx265", "libvpx-vp9", "libvpx"}}
+_LEGAL_AUDIO = {".mp4": {"aac", "libmp3lame"}, ".m4v": {"aac"},
+                ".mov": {"aac", "pcm_s16le"},
+                ".webm": {"libopus", "libvorbis"},
+                ".mkv": {"aac", "libopus", "libvorbis", "flac"}}
+
+
+def container_codecs(out: PathLike) -> dict[str, Any]:
+    """Legal/default codecs for an output container (.mp4/.mov/.webm/...)."""
+    ext = Path(str(out)).suffix.lower()
+    if ext not in CONTAINER_CODECS:
+        raise ValueError(f"unknown container {ext!r}; "
+                         f"choose from {sorted(CONTAINER_CODECS)}")
+    dv, da = CONTAINER_CODECS[ext]
+    return {"container": ext[1:], "video_codec": dv, "audio_codec": da,
+            "legal_video": sorted(_LEGAL_VIDEO[ext]),
+            "legal_audio": sorted(_LEGAL_AUDIO[ext])}
+
+
 def mux_command(*, frames: PathLike, out: PathLike,
                 preset: Union[str, Mapping[str, Any], OutputPreset, None] = "shorts",
                 audio: Optional[PathLike] = None,
@@ -502,6 +532,8 @@ def mux_command(*, frames: PathLike, out: PathLike,
                 start_number: int = 1, fit: str = "pad",
                 crf: Optional[int] = None, overwrite: bool = False,
                 normalize_audio: bool = False,
+                video_codec: Optional[str] = None,
+                audio_codec: Optional[str] = None,
                 ffmpeg: str = "ffmpeg") -> list[str]:
     """Build an ffmpeg argv (list, no shell) that muxes frames + audio to ``out``.
 
@@ -518,8 +550,18 @@ def mux_command(*, frames: PathLike, out: PathLike,
     if start_number < 0:
         raise ValueError(f"start_number must be >= 0, got {start_number}")
     out_ext = Path(out_s).suffix.lower()
-    if out_ext not in {".mp4", ".mov", ".mkv", ".webm", ".m4v"}:
+    if out_ext not in CONTAINER_CODECS:
         raise ValueError(f"out must end in .mp4/.mov/.mkv/.webm/.m4v, got {out_s!r}")
+    # Container decides legal codecs: .webm cannot carry libx264/AAC.
+    _dv, _da = CONTAINER_CODECS[out_ext]
+    vcodec = video_codec or (p.video_codec if _dv == "libx264" else _dv)
+    acodec = audio_codec or (p.audio_codec if _da == "aac" else _da)
+    if vcodec not in _LEGAL_VIDEO[out_ext]:
+        raise ValueError(f"video codec {vcodec!r} not legal in {out_ext}; "
+                         f"choose from {sorted(_LEGAL_VIDEO[out_ext])}")
+    if acodec not in _LEGAL_AUDIO[out_ext]:
+        raise ValueError(f"audio codec {acodec!r} not legal in {out_ext}; "
+                         f"choose from {sorted(_LEGAL_AUDIO[out_ext])}")
 
     cmd = [ffmpeg, "-hide_banner", "-y" if overwrite else "-n"]
     frames_ext = Path(_PATTERN_RE.sub("000000", frames_s)).suffix.lower()
@@ -546,13 +588,15 @@ def mux_command(*, frames: PathLike, out: PathLike,
         cmd += ["-map", "1:a:0"]
         if normalize_audio:
             cmd += ["-af", "loudnorm=I=-14:TP=-1:LRA=11"]
-        cmd += ["-c:a", p.audio_codec, "-b:a", p.audio_bitrate, "-ar", "48000"]
+        cmd += ["-c:a", acodec, "-b:a", p.audio_bitrate, "-ar", "48000"]
     if duration_s is not None:
         cmd += ["-t", _fmt_num(duration_s)]
     elif audio is not None and frames_ext in _VIDEO_EXTS:
         cmd += ["-shortest"]
-    cmd += ["-c:v", p.video_codec, "-preset", "medium",
-            "-crf", str(p.crf if crf is None else crf),
+    cmd += ["-c:v", vcodec]
+    if vcodec in {"libx264", "libx265"}:
+        cmd += ["-preset", "medium"]
+    cmd += ["-crf", str(p.crf if crf is None else crf),
             "-pix_fmt", p.pix_fmt, "-r", _fmt_num(p.fps),
             "-color_primaries", "bt709", "-color_trc", "bt709",
             "-colorspace", "bt709"]
@@ -959,3 +1003,109 @@ def aspect_fit(src_w: int, src_h: int, preset: Any = "shorts",
             "crop": (cx, cy, p.width, p.height),
             "filter": (f"scale={sw}:{sh},crop={p.width}:{p.height}:"
                        f"{cx}:{cy},setsar=1")}
+
+
+# ------------------------------------------------------- render settings
+@dataclass(frozen=True)
+class RenderSettings:
+    """Blender Output Properties in one wired object (wave25).
+
+    Resolution preset (or explicit size) + fps + frame range/step +
+    output path pattern (``####`` or ``%04d``) + overwrite flag +
+    render region crop. ``frame_paths()`` expands the range,
+    ``region_filter()`` is the ffmpeg crop for the region, and
+    ``mux_kwargs()`` feeds :func:`mux_command` directly.
+    """
+
+    preset: Union[str, Mapping[str, Any], OutputPreset, None] = "film"
+    fps: Optional[float] = None
+    frame_start: int = 1
+    frame_end: int = 250
+    frame_step: int = 1
+    output_path: str = "render_####.png"
+    overwrite: bool = False
+    region: Optional[Rect] = None  # render region crop, output pixels
+
+    def __post_init__(self) -> None:
+        p = get_preset(self.preset)
+        object.__setattr__(self, "preset", p)
+        fps = p.fps if self.fps is None else float(self.fps)
+        if not 1 <= fps <= 240:
+            raise ValueError(f"fps must be 1..240, got {fps}")
+        object.__setattr__(self, "fps", fps)
+        if self.frame_step == 0:
+            raise ValueError("frame_step must not be 0")
+        if (self.frame_end - self.frame_start) * self.frame_step < 0:
+            raise ValueError(f"empty frame range {self.frame_start}.."
+                             f"{self.frame_end} step {self.frame_step}")
+        frame_path(self.output_path, self.frame_start)  # pattern must vary
+        if self.region is not None:
+            r = self.region
+            if (r.x < 0 or r.y < 0 or r.width < 2 or r.height < 2
+                    or r.right > p.width or r.bottom > p.height):
+                raise ValueError(
+                    f"region {r} outside {p.width}x{p.height} frame")
+
+    @property
+    def width(self) -> int:
+        return self.region.width if self.region else self.preset.width
+
+    @property
+    def height(self) -> int:
+        return self.region.height if self.region else self.preset.height
+
+    @property
+    def orientation(self) -> str:
+        return ("portrait" if self.height > self.width else
+                "landscape" if self.width > self.height else "square")
+
+    @property
+    def frame_count(self) -> int:
+        return len(range(self.frame_start,
+                         self.frame_end + (1 if self.frame_step > 0 else -1),
+                         self.frame_step))
+
+    @property
+    def duration_s(self) -> float:
+        return self.frame_count / self.fps
+
+    def frame_paths(self) -> list[str]:
+        return frame_sequence(self.output_path, self.frame_start,
+                              self.frame_end, self.frame_step)
+
+    def region_filter(self) -> Optional[str]:
+        if self.region is None:
+            return None
+        r = self.region
+        return f"crop={r.width}:{r.height}:{r.x}:{r.y}"
+
+    def crop_frame(self, image):
+        """Crop a rendered frame (numpy HxWx3 or PIL) to the region."""
+        if self.region is None:
+            return image
+        r = self.region
+        if hasattr(image, "crop"):  # PIL
+            return image.crop((r.x, r.y, r.right, r.bottom))
+        return image[r.y:r.bottom, r.x:r.right]
+
+    def mux_kwargs(self, out: PathLike, **kw: Any) -> dict[str, Any]:
+        """kwargs for mux_command/run_mux honouring fps/overwrite/region size."""
+        preset = replace(self.preset, width=self.width,
+                         height=self.height, fps=self.fps)
+        frames = re.sub(r"#+", lambda m: f"%0{len(m.group(0))}d",
+                        self.output_path)
+        return {"frames": frames, "out": out, "preset": preset,
+                "start_number": self.frame_start,
+                "overwrite": self.overwrite, **kw}
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"preset": self.preset.name, "width": self.width,
+                "height": self.height, "fps": self.fps,
+                "frame_start": self.frame_start, "frame_end": self.frame_end,
+                "frame_step": self.frame_step,
+                "frame_count": self.frame_count,
+                "duration_s": round(self.duration_s, 4),
+                "output_path": self.output_path,
+                "overwrite": self.overwrite,
+                "region": self.region.to_dict() if self.region else None,
+                "orientation": self.orientation}

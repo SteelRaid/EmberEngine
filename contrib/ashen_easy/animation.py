@@ -71,6 +71,8 @@ __all__ = [
     # breadth: keying sets / autokey / bake / dope sheet / motion paths /
     # pose tools / slotted actions (Blender 4.4 layered actions)
     "KEYING_SETS", "keying_set_channels", "AutoKeyer", "bake_action",
+    "bake_frames", "sample_many", "iter_frames", "bake_to_clip",
+    "bake_constraints", "bake_physics_cache",
     "clean_keyframes", "dope_sheet_summary", "next_keyframe",
     "previous_keyframe", "mirror_fcurve", "scale_fcurve_time",
     "motion_path", "onion_skin", "pose_breakdown", "push_pose",
@@ -930,19 +932,35 @@ class FCurve:
         self.group = str(group)
         self.extrapolation = extrapolation
         self.mute = bool(mute)
-        self.lock = bool(lock)
+        self.lock = False        # set after construction keys are in
         self._points: list[FCurvePoint] = []
         for p in points or ():
             self.insert(p)
+        self.lock = bool(lock)
         self.modifiers = list(modifiers)
         for m in self.modifiers:
             if not isinstance(m, FModifier):
                 raise TypeError("modifiers must be FModifier objects")
 
     # -- editing --------------------------------------------------------
+    def _check_unlocked(self, what):
+        if self.lock:
+            raise ValueError(
+                f"F-curve {self.data_path}[{self.array_index}] is locked; "
+                f"unlock it before {what}")
+
+    def set_mute(self, mute=True):
+        self.mute = bool(mute)
+        return self
+
+    def set_lock(self, lock=True):
+        self.lock = bool(lock)
+        return self
+
     def insert(self, point, value=None, interpolation="bezier", **kw):
         """Insert/replace a key: insert(frame, value), insert((f, v)),
-        or insert(FCurvePoint). Returns the point."""
+        or insert(FCurvePoint). Returns the point. Locked curves refuse."""
+        self._check_unlocked("inserting keys")
         if isinstance(point, FCurvePoint):
             pt = point
         elif value is None and isinstance(point, Sequence):
@@ -959,6 +977,7 @@ class FCurve:
     keyframe_insert = insert
 
     def delete(self, frame):
+        self._check_unlocked("deleting keys")
         before = len(self._points)
         self._points = [p for p in self._points if p.frame != frame]
         if len(self._points) == before:
@@ -967,6 +986,7 @@ class FCurve:
 
     def move_point(self, frame, dframe=0.0, dvalue=0.0):
         """Move a key (explicit handles move with it)."""
+        self._check_unlocked("moving keys")
         pt = next((p for p in self._points if p.frame == frame), None)
         if pt is None:
             raise ValueError(f"no key at frame {frame}")
@@ -980,12 +1000,14 @@ class FCurve:
         return pt
 
     def scale_values(self, factor, pivot=0.0):
+        self._check_unlocked("scaling keys")
         for p in self._points:
             p.value = pivot + (p.value - pivot) * factor
         return self
 
     def smooth(self, factor=0.5):
         """Blend each interior key value toward its neighbours' average."""
+        self._check_unlocked("smoothing keys")
         vals = [p.value for p in self._points]
         for i in range(1, len(vals) - 1):
             avg = (vals[i - 1] + vals[i + 1]) / 2
@@ -995,6 +1017,7 @@ class FCurve:
     def decimate(self, tolerance=0.01):
         """Drop keys whose removal changes the sampled curve by at most
         ``tolerance`` (greedy, endpoints kept). Returns keys removed."""
+        self._check_unlocked("decimating keys")
         removed = 0
         i = 1
         while i < len(self._points) - 1:
@@ -1042,8 +1065,26 @@ class FCurve:
     def add_modifier(self, modifier):
         if not isinstance(modifier, FModifier):
             raise TypeError("modifier must be an FModifier")
+        self._check_unlocked("adding F-modifiers")
         self.modifiers.append(modifier)
         return modifier
+
+    def move_modifier(self, index, delta):
+        """Reorder the F-modifier stack: delta -1 = earlier (applied
+        first), +1 = later. Stack order changes the result (Limits after
+        Generator caps it; Generator after Limits replaces it).
+        Returns the modifier's new index."""
+        self._check_unlocked("reordering F-modifiers")
+        if not -len(self.modifiers) <= index < len(self.modifiers):
+            raise IndexError(f"no F-modifier at index {index}")
+        idx = index % len(self.modifiers)
+        new = min(max(idx + int(delta), 0), len(self.modifiers) - 1)
+        self.modifiers.insert(new, self.modifiers.pop(idx))
+        return new
+
+    def remove_modifier(self, index):
+        self._check_unlocked("removing F-modifiers")
+        return self.modifiers.pop(index)
 
     # -- handles ----------------------------------------------------------
     def _handle(self, index, side):
@@ -1248,6 +1289,101 @@ class Action:
             out.setdefault(c.group or "default", []).append(c)
         return out
 
+    # -- action-editor data (channels / keys / groups / mute / lock) ----
+    def channels(self):
+        """Action-editor channel list: one dict per F-curve with its
+        group, key frames, frame range and mute/lock state."""
+        return [{"data_path": c.data_path, "array_index": c.array_index,
+                 "group": c.group or "default", "keys": len(c),
+                 "key_frames": [p.frame for p in c.points],
+                 "frame_range": c.frame_range,
+                 "mute": c.mute, "lock": c.lock}
+                for c in self._curves.values()]
+
+    def keyframe_insert(self, data_path, array_index, frame, value,
+                        interpolation="bezier", **kw):
+        """Insert a key, creating the channel if needed (Blender
+        keyframe_insert). Locked channels refuse."""
+        curve = self._curves.get((data_path, array_index))
+        if curve is None:
+            curve = self.add_fcurve(data_path, array_index)
+        return curve.insert(frame, value, interpolation, **kw)
+
+    def keyframe_delete(self, data_path, array_index, frame):
+        return self.fcurve(data_path, array_index).delete(frame)
+
+    def _selected_curves(self, channels):
+        if channels is None:
+            return list(self._curves.values())
+        return [self.fcurve(path, index) for path, index in channels]
+
+    def move_keyframes(self, dframe=0.0, dvalue=0.0, channels=None):
+        """Move every key of the selected channels (default: all) in
+        time/value. Atomic: a locked selected channel refuses the
+        whole move before anything changes."""
+        curves = self._selected_curves(channels)
+        for c in curves:
+            c._check_unlocked("moving keys")
+        dframe = _finite(dframe, "dframe")
+        dvalue = _finite(dvalue, "dvalue")
+        for c in curves:
+            # Direct point edit: move_point(frame) lookup would collide
+            # when a moved key lands on a not-yet-moved key's frame.
+            for p in c.points:
+                p.frame += dframe
+                p.value += dvalue
+                for side in ("handle_left", "handle_right"):
+                    h = getattr(p, side)
+                    if h is not None:
+                        setattr(p, side, (h[0] + dframe, h[1] + dvalue))
+            c._points.sort(key=lambda p: p.frame)
+        return self
+
+    def scale_keyframes(self, time_factor=1.0, value_factor=1.0, *,
+                        pivot_frame=0.0, pivot_value=0.0, channels=None):
+        """Scale key times about ``pivot_frame`` and/or values about
+        ``pivot_value`` (graph-editor Scale X / Scale Y). Atomic on
+        locked channels, like move_keyframes."""
+        time_factor = _finite(time_factor, "time_factor")
+        if time_factor == 0:
+            raise ValueError("time_factor must be nonzero")
+        curves = self._selected_curves(channels)
+        for c in curves:
+            c._check_unlocked("scaling keys")
+        for c in curves:
+            for p in c.points:
+                p.frame = pivot_frame + (p.frame - pivot_frame) * time_factor
+                for side in ("handle_left", "handle_right"):
+                    h = getattr(p, side)
+                    if h is not None:
+                        setattr(p, side, (pivot_frame
+                                          + (h[0] - pivot_frame)
+                                          * time_factor, h[1]))
+            c._points.sort(key=lambda p: p.frame)
+            if value_factor != 1.0:
+                c.scale_values(value_factor, pivot_value)
+        return self
+
+    def set_channel_mute(self, data_path, array_index=0, mute=True):
+        """Mute/unmute one channel: muted channels are absent from
+        evaluate() (Blender channel mute), not frozen at a value."""
+        return self.fcurve(data_path, array_index).set_mute(mute)
+
+    def set_channel_lock(self, data_path, array_index=0, lock=True):
+        return self.fcurve(data_path, array_index).set_lock(lock)
+
+    def set_group(self, data_path, array_index, group):
+        """Assign a channel to an action group (see ``groups``)."""
+        curve = self.fcurve(data_path, array_index)
+        curve._check_unlocked("regrouping channels")
+        curve.group = str(group)
+        return curve
+
+    def to_strip(self, start=0.0, **kw):
+        """This action as an NLA Strip (Blender: push action down to
+        NLA). Extra kwargs go to Strip (blend_in, mode, repeat...)."""
+        return Strip(self.to_clip(), start=start, **kw)
+
     @property
     def frame_range(self):
         ranges = [c.frame_range for c in self._curves.values() if len(c)]
@@ -1261,8 +1397,9 @@ class Action:
         return hi - lo
 
     def evaluate(self, frame):
+        # Muted channels do not evaluate (absent, Blender-style).
         return {key: c.evaluate(frame)
-                for key, c in self._curves.items() if len(c)}
+                for key, c in self._curves.items() if len(c) and not c.mute}
 
     def to_clip(self, samples=None):
         clip = Clip(self.name, duration=self.duration or None)
@@ -1624,6 +1761,24 @@ class Mixer:
             raise TypeError("Mixer layers must be Layer objects")
         self.layers.append(layer)
         return self
+
+    @property
+    def layer_names(self):
+        """Layer order bottom -> top (evaluation order)."""
+        return [layer.name for layer in self.layers]
+
+    def move_layer(self, name, delta):
+        """Reorder layers: delta -1 = down (evaluated earlier),
+        +1 = up (evaluated later, wins replace blends). Returns the
+        layer's new index."""
+        idx = next((i for i, layer in enumerate(self.layers)
+                    if layer.name == name), None)
+        if idx is None:
+            raise ValueError(f"no layer named {name!r}; "
+                             f"have {self.layer_names}")
+        new = min(max(idx + int(delta), 0), len(self.layers) - 1)
+        self.layers.insert(new, self.layers.pop(idx))
+        return new
 
     @property
     def duration(self):
@@ -2345,32 +2500,68 @@ class AutoKeyer:
         return keyed
 
 
-def bake_action(source, start, end, step=1.0, name="baked"):
-    """Bake Action / Clip / Mixer / callable(frame)->dict to a new Action
-    with a linear key every ``step`` frames (Blender Bake Action).
-    Dict keys may be (data_path, index) pairs or plain channel names
-    (scalar, or vec -> one curve per component)."""
+def _bake_sampler(source):
+    if isinstance(source, Action):
+        return source.evaluate
+    if isinstance(source, (Clip, Mixer)):
+        return source.sample
+    if callable(source):
+        return source
+    raise TypeError("bake source must be Action/Clip/Mixer/callable")
+
+
+def _bake_frame_list(start, end, step):
     start, end = _finite(start, "start"), _finite(end, "end")
     step = _finite(step, "step")
     if step <= 0 or end < start:
-        raise ValueError("bake_action needs step > 0 and end >= start")
-    if isinstance(source, Action):
-        sample = source.evaluate
-    elif isinstance(source, (Clip, Mixer)):
-        sample = source.sample
-    elif callable(source):
-        sample = source
-    else:
-        raise TypeError("bake_action source must be Action/Clip/Mixer/callable")
-    out = Action(name)
+        raise ValueError("bake needs step > 0 and end >= start")
     frames, f = [], start
     while f <= end + 1e-9:
         frames.append(min(f, end))
         f += step
     if frames[-1] < end:
         frames.append(end)
-    for frame in frames:
+    return frames
+
+
+def iter_frames(source, start, end, step=1.0):
+    """Lazy frames iterator: yields ``(frame, {channel: value})`` for
+    Action / Clip / Mixer / callable(frame)->dict, one frame at a
+    time (stream a bake/export without holding every frame)."""
+    sample = _bake_sampler(source)
+    for frame in _bake_frame_list(start, end, step):
         values = sample(frame)
+        if not isinstance(values, Mapping):
+            raise TypeError("bake source must return a dict of channels")
+        yield frame, dict(values)
+
+
+def bake_frames(source, start, end, step=1.0):
+    """Bake to a frames list: ``[(frame, {channel: value}), ...]``
+    (the export-ready form; end frame always included)."""
+    return list(iter_frames(source, start, end, step))
+
+
+def sample_many(source, times):
+    """Sample many times at once: ``[ {channel: value}, ... ]`` in
+    the order of ``times`` (Action / Clip / Mixer / callable)."""
+    sample = _bake_sampler(source)
+    out = []
+    for t in times:
+        values = sample(_finite(t, "time"))
+        if not isinstance(values, Mapping):
+            raise TypeError("bake source must return a dict of channels")
+        out.append(dict(values))
+    return out
+
+
+def bake_action(source, start, end, step=1.0, name="baked"):
+    """Bake Action / Clip / Mixer / callable(frame)->dict to a new Action
+    with a linear key every ``step`` frames (Blender Bake Action).
+    Dict keys may be (data_path, index) pairs or plain channel names
+    (scalar, or vec -> one curve per component)."""
+    out = Action(name)
+    for frame, values in iter_frames(source, start, end, step):
         if not isinstance(values, Mapping):
             raise TypeError("bake source must return a dict of channels")
         for key, value in values.items():
@@ -2393,6 +2584,86 @@ def _bake_key(action, path, index, frame, value):
             curve.insert(frame, value, "linear")
             return
     action.add_fcurve(path, index).insert(frame, value, "linear")
+
+
+def bake_to_clip(source, start, end, step=1.0, name="baked"):
+    """Bake any bake source straight to a Clip (to_clip conversion of
+    the baked Action; tracks named ``path[index]``, times from 0)."""
+    return bake_action(source, start, end, step, name).to_clip()
+
+
+def bake_constraints(stack, state, owner, frames, fps=24.0,
+                     name=None):
+    """Bake a constraint stack's result on ``owner`` to an Action
+    (Blender Bake Action with Visual Keying): location/rotation/scale
+    keys per frame, constraints resolved, so the baked action plays
+    with no stack. ``stack`` is duck-typed: anything with
+    ``bake(state, owner, frames, fps)`` or
+    ``evaluate(state, owner, frame, fps)`` (constraints.ConstraintStack).
+    ``state`` may be a dict or callable(frame)->state for animated
+    targets. Input state is not mutated by ConstraintStack."""
+    frames = [_finite(f, "frame") for f in frames]
+    if not frames:
+        raise ValueError("bake_constraints needs at least one frame")
+    if callable(state):
+        baked = {}
+        for frame in frames:
+            frame_state = state(frame)
+            if hasattr(stack, "bake"):
+                baked.update(stack.bake(frame_state, owner, [frame], fps))
+            else:
+                baked[frame] = stack.evaluate(
+                    frame_state, owner, frame, fps)[owner]
+    elif hasattr(stack, "bake"):
+        baked = stack.bake(state, owner, frames, fps)
+    else:
+        baked = {frame: stack.evaluate(state, owner, frame, fps)[owner]
+                 for frame in frames}
+    out = Action(name or f"{owner}_baked")
+    for frame in frames:
+        entry = baked[frame]
+        for channel in ("location", "rotation", "scale"):
+            if channel in entry:
+                for i, component in enumerate(entry[channel]):
+                    _bake_key(out, channel, i, frame,
+                              _finite(component, f"{channel}[{i}]"))
+    return out
+
+
+def bake_physics_cache(cache, name="physics_baked"):
+    """Bake a physics cache to an Action: ``cache`` is a mapping
+    frame->{channel: scalar|vec}, an iterable of (frame, dict), or a
+    list of dicts (frame = index). Keys are linear, frames sorted;
+    the result plays back with no simulation."""
+    if isinstance(cache, Mapping):
+        items = list(cache.items())
+    else:
+        items = []
+        for i, item in enumerate(cache):
+            if isinstance(item, Mapping):
+                items.append((float(i), item))
+            else:
+                frame, values = item
+                items.append((frame, values))
+    if not items:
+        raise ValueError("bake_physics_cache needs at least one frame")
+    items = sorted((_finite(f, "cache frame"), v) for f, v in items)
+    out = Action(name)
+    for frame, values in items:
+        if not isinstance(values, Mapping):
+            raise TypeError("physics cache frames must be dicts of channels")
+        for key, value in values.items():
+            if isinstance(key, tuple):
+                _bake_key(out, str(key[0]), int(key[1]), frame,
+                          _finite(value, str(key)))
+            elif isinstance(value, Sequence) \
+                    and not isinstance(value, (str, bytes)):
+                for i, component in enumerate(value):
+                    _bake_key(out, str(key), i, frame,
+                              _finite(component, f"{key}[{i}]"))
+            else:
+                _bake_key(out, str(key), 0, frame, _finite(value, str(key)))
+    return out
 
 
 def clean_keyframes(curve, threshold=1e-4):

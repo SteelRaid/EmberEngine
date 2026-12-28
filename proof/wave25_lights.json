@@ -1,0 +1,61 @@
+{
+ "wave": "wave25_lights",
+ "size": [
+  768,
+  432
+ ],
+ "rows": [
+  {
+   "parent": "Area light",
+   "sub_feature": "area size disk",
+   "api": "AreaLight(shape='disk',width=)",
+   "test": "test_area_size_disk"
+  },
+  {
+   "parent": "Area light",
+   "sub_feature": "faces target",
+   "api": "AreaLight(target=) direction",
+   "test": "test_area_faces_target"
+  },
+  {
+   "parent": "Area light",
+   "sub_feature": "disk area power",
+   "api": "radiance=power/(pi r^2) LTC",
+   "test": "test_disk_area_power"
+  },
+  {
+   "parent": "Area light",
+   "sub_feature": "spread angle",
+   "api": "AreaLight(spread_deg=)+ml_extra GL",
+   "test": "test_spread_angle"
+  }
+ ],
+ "uncounted": [
+  "IES profile + gobo spot (GL factor textures baked)",
+  "portal area light guides-not-emits (row claimed wave25 render)"
+ ],
+ "metrics": {
+  "disk_area_w2": 3.141592653589793,
+  "pi": 3.141592653589793,
+  "disk_radiance_power60": 19.098593171027442,
+  "spread30_edge": 0.0,
+  "spread180_edge": 0.6080249964360755,
+  "portal_emission": 0.0,
+  "portal_sampling_weight": 0.3490658503988659,
+  "packed_extra_spread30": [
+   0.9659258262890683,
+   0.9723699203976766,
+   0.0,
+   0.0
+  ],
+  "packed_extra_portal": [
+   -1.0,
+   -0.9,
+   1.0,
+   0.0
+  ],
+  "ies_tex_bytes": 4096,
+  "gobo_tex_bytes": 65536,
+  "glsl_ies_gobo": true
+ }
+}

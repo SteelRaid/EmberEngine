@@ -42,7 +42,18 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def load_upstream():
-    """Extract upstream ashen_core from git HEAD as ashen_upstream."""
+    """Extract upstream ashen_core from git HEAD as ashen_upstream.
+
+    If moderngl is not installed, a stub module is registered first:
+    importing the package pulls in renderer.py, but the geometry /
+    packing / scene-load paths benchmarked without a GL context never
+    call into moderngl. Render benchmarks still need the real thing.
+    """
+    try:
+        import moderngl  # noqa: F401
+    except ImportError:
+        import types
+        sys.modules.setdefault("moderngl", types.ModuleType("moderngl"))
     tmp = Path(tempfile.mkdtemp(prefix="ashen-upstream-"))
     archive = subprocess.run(
         ["git", "archive", "HEAD", "Ashen Core/src/ashen_core"],

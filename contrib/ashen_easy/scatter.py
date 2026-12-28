@@ -65,7 +65,7 @@ __all__ = [
     "SCATTER_PRESETS", "DISTRIBUTIONS", "cheat_sheet",
 ]
 
-DISTRIBUTIONS = ("rect", "disc", "ring", "line")
+DISTRIBUTIONS = ("rect", "disc", "ring", "line", "grid")
 SCATTER_PRESETS = {
     "forest": "pine/oak/birch trees with a centre clearing",
     "rocks": "flattened granite/basalt/sandstone boulders, tilted and sunk",
@@ -583,7 +583,8 @@ def _avoid_zones(avoid):
 def scatter_points(count=None, *, density=None, size=(20.0, 20.0), shape="rect",
                    center=(0, 0, 0), seed=0, min_distance=0.0, avoid=(),
                    mask=None, height=0.0, radius=None, inner_radius=0.0,
-                   attempts=None, on_shortfall="error"):
+                   attempts=None, on_shortfall="error", spacing=None,
+                   jitter=0.0):
     """Distribute Points on Faces, lite: seeded points on a ground shape.
 
     Give ``count`` or ``density`` (points per m^2).  ``shape`` is 'rect'
@@ -626,7 +627,7 @@ def scatter_points(count=None, *, density=None, size=(20.0, 20.0), shape="rect",
                            f"than radius ({outer_r}). Example: radius=10, "
                            "inner_radius=6.")
     area = {"rect": width * depth, "line": width * max(depth, 0.0),
-            "disc": math.pi * outer_r ** 2,
+            "grid": width * depth, "disc": math.pi * outer_r ** 2,
             "ring": math.pi * (outer_r ** 2 - inner_r ** 2)}[shape_key]
     if count is None and density is None:
         raise ScatterError("scatter_points needs count or density. Example: "
@@ -647,6 +648,30 @@ def scatter_points(count=None, *, density=None, size=(20.0, 20.0), shape="rect",
                            "mask=clearing_mask(radius=4).")
     if not callable(height):
         height = _num(height, "height", "height=0 or height=lambda x, y: ...")
+    if shape_key == "grid":
+        jitter = _num(jitter, "jitter", "jitter=0.3", lo=0)
+        cols = max(1, math.ceil(math.sqrt(count * width / depth))) if count else 1
+        rows = max(1, math.ceil(count / cols)) if count else 1
+        sp = spacing if spacing is not None else (
+            width / max(cols - 1, 1), depth / max(rows - 1, 1))
+        cloud = grid_points(rows=rows, cols=cols, spacing=sp,
+                            center=(cx, cy, cz), jitter=jitter, seed=seed)
+        pos = list(cloud.positions[:count])
+        if mask is not None:
+            rng_g = _rng(seed)
+            pos = [q for q in pos if rng_g.random() <= min(1.0, max(0.0, float(mask(q[0], q[1]))))]
+            if len(pos) < count and on_shortfall == "error":
+                raise ScatterError(f"Only {len(pos)} of {count} grid points pass mask; loosen mask or on_shortfall='return'.")
+        if avoid and any(math.hypot(q[0]-zx, q[1]-zy) < zr for q in pos for zx, zy, zr in zones):
+            pos = [q for q in pos if not any(math.hypot(q[0]-zx, q[1]-zy) < zr for zx, zy, zr in zones)]
+            if len(pos) < count and on_shortfall == "error":
+                raise ScatterError(f"Only {len(pos)} of {count} grid points outside avoid zones; shrink avoid or on_shortfall='return'.")
+        pos = [(x, y, cz + (height(x, y) if callable(height) else height)) for x, y, _ in pos]
+        rng_g = _rng(seed)
+        return PointCloud(pos, {"id": list(range(len(pos))),
+            "random": [rng_g.random() for _ in pos],
+            "u": [(q[0]-cx)/width+0.5 if width else 0.5 for q in pos],
+            "v": [(q[1]-cy)/depth+0.5 if depth else 0.5 for q in pos]}, seed=_seed(seed))
     rng = _rng(seed)
     if attempts is None:
         attempts = max(1000, count * 300)
@@ -1951,3 +1976,111 @@ __all__ += ["halton_points", "hex_points", "spiral_points",
             "nearest_distance_attribute", "density_attribute",
             "smooth_attribute", "checker_mask", "stripe_mask",
             "polygon_mask", "path_distance_attribute", "breadth_selftest"]
+
+
+# ---- wave25: terrain masks + particle instancing -------------------------
+def slope_mask(height_fn, max_slope_degrees=30.0, min_slope_degrees=0.0,
+               softness_degrees=5.0, epsilon=0.05):
+    """mask(x,y)->0..1 keeping terrain whose slope is in [min,max] degrees.
+
+    Slope from the numeric gradient of ``height_fn(x,y)->z``; soft edges
+    fade over ``softness_degrees`` so density thins, not cliffs.
+    Use: scatter_points(..., height=terrain, mask=slope_mask(terrain, 25))
+    """
+    if not callable(height_fn):
+        raise ScatterError(f"slope_mask needs height_fn(x,y)->z, got {height_fn!r}.")
+    lo = _num(min_slope_degrees, "min_slope_degrees", "min_slope_degrees=0", lo=0)
+    hi = _num(max_slope_degrees, "max_slope_degrees", "max_slope_degrees=30", lo=0)
+    if hi < lo:
+        raise ScatterError(f"max_slope_degrees {hi} < min {lo}; swap them.")
+    soft = max(_num(softness_degrees, "softness_degrees", "softness_degrees=5", lo=0), 1e-6)
+    eps = _num(epsilon, "epsilon", "epsilon=0.05", lo=0, strict_lo=True)
+    def mask(x, y):
+        gx = (height_fn(x + eps, y) - height_fn(x - eps, y)) / (2 * eps)
+        gy = (height_fn(x, y + eps) - height_fn(x, y - eps)) / (2 * eps)
+        deg = math.degrees(math.atan(math.hypot(gx, gy)))
+        return _smoothstep(lo - soft, lo + soft, deg) * (1.0 - _smoothstep(hi - soft, hi + soft, deg)) if lo > 0 else 1.0 - _smoothstep(hi - soft, hi + soft, deg)
+    mask.slope_degrees = lambda x, y: math.degrees(math.atan(math.hypot(
+        (height_fn(x + eps, y) - height_fn(x - eps, y)) / (2 * eps),
+        (height_fn(x, y + eps) - height_fn(x, y - eps)) / (2 * eps))))
+    return mask
+
+
+def height_mask(height_fn, low=None, high=None, softness=0.5):
+    """mask(x,y)->0..1 keeping terrain height within [low, high]."""
+    if not callable(height_fn):
+        raise ScatterError(f"height_mask needs height_fn(x,y)->z, got {height_fn!r}.")
+    soft = max(_num(softness, "softness", "softness=0.5", lo=0), 1e-6)
+    def mask(x, y):
+        z = float(height_fn(x, y)); w = 1.0
+        if low is not None:
+            w *= _smoothstep(low - soft, low + soft, z)
+        if high is not None:
+            w *= 1.0 - _smoothstep(high - soft, high + soft, z)
+        return w
+    return mask
+
+
+def instance_on_particles(particles, variants=None, seed=0,
+                          color_stops=((0.0, "#ffffff"), (0.5, "#ffb347"), (1.0, "#555555")),
+                          scale_by_age=(1.0, 0.4)):
+    """Instance on particle points with age/scale/color attributes wired.
+
+    ``particles``: dicts/objects with position (or pos), age, lifetime
+    (or age_frac), optional scale/velocity. Age fraction drives the
+    ``color`` ramp attribute and ``scale`` attribute, both consumed by
+    instance_on_points/to_items (per-instance colour + size), and age/
+    age_frac/velocity ride on each instance. Realize via .to_items()/
+    .add_to_easy()/.add_to_scene() like any InstanceSet.
+    """
+    pos, ages, fracs, scales, vels = [], [], [], [], []
+    for i, p in enumerate(particles):
+        get = (lambda k, d=None: p.get(k, d)) if isinstance(p, dict) else (lambda k, d=None: getattr(p, k, d))
+        xyz = get("position", get("pos"))
+        if xyz is None:
+            raise ScatterError(f"particle {i} has no position; give {{'position':(x,y,z),'age':0.2,'lifetime':1}}.")
+        age = float(get("age", 0.0)); life = float(get("lifetime", get("life", 1.0)) or 1.0)
+        frac = get("age_frac")
+        frac = min(1.0, max(0.0, float(frac))) if frac is not None else min(1.0, max(0.0, age / life if life > 0 else 1.0))
+        base = float(get("scale", 1.0))
+        s0, s1 = scale_by_age
+        pos.append(PointCloud._pos(xyz)); ages.append(age); fracs.append(frac)
+        scales.append(base * (s0 + (s1 - s0) * frac))
+        v = get("velocity", (0, 0, 0)); vels.append(tuple(float(c) for c in v))
+    cloud = PointCloud(pos, {"age": ages, "age_frac": fracs, "scale": scales,
+                             "velocity": vels, "id": list(range(len(pos)))})
+    if color_stops:
+        cloud = color_ramp_attribute(cloud, "age_frac", list(color_stops), out="color")
+    return instance_on_points(cloud, variants=variants, seed=seed, rotation_z=0.0)
+
+
+def trail_ribbons(trails, width=0.05, up=(0, 0, 1)):
+    """Particle trails -> ribbon mesh dict {vertices, faces, widths}.
+
+    Each trail is a point list (oldest..newest); width tapers to 0 at
+    the tail. Side vector = normalize(cross(direction, up)) with a
+    fallback axis for vertical trails, so ribbons never degenerate.
+    """
+    w = _num(width, "trail width", "width=0.05", lo=0, strict_lo=True)
+    verts, faces = [], []
+    for trail in trails:
+        pts = [PointCloud._pos(q) for q in trail]
+        if len(pts) < 2:
+            continue
+        base = len(verts)
+        for i, q in enumerate(pts):
+            a = pts[max(i - 1, 0)]; b = pts[min(i + 1, len(pts) - 1)]
+            d = tuple(b[k] - a[k] for k in range(3))
+            side = (d[1]*up[2]-d[2]*up[1], d[2]*up[0]-d[0]*up[2], d[0]*up[1]-d[1]*up[0])
+            n = math.sqrt(sum(c*c for c in side))
+            if n < 1e-9:
+                side, n = (1.0, 0.0, 0.0), 1.0
+            taper = w * (i / (len(pts) - 1)) if len(pts) > 1 else w
+            verts.append(tuple(q[k] + side[k]/n*taper/2 for k in range(3)))
+            verts.append(tuple(q[k] - side[k]/n*taper/2 for k in range(3)))
+        for i in range(len(pts) - 1):
+            faces.append((base+2*i, base+2*i+1, base+2*i+3, base+2*i+2))
+    return {"vertices": verts, "faces": faces, "trails": len(trails)}
+
+
+__all__ += ["slope_mask", "height_mask", "instance_on_particles", "trail_ribbons"]

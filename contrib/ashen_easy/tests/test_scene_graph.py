@@ -18,6 +18,7 @@ from ashen_easy import (  # noqa: E402
     plane_mesh, sphere_mesh,
 )
 from ashen_easy.scene_graph import ROOT_COLLECTION  # noqa: E402
+from ashen_easy.scene_easy import DuplicateNameWarning  # noqa: E402
 
 
 def close(a, b, tol=1e-6):
@@ -28,7 +29,8 @@ class TestNamedObjectsHierarchy(unittest.TestCase):
     def test_add_named_and_auto_unique(self):
         g = SceneGraph()
         a = g.add_box("Cube")
-        b = g.add_box("Cube")
+        with self.assertWarns(DuplicateNameWarning):  # wave25: never silent
+            b = g.add_box("Cube")
         self.assertEqual((a.name, b.name), ("Cube", "Cube.001"))
         self.assertIn("Cube.001", g)
         self.assertEqual(len(g), 2)

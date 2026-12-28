@@ -1,0 +1,120 @@
+{
+ "wave": 25,
+ "area": "1 Scene & Objects",
+ "baseline_breadth": 740,
+ "candidate_rows": 6,
+ "rows": {
+  "ground_auto_added": {
+   "make_scene_objects": 2,
+   "make_scene_ground_auto_added": true,
+   "explicit_ground_auto": false,
+   "no_ground_objects": 1,
+   "graph_objects": 8,
+   "graph_ground_auto_added": true
+  },
+  "duplicate_name_warning": {
+   "second_add_name": "Hero.001",
+   "duplicate_explicit_name": "Hero.002",
+   "warnings": [
+    "DuplicateNameWarning: duplicate object name 'Hero': already in use, renamed to 'Hero.001' (Blender-style .001 suffix). Rename one of them if that was not intended.",
+    "DuplicateNameWarning: duplicate object name 'Hero': already in use, renamed to 'Hero.002' (Blender-style .001 suffix). Rename one of them if that was not intended."
+   ],
+   "objects": [
+    "Hero",
+    "Hero.001",
+    "Hero.002"
+   ]
+  },
+  "delete_and_duplicate": {
+   "before_delete": [
+    "Hero",
+    "Hero.001",
+    "Hero.002",
+    "Temp"
+   ],
+   "after_delete": [
+    "Hero",
+    "Hero.001",
+    "Hero.002"
+   ],
+   "duplicate_linked_mesh_shared": true
+  },
+  "origin_pivot": {
+   "hinge_world": [
+    2.5,
+    1.0,
+    0.0
+   ],
+   "hinge_at_origin": true
+  },
+  "apply_transform_bake": {
+   "transform_after": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     1.0,
+     1.0,
+     1.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "bounds_preserved": true
+  },
+  "nonuniform_scale_normals": {
+   "world_face_normal": [
+    0.3162,
+    -0.9487,
+    0.0
+   ],
+   "renderer_normal": [
+    0.3162,
+    -0.9487,
+    0.0
+   ],
+   "expected_inverse_transpose": [
+    0.3162,
+    -0.9487,
+    0.0
+   ]
+  }
+ },
+ "checks": {
+  "ground_auto_added": true,
+  "duplicate_name_warning": true,
+  "delete_and_duplicate": true,
+  "origin_pivot": true,
+  "apply_transform_bake": true,
+  "nonuniform_scale_normals": true,
+  "render_not_blank": true
+ },
+ "checks_all_true": true,
+ "render": {
+  "size": [
+   640,
+   360
+  ],
+  "contact_sheet": [
+   640,
+   480
+  ],
+  "triangles_drawn": 180,
+  "unique_colours": 25,
+  "method": "CPU z-buffer Lambert of real build_core triangles/normals; GL unavailable (moderngl missing), not claimed"
+ },
+ "contact_sheet": "proof/wave25_scene_contact.png",
+ "seconds": 0.789,
+ "heavy_render": false,
+ "github_push": false
+}

@@ -808,6 +808,8 @@ class AreaLight(_Base):
 
     def irradiance_at(self, point=(0, 0, 0), normal=None):
         """Lambertian emitter approximation: power*cos(emit)*cos(receive)/(pi d^2)."""
+        if self.is_portal:
+            return (0.0, 0.0, 0.0)  # portal guides env sampling, no emit
         point = _vec(point, "point")
         to_point = _sub(point, self.position)
         d = _len(to_point)

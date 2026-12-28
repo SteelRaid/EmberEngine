@@ -1,0 +1,57 @@
+{
+ "checks": {
+  "occlusion_hides_behind": true,
+  "occlusion_partial_kept": true,
+  "select_instances_occlusion_stage": true,
+  "lod_levels": true,
+  "lod_hysteresis_no_flicker": true,
+  "lod_groups_after_occlusion": true,
+  "lod_field_all_levels": true,
+  "height_terrain_followed": true,
+  "slope_mask_keeps_gentle": true,
+  "height_mask": true,
+  "noise_mask_density_attr": true,
+  "color_per_instance": true,
+  "scale_attribute_wired": true,
+  "grid_distribution_spacing": true,
+  "grid_jitter": true,
+  "with_attribute_scalar_list_fn": true,
+  "filter_attribute": true,
+  "random_noise_remap_attrs": true,
+  "join_transform_roundtrip": true,
+  "shortfall_raises": true,
+  "instance_errors_explain": true,
+  "custom_attribute_set_get": true,
+  "custom_attribute_input_untouched": true,
+  "custom_attribute_drives_materials": true,
+  "custom_attribute_survives_transform": true,
+  "particle_instance_age_color_scale": true,
+  "trail_ribbons": true,
+  "forest_rocks_counts": true,
+  "rock_color_variation": true,
+  "preset_names_cheat_sheet": true
+ },
+ "passed": 30,
+ "total": 30,
+ "timing": {
+  "lod_100k_ms": 6.6,
+  "occlusion_20k_x_64occluders_ms": 27.4,
+  "occlusion_kept": 12914,
+  "scatter_instance_10k_ms": 140.5
+ },
+ "occlusion_keep": [
+  true,
+  false,
+  true,
+  true,
+  false
+ ],
+ "lod_hist": {
+  "0": 10,
+  "1": 48,
+  "2": 129,
+  "3": 113
+ },
+ "instances": 160,
+ "distinct_instance_colors": 145
+}

@@ -1,0 +1,50 @@
+{
+ "vdb_grids": true,
+ "vdb_temp_max_k": 1400.0,
+ "vdb_temp_background_k": 293.1499938964844,
+ "vdb_roundtrip_res_size_origin": true,
+ "transform_voxel000_world": [
+  -0.875,
+  -0.4375,
+  0.125
+ ],
+ "transform_inverse_err": 0.0,
+ "external_hint": "Blosc-compressed .vdb; external lib hint: install pyopenvdb (`pip install pyopenvdb`, or your distro/conda OpenVDB package) or open/re-export the file in Blender/Houdini (zip or no compression, Tree_*_5_4_3 grids); this module never fakes an unsupported grid",
+ "external_hint_names_pyopenvdb": true,
+ "boolean_sums": {
+  "union": 257.855,
+  "intersection": 24.784,
+  "difference": 116.525,
+  "xor": 233.071
+ },
+ "boolean_union_plus_inter_eq_a_plus_b": true,
+ "mc_sphere": {
+  "vertices": 1170,
+  "faces": 2336,
+  "volume": 4.119937041986687,
+  "exact_volume": 4.1887902047863905,
+  "volume_err_pct": 1.6437481810625683,
+  "area": 12.457700796128764,
+  "exact_area": 12.566370614359172,
+  "watertight": true,
+  "bbox": [
+   [
+    -0.9929833904899843,
+    -0.9929833904899843,
+    -0.9929833904899843
+   ],
+   [
+    0.9929833904899836,
+    0.9929833904899836,
+    0.9929833904899836
+   ]
+  ],
+  "smooth_volume": 4.127129534653733,
+  "smooth_watertight": true
+ },
+ "mc_carved": {
+  "faces": 448,
+  "volume": 0.1488990900033451,
+  "watertight": true
+ }
+}

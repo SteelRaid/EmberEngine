@@ -7,13 +7,19 @@ loudly instead of winning.
 
     python3 benchmark_rust.py            # table + proof/rust_benchmark.json
     python3 benchmark_rust.py --worker 3 # internal: one side, JSON out
+    python3 benchmark_rust.py --matrix   # wave25 small ABBA-median matrix:
+        pathtrace step, cloth/liquid/particles, scatter, formats IO,
+        image ops (no Rust kernel -> named, ratio None, never faked)
 """
 from __future__ import annotations
 
 import json
+import math
 import os
+import statistics
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -165,8 +171,231 @@ def main():
     print(f"wrote {proof}")
 
 
+# ------------------------------------------------- wave25 small matrix
+def _abba(name, py_fn, rust_fn, tol=1e-6, rounds=3, owner=None,
+          gated=False):
+    """ABBA interleaving (py,rust,rust,py per round), median ratio.
+    Each fn returns a float checksum; mismatch beyond tol fails loud.
+    rust_fn=None -> no Rust kernel exists: python timed, ratio None."""
+    py_chk = py_fn()
+    if rust_fn is None:
+        times = []
+        for _ in range(rounds * 2):
+            t = time.perf_counter(); py_fn()
+            times.append((time.perf_counter() - t) * 1e3)
+        med = statistics.median(times)
+        print(f"{name:38s} py {med:9.2f}ms  rust     none  "
+              f"  n/a   owner={owner}")
+        return {"op": name, "python_ms_median": round(med, 3),
+                "rust_ms_median": None, "ratio_median": None,
+                "checksum_py": py_chk, "checksum_rust": None,
+                "owner_no_rust": owner, "samples_per_side": len(times)}
+    rs_chk = rust_fn()
+    diff = abs(py_chk - rs_chk)
+    assert diff <= tol * max(1.0, abs(py_chk)), \
+        f"{name}: checksum py={py_chk} rust={rs_chk} diff={diff}"
+    py_t, rs_t = [], []
+    for _ in range(rounds):
+        for fn, acc in ((py_fn, py_t), (rust_fn, rs_t),
+                        (rust_fn, rs_t), (py_fn, py_t)):
+            t = time.perf_counter(); fn()
+            acc.append((time.perf_counter() - t) * 1e3)
+    pm, rm = statistics.median(py_t), statistics.median(rs_t)
+    print(f"{name:38s} py {pm:9.2f}ms  rust {rm:8.2f}ms  "
+          f"{pm / rm:7.2f}x  chkdiff={diff:.3g}")
+    return {"op": name, "python_ms_median": round(pm, 3),
+            "rust_ms_median": round(rm, 3),
+            "ratio_median": round(pm / rm, 3),
+            "python_ms_min": round(min(py_t), 3),
+            "rust_ms_min": round(min(rs_t), 3),
+            "checksum_py": py_chk, "checksum_rust": rs_chk,
+            "checksum_diff": diff, "samples_per_side": len(py_t),
+            "gated_to_python": gated}
+
+
+def matrix(rounds=3):
+    """Small Rust-vs-Python matrix (LIGHT: seconds, not minutes).
+    Python side = same public API with the Rust bridge forced off
+    in-process; checksums compared before any ratio is trusted."""
+    sys.path.insert(0, str(HERE))
+    import cloth
+    import compositor
+    import formats as F
+    import liquid
+    import pathtrace as pt
+    import physics
+    import rust_accel
+    import rust_scatter
+    import scatter
+
+    assert rust_accel.available(), "rust_accel core not loaded"
+    rows = []
+    real = {k: getattr(rust_accel, k) for k in
+            ("cloth_step", "physics_step", "sph_step", "flip_step")}
+
+    def py_sim(fn):
+        def run():
+            rust_accel.cloth_step = lambda *a: None
+            rust_accel.physics_step = lambda *a: None
+            rust_accel.sph_step = lambda *a: False
+            rust_accel.flip_step = lambda *a: None
+            try:
+                return fn()
+            finally:
+                for k, v in real.items():
+                    setattr(rust_accel, k, v)
+        return run
+
+    def chk(positions):
+        return float(sum(p[0] + 2 * p[1] + 3 * p[2] for p in positions))
+
+    # pathtrace step (one small render; rust threads=1 = fair vs py)
+    scene = pt.Scene(
+        spheres=[pt.Sphere((0, 0, 1), 1, pt.Material("#b03a2e",
+                                                      roughness=0.4)),
+                 pt.Sphere((1.6, 0.6, 0.5), 0.5,
+                           pt.Material("#2e6f8e", roughness=0.6)),
+                 pt.Sphere((-1.4, 1.2, 2.2), 0.25,
+                           pt.Material("#ffffff", emission=(6, 5, 4)))],
+        planes=[pt.Plane((0, 0, 0), (0, 0, 1),
+                         pt.Material("#d8d2c4", roughness=0.9))])
+    cam = pt.Camera(eye=(3.5, -4.5, 2.2), target=(0, 0, 0.8))
+
+    def pt_render(backend):
+        img = pt.render(scene, cam, width=48, height=27, spp=2,
+                        max_depth=2, seed=3, backend=backend, threads=1)
+        assert img.backend == backend, (backend, img.backend)
+        return float(sum(sum(px) for px in img.pixels))
+    rows.append(_abba("pathtrace render 48x27 spp2 d2",
+                      lambda: pt_render("python"),
+                      lambda: pt_render("rust"),
+                      tol=5e-2, rounds=rounds))
+
+    # cloth / particles(physics) / liquid, via rust_accel
+    def cloth_run():
+        f = cloth.flag(cols=25, rows=15)
+        for _ in range(6):
+            f.step(1 / 24, substeps=10)
+        return chk(f.positions)
+    rows.append(_abba("cloth flag 25x15 6f x10sub",
+                      py_sim(cloth_run), cloth_run, rounds=rounds))
+
+    def cloth_small():
+        f = cloth.flag(cols=9, rows=7)
+        for _ in range(6):
+            f.step(1 / 24, substeps=2)
+        return chk(f.positions)
+    rows.append(_abba("cloth small 9x7 6f x2sub",
+                      py_sim(cloth_small), cloth_small, rounds=rounds))
+
+    def phys_run(n, steps):
+        w = physics.World()
+        for i in range(n):
+            w.ball(((i % 10) * 0.9 - 4, (i // 10 % 6) * 0.9 - 2,
+                    1 + (i // 60) * 1.1), radius=0.4, velocity=(0.1, 0, 0))
+        for _ in range(steps):
+            w.step(1 / 60)
+        return chk([b.position for b in w.bodies])
+    rows.append(_abba("particles physics 120 balls x30",
+                      py_sim(lambda: phys_run(120, 30)),
+                      lambda: phys_run(120, 30), rounds=rounds))
+    rows.append(_abba("particles physics 3 balls x60",
+                      py_sim(lambda: phys_run(3, 60)),
+                      lambda: phys_run(3, 60), rounds=max(rounds, 9), gated=True))
+    # was 0.70x before the rust_accel tiny-world gate (wave25)
+    rows.append(_abba("particles physics 1 ball x60 (gated)",
+                      py_sim(lambda: phys_run(1, 60)),
+                      lambda: phys_run(1, 60), rounds=max(rounds, 9), gated=True))
+
+    def liquid_run(method):
+        s = liquid.Liquid(method=method, size=(1.0, 0.7, 0.9), seed=3)
+        if method == "sph":
+            s.fill_box((0.05, 0.05, 0.05), (0.5, 0.6, 0.55),
+                       spacing=0.06)
+        else:
+            s.fill_box((0.05, 0.05, 0.05), (0.5, 0.6, 0.55))
+        for _ in range(3):
+            s.step(1 / 24)
+        return chk(s.positions())
+    for method in ("sph", "flip"):
+        rows.append(_abba(f"liquid {method} 3f",
+                          py_sim(lambda m=method: liquid_run(m)),
+                          lambda m=method: liquid_run(m),
+                          tol=2e-2, rounds=rounds))
+
+    # scatter (rust_scatter bridge; py = available() forced False)
+    def scatter_run(count, **kw):
+        cloud = scatter.scatter_points(count, size=(60, 40), seed=7, **kw)
+        return chk(cloud.positions)
+
+    def py_scatter(count, **kw):
+        def run():
+            orig = rust_scatter.available
+            rust_scatter.available = lambda: False
+            try:
+                return scatter_run(count, **kw)
+            finally:
+                rust_scatter.available = orig
+        return run
+    assert rust_scatter.available(), "rust_scatter not loaded"
+    rows.append(_abba("scatter 20000 rect",
+                      py_scatter(20000), lambda: scatter_run(20000),
+                      rounds=rounds))
+    rows.append(_abba("scatter 2000 min_dist=0.8",
+                      py_scatter(2000, min_distance=0.8),
+                      lambda: scatter_run(2000, min_distance=0.8),
+                      rounds=rounds))
+
+    # formats IO (wave16 binary STL + wave21 OBJ bridges)
+    n = 80
+    verts = [(i / n, j / n, math.sin(i * .1) * math.cos(j * .1))
+             for j in range(n) for i in range(n)]
+    faces = []
+    for j in range(n - 1):
+        for i in range(n - 1):
+            a = j * n + i
+            faces += [(a, a + 1, a + n), (a + 1, a + n + 1, a + n)]
+    model = F.Model(verts, faces, name="grid")
+    model.normals = model.computed_normals()
+    model.uvs = [(x, y) for x, y, _ in verts]
+    with tempfile.TemporaryDirectory() as td:
+        for ext in ("obj", "stl"):
+            path = Path(td) / f"g.{ext}"
+
+            def fmt_run(ext=ext, path=path, rust=True):
+                F._WAVE16_RUST = None if rust else False
+                F._WAVE21_RUST = None if rust else False
+                try:
+                    F.save_model(model, path)
+                    m = F.load_model(path)
+                finally:
+                    F._WAVE16_RUST = F._WAVE21_RUST = None
+                return chk(m.vertices) + len(m.faces)
+            rows.append(_abba(f"formats {ext} save+load {len(faces)}f",
+                              lambda e=ext, p=path: fmt_run(e, p, False),
+                              lambda e=ext, p=path: fmt_run(e, p, True),
+                              tol=1e-4, rounds=rounds))
+
+    # image ops: NO Rust kernel in compositor/denoiser (numpy/python
+    # only) -- timed python side, ratio None, owner named for wiring.
+    import numpy as np
+    img = np.random.default_rng(1).random((256, 256, 3))
+    rows.append(_abba("image blur 256x256 sigma2 (numpy)",
+                      lambda: float(compositor._blur(img, 2.0).sum()),
+                      None, rounds=rounds,
+                      owner="compositor.py:_blur (no Rust kernel)"))
+    rows.append(_abba("image resize 256->128 bilinear",
+                      lambda: float(np.asarray(compositor.resize(
+                          img.tolist(), 128, 128)).sum()),
+                      None, rounds=rounds,
+                      owner="compositor.py:resize (no Rust kernel)"))
+    return rows
+
+
 if __name__ == "__main__":
     if len(sys.argv) > 2 and sys.argv[1] == "--worker":
         _worker(int(sys.argv[2]))
+    elif len(sys.argv) > 1 and sys.argv[1] == "--matrix":
+        print(json.dumps(matrix(), indent=2))
     else:
         main()

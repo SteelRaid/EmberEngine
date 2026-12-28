@@ -494,6 +494,16 @@ class Material:
     volume_blackbody_tint: object = (1.0, 1.0, 1.0)
     volume_temperature: float = 1000.0
     shader_graph: object = None   # materials.MaterialNodeGraph (per-hit)
+    # wave25 BSDF-library wiring (opt-in; defaults = legacy estimator,
+    # bit-identical Rust parity): diffuse_model lambert|burley|oren_nayar,
+    # specular_model legacy (jittered mirror) | ggx_vndf (Heitz VNDF
+    # sample/pdf + Smith G). conductor_eta/k = complex IOR (exact
+    # conductor_fresnel instead of Schlick), e.g. gold eta=(0.17,0.35,1.5)
+    # k=(3.1,2.4,1.9). Non-default models render on the Python loop.
+    diffuse_model: str = "lambert"
+    specular_model: str = "legacy"
+    conductor_eta: object = None
+    conductor_k: object = None
 
     @classmethod
     def glass(cls, tint=(1.0, 1.0, 1.0), *, ior=1.5, roughness=0.0,
@@ -612,6 +622,25 @@ class Material:
                              f"got {self.volume_temperature!r}.")
         object.__setattr__(self, "volume_temperature",
                            float(self.volume_temperature))
+        for _name, _choices in (("diffuse_model",
+                                 ("lambert", "burley", "oren_nayar")),
+                                ("specular_model", ("legacy", "ggx_vndf"))):
+            _v = str(getattr(self, _name)).lower()
+            if _v not in _choices:
+                raise ValueError(f"{_name} must be one of {_choices}, "
+                                 f"got {getattr(self, _name)!r}.")
+            object.__setattr__(self, _name, _v)
+        if (self.conductor_eta is None) != (self.conductor_k is None):
+            raise ValueError("conductor_eta and conductor_k go together "
+                             "(complex IOR), e.g. gold eta=(0.17,0.35,1.5) "
+                             "k=(3.1,2.4,1.9).")
+        if self.conductor_eta is not None:
+            for _name in ("conductor_eta", "conductor_k"):
+                _v = _vec3(getattr(self, _name), _name,
+                           f"{_name}=(0.17, 0.35, 1.5)")
+                if any(c < 0.0 for c in _v):
+                    raise ValueError(f"{_name} channels must be >= 0.")
+                object.__setattr__(self, _name, _v)
         if self.shader_graph is not None and not (
                 hasattr(self.shader_graph, "evaluate_surface")
                 or hasattr(self.shader_graph, "compile")):
@@ -1709,6 +1738,112 @@ class Medium:
 _BVH_UNSET = object()  # lazy Scene.bvh sentinel
 
 
+@dataclass(frozen=True)
+class LightPortal:
+    """Cycles-style light portal: rectangle guiding sky/environment
+    sampling (window/door opening). ``normal`` points INTO the scene
+    (direction portal light travels); width/height in metres along the
+    tangent frame. Portal NEE samples a uniform point on the rect,
+    shadow-tests to it, and evaluates sky radiance in that direction;
+    diffuse-bounce sky misses are then suppressed (portal technique
+    owns that integral, no double count). Python loop only."""
+    center: tuple = (0.0, 0.0, 1.0)
+    normal: tuple = (0.0, 1.0, 0.0)
+    width: float = 1.0
+    height: float = 1.0
+    strength: float = 1.0
+
+    def __post_init__(self):
+        object.__setattr__(self, "center",
+                           _vec3(self.center, "portal center",
+                                 "center=(0, -2, 1)"))
+        object.__setattr__(self, "normal",
+                           _norm(_vec3(self.normal, "portal normal",
+                                       "normal=(0, 1, 0)")))
+        for name in ("width", "height", "strength"):
+            v = getattr(self, name)
+            if not isinstance(v, (int, float)) or isinstance(v, bool) \
+                    or not math.isfinite(v) or v <= 0:
+                raise ValueError(f"LightPortal {name} must be > 0, "
+                                 f"got {v!r}.")
+            object.__setattr__(self, name, float(v))
+
+    @property
+    def area(self):
+        return self.width * self.height
+
+    def sample_point(self, rng):
+        t, b = _basis(self.normal)
+        return _add(self.center,
+                    _add(_mul(t, (rng.random() - 0.5) * self.width),
+                         _mul(b, (rng.random() - 0.5) * self.height)))
+
+
+def _diffuse_factor(mat, normal, view, light_dir, roughness):
+    """BSDF-library diffuse factor vs Lambert (1.0 = Lambert).
+    burley_diffuse / oren_nayar from the library below, evaluated for
+    the actual view/light pair; lambert returns exactly 1."""
+    if mat.diffuse_model == "lambert":
+        return 1.0
+    cos_i = max(0.0, _dot(normal, light_dir))
+    cos_o = max(0.0, _dot(normal, view))
+    if cos_i <= 0.0 or cos_o <= 0.0:
+        return 1.0
+    if mat.diffuse_model == "burley":
+        half = _norm(_add(view, light_dir))
+        # Cap: Burley/Oren factors blow up at double-grazing (fireflies
+        # at proof spp); 2.0 keeps retro-reflection, bounds energy.
+        return min(2.0, burley_diffuse(
+            cos_i, cos_o, max(0.0, _dot(half, light_dir)), roughness))
+    t, b = _basis(normal)
+    phi_v = math.atan2(_dot(view, b), _dot(view, t))
+    phi_l = math.atan2(_dot(light_dir, b), _dot(light_dir, t))
+    return min(2.0, oren_nayar(cos_i, cos_o, phi_l - phi_v,
+                               roughness))
+
+
+def _thin_film_factor(mat, cos_view):
+    """thin_film_rgb library tint as a multiplier (identity at 0).
+    Same curve the inline code used: 1 + (rgb*1.6 - 0.8) * thin_film."""
+    if mat.thin_film <= 0.0:
+        return (1.0, 1.0, 1.0)
+    rgb = thin_film_rgb(cos_view, mat.thin_film_thickness_nm, 1.3)
+    return tuple(1.0 + (c * 1.6 - 0.8) * mat.thin_film for c in rgb)
+
+
+def _fresnel_rgb(mat, cos_theta, f0):
+    """Exact conductor_fresnel when complex IOR is set, else Schlick."""
+    if mat.conductor_eta is not None:
+        return conductor_fresnel(cos_theta, mat.conductor_eta,
+                                 mat.conductor_k)
+    return fresnel_schlick(cos_theta, f0)
+
+
+def _portal_pdf(scene, point, direction):
+    """Solid-angle pdf of the portal technique generating ``direction``
+    from ``point`` (0 if the ray misses every portal rect). MIS partner
+    for diffuse-bounce sky misses."""
+    powers = [pt.area * pt.strength for pt in scene.light_portals]
+    total = sum(powers)
+    if total <= 0:
+        return 0.0
+    for portal, power in zip(scene.light_portals, powers):
+        denom = _dot(direction, portal.normal)
+        if denom >= -1e-9:
+            continue  # ray must travel against portal normal (into it)
+        t = _dot(_sub(portal.center, point), portal.normal) / denom
+        if t <= _EPS:
+            continue
+        hit_p = _add(point, _mul(direction, t))
+        rel = _sub(hit_p, portal.center)
+        tan, bit = _basis(portal.normal)
+        if abs(_dot(rel, tan)) <= portal.width / 2.0 \
+                and abs(_dot(rel, bit)) <= portal.height / 2.0:
+            cos_portal = -denom
+            return (power / total) * t * t / (portal.area * cos_portal)
+    return 0.0
+
+
 class Scene:
     """Spheres + triangle meshes + planes + sky + one directional sun.
 
@@ -1729,7 +1864,8 @@ class Scene:
                  sun_power=2.2, sun_angle_deg=2.2, use_bvh=None,
                  environment=None, env_strength=1.0, env_rotation_deg=0.0,
                  world=None, medium=None, backend=None, light_path=None,
-                 world_strength=1.0):
+                 world_strength=1.0, ao_bounce=0.0, ao_distance=1.0,
+                 light_portals=()):
         self.spheres = tuple(spheres)
         self.planes = tuple(planes)
         self.meshes = tuple(meshes)
@@ -1798,6 +1934,30 @@ class Scene:
                              f"world_strength=0.5 halves sky/world light "
                              f"(the sun disc keeps sun_power).")
         self.world_strength = float(world_strength)
+        # wave25: Cycles AO-bounce (ao_bounce 0..1 attenuates a diffuse
+        # bounce by occlusion within ao_distance metres; 0 = off,
+        # parity) + light portals guiding sky sampling. Python loop.
+        if not isinstance(ao_bounce, (int, float)) \
+                or isinstance(ao_bounce, bool) \
+                or not math.isfinite(ao_bounce) \
+                or not 0.0 <= ao_bounce <= 1.0:
+            raise ValueError(f"ao_bounce must be within 0..1, "
+                             f"got {ao_bounce!r}. Example: ao_bounce=0.5.")
+        if not isinstance(ao_distance, (int, float)) \
+                or isinstance(ao_distance, bool) \
+                or not math.isfinite(ao_distance) or ao_distance <= 0:
+            raise ValueError(f"ao_distance must be > 0, "
+                             f"got {ao_distance!r}.")
+        self.ao_bounce = float(ao_bounce)
+        self.ao_distance = float(ao_distance)
+        portals = tuple(light_portals or ())
+        for portal in portals:
+            if not isinstance(portal, LightPortal):
+                raise ValueError(
+                    f"light_portals must be LightPortal objects, "
+                    f"got {portal!r}. Example: light_portals=["
+                    f"LightPortal(center=(0,-2,1), normal=(0,1,0))].")
+        self.light_portals = portals
         self.medium = medium
         # MIS area lights: emissive spheres, chosen ∝ emitted power
         # (area * luminance(emission)). _light_power_total normalises.
@@ -2655,6 +2815,16 @@ def _trace(scene, origin, direction, max_depth, rng, *, mis=True,
                 include_disc = prev_kind == "primary" or (
                     prev_kind == "dielectric" and caustics)
                 sky = scene.sky(direction, include_sun_disc=include_disc)
+                if prev_kind == "diffuse" and scene.light_portals \
+                        and prev_point is not None:
+                    # MIS vs portal technique: a diffuse bounce that
+                    # exits through a portal is weighted against the
+                    # portal pdf for that direction (no double count,
+                    # sky outside portals keeps full weight).
+                    _ppdf = _portal_pdf(scene, prev_point, direction)
+                    if _ppdf > 0.0:
+                        _w = mis_weight(prev_pdf or 0.0, _ppdf)
+                        sky = tuple(c * _w for c in sky)
                 for c in range(3):
                     _v = throughput[c] * sky[c]
                     radiance[c] += _v
@@ -2796,47 +2966,50 @@ def _trace(scene, origin, direction, max_depth, rng, *, mis=True,
                 if max(shadow) > 0.0:
                     half = _norm(_add(view, sun_dir)) if cos_sun > 0 else n
                     cos_nh = max(0.0, _dot(n, half))
-                    spec = ggx_distribution(cos_nh, hit.roughness) \
-                        * fresnel_schlick(max(0.0, _dot(view, half)), f0)[0] \
-                        * max(0.0, cos_sun) * 0.25 * opaque
+                    cos_vh = max(0.0, _dot(view, half))
+                    # BSDF library: anisotropic_ggx D, smith_ggx_g,
+                    # clearcoat_lobe, thin_film_rgb, conductor_fresnel,
+                    # burley/oren diffuse factor. Legacy model keeps the
+                    # old scalar estimator exactly (Rust parity).
+                    _d_ggx = ggx_distribution(cos_nh, hit.roughness)
                     if mat.anisotropy > 0.0 and cos_sun > 0.0:
-                        # Stretch highlight along a tangent frame.
-                        _helper = (0.0, 0.0, 1.0) if abs(n[2]) < 0.9 \
-                            else (1.0, 0.0, 0.0)
-                        _tan = _norm(_cross(_helper, n))
-                        _bit = _cross(n, _tan)
-                        _aspect = math.sqrt(max(0.05, 1.0 - 0.9 * mat.anisotropy))
-                        _rt = min(1.0, hit.roughness / _aspect)
-                        _rb = max(0.02, hit.roughness * _aspect)
-                        _den = ((_dot(half, _tan) / max(_rt, 0.02)) ** 2
-                                + (_dot(half, _bit) / max(_rb, 0.02)) ** 2
-                                + cos_nh * cos_nh)
-                        _aniso_d = 1.0 / (math.pi * max(_rt, 0.02)
-                                          * max(_rb, 0.02) * _den * _den)
-                        spec *= max(0.05, min(8.0, _aniso_d / max(
-                            ggx_distribution(cos_nh, hit.roughness), 1e-9)))
+                        _tan, _bit = _basis(n)
+                        _d_aniso = anisotropic_ggx(
+                            half, _tan, n, hit.roughness,
+                            min(mat.anisotropy, 0.99))
+                    else:
+                        _d_aniso = _d_ggx
+                    if mat.specular_model == "ggx_vndf" and cos_sun > 0.0:
+                        _f_rgb = _fresnel_rgb(mat, cos_vh, f0)
+                        _g = smith_ggx_g(cos_sun, max(cos_view, 1e-6),
+                                         hit.roughness)
+                        spec_rgb = tuple(
+                            min(16.0, _d_aniso * _g * _f_rgb[c]
+                                / (4.0 * max(cos_view, 1e-6))) * opaque
+                            for c in range(3))
+                    else:
+                        spec = _d_ggx * _fresnel_rgb(mat, cos_vh, f0)[0] \
+                            * max(0.0, cos_sun) * 0.25 * opaque
+                        if mat.anisotropy > 0.0 and cos_sun > 0.0:
+                            spec *= max(0.05, min(8.0, _d_aniso / max(
+                                _d_ggx, 1e-9)))
+                        spec_rgb = (spec, spec, spec)
                     coat_spec = 0.0
                     if mat.coat > 0.0 and cos_sun > 0.0:
-                        coat_spec = mat.coat * ggx_distribution(
-                            cos_nh, mat.coat_roughness) * fresnel_schlick(
-                            max(0.0, _dot(view, half)), 0.04) \
-                            * cos_sun * 0.25 * opaque
-                    film = (1.0, 1.0, 1.0)
-                    if mat.thin_film > 0.0:
-                        _sin_t = math.sqrt(max(0.0, 1.0 - cos_view ** 2)) / 1.3
-                        _cos_t = math.sqrt(max(0.0, 1.0 - _sin_t ** 2))
-                        _path = 2.0 * 1.3 * mat.thin_film_thickness_nm * _cos_t
-                        film = tuple(
-                            1.0 + ((0.5 + 0.5 * math.cos(
-                                2.0 * math.pi * _path / _wl + math.pi)) * 1.6
-                                - 0.8) * mat.thin_film
-                            for _wl in (650.0, 550.0, 450.0))
+                        # clearcoat_lobe is f; radiance term is f*cos_i.
+                        coat_spec = clearcoat_lobe(
+                            cos_nh, cos_sun, max(cos_view, 1e-6),
+                            mat.coat, mat.coat_roughness) \
+                            * cos_sun * opaque
+                    film = _thin_film_factor(mat, cos_view)
                     diffuse = (1.0 - mat.metallic) * max(0.0, cos_sun) \
-                        / math.pi * (1.0 - 0.5 * mat.subsurface) * opaque
+                        / math.pi * (1.0 - 0.5 * mat.subsurface) * opaque \
+                        * _diffuse_factor(mat, n, view, sun_dir,
+                                          hit.roughness)
                     _through = max(0.0, _dot(view, _mul(sun_dir, -1.0))) ** 3
                     _grazing = (1.0 - cos_view) ** 2
                     for c in range(3):
-                        extra = (spec + coat_spec) * film[c]
+                        extra = (spec_rgb[c] + coat_spec) * film[c]
                         sss_extra = 0.0
                         if mat.subsurface > 0.0:
                             _wrap = min(0.9, 0.55 * mat.subsurface_radius[c])
@@ -2850,13 +3023,13 @@ def _trace(scene, origin, direction, max_depth, rng, *, mis=True,
                                 ) / math.pi * 2.2
                             extra += sss_extra
                         if mat.sheen > 0.0 and cos_sun > 0.0:
-                            _sin_nh = math.sqrt(max(0.0, 1.0 - cos_nh ** 2))
-                            _r = max(mat.sheen_roughness, 0.05)
-                            _charlie = (2.0 + 1.0 / _r) * _sin_nh ** (1.0 / _r) \
-                                / (2.0 * math.pi)
+                            # sheen_lobe library factor (Disney retro-
+                            # reflection), roughness widens via grazing.
                             extra += opaque * min(
-                                2.0, mat.sheen * mat.sheen_color[c]
-                                * _charlie * cos_sun * (0.25 + _grazing))
+                                2.0, sheen_lobe(cos_vh, mat.sheen)
+                                * mat.sheen_color[c] * cos_sun
+                                * (0.25 + _grazing)
+                                / max(mat.sheen_roughness, 0.05) * 0.5)
                         _k = throughput[c] * scene.sun_power \
                             * scene.sun_colour[c] * shadow[c]
                         radiance[c] += _k * (hit.albedo[c] * diffuse
@@ -2889,7 +3062,9 @@ def _trace(scene, origin, direction, max_depth, rng, *, mis=True,
                         pdf_bsdf = diffuse_pdf_factor * cos_env / math.pi
                         weight = mis_weight(pdf, pdf_bsdf)
                     k = opaque * (1.0 - mat.metallic) * cos_env \
-                        / (math.pi * pdf) * scene.env_strength * weight
+                        / (math.pi * pdf) * scene.env_strength * weight \
+                        * _diffuse_factor(mat, n, view, env_dir,
+                                          hit.roughness)
                     for c in range(3):
                         _v = throughput[c] * hit.albedo[c] \
                             * env_rad[c] * k * shadow[c]
@@ -2969,7 +3144,9 @@ def _trace(scene, origin, direction, max_depth, rng, *, mis=True,
                                 / math.pi
                             weight = mis_weight(pdf_light, pdf_bsdf)
                             k = opaque * (1.0 - mat.metallic) * cos_surf \
-                                / (math.pi * pdf_light) * weight
+                                / (math.pi * pdf_light) * weight \
+                                * _diffuse_factor(mat, n, view, light_dir,
+                                                  hit.roughness)
                             emission = light.material.emission
                             for c in range(3):
                                 _v = throughput[c] * hit.albedo[c] \
@@ -2978,6 +3155,44 @@ def _trace(scene, origin, direction, max_depth, rng, *, mis=True,
                                 if pass_acc is not None:
                                     pass_acc[pass_bucket
                                              or "diffuse"][c] += _v
+
+        # Light portals: guided sky NEE through the portal rect
+        # (pick_light by area*strength, uniform rect sample, shadow
+        # test to the portal point, sky radiance beyond it).
+        if scene.light_portals and opaque > 0.0 and mat.metallic < 1.0:
+            _powers = [pt.area * pt.strength
+                       for pt in scene.light_portals]
+            _pi, _choice = pick_light(_powers, rng)
+            portal = scene.light_portals[_pi]
+            _pp = portal.sample_point(rng)
+            _to = _sub(_pp, hit.point)
+            _dist = math.sqrt(_dot(_to, _to))
+            if _dist > _EPS:
+                _pdir = _mul(_to, 1.0 / _dist)
+                _cos_surf = _dot(n, _pdir)
+                _cos_portal = _dot(_mul(_pdir, -1.0), portal.normal)
+                if _cos_surf > 0.0 and _cos_portal > 0.0:
+                    rays += 1
+                    _shadow = scene._shadow_transmittance(
+                        _add(hit.point, _mul(n, _EPS)), _pdir,
+                        max_t=_dist - 1e-3, caustics=caustics)
+                    if max(_shadow) > 0.0:
+                        _pdf = _choice * _dist * _dist / (
+                            portal.area * _cos_portal)
+                        _sky = scene.sky(_pdir, include_sun_disc=False)
+                        _pdf_bsdf = diffuse_pdf_factor * _cos_surf \
+                            / math.pi
+                        _k = opaque * (1.0 - mat.metallic) * _cos_surf \
+                            / (math.pi * _pdf) * portal.strength \
+                            * mis_weight(_pdf, _pdf_bsdf) \
+                            * _diffuse_factor(mat, n, view, _pdir,
+                                              hit.roughness)
+                        for c in range(3):
+                            _v = throughput[c] * hit.albedo[c] \
+                                * _sky[c] * _k * _shadow[c]
+                            radiance[c] += _v
+                            if pass_acc is not None:
+                                pass_acc[pass_bucket or "diffuse"][c] += _v
 
         if _bounce == max_depth:
             break
@@ -3027,23 +3242,37 @@ def _trace(scene, origin, direction, max_depth, rng, *, mis=True,
             if pass_bucket is None:
                 pass_bucket = "glossy"
             prev_kind, prev_pdf = "specular", None
-            reflected = reflect_direction(direction, n)
-            jitter = _mul(_random_in_sphere(rng), hit.roughness ** 2)
-            direction = _add(reflected, jitter)
-            if _dot(direction, n) <= 0.0:
-                break  # scattered into the surface: path absorbed
-            direction = _norm(direction)
-            _film = (1.0, 1.0, 1.0)
-            if mat.thin_film > 0.0:
-                _sin_t = math.sqrt(max(0.0, 1.0 - cos_view ** 2)) / 1.3
-                _cos_t = math.sqrt(max(0.0, 1.0 - _sin_t ** 2))
-                _path = 2.0 * 1.3 * mat.thin_film_thickness_nm * _cos_t
-                _film = tuple(
-                    1.0 + ((0.5 + 0.5 * math.cos(
-                        2.0 * math.pi * _path / _wl + math.pi)) * 1.6 - 0.8)
-                    * mat.thin_film for _wl in (650.0, 550.0, 450.0))
-            throughput = tuple(throughput[c] * fresnel[c] * _film[c]
-                               / spec_prob for c in range(3))
+            _film = _thin_film_factor(mat, cos_view)
+            if mat.specular_model == "ggx_vndf":
+                # Heitz VNDF: ggx_vndf_sample/pdf + Smith G. Estimator
+                # f*cos_i/pdf = F * G(cos_i,cos_o)/G1(cos_o).
+                direction, _pdf = ggx_vndf_sample(
+                    view, n, hit.roughness, rng)
+                cos_i = _dot(n, direction)
+                if _pdf <= 0.0 or cos_i <= 0.0:
+                    break
+                prev_pdf = spec_prob * _pdf
+                half_b = _norm(_add(view, direction))
+                _f_rgb = _fresnel_rgb(
+                    mat, max(0.0, _dot(view, half_b)), f0)
+                _g_ratio = smith_ggx_g(cos_i, max(cos_view, 1e-6),
+                                       hit.roughness) / max(
+                    smith_ggx_g1(max(cos_view, 1e-6), hit.roughness),
+                    1e-6)
+                throughput = tuple(
+                    throughput[c] * _f_rgb[c] * _g_ratio * _film[c]
+                    / spec_prob for c in range(3))
+            else:
+                reflected = reflect_direction(direction, n)
+                jitter = _mul(_random_in_sphere(rng),
+                              hit.roughness ** 2)
+                direction = _add(reflected, jitter)
+                if _dot(direction, n) <= 0.0:
+                    break  # scattered into surface: path absorbed
+                direction = _norm(direction)
+                _f_rgb = _fresnel_rgb(mat, cos_view, f0)
+                throughput = tuple(throughput[c] * _f_rgb[c] * _film[c]
+                                   / spec_prob for c in range(3))
             origin = _add(hit.point, _mul(n, _EPS))
         else:
             if bounce_counts["diffuse"] >= light_path.diffuse:
@@ -3056,7 +3285,20 @@ def _trace(scene, origin, direction, max_depth, rng, *, mis=True,
             direction = _random_cosine_hemisphere(rng, n)
             cos_bounce = max(0.0, _dot(n, direction))
             prev_pdf = diffuse_pdf_factor * cos_bounce / math.pi
-            scale = (1.0 - mat.metallic) / (1.0 - spec_prob)
+            scale = (1.0 - mat.metallic) / (1.0 - spec_prob) \
+                * _diffuse_factor(mat, n, view, direction,
+                                  hit.roughness)
+            if scene.ao_bounce > 0.0:
+                # Cycles AO bounce: occlusion within ao_distance along
+                # the bounce ray attenuates indirect diffuse.
+                rays += 1
+                _occ = scene._intersect(
+                    _add(hit.point, _mul(n, _EPS)), direction,
+                    t_max=scene.ao_distance, shade=False,
+                    ray_kind="diffuse")
+                if _occ is not None:
+                    scale *= 1.0 - scene.ao_bounce * max(
+                        0.0, 1.0 - _occ.t / scene.ao_distance)
             throughput = tuple(throughput[c] * hit.albedo[c] * scale
                                for c in range(3))
             origin = _add(hit.point, _mul(n, _EPS))
@@ -3213,6 +3455,10 @@ def _rust_render_blocker(scene):
         return "HDRI environment (environment=/world=)"
     if getattr(scene, "world_strength", 1.0) != 1.0:
         return "world strength (world_strength=)"
+    if getattr(scene, "ao_bounce", 0.0) > 0.0:
+        return "AO bounce (ao_bounce=)"
+    if getattr(scene, "light_portals", ()):
+        return "light portals (light_portals=)"
     if scene._has_ray_visibility:
         return "ray-visibility object (ray_visibility=)"
     if scene.light_path is not None and not scene.light_path.is_default:
@@ -3224,6 +3470,10 @@ def _rust_render_blocker(scene):
             return "transparent/holdout/volume material"
         if mat.shader_graph is not None:
             return "shader-graph material"
+        if mat.diffuse_model != "lambert" \
+                or mat.specular_model != "legacy" \
+                or mat.conductor_eta is not None:
+            return "BSDF-library material (diffuse_model/specular_model/conductor)"
         if mat.texture is not None or mat.roughness_texture is not None \
                 or mat.bump_texture is not None \
                 or mat.normal_texture is not None:
@@ -3235,6 +3485,10 @@ def _rust_render_blocker(scene):
             return "transparent/holdout/volume material"
         if mat.shader_graph is not None:
             return "shader-graph material"
+        if mat.diffuse_model != "lambert" \
+                or mat.specular_model != "legacy" \
+                or mat.conductor_eta is not None:
+            return "BSDF-library material (diffuse_model/specular_model/conductor)"
         if mat.texture is not None or mat.roughness_texture is not None \
                 or mat.bump_texture is not None \
                 or mat.normal_texture is not None:
@@ -4536,7 +4790,7 @@ def breadth_selftest():
             "gold_fresnel_normal": gold, "rr_mean_scale": mean_scale}
 
 
-__all__ += ["smith_ggx_g1", "smith_ggx_g", "ggx_vndf_sample",
+__all__ += ["LightPortal", "smith_ggx_g1", "smith_ggx_g", "ggx_vndf_sample",
             "ggx_vndf_pdf", "cosine_hemisphere_pdf",
             "uniform_hemisphere_sample", "uniform_sphere_sample",
             "cone_sample", "cone_pdf", "disk_sample", "triangle_sample",

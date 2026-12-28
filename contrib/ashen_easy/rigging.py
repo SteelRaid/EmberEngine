@@ -2287,6 +2287,10 @@ rigging -- bones / FK / IK / shape keys / skinning (Z-up, degrees)
                                                   # candy-wrapper collapse
   normals = skin_normals(normals, weights, arm, method="dqs")
   rig = Rig(arm, base, shape_keys=keys); posed = rig.deform({"smile": .5})
+  sw = IKFKSwitch(arm, "upper", "fore", target=t, pole=p); sw.set_weight(.5)
+  out = retarget_motion(frames, src, arm, units="cm", extract_root=True)
+  keys = facial_shape_set(base, {"mouth": [...], "brow": [...]})
+  stack = DeformStack().add_armature(weights, arm).add_wave()
 """
 
 
@@ -2606,3 +2610,605 @@ def apply_pose_as_rest(armature):
                      collections=bone.collections, hide=bone.hide,
                      custom_shape=bone.custom_shape, color=bone.color)
     return out
+
+
+# ------------------------------------------------- wave25: rigging gaps
+# Stateful IK/FK switch (FK pose kept), pose-library search + thumbnail
+# spec, shape-key drivers with slider limits, facial/viseme shape set,
+# deform-modifier stack (displace/wave/lattice/armature/corrective
+# smooth, ordered), bone IK constraint + custom shapes + collections,
+# and motion retargeting (unit/motion scale, root-motion extraction,
+# foot lock).  All wired through the existing FK/IK/skinning evaluation.
+
+class IKFKSwitch:
+    """Blender-style IK/FK switch for one 2-bone chain.
+
+    The FK pose current at construction (or at ``capture_fk()``) is kept
+    verbatim: ``set_weight(0)`` restores it exactly, ``set_weight(1)``
+    is pure IK to ``target``/``pole``, in between slerps FK->IK.
+    ``snap_ik_to_fk()`` moves the IK target onto the FK end effector;
+    ``snap_fk_to_ik()`` bakes the IK pose as the new kept FK pose."""
+
+    def __init__(self, armature, root, mid, target=None, pole=None):
+        if not isinstance(armature, Armature):
+            raise ValueError("IKFKSwitch needs an Armature")
+        armature.bone(root); armature.bone(mid)
+        if armature.bone(mid).parent != root:
+            raise ValueError(f"IK chain mid {mid!r} must be a child of "
+                             f"root {root!r}")
+        self.armature, self.root, self.mid = armature, root, mid
+        self.pole = None if pole is None else _vec(pole, "pole")
+        self.target = (armature.tail(mid) if target is None
+                       else _vec(target, "target"))
+        self.weight = 0.0
+        self._fk_pose = armature.get_pose()
+
+    def capture_fk(self):
+        self._fk_pose = self.armature.get_pose()
+        return self
+
+    @property
+    def fk_pose(self):
+        return {n: dict(e) for n, e in self._fk_pose.items()}
+
+    def set_weight(self, weight, target=None, pole=None):
+        weight = _num(weight, "ik_weight", lo=0.0, hi=1.0)
+        if target is not None:
+            self.target = _vec(target, "target")
+        if pole is not None:
+            self.pole = _vec(pole, "pole")
+        arm = self.armature
+        arm.set_pose(self._fk_pose)               # FK pose kept, exact
+        result = None
+        if weight > 0.0:
+            result = arm.solve_ik(self.root, self.mid, self.target,
+                                  pole=self.pole, blend=weight)
+        self.weight = weight
+        end = arm.tail(self.mid)
+        return IKResult(root=self.root, mid=self.mid, target=self.target,
+                        end=end, elbow=arm.head(self.mid),
+                        reached=_len(_sub(end, self.target)) <= 1e-6,
+                        distance=_len(_sub(end, self.target)))
+
+    def snap_ik_to_fk(self):
+        self.armature.set_pose(self._fk_pose)
+        self.target = self.armature.tail(self.mid)
+        return self.set_weight(self.weight)
+
+    def snap_fk_to_ik(self):
+        self.set_weight(1.0)
+        self.capture_fk()
+        return self.set_weight(self.weight)
+
+
+def _pose_library_search(self, query):
+    """Pose names matching ``query`` (case-insensitive substring),
+    prefix matches first, then alphabetical.  Empty query = all."""
+    q = str(query).strip().lower()
+    names = self.names
+    if not q:
+        return sorted(names)
+    hits = [n for n in names if q in n.lower()]
+    return sorted(hits, key=lambda n: (not n.lower().startswith(q),
+                                       n.lower()))
+
+
+def _pose_library_thumbnail_spec(self, name, armature, width=96, height=96):
+    """Thumbnail spec for a stored pose: front-view (X/Z) joint layout
+    of the pose applied to ``armature``, normalised into a
+    ``width``x``height`` box (y down, aspect kept).  Data only -- the
+    caller draws it; the armature's own pose is restored."""
+    if not isinstance(armature, Armature):
+        raise ValueError("thumbnail_spec needs an Armature")
+    width = _num(width, "width", lo=1); height = _num(height, "height", lo=1)
+    pose = self.get(name)
+    saved = armature.get_pose()
+    try:
+        armature.set_pose(pose)
+        joints = {n: armature.head(n) for n in armature.names}
+        tails = {n: armature.tail(n) for n in armature.names}
+    finally:
+        armature.set_pose(saved)
+    pts = list(joints.values()) + list(tails.values())
+    xs = [p[0] for p in pts]; zs = [p[2] for p in pts]
+    span_x = max(max(xs) - min(xs), 1e-9); span_z = max(max(zs) - min(zs), 1e-9)
+    scale = min(width / span_x, height / span_z)
+    def proj(p):
+        return (round((p[0] - min(xs)) * scale, 3),
+                round(height - (p[2] - min(zs)) * scale, 3))
+    return {"pose": name, "width": width, "height": height, "view": "front",
+            "joints": {n: proj(p) for n, p in joints.items()},
+            "bones": [(n, proj(joints[n]), proj(tails[n]))
+                      for n in armature.names],
+            "bounds": {"x": (min(xs), max(xs)), "z": (min(zs), max(zs))}}
+
+
+PoseLibrary.search = _pose_library_search
+PoseLibrary.thumbnail_spec = _pose_library_thumbnail_spec
+
+
+def _shapekeys_set_clamped(self, name, value):
+    """Set a key clamped to its slider limits; returns the value set."""
+    lo, hi = self.slider_range(name)
+    value = _clamp(_num(value, "value"), lo, hi)
+    self.set(name, value)
+    return value
+
+
+ShapeKeys.set_clamped = _shapekeys_set_clamped
+
+
+class ShapeKeyDriver:
+    """Driver: shape-key value from a bone's pose angle, clamped to the
+    key's slider limits.  ``evaluate()`` reads the live armature."""
+
+    def __init__(self, shape_keys, key, armature, bone,
+                 start_degrees=0.0, full_degrees=90.0):
+        if not isinstance(shape_keys, ShapeKeys):
+            raise ValueError("ShapeKeyDriver needs ShapeKeys")
+        if not isinstance(armature, Armature):
+            raise ValueError("ShapeKeyDriver needs an Armature")
+        shape_keys.slider_range(key)              # validates key exists
+        armature.bone(bone)
+        self.shape_keys, self.key = shape_keys, key
+        self.armature, self.bone = armature, bone
+        self.start = _num(start_degrees, "start_degrees")
+        self.full = _num(full_degrees, "full_degrees")
+
+    def evaluate(self):
+        angle = self.armature.pose_angle(self.bone)
+        raw = corrective_value(angle, self.start, self.full)
+        return self.shape_keys.set_clamped(self.key, raw)
+
+
+def apply_correctives(armature, shape_keys, specs):
+    """Drive corrective keys from joint angles in one call.
+    ``specs`` = [(key, bone, start_degrees, full_degrees), ...].
+    Returns {key: value_set}."""
+    out = {}
+    for key, bone, start, full in specs:
+        out[key] = ShapeKeyDriver(shape_keys, key, armature, bone,
+                                  start, full).evaluate()
+    return out
+
+
+# Facial / corrective shape set -------------------------------------------
+VISEMES = ("A", "E", "I", "O", "U", "M")
+_FACIAL_KEYS = ("smile", "jaw_open", "brow_raise", "brow_lower",
+                "eye_close.L", "eye_close.R", "look_left", "look_right",
+                "look_up", "look_down")
+
+
+def facial_shape_set(base_vertices, regions):
+    """Build a facial ShapeKeys set from vertex regions.
+
+    ``regions`` maps region name -> vertex indices; recognised regions:
+    mouth, jaw, brow, eye.L, eye.R, eyes.  Keys created (only where the
+    region exists): smile, jaw_open, brow_raise, brow_lower,
+    eye_close.L/R, look_left/right/up/down, and visemes viseme_A/E/I/
+    O/U/M -- each a deterministic geometric delta on its region
+    (translate/scale about the region centroid), so the set is real
+    deformable data the caller can refine, not placeholder names."""
+    base = _vertices(base_vertices, "base_vertices")
+    if not isinstance(regions, dict) or not regions:
+        raise ValueError("regions must be a non-empty {name: [indices]}")
+    clean = {}
+    for name, idx in regions.items():
+        idx = [int(i) for i in idx]
+        if not idx or any(i < 0 or i >= len(base) for i in idx):
+            raise ValueError(f"region {name!r} has bad indices {idx}")
+        clean[str(name)] = idx
+    keys = ShapeKeys(base)
+
+    def centroid(idx):
+        return tuple(sum(base[i][c] for i in idx) / len(idx)
+                     for c in range(3))
+
+    def add(name, idx, fn):
+        deltas = [(0.0, 0.0, 0.0)] * len(base)
+        cen = centroid(idx)
+        for i in idx:
+            deltas[i] = fn(_sub(base[i], cen), cen)
+        keys.add_delta(name, deltas)
+
+    mouth = clean.get("mouth"); jaw = clean.get("jaw", mouth)
+    brow = clean.get("brow")
+    eyes = clean.get("eyes") or ((clean.get("eye.L", []) +
+                                   clean.get("eye.R", [])) or None)
+    if mouth:
+        # smile: mouth corners (far |x| from centroid) lift + widen
+        add("smile", mouth,
+            lambda d, c: (0.25 * d[0], 0.0, 0.6 * abs(d[0]) + 0.01))
+        for vis, (sx, sz, dy) in {"A": (0.1, -1.2, 0.0), "E": (0.9, -0.2, 0.0),
+                                  "I": (1.1, 0.1, 0.0), "O": (-0.5, -0.6, 0.02),
+                                  "U": (-0.7, -0.3, 0.03),
+                                  "M": (0.0, 0.35, 0.0)}.items():
+            add(f"viseme_{vis}", mouth,
+                lambda d, c, sx=sx, sz=sz, dy=dy:
+                (sx * d[0], dy, sz * abs(d[2]) * (1 if d[2] < 0 else -0.3)
+                 - 0.02 * (1 if sz < 0 else 0)))
+    if jaw:
+        add("jaw_open", jaw, lambda d, c: (0.0, -0.01, -0.09))
+    if brow:
+        add("brow_raise", brow, lambda d, c: (0.0, 0.0, 0.035))
+        add("brow_lower", brow, lambda d, c: (0.0, 0.01, -0.03))
+    for side in ("L", "R"):
+        idx = clean.get(f"eye.{side}")
+        if idx:
+            add(f"eye_close.{side}", idx,
+                lambda d, c: (0.0, 0.0, -0.8 * d[2]))
+    if eyes:
+        for name, off in (("look_left", (0.025, 0, 0)),
+                          ("look_right", (-0.025, 0, 0)),
+                          ("look_up", (0, 0, 0.02)),
+                          ("look_down", (0, 0, -0.02))):
+            add(name, eyes, lambda d, c, off=off: off)
+    if len(keys) == 0:
+        raise ValueError(f"no recognised facial regions in {sorted(clean)}; "
+                         "use mouth/jaw/brow/eye.L/eye.R/eyes")
+    return keys
+
+
+def viseme_track(shape_keys, cues):
+    """Lip-sync: ``cues`` = [(time, viseme, weight), ...]; returns
+    [(time, {key: value})] with all viseme keys zeroed except the cue's,
+    ready to feed ``shape_keys.blend(values)`` per frame."""
+    out = []
+    for time, viseme, weight in cues:
+        viseme = str(viseme).upper()
+        if viseme not in VISEMES:
+            raise ValueError(f"viseme must be one of {VISEMES}, got {viseme!r}")
+        key = f"viseme_{viseme}"
+        shape_keys.slider_range(key)              # validates key exists
+        values = {f"viseme_{v}": 0.0 for v in VISEMES
+                  if f"viseme_{v}" in shape_keys}
+        values[key] = _clamp(_num(weight, "weight"), 0.0, 1.0)
+        out.append((_num(time, "time"), values))
+    return out
+
+
+# Deform modifiers ---------------------------------------------------------
+def deform_displace(vertices, offset=(0.0, 0.0, 0.1), weights=None):
+    """Displace deform: move verts along ``offset`` (per-vertex
+    ``weights`` 0..1 scale it, vertex-group style)."""
+    verts = _vertices(vertices); off = _vec(offset, "offset")
+    if weights is None:
+        weights = [1.0] * len(verts)
+    if len(weights) != len(verts):
+        raise ValueError(f"{len(verts)} vertices but {len(weights)} weights")
+    return [_add(v, _mul(off, _clamp(_num(w, "weight"), 0.0, 1.0)))
+            for v, w in zip(verts, weights)]
+
+
+def deform_wave(vertices, axis=(0, 0, 1), direction=(0, 1, 0),
+                wavelength=0.5, amplitude=0.05, phase=0.0):
+    """Wave deform: sinusoidal offset along ``direction`` as a function
+    of position along ``axis`` (Blender Wave modifier, one wave)."""
+    verts = _vertices(vertices)
+    ax = _unit(_vec(axis, "axis"), "axis")
+    dr = _unit(_vec(direction, "direction"), "direction")
+    wavelength = _num(wavelength, "wavelength", lo=1e-9)
+    amplitude = _num(amplitude, "amplitude")
+    phase = _num(phase, "phase")
+    return [_add(v, _mul(dr, amplitude *
+                         math.sin(2 * math.pi * _dot(v, ax) / wavelength
+                                  + phase))) for v in verts]
+
+
+def deform_lattice(vertices, control_points, bounds_min, bounds_max):
+    """Lattice deform: trilinear warp inside an axis-aligned box.
+    ``control_points`` = 8 corners in (x,y,z) binary order
+    (000,100,010,110,001,101,011,111) giving each corner's new
+    position; verts outside the box clamp to its surface parameter."""
+    verts = _vertices(vertices)
+    lo = _vec(bounds_min, "bounds_min"); hi = _vec(bounds_max, "bounds_max")
+    if any(hi[c] <= lo[c] for c in range(3)):
+        raise ValueError("bounds_max must exceed bounds_min on every axis")
+    ctrl = _vertices(control_points, "control_points")
+    if len(ctrl) != 8:
+        raise ValueError(f"lattice needs 8 control points, got {len(ctrl)}")
+    out = []
+    for v in verts:
+        t = [_clamp((v[c] - lo[c]) / (hi[c] - lo[c]), 0.0, 1.0)
+             for c in range(3)]
+        p = [0.0, 0.0, 0.0]
+        for corner in range(8):
+            w = 1.0
+            for c in range(3):
+                w *= t[c] if (corner >> c) & 1 else (1.0 - t[c])
+            for c in range(3):
+                p[c] += w * ctrl[corner][c]
+        out.append(tuple(p))
+    return out
+
+
+def smooth_corrective(vertices, faces, iterations=1, factor=0.5,
+                      pin=()):
+    """Corrective Smooth: Laplacian-relax verts toward their face-
+    neighbour average (volume-loss fix after skinning).  ``pin`` vertex
+    indices never move.  ``factor`` 0..1 per iteration."""
+    verts = [list(v) for v in _vertices(vertices)]
+    factor = _num(factor, "factor", lo=0.0, hi=1.0)
+    iterations = int(_num(iterations, "iterations", lo=0))
+    neighbours = [set() for _ in verts]
+    for face in faces:
+        idx = [int(i) for i in face]
+        if len(idx) < 3 or any(i < 0 or i >= len(verts) for i in idx):
+            raise ValueError(f"bad face {face!r}")
+        for i in idx:
+            neighbours[i].update(j for j in idx if j != i)
+    pinned = {int(i) for i in pin}
+    for _ in range(iterations):
+        new = [list(v) for v in verts]
+        for i, nb in enumerate(neighbours):
+            if i in pinned or not nb:
+                continue
+            for c in range(3):
+                avg = sum(verts[j][c] for j in nb) / len(nb)
+                new[i][c] = verts[i][c] + factor * (avg - verts[i][c])
+        verts = new
+    return [tuple(v) for v in verts]
+
+
+class DeformStack:
+    """Ordered deform-modifier stack (Blender modifier order): entries
+    apply top-to-bottom, so order changes the result.  Each entry is
+    (name, fn(vertices)->vertices); helpers build the standard ones."""
+
+    def __init__(self):
+        self._entries = []
+
+    @property
+    def names(self):
+        return [n for n, _ in self._entries]
+
+    def __len__(self):
+        return len(self._entries)
+
+    def add(self, name, fn):
+        name = _name(name, "modifier name")
+        if name in self.names:
+            raise ValueError(f"modifier {name!r} already in stack")
+        if not callable(fn):
+            raise ValueError("modifier fn must be callable")
+        self._entries.append((name, fn))
+        return self
+
+    def remove(self, name):
+        self._entries = [(n, f) for n, f in self._entries if n != name]
+        return self
+
+    def move(self, name, index):
+        entry = next((e for e in self._entries if e[0] == name), None)
+        if entry is None:
+            raise ValueError(f"no modifier {name!r}; stack: {self.names}")
+        self._entries.remove(entry)
+        self._entries.insert(int(_num(index, "index")), entry)
+        return self
+
+    def add_armature(self, weights, armature, name="armature", **kw):
+        return self.add(name, lambda v: skin(v, weights, armature, **kw))
+
+    def add_displace(self, offset=(0, 0, 0.1), weights=None,
+                     name="displace"):
+        return self.add(name, lambda v: deform_displace(v, offset, weights))
+
+    def add_wave(self, name="wave", **kw):
+        return self.add(name, lambda v: deform_wave(v, **kw))
+
+    def add_lattice(self, control_points, bounds_min, bounds_max,
+                    name="lattice"):
+        return self.add(name, lambda v: deform_lattice(
+            v, control_points, bounds_min, bounds_max))
+
+    def add_smooth_corrective(self, faces, name="smooth_corrective", **kw):
+        return self.add(name, lambda v: smooth_corrective(v, faces, **kw))
+
+    def apply(self, vertices):
+        verts = _vertices(vertices)
+        for _name_, fn in self._entries:
+            verts = _vertices(fn(verts), f"modifier {_name_!r} output")
+            if len(verts) != len(vertices):
+                raise ValueError(f"modifier {_name_!r} changed vertex count")
+        return verts
+
+
+# Bone constraints / shapes / collections ----------------------------------
+class BoneIKConstraint:
+    """IK constraint on a bone chain: target is a point or another
+    bone's tail (``target_bone``); ``influence`` blends FK->IK."""
+
+    def __init__(self, root, mid, target=None, target_bone=None,
+                 pole=None, influence=1.0):
+        if (target is None) == (target_bone is None):
+            raise ValueError("give exactly one of target / target_bone")
+        self.root, self.mid = _name(root, "root"), _name(mid, "mid")
+        self.target = None if target is None else _vec(target, "target")
+        self.target_bone = (None if target_bone is None
+                            else _name(target_bone, "target_bone"))
+        self.pole = None if pole is None else _vec(pole, "pole")
+        self.influence = _num(influence, "influence", lo=0.0, hi=1.0)
+
+    def apply(self, armature):
+        if not isinstance(armature, Armature):
+            raise ValueError("BoneIKConstraint.apply needs an Armature")
+        target = (armature.tail(self.target_bone) if self.target_bone
+                  else self.target)
+        return armature.solve_ik(self.root, self.mid, target,
+                                 pole=self.pole, blend=self.influence)
+
+
+CUSTOM_BONE_SHAPES = ("circle", "square", "diamond", "arrow", "sphere")
+
+
+def set_custom_bone_shape(armature, bone, shape="circle", scale=1.0):
+    """Assign a custom bone shape (widget) + scale; stored on the bone
+    and in ``armature.custom_shapes``.  Returns the wireframe spec."""
+    if shape not in CUSTOM_BONE_SHAPES:
+        raise ValueError(f"shape must be one of {CUSTOM_BONE_SHAPES}")
+    armature.bone(bone)
+    scale = _num(scale, "scale", lo=1e-9)
+    armature.bone(bone).custom_shape = shape
+    registry = getattr(armature, "custom_shapes", None)
+    if registry is None:
+        registry = armature.custom_shapes = {}
+    registry[bone] = {"shape": shape, "scale": scale}
+    return bone_shape_geometry(armature, bone)
+
+
+def bone_shape_geometry(armature, bone):
+    """Wireframe points (bone-local, Y along bone) for the bone's
+    custom shape, scaled; a plain line if none assigned."""
+    b = armature.bone(bone)
+    spec = getattr(armature, "custom_shapes", {}).get(bone, {})
+    shape = spec.get("shape", b.custom_shape)
+    s = spec.get("scale", 1.0) * 0.1
+    if shape == "circle" or shape == "sphere":
+        pts = [(s * math.cos(a), 0.0, s * math.sin(a))
+               for a in [i * math.pi / 8 for i in range(17)]]
+    elif shape == "square":
+        pts = [(-s, 0, -s), (s, 0, -s), (s, 0, s), (-s, 0, s), (-s, 0, -s)]
+    elif shape == "diamond":
+        pts = [(0, 0, s), (s, 0, 0), (0, 0, -s), (-s, 0, 0), (0, 0, s)]
+    elif shape == "arrow":
+        pts = [(0, 0, 0), (0, 3 * s, 0), (-s, 2 * s, 0), (0, 3 * s, 0),
+               (s, 2 * s, 0)]
+    else:
+        pts = [(0.0, 0.0, 0.0), (0.0, b.length, 0.0)]
+    return {"bone": bone, "shape": shape, "scale": spec.get("scale", 1.0),
+            "points": [tuple(float(c) for c in p) for p in pts]}
+
+
+def assign_bone_collection(armature, bone, collection, remove=False):
+    """Bone layers/collections: add (or remove) a bone's collection
+    membership.  Visibility via ``set_collection_visible``."""
+    b = armature.bone(bone)
+    collection = _name(collection, "collection")
+    cols = list(b.collections)
+    if remove:
+        cols = [c for c in cols if c != collection]
+    elif collection not in cols:
+        cols.append(collection)
+    b.collections = tuple(cols)
+    return b.collections
+
+
+def mirror_pose(armature):
+    """Mirror pose across x=0 (.L/.R swap) -- named alias of flip_pose."""
+    return flip_pose(armature)
+
+
+# Motion retargeting --------------------------------------------------------
+UNIT_SCALES = {"m": 1.0, "cm": 0.01, "mm": 0.001, "inch": 0.0254,
+               "ft": 0.3048}
+
+
+def _armature_height(armature):
+    pts = [armature.rest_head(n) for n in armature.names] + \
+          [armature.rest_tail(n) for n in armature.names]
+    return max(p[2] for p in pts) - min(p[2] for p in pts)
+
+
+def retarget_motion(frames, source, target, name_map=None, units="m",
+                    motion_scale=None, auto_scale=False, root_bone=None,
+                    extract_root=False, keep_root_height=True,
+                    foot_lock=None):
+    """Retarget a motion (list of ``get_pose()`` frame dicts from
+    ``source``) onto ``target``.
+
+    * motion scale / units: root locations scale by ``motion_scale``
+      if given, else the ``units`` factor (source units -> metres),
+      times target/source height ratio when ``auto_scale``.
+    * root motion extract: with ``extract_root`` the root's scaled
+      translation is returned as ``root_motion`` and removed from the
+      frames (Z kept in-frame when ``keep_root_height``).
+    * foot lock: ``foot_lock={"foot.L": ("thigh.L", "shin.L"), ...}``
+      -- while a foot is near the ground (tail z < 0.12) and moving
+      slowly frame-to-frame, its world position is locked via leg IK
+      so it cannot skate.  Returns dict with frames (pose dicts for
+      ``target.set_pose``), root_motion, scale, locked frame indices
+      per foot.  ``target`` is left posed at the last frame."""
+    if not isinstance(source, Armature) or not isinstance(target, Armature):
+        raise ValueError("retarget_motion needs source and target Armatures")
+    if units not in UNIT_SCALES:
+        raise ValueError(f"units must be one of {sorted(UNIT_SCALES)}")
+    if not frames:
+        raise ValueError("frames must be a non-empty list of pose dicts")
+    if name_map is None:
+        pairs = [(n, n) for n in source.names if n in target]
+    else:
+        pairs = []
+        for src, dst in name_map.items():
+            source.bone(src); target.bone(dst); pairs.append((src, dst))
+    if not pairs:
+        raise ValueError("no bones map from source to target")
+    scale = (_num(motion_scale, "motion_scale") if motion_scale is not None
+             else UNIT_SCALES[units])
+    if auto_scale:
+        scale *= _armature_height(target) / max(_armature_height(source),
+                                                 1e-9)
+    root_dst = None
+    if root_bone is not None:
+        target.bone(root_bone); root_dst = root_bone
+    else:
+        roots = [dst for _s, dst in pairs
+                 if target.bone(dst).parent is None]
+        root_dst = roots[0] if roots else None
+    foot_lock = dict(foot_lock or {})
+    for foot, chain in foot_lock.items():
+        target.bone(foot); target.bone(chain[0]); target.bone(chain[1])
+    out_frames, root_motion = [], []
+    locked_at, lock_pos, prev_foot = {}, {}, {}
+    for i, frame in enumerate(frames):
+        if not isinstance(frame, dict):
+            raise ValueError("each frame must be a get_pose() dict")
+        target.reset_pose()
+        for src, dst in pairs:
+            entry = frame.get(src)
+            if entry is None:
+                continue
+            target.set_quaternion(dst, tuple(entry["quaternion"]))
+            if dst == root_dst:
+                target.set_location(dst, _mul(tuple(entry["location"]),
+                                              scale))
+        motion = (0.0, 0.0, 0.0)
+        if root_dst is not None:
+            # world-space root displacement from rest (location() is
+            # bone-local, so measure the evaluated head instead)
+            motion = _sub(target.head(root_dst),
+                          target.rest_head(root_dst))
+            if extract_root:
+                target.move(root_dst,
+                            (-motion[0], -motion[1],
+                             0.0 if keep_root_height else -motion[2]))
+        root_motion.append(motion)
+        for foot, (hip, knee) in foot_lock.items():
+            pos = target.tail(foot)
+            speed = (_len(_sub(pos, prev_foot[foot]))
+                     if foot in prev_foot else 0.0)
+            if foot in lock_pos:
+                if pos[2] > 0.25:                # clearly lifted: release
+                    del lock_pos[foot]
+                else:
+                    target.solve_ik(hip, knee, lock_pos[foot],
+                                    pole=_add(lock_pos[foot], (0, 1, 0)))
+                    locked_at.setdefault(foot, []).append(i)
+                    pos = target.tail(foot)
+            elif pos[2] < 0.12 and speed < 0.03 and i > 0:
+                lock_pos[foot] = pos
+                locked_at.setdefault(foot, []).append(i)
+            prev_foot[foot] = pos
+        out_frames.append(target.get_pose())
+    return {"frames": out_frames, "root_motion": root_motion,
+            "scale": scale, "root_bone": root_dst,
+            "locked_frames": locked_at,
+            "mapped_bones": [dst for _s, dst in pairs]}
+
+
+__all__ += ["IKFKSwitch", "ShapeKeyDriver", "apply_correctives",
+            "facial_shape_set", "viseme_track", "VISEMES",
+            "deform_displace", "deform_wave", "deform_lattice",
+            "smooth_corrective", "DeformStack", "BoneIKConstraint",
+            "set_custom_bone_shape", "bone_shape_geometry",
+            "CUSTOM_BONE_SHAPES", "assign_bone_collection", "mirror_pose",
+            "retarget_motion", "UNIT_SCALES"]

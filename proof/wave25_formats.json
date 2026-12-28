@@ -1,0 +1,284 @@
+{
+ "wave": 25,
+ "area": "formats+assets",
+ "baseline_breadth": "740/1038",
+ "baseline_advanced": "104/120",
+ "proof_png": "wave25_formats.png",
+ "checks": {
+  "materials_textures_slots": {
+   "gltf": {
+    "materials": [
+     "RedMetal",
+     "BlueMatte"
+    ],
+    "tex0": "textures/red.png",
+    "face_materials": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     null
+    ]
+   },
+   "glb": {
+    "materials": [
+     "RedMetal",
+     "BlueMatte"
+    ],
+    "tex0": "textures/red.png",
+    "face_materials": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     null
+    ]
+   },
+   "usda": {
+    "materials": [
+     "RedMetal",
+     "BlueMatte"
+    ],
+    "tex0": "textures/red.png",
+    "face_materials": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     null
+    ]
+   },
+   "usdz": {
+    "materials": [
+     "RedMetal",
+     "BlueMatte"
+    ],
+    "tex0": "textures/red.png",
+    "face_materials": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     null
+    ]
+   },
+   "obj": {
+    "materials": [
+     "RedMetal",
+     "BlueMatte"
+    ],
+    "tex0": "textures/red.png",
+    "face_materials": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     null
+    ]
+   }
+  },
+  "detect_magic": {
+   "actually_glb.obj": "glb",
+   "actually_gltf.obj": "gltf",
+   "actually_usda.txt": "usda",
+   "noext": "glb"
+  },
+  "obj_quad_groups": {
+   "faces": 3,
+   "groups": [
+    "Quad",
+    "top",
+    "side"
+   ]
+  },
+  "usd_animation_time_samples_x": {
+   "1": 0,
+   "7": 6.0,
+   "13": 12,
+   "99": 12
+  },
+  "errors": {
+   "unknown_format": "FormatUnavailable: unknown 3D format for 'mystery.qqzz'; known extensions: 3dm, 3ds, 3mf, abc, amf, bdf, blend",
+   "unknown_detect": "FormatUnavailable: unknown 3D format for 'mystery.qqzz'; known extensions: 3dm, 3ds, 3mf, abc, amf, bdf, blend",
+   "missing_file": "FileNotFoundError: model file not found: /tmp/tmpq094kc3w/nope.obj",
+   "bad_export": "FormatUnavailable: unknown export extension 'qqzz'; exportable: ['3ds', '3mf', 'abc', 'amf', 'bdf', 'bvh', 'da",
+   "corrupt_glb": "ValueError: bad GLB header in /tmp/tmpq094kc3w/bad.glb"
+  },
+  "assets": {
+   "find_assets_typo": [
+    "red_chair"
+   ],
+   "search_models": [
+    "blue_table",
+    "red_chair"
+   ],
+   "relinked": [
+    {
+     "id": "red-chair-6137fcba",
+     "old": "furniture/red_chair.obj",
+     "new": "/tmp/tmpq094kc3w/bak1/deep/red_chair.obj",
+     "how": "name+size"
+    }
+   ],
+   "ambiguous": [
+    "furniture/blue_table.glb"
+   ],
+   "still_missing": []
+  },
+  "io_timing_20k_tri_median3": {
+   "obj": {
+    "save_ms": 12.93,
+    "load_ms": 20.42,
+    "bytes": 1286033
+   },
+   "glb": {
+    "save_ms": 13.35,
+    "load_ms": 107.56,
+    "bytes": 567368
+   },
+   "gltf": {
+    "save_ms": 14.03,
+    "load_ms": 84.59,
+    "bytes": 756513
+   },
+   "usda": {
+    "save_ms": 34.75,
+    "load_ms": 594.07,
+    "bytes": 837747
+   },
+   "fbx": {
+    "save_ms": 26.51,
+    "load_ms": 197.91,
+    "bytes": 1374776
+   },
+   "stl": {
+    "save_ms": 3.85,
+    "load_ms": 26.06,
+    "bytes": 1000084
+   },
+   "ply": {
+    "save_ms": 8.98,
+    "load_ms": 16.18,
+    "bytes": 614765
+   }
+  }
+ },
+ "checks_all_true": true,
+ "candidate_rows": [
+  {
+   "parent": "Format registry / detect",
+   "sub_feature": "unknown format error",
+   "checklist_status_before": "GAP",
+   "named_test": "tests/test_wave25_formats.py",
+   "proof_png": "wave25_formats.png"
+  },
+  {
+   "parent": "glTF / GLB",
+   "sub_feature": "gltf materials textures",
+   "checklist_status_before": "GAP",
+   "named_test": "tests/test_wave25_formats.py",
+   "proof_png": "wave25_formats.png"
+  },
+  {
+   "parent": "USD / USDA / USDZ",
+   "sub_feature": "usd materials",
+   "checklist_status_before": "GAP",
+   "named_test": "tests/test_wave25_formats.py",
+   "proof_png": "wave25_formats.png"
+  },
+  {
+   "parent": "Native export roundtrip",
+   "sub_feature": "missing file error",
+   "checklist_status_before": "GAP",
+   "named_test": "tests/test_wave25_formats.py",
+   "proof_png": "wave25_formats.png"
+  },
+  {
+   "parent": "Material slots & assignment",
+   "sub_feature": "unassigned default",
+   "checklist_status_before": "GAP",
+   "named_test": "tests/test_wave25_formats.py",
+   "proof_png": "wave25_formats.png"
+  },
+  {
+   "parent": "Material slots & assignment",
+   "sub_feature": "slot on import",
+   "checklist_status_before": "GAP",
+   "named_test": "tests/test_wave25_formats.py",
+   "proof_png": "wave25_formats.png"
+  },
+  {
+   "parent": "Material slots & assignment",
+   "sub_feature": "slot on export",
+   "checklist_status_before": "GAP",
+   "named_test": "tests/test_wave25_formats.py",
+   "proof_png": "wave25_formats.png"
+  },
+  {
+   "parent": "Relink / fix missing",
+   "sub_feature": "search folders",
+   "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+   "named_test": "tests/test_wave25_formats.py",
+   "proof_png": "wave25_formats.png"
+  },
+  {
+   "parent": "Asset API ease",
+   "sub_feature": "find_assets search",
+   "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+   "named_test": "tests/test_wave25_formats.py",
+   "proof_png": "wave25_formats.png"
+  }
+ ],
+ "candidate_count": 9,
+ "reverified_not_double_counted": [
+  "Format registry / detect | detect magic sniff (wave23)",
+  "OBJ / STL / PLY | obj quad negative indices (wave23)",
+  "OBJ / STL / PLY | obj groups (wave23)",
+  "USD / USDA / USDZ | usd animation (already PASS)",
+  "Native export roundtrip | bad export error (wave23)",
+  "Relink / fix missing | relink manual auto (wave22)",
+  "Relink / fix missing | ambiguous never guessed (wave22)",
+  "Asset catalog scan | search ranking typos (wave22)"
+ ],
+ "honest_limits": [
+  "glTF/USD texture image bytes stay external (uri preserved, not embedded or decoded); bufferView: refs not re-emitted",
+  "USD diffuseColor is replaced by the texture connection on export, so base_color reads white on re-import",
+  "FBX/Alembic/Blend: native-basic subsets only, SDK interop unverified here; never faked"
+ ],
+ "seconds": 3.71
+}

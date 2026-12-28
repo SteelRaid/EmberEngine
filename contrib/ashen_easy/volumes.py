@@ -50,7 +50,8 @@ __all__ = [
     "Volume", "DensityField", "Emitter", "MarchResult", "Stats",
     "PRESETS", "make_volume", "fog", "mist", "ground_fog",
     "smoke", "chimney_smoke", "fire", "campfire", "explosion",
-    "shade", "HAS_NUMPY",
+    "shade", "HAS_NUMPY", "marching_cubes", "smooth_mesh",
+    "volume_boolean",
 ]
 
 HAS_NUMPY = _np is not None
@@ -942,6 +943,64 @@ class Volume:
             out.density[idx], out.temperature[idx] = d, t
         return out
 
+    def boolean(self, other, op="union"):
+        """Volume boolean -> new Volume (self/other intact).
+
+        Density semantics (fuzzy-set, exact on 0/1 fields):
+        ``union``=max, ``intersection``=min,
+        ``difference``=max(0, a-b) (carve other out of self),
+        ``xor``=|a-b|.  Temperature follows the winning side
+        (union/difference/xor: denser side; intersection: the
+        limiting side), so a carved-away hot region leaves no heat.
+        Same resolution required (resample/crop first if needed)."""
+        if op not in ("union", "intersection", "difference", "xor"):
+            raise ValueError(
+                f"op must be union/intersection/difference/xor, got {op!r}")
+        if not isinstance(other, Volume):
+            raise TypeError(
+                f"boolean needs a Volume, got {type(other).__name__}")
+        if other.resolution != self.resolution:
+            raise ValueError(
+                f"boolean needs equal resolution, got "
+                f"{self.resolution} vs {other.resolution}")
+        out = Volume.from_dict(self.to_dict(include_data=False))
+        out.time = max(self.time, other.time)
+        for idx, (a, b) in enumerate(zip(self.density, other.density)):
+            ta, tb = self.temperature[idx], other.temperature[idx]
+            if op == "union":
+                d, t = (a, ta) if a >= b else (b, tb)
+            elif op == "intersection":
+                d, t = (a, ta) if a <= b else (b, tb)
+            elif op == "difference":
+                d, t = max(0.0, a - b), ta
+            else:  # xor
+                d, t = abs(a - b), (ta if a >= b else tb)
+            out.density[idx] = d
+            out.temperature[idx] = t if d > 0 else out.ambient
+        return out
+
+    def to_mesh(self, iso=0.5, smooth=0):
+        """Marching-cubes isosurface mesh of the density field.
+
+        Returns a liquid_surface.Mesh (watertight when the iso
+        surface does not touch the box; the field is zero-padded so
+        it closes at the walls).  ``smooth`` = Taubin smoothing
+        iterations (topology/watertightness preserved)."""
+        return marching_cubes(self, iso=iso, smooth=smooth)
+
+    def save_vdb(self, path, compression="zip+active_mask",
+                 threshold=0.01):
+        """Write density+temperature grids to one .vdb (vdb_io)."""
+        from vdb_io import save_volume_vdb
+        return save_volume_vdb(path, self, compression=compression,
+                               threshold=threshold)
+
+    @classmethod
+    def load_vdb(cls, path):
+        """Load a density[/temperature] .vdb back into a Volume."""
+        from vdb_io import load_volume_vdb
+        return load_volume_vdb(path)
+
     def slice_axis(self, axis="z", index=None):
         """Density plane perpendicular to axis 'x'/'y'/'z' (rows x cols).
 
@@ -1046,6 +1105,56 @@ class Volume:
 
 
 DensityField = Volume  # alias: it is a density field, after all
+
+
+def volume_boolean(a, b, op="union"):
+    """``a.boolean(b, op)`` as a free function (union/intersection/
+    difference/xor)."""
+    if not isinstance(a, Volume):
+        raise TypeError(f"volume_boolean needs Volumes, got {type(a).__name__}")
+    return a.boolean(b, op)
+
+
+def smooth_mesh(mesh, iterations=2):
+    """Taubin-smooth a marching-cubes mesh in place; returns it.
+
+    Topology is untouched, so watertightness is preserved; volume
+    change is measurable via mesh.volume() before/after."""
+    iterations = int(iterations)
+    if iterations < 0:
+        raise ValueError(f"iterations must be >= 0, got {iterations}")
+    if iterations:
+        return mesh.smooth(iterations=iterations)
+    return mesh
+
+
+def marching_cubes(source, iso=0.5, smooth=0, origin=None, spacing=None):
+    """Marching-cubes truth, wired: polygonise a Volume's density
+    (or a raw (nz, ny, nx) field) at ``iso``.
+
+    Delegates to liquid_surface.marching_cubes (the tested
+    implementation: shared edge vertices, watertight, analytic
+    sphere volume checked in tests) -- not a second copy.  For a
+    Volume, node positions are cell centres and the field is
+    zero-padded one cell so the surface closes at the box walls.
+    ``smooth`` applies Taubin smoothing iterations after."""
+    from liquid_surface import marching_cubes as _mc
+    if isinstance(source, Volume):
+        nx, ny, nz = source.resolution
+        if _np is None:  # pragma: no cover - numpy is a core dep
+            raise RuntimeError("marching_cubes needs numpy")
+        field = _np.zeros((nz + 2, ny + 2, nx + 2), dtype=float)
+        field[1:-1, 1:-1, 1:-1] = _np.asarray(
+            source.density, dtype=float).reshape(nz, ny, nx)
+        org = tuple(source.origin[a] - source.cell[a] / 2
+                    for a in range(3)) if origin is None else origin
+        spc = source.cell if spacing is None else spacing
+        mesh = _mc(field, iso=float(iso), origin=org, spacing=spc)
+    else:
+        mesh = _mc(source, iso=float(iso),
+                   origin=(0.0, 0.0, 0.0) if origin is None else origin,
+                   spacing=(1.0, 1.0, 1.0) if spacing is None else spacing)
+    return smooth_mesh(mesh, smooth)
 
 
 # ---------------------------------------------------------------- presets

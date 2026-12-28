@@ -66,6 +66,8 @@ __all__ = [
     "make_sphere_sdf", "make_box_sdf", "make_density_sphere",
     "to_points", "grid_from_points", "write_vdb_sequence",
     "read_vdb_sequence", "vdb_info", "validate_vdb", "self_test",
+    "grids_from_volume", "volume_from_grids", "save_volume_vdb",
+    "load_volume_vdb", "external_lib_hint", "EXTERNAL_LIB_HINT",
 ]
 
 MAGIC = b" VDB\x00\x00\x00\x00"          # 0x56444220 as i64 LE
@@ -94,8 +96,28 @@ class VDBError(Exception):
     """Malformed / truncated .vdb data."""
 
 
+EXTERNAL_LIB_HINT = (
+    "external lib hint: install pyopenvdb (`pip install pyopenvdb`, "
+    "or your distro/conda OpenVDB package) or open/re-export the file "
+    "in Blender/Houdini (zip or no compression, Tree_*_5_4_3 grids); "
+    "this module never fakes an unsupported grid")
+
+
+def external_lib_hint(feature="this .vdb feature"):
+    """Actionable hint for a feature needing a real OpenVDB library."""
+    return f"{feature}: {EXTERNAL_LIB_HINT}"
+
+
 class UnsupportedVDBError(VDBError):
-    """A real .vdb feature this module does not implement (named)."""
+    """A real .vdb feature this module does not implement (named).
+
+    Every message carries the external-lib hint so an agent/user knows
+    the real fix instead of retrying blindly."""
+
+    def __init__(self, message="unsupported .vdb feature"):
+        if "pyopenvdb" not in str(message):
+            message = f"{message}; {EXTERNAL_LIB_HINT}"
+        super().__init__(message)
 
 
 def _is_vec(value_type):
@@ -177,6 +199,14 @@ class VDBGrid:
             self.matrix = tuple(float(v) for v in self.matrix)
             if len(self.matrix) != 16:
                 raise ValueError("matrix must be 16 floats")
+            if not all(math.isfinite(v) for v in self.matrix):
+                raise ValueError("matrix must be finite")
+            m = self.matrix
+            det = (m[0] * (m[5] * m[10] - m[6] * m[9])
+                   - m[1] * (m[4] * m[10] - m[6] * m[8])
+                   + m[2] * (m[4] * m[9] - m[5] * m[8]))
+            if abs(det) < 1e-18:
+                raise ValueError("transform matrix is singular (det~0)")
 
     def __len__(self):
         return len(self.voxels)
@@ -205,6 +235,42 @@ class VDBGrid:
         m = self.transform_matrix()
         return tuple(i * m[a] + j * m[4 + a] + k * m[8 + a] + m[12 + a]
                      for a in range(3))
+
+    def world_to_index(self, world):
+        """Inverse of index_to_world (exact for affine transforms)."""
+        m = self.transform_matrix()
+        # Solve [i j k] @ A = world - t, A = rows m[0:3],m[4:7],m[8:11].
+        a = ((m[0], m[1], m[2]), (m[4], m[5], m[6]), (m[8], m[9], m[10]))
+        b = tuple(float(world[d]) - m[12 + d] for d in range(3))
+        # Cramer's rule on A^T x = b  (x = index, row-vector convention).
+        at = tuple(tuple(a[r][c] for r in range(3)) for c in range(3))
+        det = (at[0][0] * (at[1][1] * at[2][2] - at[1][2] * at[2][1])
+               - at[0][1] * (at[1][0] * at[2][2] - at[1][2] * at[2][0])
+               + at[0][2] * (at[1][0] * at[2][1] - at[1][1] * at[2][0]))
+        if abs(det) < 1e-18:
+            raise ValueError("transform matrix is singular (det~0)")
+        out = []
+        for c in range(3):
+            cols = [list(at[r]) for r in range(3)]
+            for r in range(3):
+                cols[r][c] = b[r]
+            d = (cols[0][0] * (cols[1][1] * cols[2][2]
+                               - cols[1][2] * cols[2][1])
+                 - cols[0][1] * (cols[1][0] * cols[2][2]
+                                 - cols[1][2] * cols[2][0])
+                 + cols[0][2] * (cols[1][0] * cols[2][1]
+                                 - cols[1][1] * cols[2][0]))
+            out.append(d / det)
+        return tuple(out)
+
+    def with_transform(self, voxel_size=None, origin=None, matrix=None):
+        """Copy with a new transform; voxels/values untouched."""
+        return VDBGrid(
+            self.name, dict(self.voxels), value_type=self.value_type,
+            voxel_size=self.voxel_size if voxel_size is None else voxel_size,
+            origin=self.origin if origin is None else origin,
+            background=self.background, grid_class=self.grid_class,
+            metadata=dict(self.metadata), matrix=matrix)
 
     def get(self, coord, default=None):
         return self.voxels.get(tuple(int(c) for c in coord),
@@ -292,8 +358,105 @@ def grid_from_volume(volume, name="density", threshold=0.01,
     ox, oy, oz = volume.origin
     matrix = (cx, 0, 0, 0, 0, cy, 0, 0, 0, 0, cz, 0,
               ox + cx / 2, oy + cy / 2, oz + cz / 2, 1.0)
+    meta = {"ember_resolution": tuple(int(r) for r in volume.resolution),
+            "ember_size": tuple(float(s) for s in volume.size),
+            "ember_origin": tuple(float(o) for o in volume.origin),
+            "ember_ambient": float(volume.ambient),
+            "ember_field": str(field)}
     return VDBGrid(name, voxels, voxel_size=cx, origin=volume.origin,
-                   grid_class="fog volume", matrix=matrix)
+                   grid_class="fog volume", metadata=meta, matrix=matrix)
+
+
+def grids_from_volume(volume, threshold=0.01):
+    """[density, temperature] grids for a volumes.Volume (one file).
+
+    Temperature is stored only where density exceeds ``threshold``
+    (elsewhere it is ambient/background by definition), with
+    background=ambient so a reader sees kelvin, not 0, in empty cells.
+    Both grids share the exact same transform matrix."""
+    density = grid_from_volume(volume, "density", threshold, "density")
+    nx, ny, nz = volume.resolution
+    temp_voxels = {}
+    for k in range(nz):
+        for j in range(ny):
+            base = (k * ny + j) * nx
+            for i in range(nx):
+                if abs(volume.density[base + i]) > threshold:
+                    temp_voxels[(i, j, k)] = float(
+                        volume.temperature[base + i])
+    temperature = VDBGrid(
+        "temperature", temp_voxels, voxel_size=density.voxel_size,
+        origin=density.origin, background=float(volume.ambient),
+        grid_class="fog volume",
+        metadata=dict(density.metadata, ember_field="temperature"),
+        matrix=density.matrix)
+    return [density, temperature]
+
+
+def volume_from_grids(grids):
+    """Rebuild a volumes.Volume from density (+temperature) grids.
+
+    ``grids`` is a {name: VDBGrid} dict (as read_vdb returns) or a
+    list.  Resolution/size/origin come from ember_* metadata when
+    present, else from the density bbox + transform.  Missing
+    temperature grid -> ambient everywhere (stated, not invented
+    heat); missing density grid raises."""
+    if isinstance(grids, dict):
+        by_name = dict(grids)
+    else:
+        by_name = {g.name: g for g in grids}
+    if "density" not in by_name:
+        raise VDBError(
+            f"no 'density' grid in {sorted(by_name)}; cannot rebuild "
+            f"a volume; {EXTERNAL_LIB_HINT}")
+    density = by_name["density"]
+    temperature = by_name.get("temperature")
+    meta = density.metadata or {}
+    res = meta.get("ember_resolution")
+    if res is None:
+        box = density.bbox()
+        if box is None:
+            raise VDBError("density grid is empty and carries no "
+                           "ember_resolution metadata")
+        lo, hi = box
+        if any(lo[a] != 0 for a in range(3)):
+            raise VDBError(
+                f"density bbox starts at {lo}, not (0,0,0), and no "
+                "ember_resolution metadata; crop/shift first")
+        res = tuple(hi[a] + 1 for a in range(3))
+    res = tuple(int(r) for r in res)
+    m = density.transform_matrix()
+    cell = tuple(math.sqrt(m[a * 4] ** 2 + m[a * 4 + 1] ** 2
+                           + m[a * 4 + 2] ** 2) for a in range(3))
+    size = meta.get("ember_size") or tuple(res[a] * cell[a]
+                                           for a in range(3))
+    origin = meta.get("ember_origin") or tuple(
+        m[12 + a] - cell[a] / 2 for a in range(3))
+    ambient = float(meta.get("ember_ambient", 293.15))
+    from volumes import Volume  # lazy: volumes does not import vdb_io
+    vol = Volume(size=tuple(float(s) for s in size), resolution=res,
+                 origin=tuple(float(o) for o in origin), ambient=ambient)
+    for (i, j, k), v in density.voxels.items():
+        if 0 <= i < res[0] and 0 <= j < res[1] and 0 <= k < res[2]:
+            vol.density[vol.index(i, j, k)] = float(v)
+    if temperature is not None:
+        for (i, j, k), v in temperature.voxels.items():
+            if 0 <= i < res[0] and 0 <= j < res[1] and 0 <= k < res[2]:
+                vol.temperature[vol.index(i, j, k)] = float(v)
+    return vol
+
+
+def save_volume_vdb(path, volume, compression="zip+active_mask",
+                    threshold=0.01):
+    """Write density+temperature of a Volume to one .vdb; returns path."""
+    return write_vdb(path, grids_from_volume(volume, threshold),
+                     compression=compression)
+
+
+def load_volume_vdb(path):
+    """Read a .vdb written by save_volume_vdb (or any density[/temperature]
+    file) back into a volumes.Volume."""
+    return volume_from_grids(read_vdb(path))
 
 
 # ------------------------------------------------------------- byte layer

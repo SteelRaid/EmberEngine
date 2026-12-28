@@ -926,9 +926,14 @@ def _rebuild(mesh, vertices, faces, face_materials=None, name=None,
     if uv_layers is None and keep_uv and len(faces) == len(mesh.faces) \
             and [len(f) for f in faces] == [len(f) for f in mesh.faces]:
         uv_layers = {k: list(v) for k, v in mesh.uv_layers.items()} or None
+    attrs = None
+    if len(vertices) == len(mesh.vertices) and len(faces) == len(mesh.faces):
+        import copy as _copy
+        attrs = _copy.deepcopy(mesh.attributes)
     return IndexedMesh(name or mesh.name, vertices, faces,
                        uv_layers=uv_layers, face_materials=face_materials,
-                       material_slots=[s.copy() for s in mesh.material_slots])
+                       material_slots=[s.copy() for s in mesh.material_slots],
+                       attributes=attrs)
 
 
 def _fnum(v, what, lo=None, strict=False):
@@ -1524,3 +1529,76 @@ __all__ += ["face_centers", "face_normals", "face_areas", "vertex_normals",
             "radial_array_mesh", "screw_mesh", "deform_mesh",
             "displace_mesh", "box_project_uv", "planar_uv",
             "assign_material", "breadth_selftest"]
+
+
+# ---- wave25: custom attributes wired --------------------------------------
+def set_custom_attribute(mesh, name, values, domain="point"):
+    """New mesh with a custom attribute (point/face/corner domain).
+
+    ``values``: list (one per element) or fn(index, position_or_center).
+    Length/type checked by IndexedMesh; input mesh never mutated.
+    """
+    _check_mesh(mesh)
+    if domain not in ("point", "face", "corner"):
+        raise MeshOpError(f"domain must be point/face/corner, got {domain!r}.")
+    counts = {"point": len(mesh.vertices), "face": len(mesh.faces),
+              "corner": mesh.corner_count}
+    if callable(values):
+        anchors = mesh.vertices if domain == "point" else face_centers(mesh)
+        vals = [values(i, anchors[min(i, len(anchors) - 1)])
+                for i in range(counts[domain])]
+    else:
+        vals = list(values)
+    if len(vals) != counts[domain]:
+        raise MeshOpError(f"custom attribute '{name}' ({domain}) needs "
+                          f"{counts[domain]} values, got {len(vals)}.")
+    import copy as _copy
+    attrs = _copy.deepcopy(mesh.attributes)
+    attrs.setdefault(domain, {})[str(name)] = vals
+    return IndexedMesh(mesh.name, list(mesh.vertices), list(mesh.faces),
+                       uv_layers={k: list(v) for k, v in mesh.uv_layers.items()} or None,
+                       face_materials=list(mesh.face_materials),
+                       material_slots=[s.copy() for s in mesh.material_slots],
+                       attributes=attrs)
+
+
+def get_custom_attribute(mesh, name, domain="point"):
+    _check_mesh(mesh)
+    try:
+        return list(mesh.attributes[domain][str(name)])
+    except KeyError:
+        have = {d: sorted(a) for d, a in mesh.attributes.items() if a}
+        raise MeshOpError(f"no custom attribute '{name}' on {domain} domain; "
+                          f"mesh has {have or 'none'}. Set it with "
+                          "set_custom_attribute(mesh, name, values).") from None
+
+
+def custom_attribute_names(mesh):
+    _check_mesh(mesh)
+    return {d: sorted(a) for d, a in mesh.attributes.items()}
+
+
+def apply_custom_attribute_materials(mesh, name, thresholds, domain="point"):
+    """Wire a numeric custom attribute into face material slots.
+
+    Face value = face-domain value, or mean of its point values;
+    slot = number of thresholds the value reaches (clamped to slots).
+    Returns new mesh (attribute kept), so renders actually change.
+    """
+    _check_mesh(mesh)
+    th = sorted(float(t) for t in thresholds)
+    if domain == "face":
+        vals = get_custom_attribute(mesh, name, "face")
+    elif domain == "point":
+        pv = get_custom_attribute(mesh, name, "point")
+        vals = [sum(float(pv[i]) for i in f) / len(f) for f in mesh.faces]
+    else:
+        raise MeshOpError("apply_custom_attribute_materials domain: point or face.")
+    mats = [min(sum(float(v) >= t for t in th), len(mesh.material_slots) - 1)
+            for v in vals]
+    out = _rebuild(mesh, list(mesh.vertices), list(mesh.faces), mats)
+    return out
+
+
+__all__ += ["set_custom_attribute", "get_custom_attribute",
+            "custom_attribute_names", "apply_custom_attribute_materials"]

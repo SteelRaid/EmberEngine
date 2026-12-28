@@ -308,7 +308,13 @@ class TestPresetsAndHelp(CliTestCase):
         self.assertIn("terracotta", cli.COLORS)
         self.assertEqual(set(cli.PRESETS),
                          {"scenes", "lighting", "cameras", "materials",
-                          "colors", "shapes"})
+                          "colors", "shapes", "shots", "moves",
+                          "aspects", "easings"})
+        # Film vocab mirrors scene_easy (wave25: aspects/aliases/easings).
+        for a in ("2.35:1", "widescreen", "reels", "portrait",
+                  "scope", "academy"):
+            self.assertIn(a, cli.PRESETS["aspects"])
+        self.assertEqual(cli.PRESETS["easings"], list(cli.EASINGS))
 
     def test_help_and_no_args_and_version(self):
         code, out, _ = run(["help"])

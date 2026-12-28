@@ -546,7 +546,31 @@ class UsdStage:
                     return [float(x) for x in v] if v is not None else default
                 diffuse = vec("diffuseColor", [1, 1, 1])
                 opacity = props.get("inputs:opacity", 1.0)
-                return {"name": mat.name,
+                # Follow .connect to UsdUVTexture nodes so texture
+                # references survive import (file stays external).
+                tex = {}
+                for inp, key in (("diffuseColor", "base_color_texture"),
+                                 ("emissiveColor", "emissive_texture"),
+                                 ("roughness", "roughness_texture"),
+                                 ("metallic", "metallic_texture"),
+                                 ("normal", "normal_texture")):
+                    conn = str(props.get(f"inputs:{inp}.connect", ""))
+                    target = conn.strip("<>").split(".outputs")[0]
+                    node = by_path.get(target)
+                    if node is not None:
+                        f = node.properties.get("inputs:file")
+                        if f:
+                            tex[key] = str(f).strip("@")
+                if "base_color_texture" not in tex:
+                    for node in mat.walk():
+                        if node.properties.get("info:id") == "UsdUVTexture":
+                            f = node.properties.get("inputs:file")
+                            if f:
+                                tex["base_color_texture"] = str(f).strip("@")
+                            break
+                return {"name": mat.name, **tex,
+                        "has_base_color_texture":
+                            "base_color_texture" in tex,
                         "base_color": diffuse[:3] + [float(opacity)],
                         "metallic": float(props.get("inputs:metallic", 0.0)),
                         "roughness": float(props.get("inputs:roughness", 1.0)),

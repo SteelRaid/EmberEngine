@@ -2066,3 +2066,25 @@ __all__ += ["look_at_matrix", "perspective_matrix", "ortho_matrix",
             "compose_matrix", "decompose_matrix", "billboard_matrix",
             "instance_memory_estimate", "draw_call_estimate",
             "batch_plan_summary", "breadth_selftest"]
+
+
+def lod_groups(centres, eye, distances=(10.0, 25.0, 60.0), keep=None):
+    """LOD switching wired: {level: index array} for kept instances.
+
+    Level 0 = full detail (nearest). Feed each group its own mesh
+    variant when packing; ``keep`` (e.g. occlusion_mask result) drops
+    culled instances before grouping, so occlusion+LOD compose.
+    """
+    c = np.asarray(centres, dtype="f8").reshape(-1, 3)
+    levels = lod_levels(c, eye, distances)
+    idx = np.arange(len(c))
+    if keep is not None:
+        keep = np.asarray(keep, dtype=bool).reshape(-1)
+        if len(keep) != len(c):
+            raise ValueError(f"lod_groups keep has {len(keep)} entries for {len(c)} centres.")
+        idx = idx[keep]
+    return {int(lv): idx[levels[idx] == lv]
+            for lv in range(len(_lod_thresholds(distances)) + 1)}
+
+
+__all__ += ["lod_groups"]

@@ -587,7 +587,7 @@ def help(topic=None):  # noqa: A001 - the easy name is the point
     """Cheat sheet as text. help('video'|'json'|'errors'|'shapes'|...)."""
     topics = {
         "video": ("make_video(spec, 'shot.mp4', seconds=2, fps=12, "
-                  "width=640, height=360, move='orbit'|'push'|'rise'|'still')\n"
+                  "width=640, height=360, move='orbit')  # any move in help('moves')\n"
                   "  Caps: 1280x720, 900 frames. dry_run=True returns the "
                   "plan and renders nothing.\n"
                   "  Or put \"video\": {\"seconds\": 2, \"fps\": 12} in the JSON spec."),
@@ -632,6 +632,9 @@ def help(topic=None):  # noqa: A001 - the easy name is the point
                 "-- make_scene frames it, make_video moves it.",
         "shots": "shot sizes: " + ", ".join(SHOTS) + " (ecu/cu/ms/ws/ots ok)",
         "moves": "camera moves: " + ", ".join(MOVES),
+        "aspects": "aspects: " + ", ".join(_cli.ASPECTS)
+                   + " (film aspect / resolution_for)",
+        "easings": "easings: " + ", ".join(_cli.EASINGS),
     }
     if topic is None:
         return (cheat_sheet() + "\n"
@@ -647,7 +650,7 @@ def help(topic=None):  # noqa: A001 - the easy name is the point
                "spec": "json", "items": "json", "error": "errors",
                "light": "lighting", "lights": "lighting",
                "shot": "shots", "move": "moves", "lens": "film",
-               "aspect": "film", "storyboard": "film",
+               "aspect": "aspects", "easing": "easings", "storyboard": "film",
                "sun": "lighting", "png": "render", "image": "render",
                "text": "shapes"}
     key = aliases.get(key, key)

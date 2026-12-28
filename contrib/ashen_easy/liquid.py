@@ -161,6 +161,7 @@ class Stats:
     density_error: float        # SPH: mean |rho-rho0|/rho0; FLIP: 0.0
     substeps_last: int
     removed_particles: int = 0  # outflow sinks + reseed thinning
+    emitted_particles: int = 0  # inflow/emitter spawns (cumulative)
 
 
 class Liquid:
@@ -241,6 +242,7 @@ class Liquid:
         self._obstacle_vel = []    # parallel [(vx, vy, vz)]
         self.outflows = []         # [(min, max)] sink AABBs
         self.removed_particles = 0
+        self.emitted_particles = 0
         self.emitters = []
         self._emit_acc = []
         self.time = 0.0
@@ -349,6 +351,15 @@ class Liquid:
         self._emit_acc.append(0.0)
         return emitter
 
+    def add_inflow(self, minimum, maximum, velocity=(0, 0, -1),
+                   rate=200.0, start=0.0, stop=math.inf):
+        """Blender inflow object: continuous spawn in a box at
+        ``rate`` particles/s (same solver path as ``add_emitter``;
+        spawns counted in ``stats().emitted_particles``).  Pair
+        with ``add_outflow`` for a through-flow tank."""
+        return self.add_emitter(minimum, maximum, velocity=velocity,
+                                rate=rate, start=start, stop=stop)
+
     def _append(self, pos, vel):
         np = _np
         if len(self._pos) + len(pos) > _MAX_PARTICLES:
@@ -421,6 +432,7 @@ class Liquid:
         self._affine = _np.zeros((0, 3, 3))
         self.time = 0.0
         self.removed_particles = 0
+        self.emitted_particles = 0
         return self
 
     # ------------------------------------------------------------- read
@@ -442,7 +454,8 @@ class Liquid:
             zero = (0.0, 0.0, 0.0)
             return Stats(0, self.time, 0.0, zero, 0.0, 0.0, zero, zero,
                          zero, self._divergence_rms, 0.0,
-                         self._substeps_last, self.removed_particles)
+                         self._substeps_last, self.removed_particles,
+                         self.emitted_particles)
         speeds = np.linalg.norm(self._vel, axis=1)
         mass = self.particle_mass
         density_error = float(np.mean(
@@ -459,7 +472,8 @@ class Liquid:
             divergence_rms=self._divergence_rms,
             density_error=density_error,
             substeps_last=self._substeps_last,
-            removed_particles=self.removed_particles)
+            removed_particles=self.removed_particles,
+            emitted_particles=self.emitted_particles)
 
     # ------------------------------------------------------------- step
     def step(self, dt, substeps=None):
@@ -640,6 +654,7 @@ class Liquid:
             "surface_tension": self.surface_tension,
             "spacing": self._spacing, "time": self.time,
             "removed_particles": self.removed_particles,
+            "emitted_particles": self.emitted_particles,
             "obstacles": [[list(lo), list(hi), list(v)] for (lo, hi), v
                           in zip(self.obstacles, self._obstacle_vel)],
             "outflows": [[list(lo), list(hi)]
@@ -706,6 +721,7 @@ class Liquid:
         sim._spacing = meta["spacing"]
         sim.time = meta["time"]
         sim.removed_particles = meta["removed_particles"]
+        sim.emitted_particles = meta.get("emitted_particles", 0)
         return sim
 
     def bake_to_cache(self, directory, duration, fps=24,
@@ -747,14 +763,23 @@ class Liquid:
         manifest = {"fps": fps, "frames": entries,
                     "method": self.method, "transfer": self.transfer,
                     "size": list(self.size),
-                    "resolution": list(self.resolution)}
+                    "resolution": list(self.resolution),
+                    "viscosity": self.viscosity,
+                    "flip_viscosity": self.flip_viscosity,
+                    "emitted_particles": self.emitted_particles,
+                    "removed_particles": self.removed_particles,
+                    "emitters": len(self.emitters),
+                    "outflows": len(self.outflows)}
         (directory / "manifest.json").write_text(
             json.dumps(manifest, indent=2))
         return manifest
 
     def _emit(self, dt):
         for idx, emitter in enumerate(self.emitters):
-            if not (emitter.start <= self.time < emitter.stop):
+            # epsilon: accumulated substep time lands a hair below
+            # an exact stop boundary and would emit one extra burst
+            if not (emitter.start - 1e-9 <= self.time
+                    < emitter.stop - 1e-9):
                 continue
             self._emit_acc[idx] += emitter.rate * dt
             count = int(self._emit_acc[idx])
@@ -771,6 +796,7 @@ class Liquid:
             pos = lo + rng.random((count, 3)) * (hi - lo)
             vel = _np.tile(emitter.velocity, (count, 1))
             self._append(pos, vel)
+            self.emitted_particles += count
 
     def _clamp_to_domain(self):
         if not len(self._pos):

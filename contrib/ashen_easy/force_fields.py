@@ -48,7 +48,7 @@ __all__ = [
     "FieldStack", "turbulence", "vortex", "magnet",
     "wind", "attractor", "harmonic", "charge", "drag", "lennard_jones",
     "curve_guide", "boid", "weighted", "tornado", "apply_fields",
-    "step_with_fields", "bake_with_fields", "sample_field",
+    "step_with_fields", "bake_with_fields", "sample_field", "falloff",
 ]
 
 
@@ -104,6 +104,14 @@ def _falloff(distance, radius, power=1.0):
     t = 1.0 - distance / radius
     smooth = t * t * (3.0 - 2.0 * t)
     return smooth ** power if power != 1.0 else smooth
+
+
+def falloff(distance, radius, power=1.0):
+    """Public smooth field falloff: 1 at centre -> 0 at ``radius``
+    (``radius=None`` means no falloff).  Same curve every field uses."""
+    return _falloff(_num(distance, "distance", lo=0),
+                    None if radius is None else _num(radius, "radius", lo=1e-9),
+                    _num(power, "power", lo=1e-9))
 
 
 class _Falloff:

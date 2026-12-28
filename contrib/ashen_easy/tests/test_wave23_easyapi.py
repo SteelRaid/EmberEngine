@@ -130,7 +130,8 @@ class TestWave23EasyApi(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(set(json.loads(out)["presets"]),
                          {"scenes", "lighting", "cameras", "materials",
-                          "colors", "shapes"})
+                          "colors", "shapes", "shots", "moves",
+                          "aspects", "easings"})
         code, out, _ = run(["presets", "lighting"])
         self.assertEqual(code, 0)
         self.assertIn("sunset", out)

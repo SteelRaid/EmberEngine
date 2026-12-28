@@ -1,0 +1,214 @@
+{
+ "wave": "wave25_rigging",
+ "size": [
+  768,
+  432
+ ],
+ "candidate_rows": [
+  {
+   "parent": "Constraints: IK/FK switch",
+   "sub_feature": "fk pose kept"
+  },
+  {
+   "parent": "Constraints: IK/FK switch",
+   "sub_feature": "ik pole target"
+  },
+  {
+   "parent": "Constraints: IK/FK switch",
+   "sub_feature": "ik chain length"
+  },
+  {
+   "parent": "Constraints: IK/FK switch",
+   "sub_feature": "ik under rotated parent"
+  },
+  {
+   "parent": "Pose library",
+   "sub_feature": "pose snapshot"
+  },
+  {
+   "parent": "Pose library",
+   "sub_feature": "pose blend"
+  },
+  {
+   "parent": "Pose library",
+   "sub_feature": "pose apply partial"
+  },
+  {
+   "parent": "Pose library",
+   "sub_feature": "pose thumbnail spec"
+  },
+  {
+   "parent": "Pose library",
+   "sub_feature": "pose library search"
+  },
+  {
+   "parent": "Humanoid rig preset",
+   "sub_feature": "rig rotate reset"
+  },
+  {
+   "parent": "Humanoid rig preset",
+   "sub_feature": "rig solve ik"
+  },
+  {
+   "parent": "Humanoid rig preset",
+   "sub_feature": "mirror pose"
+  },
+  {
+   "parent": "Humanoid rig preset",
+   "sub_feature": "cheat_sheet api"
+  },
+  {
+   "parent": "Shape keys",
+   "sub_feature": "shape key drivers"
+  },
+  {
+   "parent": "Deform modifiers (code)",
+   "sub_feature": "armature deform"
+  },
+  {
+   "parent": "Deform modifiers (code)",
+   "sub_feature": "displace deform"
+  },
+  {
+   "parent": "Deform modifiers (code)",
+   "sub_feature": "wave deform"
+  },
+  {
+   "parent": "Deform modifiers (code)",
+   "sub_feature": "lattice deform"
+  },
+  {
+   "parent": "Deform modifiers (code)",
+   "sub_feature": "smooth corrective"
+  },
+  {
+   "parent": "Deform modifiers (code)",
+   "sub_feature": "deform order stack"
+  },
+  {
+   "parent": "Bone constraints & drivers",
+   "sub_feature": "bone copy rotation"
+  },
+  {
+   "parent": "Bone constraints & drivers",
+   "sub_feature": "bone ik constraint"
+  },
+  {
+   "parent": "Bone constraints & drivers",
+   "sub_feature": "bone limit rotation"
+  },
+  {
+   "parent": "Bone constraints & drivers",
+   "sub_feature": "custom bone shapes"
+  },
+  {
+   "parent": "Bone constraints & drivers",
+   "sub_feature": "bone layers collections"
+  },
+  {
+   "parent": "Bone constraints & drivers",
+   "sub_feature": "bone roll axis"
+  },
+  {
+   "parent": "Retargeting / BVH rig",
+   "sub_feature": "motion scale units"
+  },
+  {
+   "parent": "Retargeting / BVH rig",
+   "sub_feature": "root motion extract"
+  },
+  {
+   "parent": "Retargeting / BVH rig",
+   "sub_feature": "foot lock"
+  },
+  {
+   "parent": "Facial / corrective shapes",
+   "sub_feature": "facial shape set"
+  },
+  {
+   "parent": "Facial / corrective shapes",
+   "sub_feature": "lip sync visemes"
+  },
+  {
+   "parent": "Facial / corrective shapes",
+   "sub_feature": "eye look shapes"
+  },
+  {
+   "parent": "Facial / corrective shapes",
+   "sub_feature": "brow shapes"
+  },
+  {
+   "parent": "Facial / corrective shapes",
+   "sub_feature": "shape key limits"
+  }
+ ],
+ "metrics": {
+  "verts": 510,
+  "faces": 408,
+  "pose_search": [
+   "hero_fk"
+  ],
+  "thumbnail_bones": 17,
+  "custom_shape_points": 17,
+  "ikfk_half_end": [
+   0.6108,
+   0.2688,
+   1.3923
+  ],
+  "fk_kept_err": 0.0,
+  "retarget_scale": 0.01,
+  "root_motion_last": [
+   0.14,
+   0.0,
+   0.0
+  ],
+  "locked_frames": {
+   "foot.L": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "foot.R": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ]
+  },
+  "corrective_elbow_fix": 0.8,
+  "facial_keys": [
+   "smile",
+   "viseme_A",
+   "viseme_E",
+   "viseme_I",
+   "viseme_O",
+   "viseme_U",
+   "viseme_M",
+   "jaw_open",
+   "brow_raise",
+   "brow_lower",
+   "eye_close.L",
+   "eye_close.R",
+   "look_left",
+   "look_right",
+   "look_up",
+   "look_down",
+   "elbow_fix"
+  ],
+  "deform_stack": [
+   "armature",
+   "wave",
+   "smooth_corrective"
+  ]
+ },
+ "checks_all_true": true,
+ "seconds": 0.221,
+ "checklist_final_edited": false
+}

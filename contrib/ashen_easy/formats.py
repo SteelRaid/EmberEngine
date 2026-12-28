@@ -378,6 +378,33 @@ def detect_format(path, data: bytes | None = None) -> str:
             return "abc"
         if head[:5] == b"Ogawa":
             return "abc"
+    if data:
+        # Strong text signatures override a wrong/unknown extension too
+        # (a .gltf saved as .txt, a .usda saved as .obj, ...).  OBJ is
+        # the weakest signature, so it only wins for unknown/no ext.
+        try:
+            text = data[:8192].decode("utf-8", "ignore").lstrip("\ufeff \t\r\n")
+        except Exception:
+            text = ""
+        low = text.lower()
+        if text.startswith("#usda"):
+            return "usda"
+        if low.startswith("{") and '"asset"' in low and \
+                ('"meshes"' in low or '"nodes"' in low):
+            return "gltf"
+        if "<collada" in low:
+            return "dae"
+        if "<x3d" in low:
+            return "x3d"
+        if low.startswith("solid") and "facet" in low:
+            return "stl"
+        if low.startswith("off") and ext not in _EXT_TO_KEY:
+            return "off"
+        if ext not in _EXT_TO_KEY:
+            lines = [ln.strip() for ln in text.splitlines()[:60] if ln.strip()]
+            if lines and any(ln.startswith("v ") for ln in lines) and \
+                    any(ln.startswith("f ") for ln in lines):
+                return "obj"
     if ext in _EXT_TO_KEY:
         return _EXT_TO_KEY[ext]
     raise FormatUnavailable(
@@ -590,8 +617,10 @@ def _save_obj(model, path):
     has_uv, has_n = len(model.uvs) == len(model.vertices), \
         len(model.normals) == len(model.vertices)
     has_c = len(model.colors) == len(model.vertices)
-    has_mats = bool(model.materials) and \
-        len(model.face_materials) == len(model.faces)
+    has_mats = bool(model.materials)
+    face_mats = model.face_materials if \
+        len(model.face_materials) == len(model.faces) else \
+        ([0] * len(model.faces) if has_mats else [])
     lines = ["# Ashen export: " + (model.name or "model").replace("\n", " ")]
     if has_mats:
         lines.append(f"mtllib {path.stem}.mtl")
@@ -603,7 +632,7 @@ def _save_obj(model, path):
             _body = _w.pack_obj(
                 model.vertices, model.normals, model.uvs, model.colors,
                 model.faces,
-                model.face_materials if has_mats else [],
+                face_mats if has_mats else [],
                 [(m.get("name") or f"material_{i}")
                  for i, m in enumerate(model.materials)]
                 if has_mats else [])
@@ -626,8 +655,8 @@ def _save_obj(model, path):
                   for x, y, z in model.normals]
         current = object()          # sentinel: force first usemtl
         for fi, (a, b, c) in enumerate(model.faces):
-            if has_mats and model.face_materials[fi] != current:
-                current = model.face_materials[fi]
+            if has_mats and face_mats[fi] != current:
+                current = face_mats[fi]
                 lines.append("usemtl " + (model.materials[current].get(
                     "name") or f"material_{current}")
                     if current is not None else "usemtl")
@@ -1084,8 +1113,30 @@ def _load_gltf_doc(doc, path, bin_chunk, fmt):
     # materials: PBR factors preserved; texture images are counted, not
     # decoded (no image codec in stdlib path here)
     materials = []
+    def _tex_ref(info):
+        """Texture-slot dict -> image uri/name (never decoded/faked)."""
+        if not isinstance(info, dict) or "index" not in info:
+            return None
+        texs = doc.get("textures", [])
+        if not (0 <= info["index"] < len(texs)):
+            return None
+        src = texs[info["index"]].get("source")
+        imgs = doc.get("images", [])
+        if src is None or not (0 <= src < len(imgs)):
+            return None
+        img = imgs[src]
+        return img.get("uri") or img.get("name") or (
+            f"bufferView:{img.get('mimeType', 'image')}"
+            if "bufferView" in img else None)
     for mat in doc.get("materials", []):
         pbr = mat.get("pbrMetallicRoughness", {})
+        _tex = {k: _tex_ref(v) for k, v in (
+            ("base_color_texture", pbr.get("baseColorTexture")),
+            ("metallic_roughness_texture",
+             pbr.get("metallicRoughnessTexture")),
+            ("normal_texture", mat.get("normalTexture")),
+            ("emissive_texture", mat.get("emissiveTexture")),
+            ("occlusion_texture", mat.get("occlusionTexture")))}
         materials.append({
             "name": mat.get("name", ""),
             "base_color": list(pbr.get("baseColorFactor", [1, 1, 1, 1])),
@@ -1101,6 +1152,7 @@ def _load_gltf_doc(doc, path, bin_chunk, fmt):
                 "emissiveStrength", 1.0),
             "double_sided": bool(mat.get("doubleSided", False)),
             "has_base_color_texture": "baseColorTexture" in pbr,
+            **{k: v for k, v in _tex.items() if v},
         })
     # node world matrices (scene graph; fall back to all mesh nodes)
     world = {}
@@ -1426,13 +1478,52 @@ def _gltf_doc_and_buffer(model):
         "buffers": [{"byteLength": 0}],  # filled below
     }
     if model.materials:
+        # Texture references (uri/path strings) are preserved as real
+        # glTF images+textures+sampler; image bytes are not embedded
+        # or invented -- an external uri stays external, a data: uri
+        # stays a data: uri.  bufferView: refs cannot be re-emitted
+        # without the source bytes, so they are skipped, not faked.
+        _img_index, _images, _textures = {}, [], []
+        def _tex_slot(mat, key):
+            uri = mat.get(key)
+            if isinstance(uri, dict):
+                uri = uri.get("uri")
+            if not uri or not isinstance(uri, str) or \
+                    uri.startswith("bufferView:"):
+                return None
+            if uri not in _img_index:
+                _img_index[uri] = len(_textures)
+                _images.append({"uri": uri,
+                                "name": Path(uri.split("?")[0]).stem
+                                or "texture"})
+                _textures.append({"source": len(_images) - 1,
+                                  "sampler": 0})
+            return {"index": _img_index[uri], "texCoord": 0}
+        def _pbr(mat):
+            pbr = {"baseColorFactor": list(mat.get("base_color",
+                                                   [1, 1, 1, 1])),
+                   "metallicFactor": mat.get("metallic", 0.0),
+                   "roughnessFactor": mat.get("roughness", 1.0)}
+            for key, slot in (("base_color_texture", "baseColorTexture"),
+                              ("metallic_roughness_texture",
+                               "metallicRoughnessTexture")):
+                ref = _tex_slot(mat, key)
+                if ref:
+                    pbr[slot] = ref
+            return pbr
+        def _extra_tex(mat):
+            out = {}
+            for key, slot in (("normal_texture", "normalTexture"),
+                              ("emissive_texture", "emissiveTexture"),
+                              ("occlusion_texture", "occlusionTexture")):
+                ref = _tex_slot(mat, key)
+                if ref:
+                    out[slot] = ref
+            return out
         doc["materials"] = [{
             "name": mat.get("name", ""),
-            "pbrMetallicRoughness": {
-                "baseColorFactor": list(mat.get("base_color",
-                                                [1, 1, 1, 1])),
-                "metallicFactor": mat.get("metallic", 0.0),
-                "roughnessFactor": mat.get("roughness", 1.0)},
+            "pbrMetallicRoughness": _pbr(mat),
+            **_extra_tex(mat),
             **({"emissiveFactor": list(mat["emissive"])}
                if mat.get("emissive") and any(mat["emissive"]) else {}),
             **({"alphaMode": mat["alpha_mode"]}
@@ -1446,6 +1537,11 @@ def _gltf_doc_and_buffer(model):
                                 float(mat["emissive_strength"])}}}
                if mat.get("emissive_strength") not in (None, 1.0) else {}),
         } for mat in model.materials]
+        if _images:
+            doc["images"] = _images
+            doc["textures"] = _textures
+            doc["samplers"] = [{"magFilter": 9729, "minFilter": 9987,
+                                "wrapS": 10497, "wrapT": 10497}]
         if any(m.get("emissive_strength") not in (None, 1.0)
                for m in model.materials):
             doc["extensionsUsed"] = ["KHR_materials_emissive_strength"]
@@ -2296,8 +2392,10 @@ def _usda_text(model):
     idx = ", ".join(str(i) for f in model.faces for i in f)
     counts = ", ".join("3" for _ in model.faces)
     lo, hi = model.bounds() or ((0, 0, 0), (0, 0, 0))
-    has_mats = bool(model.materials) and \
-        len(model.face_materials) == len(model.faces)
+    has_mats = bool(model.materials)
+    face_mats = model.face_materials if \
+        len(model.face_materials) == len(model.faces) else \
+        ([0] * len(model.faces) if has_mats else [])
     mat_idents, seen = [], {}
     for mi, mat in enumerate(model.materials if has_mats else []):
         ident = _usd_ident(mat.get("name"), f"material_{mi}")
@@ -2306,10 +2404,10 @@ def _usda_text(model):
         seen[ident] = mi
         mat_idents.append(ident)
     body = [f'    float3[] extent = [{fmt(lo)}, {fmt(hi)}]']
-    if has_mats and len(set(model.face_materials)) == 1 and \
-            model.face_materials[0] is not None:
+    if has_mats and face_mats and len(set(face_mats)) == 1 and \
+            face_mats[0] is not None:
         body.append(f"    rel material:binding = "
-                    f"</{prim}/Materials/{mat_idents[model.face_materials[0]]}>")
+                    f"</{prim}/Materials/{mat_idents[face_mats[0]]}>")
     body.append(f"    point3f[] points = [{pts}]")
     if len(model.normals) == len(model.vertices):
         nor = ", ".join(fmt(n) for n in model.normals)
@@ -2334,9 +2432,9 @@ def _usda_text(model):
     body.append('    uniform token subdivisionScheme = "none"')
     if any(m.get("double_sided") for m in model.materials):
         body.append("    uniform bool doubleSided = 1")
-    if has_mats and len(set(model.face_materials)) > 1:
+    if has_mats and len(set(face_mats)) > 1:
         for mi, ident in enumerate(mat_idents):
-            faces_i = [fi for fi, fm in enumerate(model.face_materials)
+            faces_i = [fi for fi, fm in enumerate(face_mats)
                        if fm == mi]
             if not faces_i:
                 continue
@@ -2353,19 +2451,44 @@ def _usda_text(model):
         for mi, mat in enumerate(model.materials):
             bc = (list(mat.get("base_color", [1, 1, 1, 1])) + [1])[:4]
             em = (list(mat.get("emissive", [0, 0, 0])) + [0, 0, 0])[:3]
+            tex_uri = mat.get("base_color_texture")
+            if isinstance(tex_uri, dict):
+                tex_uri = tex_uri.get("uri")
+            # UsdUVTexture + PrimvarReader: real USD shading network;
+            # the image file itself stays external (never invented).
+            diffuse = (f"color3f inputs:diffuseColor.connect = "
+                       f"</{prim}/Materials/{mat_idents[mi]}/Tex.outputs:rgb>"
+                       if tex_uri else
+                       f"color3f inputs:diffuseColor = {fmt(bc[:3])}")
+            tex_block = f"""
+            def Shader "Tex"
+            {{
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @{tex_uri}@
+                float2 inputs:st.connect = </{prim}/Materials/{mat_idents[mi]}/Reader.outputs:result>
+                token inputs:wrapS = "repeat"
+                token inputs:wrapT = "repeat"
+                float3 outputs:rgb
+            }}
+            def Shader "Reader"
+            {{
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }}""" if tex_uri else ""
             blocks.append(f"""        def Material "{mat_idents[mi]}"
         {{
             token outputs:surface.connect = </{prim}/Materials/{mat_idents[mi]}/Shader.outputs:surface>
             def Shader "Shader"
             {{
                 uniform token info:id = "UsdPreviewSurface"
-                color3f inputs:diffuseColor = {fmt(bc[:3])}
+                {diffuse}
                 color3f inputs:emissiveColor = {fmt(em)}
                 float inputs:metallic = {float(mat.get('metallic', 0.0)):.9g}
                 float inputs:roughness = {float(mat.get('roughness', 1.0)):.9g}
                 float inputs:opacity = {bc[3]:.9g}
                 token outputs:surface
-            }}
+            }}{tex_block}
         }}""")
         materials_text = ('    def Scope "Materials"\n    {\n'
                           + "\n".join(blocks) + "\n    }\n")

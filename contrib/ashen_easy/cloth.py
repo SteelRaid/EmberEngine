@@ -7,6 +7,7 @@ For an AI (or human) directing a shot, not a Blender replacement::
     f = flag(width=2.4, height=1.4, at=(0, 0, 2.2), wind=(3, 1.2, 0))
     pillow = Cloth(..., pressure=30)   # Pa along face normals: inflates
     frames = f.bake(duration=2, fps=24)        # [{time, positions, ...}]
+    f.bake_to_cache('cache/', duration=2)      # disk point cache + manifest
     mesh = f.mesh_data()                       # vertices/faces, double-sided
     scene.add(f.to_ashen_mesh(), material, (0, 0, 0))
 
@@ -41,7 +42,9 @@ render mesh topology (torn faces still draw, stretched).
 """
 from __future__ import annotations
 
+import json
 import math
+from pathlib import Path
 from dataclasses import dataclass, field
 
 __all__ = [
@@ -589,6 +592,41 @@ class Cloth:
                            "positions": list(self.positions)})
         return frames
 
+    def bake_to_cache(self, directory, duration=1.0, fps=24,
+                      substeps=20, iterations=1):
+        """Bake to a disk point cache (Blender cloth cache): one
+        ``frame_XXXX.json`` per frame (time/positions/velocities/
+        pinned/thickness) plus ``manifest.json``.  Read back with
+        :func:`load_cloth_cache_frame`; restore a frame into a
+        same-size cloth with :func:`restore_cloth_cache`.
+        Advances the cloth; returns the manifest dict."""
+        directory = Path(directory)
+        directory.mkdir(parents=True, exist_ok=True)
+        duration = _num(duration, "duration", lo=0)
+        fps = _num(fps, "fps", lo=1e-9)
+        frame_count = int(round(duration * fps)) + 1
+        entries = []
+        for frame in range(frame_count):
+            name = f"frame_{frame:04d}.json"
+            snap = cloth_cache(self)
+            snap.update({"frame": frame, "thickness": self.thickness,
+                         "cols": self.cols, "rows": self.rows})
+            (directory / name).write_text(json.dumps(snap))
+            entries.append({"frame": frame, "time": self.time,
+                            "particles": len(self.positions),
+                            "file": name})
+            if frame < frame_count - 1:
+                self.step(1.0 / fps, substeps=substeps,
+                          iterations=iterations)
+        manifest = {"kind": "cloth_cache", "fps": fps,
+                    "frames": entries, "name": self.name,
+                    "cols": self.cols, "rows": self.rows,
+                    "thickness": self.thickness,
+                    "particles": len(self.positions)}
+        (directory / "manifest.json").write_text(
+            json.dumps(manifest, indent=2))
+        return manifest
+
     def reset(self):
         self.positions = list(self._initial)
         self.velocities = [(0.0, 0.0, 0.0)] * len(self.positions)
@@ -627,6 +665,7 @@ class Cloth:
                                    if c.kind == k and c.alive)
                             for k in ("structural", "shear", "bend")},
             "pinned": len(self._pinned), "torn": self.torn,
+            "thickness": self.thickness,
             "pressure": self.pressure,
             "time": self.time, "mean_strain": mean_s, "max_strain": max_s,
             "kinetic_energy": self.kinetic_energy(),
@@ -923,6 +962,26 @@ def restore_cloth_cache(cloth, cache):
     return cloth
 
 
+def load_cloth_cache_frame(directory, frame):
+    """One baked cloth cache frame dict (see Cloth.bake_to_cache).
+
+    Raises ClothError for a missing manifest/frame instead of
+    returning empty data."""
+    directory = Path(directory)
+    manifest_path = directory / "manifest.json"
+    if not manifest_path.exists():
+        raise ClothError(f"no cloth cache manifest in {directory}")
+    manifest = json.loads(manifest_path.read_text())
+    frames = manifest.get("frames", [])
+    if not 0 <= int(frame) < len(frames):
+        raise ClothError(
+            f"cloth cache frame {frame} out of range 0..{len(frames)-1}")
+    entry = frames[int(frame)]
+    data = json.loads((directory / entry["file"]).read_text())
+    data["manifest"] = manifest
+    return data
+
+
 def solidify_positions(cloth, thickness=0.01):
     """Offset shell positions along vertex normals (solidify modifier
     data): returns (front, back) position lists."""
@@ -937,4 +996,5 @@ def solidify_positions(cloth, thickness=0.01):
 __all__ += ["cloth_area", "cloth_centroid", "cloth_uvs", "strain_colours",
             "sew_edges", "apply_pin_weights", "set_rest_scale",
             "add_wrinkles", "tear_at", "gust_wind", "wet_cloth",
-            "cloth_cache", "restore_cloth_cache", "solidify_positions"]
+            "cloth_cache", "restore_cloth_cache", "solidify_positions",
+            "load_cloth_cache_frame"]

@@ -1,0 +1,139 @@
+{
+  "wave": 25,
+  "area": "RENDER pathtrace/passes/compositor",
+  "light_only": "192x108 spp4 python renders + plates",
+  "baseline": "breadth 740/1038 advanced 104/120",
+  "candidate_rows": [
+    {
+      "parent": "Sky / environment lighting",
+      "sub_feature": "ambient occlusion bounce",
+      "api": "Scene(ao_bounce=, ao_distance=)",
+      "test": "test_ambient_occlusion_bounce_darkens_corner"
+    },
+    {
+      "parent": "Caustics / volumetrics PT",
+      "sub_feature": "light portals",
+      "api": "Scene(light_portals=[LightPortal(...)]) MIS",
+      "test": "test_light_portals_mis_unbiased"
+    },
+    {
+      "parent": "Color balance / grade",
+      "sub_feature": "color balance params",
+      "api": "color_balance_params()/ColorBalance.from_params",
+      "test": "test_color_balance_params_roundtrip"
+    },
+    {
+      "parent": "Denoise compositor",
+      "sub_feature": "temporal denoise",
+      "api": "compositor.temporal_denoise(history=, motion=, alpha=)",
+      "test": "test_temporal_denoise_node"
+    },
+    {
+      "parent": "Denoise compositor",
+      "sub_feature": "oidn external",
+      "api": "denoiser.oidn_external()/compositor.oidn_external()",
+      "test": "test_oidn_external_subprocess_pfm"
+    }
+  ],
+  "candidate_count": 5,
+  "bsdf_wiring_no_new_row": "BSDF shading already 6/6; library now used in _trace (opt-in models, legacy default parity)",
+  "checks": {
+    "bsdf_tiles_differ": true,
+    "ao_darkens": true,
+    "portal_unbiased": true,
+    "temporal_mse_down": true,
+    "oidn_honest": true
+  },
+  "checks_all_true": true,
+  "metrics": {
+    "legacy lambert+jitter": {
+      "mean_rgb": [
+        0.6572,
+        0.7866,
+        0.9516
+      ],
+      "rays": 240206,
+      "ms": 3440.6
+    },
+    "burley + ggx_vndf": {
+      "mean_rgb": [
+        0.7233,
+        0.8643,
+        1.0429
+      ],
+      "rays": 240139,
+      "ms": 2945.0
+    },
+    "oren + conductor gold": {
+      "mean_rgb": [
+        0.618,
+        0.78,
+        0.9323
+      ],
+      "rays": 238419,
+      "ms": 3198.2
+    },
+    "coat+sheen+film+aniso": {
+      "mean_rgb": [
+        0.6335,
+        0.7924,
+        0.9938
+      ],
+      "rays": 240057,
+      "ms": 2635.9
+    },
+    "ao": {
+      "base_mean": [
+        0.2616,
+        0.4268,
+        0.6184
+      ],
+      "ao_mean": [
+        0.2433,
+        0.399,
+        0.5779
+      ],
+      "darkening": 0.0663,
+      "rays_base": 239482,
+      "rays_ao": 384617
+    },
+    "portal": {
+      "mean_ratio_vs_base": 1.0162,
+      "rays": 367809
+    },
+    "temporal": {
+      "mse_noisy": 0.006343,
+      "mse_temporal": 0.003407
+    },
+    "oidn": {
+      "binary": null,
+      "backend_used": "internal-fallback",
+      "mse_out": 0.003116
+    },
+    "color_balance_params": {
+      "lift": [
+        0.02,
+        0.0,
+        0.0
+      ],
+      "gamma": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "gain": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "temperature": 0.4,
+      "tint": 0.0,
+      "saturation": 1.3,
+      "contrast": 1.0,
+      "brightness": 0.0,
+      "clamp": false
+    }
+  },
+  "contact_png": "/home/hatch/workspace/ashen-engine-fork/contrib/ashen_easy/proof/wave25_render_contact.png",
+  "elapsed_s": 26.16
+}

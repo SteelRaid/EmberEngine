@@ -226,7 +226,7 @@ class TestProcedural(unittest.TestCase):
         self.assertEqual(solid("red").size, (1, 1))
         self.assertEqual(solid("red").sample(9.9, -3.3), (1.0, 0.0, 0.0))
         with self.assertRaises(TextureError):
-            procedural("marble")
+            procedural("not_a_procedural_xyz")
 
 
 class TestLoaders(unittest.TestCase):

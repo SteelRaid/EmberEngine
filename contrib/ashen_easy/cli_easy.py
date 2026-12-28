@@ -6,7 +6,8 @@
                                                   [--width N] [--height N]
                                                   [--dry-run]
     python contrib/ashen_easy/cli_easy.py presets [scenes|lighting|cameras|
-                                                  materials|colors|shapes]
+                                                  materials|colors|shapes|
+                                                  shots|moves|aspects|easings]
     python contrib/ashen_easy/cli_easy.py film    scene.json [--json]
     python contrib/ashen_easy/cli_easy.py help [command]
 
@@ -61,7 +62,7 @@ import sys
 __all__ = [
     "PRESETS", "SceneSpecError", "load_spec", "validate_spec", "check_spec",
     "normalize_spec", "preview_spec", "build_parser", "main",
-    "SHOTS", "MOVES", "ASPECTS", "film_plan",
+    "SHOTS", "MOVES", "ASPECTS", "EASINGS", "film_plan",
 ]
 
 __version__ = "1.0.0"
@@ -97,8 +98,10 @@ MOVES = ("still", "push", "pull", "dolly_in", "dolly_out", "orbit",
          "rise", "pan_left", "pan_right", "tilt_up", "tilt_down",
          "track_left", "track_right", "zoom_in", "zoom_out", "reveal",
          "flyover", "spiral", "handheld")
-ASPECTS = ("16:9", "9:16", "1:1", "4:5", "4:3", "3:2", "2.39:1", "1.85:1",
-           "21:9", "vertical", "shorts", "cinema", "square")
+ASPECTS = ("16:9", "9:16", "1:1", "4:5", "4:3", "3:2", "2.39:1", "2.35:1",
+           "1.85:1", "21:9", "vertical", "shorts", "reels", "square",
+           "portrait", "cinema", "scope", "widescreen", "academy")
+EASINGS = ("linear", "ease_in", "ease_out", "ease_in_out", "smooth")
 _SHOT_FILL = {"extreme_wide": (.18, 18, "wide"), "wide": (.38, 24, "wide"),
               "full": (.82, 35, "hero"), "medium_wide": (1.05, 35, "hero"),
               "medium": (1.45, 50, "hero"), "medium_close": (2.1, 65, "close"),
@@ -108,11 +111,15 @@ _SHOT_FILL = {"extreme_wide": (.18, 18, "wide"), "wide": (.38, 24, "wide"),
 _SHOT_ALIASES = {"ecu": "extreme_close", "cu": "close_up", "mcu": "medium_close",
                  "ms": "medium", "mws": "medium_wide", "ws": "wide",
                  "ews": "extreme_wide", "establishing": "extreme_wide",
-                 "ots": "over_shoulder", "fs": "full"}
-_FILM_KEYS = {"shot", "move", "seconds", "fps", "aspect", "lens_mm",
+                 "ots": "over_shoulder", "fs": "full", "long": "wide",
+                 "cowboy": "medium_wide", "closeup": "close_up",
+                 "over_the_shoulder": "over_shoulder",
+                 "birds_eye": "top_down", "hero_shot": "low_angle"}
+_FILM_KEYS = {"shot", "name", "move", "seconds", "fps", "aspect", "lens_mm",
               "subject_height", "subject_width", "easing", "at"}
 PRESETS = {
     "shots": list(SHOTS), "moves": list(MOVES), "aspects": list(ASPECTS),
+    "easings": list(EASINGS),
     "scenes": list(SCENE_PRESETS),
     "lighting": list(LIGHTING),
     "cameras": list(CAMERAS),
@@ -499,6 +506,7 @@ def validate_spec(spec):
             _unknown_keys(film, _FILM_KEYS, "film", errors)
             if "shot" in film: _check_choice(_SHOT_ALIASES.get(str(film["shot"]).lower(), film["shot"]), SHOTS, "shot size", "film", errors)
             if "move" in film: _check_choice(film["move"], MOVES, "camera move", "film", errors)
+            if "easing" in film: _check_choice(film["easing"], EASINGS, "easing", "film", errors)
             if "aspect" in film and str(film["aspect"]).lower() not in ASPECTS and ":" not in str(film["aspect"]):
                 errors.append(f"film: unknown aspect {film['aspect']!r}. Valid aspects: {', '.join(ASPECTS)}.")
             for k in ("seconds", "lens_mm", "subject_height", "subject_width"):
@@ -679,7 +687,10 @@ def film_plan(spec):
     distance = round((height / fill / 2) / math.tan(math.radians(fov) / 2), 3)
     aspect = str(film.get("aspect", "16:9"))
     ratios = {"16:9": 16/9, "9:16": 9/16, "1:1": 1, "4:5": .8, "4:3": 4/3,
-              "vertical": 9/16, "shorts": 9/16, "cinema": 2.39, "square": 1}
+              "3:2": 1.5, "2.39:1": 2.39, "2.35:1": 2.35, "1.85:1": 1.85,
+              "21:9": 21/9, "vertical": 9/16, "shorts": 9/16, "reels": 9/16,
+              "cinema": 2.39, "scope": 2.39, "square": 1, "portrait": .8,
+              "widescreen": 16/9, "academy": 4/3}
     ratio = ratios.get(aspect.lower())
     if ratio is None and ":" in aspect:
         a, _, b = aspect.partition(":"); ratio = float(a) / float(b)

@@ -32,12 +32,13 @@ import math
 import os
 
 from .scene_easy import (
-    LIGHTING_PRESETS, EasyError, camera_path, frame_bounds, make_camera,
-    make_material, resolve_color, shot_plan,
+    LIGHTING_PRESETS, DuplicateNameWarning, EasyError, _unique_name,
+    _warn_duplicate, camera_path, frame_bounds, make_camera, make_material,
+    resolve_color, shot_plan,
 )
 
 __all__ = [
-    "SceneGraph", "SceneObject", "SceneCollection", "IndexedMesh",
+    "SceneGraph", "DuplicateNameWarning", "SceneObject", "SceneCollection", "IndexedMesh",
     "MaterialSlot", "Transform", "EvaluatedObject",
     "box_mesh", "plane_mesh", "cylinder_mesh", "sphere_mesh",
     "SCENE_FORMAT", "SCENE_VERSION",
@@ -80,12 +81,23 @@ def _vec3(value, what):
 
 
 def _unique(name, existing):
-    if name not in existing:
-        return name
-    i = 1
-    while f"{name}.{i:03d}" in existing:
-        i += 1
-    return f"{name}.{i:03d}"
+    return _unique_name(name, existing)
+
+
+def _unique_warn(name, existing, kind):
+    """Blender-style auto-rename, but never silently: a caller-supplied
+    name that is already taken emits DuplicateNameWarning naming both
+    the requested and the actual name."""
+    actual = _unique(name, existing)
+    if actual != name:
+        _warn_duplicate(kind, name, actual)
+    return actual
+
+
+def _det3(m):
+    return (m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1])
+            - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
+            + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]))
 
 
 # --------------------------------------------------------------------------
@@ -924,8 +936,9 @@ class SceneGraph:
                    rotate=(0, 0, 0), scale=1.0, pivot=(0, 0, 0), parent=None,
                    collection=None, hide_render=False, casts_shadow=True,
                    instance_collection=None, camera=None, props=None):
-        """Add a named object. Names auto-unique Blender-style (Cube.001)."""
-        name = _unique(_name(name, "object name"), self.objects)
+        """Add a named object. A taken name auto-renames Blender-style
+        (Cube.001) and emits DuplicateNameWarning; it never overwrites."""
+        name = _unique_warn(_name(name, "object name"), self.objects, "object")
         mesh_name = None
         if mesh is not None:
             if isinstance(mesh, IndexedMesh):
@@ -1071,11 +1084,50 @@ class SceneGraph:
             obj.mesh = mesh.name
         matrix = obj.transform.matrix()
         normal_m = _normal_matrix(matrix)
-        # vertices bake exactly; stored normals are face-computed, so only
-        # positions (and point attributes stay) need rewriting
+        # Vertices bake exactly. Face normals are computed from winding,
+        # so a mirrored (negative-determinant) transform must reverse
+        # each face or every normal flips inward; corner UVs/attributes
+        # reverse with their face. Stored normal attributes bake through
+        # the inverse-transpose (correct under non-uniform scale: a plain
+        # matrix multiply would skew them toward the stretched axis).
         mesh.vertices = [_mat_point(matrix, v) for v in mesh.vertices]
+        for domain in ("point", "corner"):
+            for attr_name, values in mesh.attributes[domain].items():
+                if attr_name.lower() in ("normal", "normals", "n"):
+                    mesh.attributes[domain][attr_name] = [
+                        _normalize(_apply3(normal_m, v)) for v in values]
+        if _det3(matrix) < 0:
+            mesh.faces = [tuple(reversed(face)) for face in mesh.faces]
+            spans, start = [], 0
+            for face in mesh.faces:
+                spans.append((start, start + len(face)))
+                start += len(face)
+            for layer in mesh.uv_layers.values():
+                for lo, hi in spans:
+                    layer[lo:hi] = reversed(layer[lo:hi])
+            for values in mesh.attributes["corner"].values():
+                for lo, hi in spans:
+                    values[lo:hi] = reversed(values[lo:hi])
         obj.transform = Transform()
+        self._modifier_cache.pop(name, None)
         return obj
+
+    def world_face_normals(self, name):
+        """Per-face world normals via the inverse-transpose normal matrix.
+
+        Correct under non-uniform scale (and mirroring): transforming a
+        normal by the model matrix itself skews it toward the stretched
+        axis, which is the classic squashed-object shading bug. Matches
+        the normals build_core() writes for the renderer.
+        """
+        obj = self.get(name)
+        if obj.type != "MESH" or obj.mesh is None:
+            raise _err("E_NOT_MESH", f"{name!r} has no mesh normals",
+                       "object", "world_face_normals works on MESH objects")
+        mesh = self.evaluated_mesh(name)
+        normal_m = _normal_matrix(self.world_matrix(name))
+        return [_normalize(_apply3(normal_m, mesh.face_normal(i)))
+                for i in range(len(mesh.faces))]
 
     # -- rename / duplicate / delete ------------------------------------------
     def rename(self, old, new):
@@ -1119,9 +1171,17 @@ class SceneGraph:
 
     def duplicate(self, name, new_name=None, linked=False, children=False,
                   at_offset=(0, 0, 0)):
-        """Copy an object. linked=True shares mesh data; else mesh copies."""
+        """Copy an object. linked=True shares mesh data; else mesh copies.
+
+        Without new_name the copy auto-names Name.001 (no warning). An
+        explicit new_name that is taken warns DuplicateNameWarning and
+        auto-renames -- it must never overwrite the existing object.
+        """
         src = self.get(name)
         offset = _vec3(at_offset, "at_offset")
+        if new_name is not None:
+            new_name = _unique_warn(_name(new_name, "object name"),
+                                    self.objects, "object")
         mapping = {}
 
         def copy_one(src_name, parent_name):
@@ -1179,6 +1239,7 @@ class SceneGraph:
             if name in col.objects:
                 col.objects.remove(name)
         del self.objects[name]
+        self._modifier_cache.pop(name, None)
         if self.active_camera == name:
             self.active_camera = None
         return name
@@ -1205,7 +1266,8 @@ class SceneGraph:
     def create_collection(self, name, parent=ROOT_COLLECTION,
                           hide_render=False, color_tag=None, exclude=False,
                           holdout=False, indirect_only=False):
-        name = _unique(_name(name, "collection name"), self.collections)
+        name = _unique_warn(_name(name, "collection name"),
+                            self.collections, "collection")
         col = SceneCollection(name, parent=None, hide_render=hide_render,
                               color_tag=color_tag, exclude=exclude,
                               holdout=holdout, indirect_only=indirect_only)
@@ -1632,13 +1694,20 @@ class SceneGraph:
             mesh = self.add_mesh_data(mesh.copy())
             obj.mesh = mesh.name
         if mode == "geometry_to_origin":
+            # Geometry recentres on the origin and the pivot resets to
+            # zero, so the object origin IS the geometry centre (with a
+            # stale pivot the centre sat at location - R@S@pivot).
+            # Location moves by R@S@(centre-pivot): world place exact.
+            delta = tuple(centre[i] - obj.transform.pivot[i]
+                          for i in range(3))
             shift = tuple(-c for c in centre)
             mesh.vertices = [tuple(v[i] + shift[i] for i in range(3))
                              for v in mesh.vertices]
             loc = obj.transform.location
             obj.transform.location = tuple(
-                loc[i] + _mat_dir(obj.transform.matrix(), centre)[i]
+                loc[i] + _mat_dir(obj.transform.matrix(), delta)[i]
                 for i in range(3))
+            obj.transform.pivot = (0.0, 0.0, 0.0)
         else:  # origin moves to geometry centre; geometry stays in world
             # matrix = T(loc) @ R @ S @ T(-pivot): changing pivot alone
             # would shift the geometry by -R@S@(centre-pivot), so move
@@ -1689,7 +1758,10 @@ class SceneGraph:
         if name == ROOT_COLLECTION:
             raise _err("E_ROOT_COLLECTION", "cannot duplicate the root",
                        "collection", "duplicate a child collection")
-        created = self.create_collection(new_name or name,
+        # no new_name = auto .001 (no warning); explicit taken name warns
+        created = self.create_collection(
+            new_name if new_name is not None
+            else _unique(name, self.collections),
                                          parent=src.parent,
                                          hide_render=src.hide_render)
         created.color_tag = src.color_tag
@@ -1967,6 +2039,8 @@ class SceneGraph:
         scene = _se.Scene(sun=sun, ambient=preset["ambient"], fog=preset["fog"],
                           horizon=preset["horizon"], zenith=preset["zenith"])
         mesh_cls = _core_mesh_class()
+        # ground auto-added by default (top z=0); ground=None removes it
+        scene.ground_auto_added = ground is not None
         if ground is not None:
             ground_mesh = box_mesh("Ground", (ground_size, ground_size, 0.2),
                                    material="matte", color=ground)
@@ -1993,7 +2067,13 @@ class SceneGraph:
                 (face_index, tri))
         for slot_index, tris in sorted(by_slot.items()):
             positions, normals, uvs = [], [], []
+            mirror = _det3(evaluated.matrix) < 0
             for face_index, tri in tris:
+                if mirror:
+                    # mirrored transform flips winding; reversing keeps
+                    # the geometric normal outward (= inverse-transpose
+                    # normal), instead of shading the inside of the mesh
+                    tri = tuple(reversed(tri))
                 world = [_mat_point(evaluated.matrix, mesh.vertices[vi])
                          for vi in tri]
                 if _tri_area2(world) < 1e-14:

@@ -29,11 +29,12 @@ from __future__ import annotations
 
 import difflib
 import math
+import warnings
 import os
 import re
 
 __all__ = [
-    "EasyError", "EasyScene", "make_scene", "preset_scene", "render_png",
+    "EasyError", "DuplicateNameWarning", "EasyScene", "make_scene", "preset_scene", "render_png",
     "make_material", "make_camera", "cheat_sheet",
     "COLORS", "MATERIAL_PRESETS", "LIGHTING_PRESETS", "VIEW_PRESETS", "SHAPES",
     "UNITS", "conventions", "to_metres", "from_metres", "to_degrees",
@@ -71,6 +72,32 @@ def _fix_tail(text):
     if valid_m and not try_this:
         try_this = valid_m.group(1).split(",")[0].strip()
     return fix, try_this
+
+
+class DuplicateNameWarning(UserWarning):
+    """A requested object/collection name was taken; the new one was
+    auto-renamed Blender-style (``Cube`` -> ``Cube.001``) instead of
+    silently overwriting or shadowing the existing one. Catch it with
+    ``warnings.catch_warnings`` / ``simplefilter("error", ...)`` to make
+    duplicate names a hard error in your own pipeline."""
+
+
+def _warn_duplicate(kind, requested, actual):
+    warnings.warn(
+        f"duplicate {kind} name {requested!r}: already in use, "
+        f"renamed to {actual!r} (Blender-style .001 suffix). "
+        f"Rename one of them if that was not intended.",
+        DuplicateNameWarning, stacklevel=3)
+    return actual
+
+
+def _unique_name(requested, existing):
+    if requested not in existing:
+        return requested
+    i = 1
+    while f"{requested}.{i:03d}" in existing:
+        i += 1
+    return f"{requested}.{i:03d}"
 
 
 class EasyError(ValueError):
@@ -701,23 +728,42 @@ def _validate_item(spec):
     }
 
 
-class EasyScene:
-    """Chainable builder. Nothing renders until you call build()/render_png."""
+_GROUND_AUTO = object()  # sentinel: caller did not mention ground at all
 
-    def __init__(self, lighting="noon", ground="sage", ground_size=24.0,
+
+class EasyScene:
+    """Chainable builder. Nothing renders until you call build()/render_png.
+
+    A ground plane (top at z=0) is AUTO-ADDED by default so objects sit
+    on something and catch shadows: ``EasyScene()`` / ``make_scene([...])``
+    already have one (``describe()["ground_auto_added"]`` is True, and the
+    built core Scene carries ``scene.ground_auto_added``). Pass
+    ``ground=None`` for no ground, or ``ground="sand"`` to choose it
+    yourself (then it is explicit, not auto-added).
+    """
+
+    def __init__(self, lighting="noon", ground=_GROUND_AUTO, ground_size=24.0,
                  camera="hero", target=(0, 0, 0.7), distance=9.0, fov=None):
         self._lighting = "noon"
         self._sun_override = None
         self._ground = None
         self._shadow_catcher_ground = False
-        self._items = []          # (mesh, material, pos, rotate, scale, shadow, label)
+        self._items = []          # (mesh, material, pos, rotate, scale, shadow)
         self._labels = []
         self._specs = []
+        self._part_counts = []    # mesh parts per label (column = 3, ...)
         self._film = {}
+        self._ground_auto_added = ground is _GROUND_AUTO
+        if self._ground_auto_added:
+            ground = "sage"
         self._ground_spec = ground
         self.sun(lighting)
         if ground is not None:
+            auto = self._ground_auto_added
             self.ground(ground, ground_size)
+            # ground() is also the manual toggle (it clears the flag);
+            # restore it: at construction the ground was auto-added.
+            self._ground_auto_added = auto
         self._camera = dict(view=camera, target=target, distance=distance, fov=fov)
 
     # -- environment -------------------------------------------------------
@@ -755,6 +801,7 @@ class EasyScene:
         if color is None:
             self._ground = None
             self._shadow_catcher_ground = False
+            self._ground_auto_added = False
             return self
         if isinstance(color, str) and color.strip().lower() in (
                 "shadow_catcher", "shadow catcher", "catcher"):
@@ -764,7 +811,15 @@ class EasyScene:
         self._ground_size = size
         self._ground = (make_material(material, color=color, texture=texture), size)
         self._shadow_catcher_ground = bool(shadow_catcher)
+        self._ground_auto_added = False  # caller chose/toggled it explicitly
         return self
+
+    @property
+    def ground_auto_added(self):
+        """True when the ground came from the default (auto-added), not
+        from an explicit ground=... / .ground(...) call."""
+        return bool(getattr(self, "_ground_auto_added", False)) and \
+            self._ground is not None
 
     @property
     def has_ground(self):
@@ -816,12 +871,28 @@ class EasyScene:
         else:
             scale = _positive(scale, "scale", "scale=2")
         mat = make_material(material, color=color, texture=texture)
+        if name is not None:
+            if not isinstance(name, str) or not name.strip():
+                raise EasyError(f"object name must be a non-empty string, "
+                                f"got {name!r}. Example: name='Hero'.",
+                                code="E_BAD_NAME", what="bad object name",
+                                where="name", fix="pass e.g. name='Hero'",
+                                try_this="name='Hero'")
+            name = name.strip()
+            unique = _unique_name(name, self._labels)
+            if unique != name:
+                _warn_duplicate("object", name, unique)
+                name = unique
         total_h = 0.0
-        for mesh, z_lift, h in _shape_parts(shape, p):
+        parts = _shape_parts(shape, p)
+        for mesh, z_lift, h in parts:
             pos = (at[0], at[1], at[2] + z_lift * (scale if not isinstance(scale, tuple) else scale[2]))
             self._items.append((mesh, mat, pos, rotate, scale, bool(shadow)))
             total_h = max(total_h, (z_lift + h))
         self._labels.append(name or shape)
+        if not hasattr(self, "_part_counts"):
+            self._part_counts = [1] * (len(self._labels) - 1)
+        self._part_counts.append(len(parts))
         rec = dict(params, shape=shape, at=list(at), rotate=list(rotate),
                    scale=list(scale) if isinstance(scale, tuple) else scale,
                    shadow=bool(shadow))
@@ -837,6 +908,82 @@ class EasyScene:
         shape, _ = _validate_item(spec)  # validate first for a clean error
         kw = {k: v for k, v in spec.items() if k != "shape"}
         return self.add(shape, **kw)
+
+    @property
+    def names(self):
+        """Object labels in add order (explicit name= or the shape name)."""
+        return list(self._labels)
+
+    def _index_of(self, name, verb):
+        if name not in self._labels:
+            raise EasyError(
+                f"cannot {verb} {name!r}: no object with that name. "
+                f"Objects: {self._labels or 'none yet'}.",
+                code="E_NO_OBJECT", what=f"no object named {name!r}",
+                where="name", fix="use a name from scene.names",
+                try_this=f"scene.{verb}({(self._labels or ['Hero'])[0]!r})")
+        return self._labels.index(name)
+
+    def _part_span(self, index):
+        counts = getattr(self, "_part_counts", None)
+        if not counts or len(counts) != len(self._labels):
+            return index, index + 1  # legacy/hand-built: one part each
+        start = sum(counts[:index])
+        return start, start + counts[index]
+
+    def delete(self, name):
+        """Remove the named object (all its mesh parts). Returns self.
+
+        The auto-added ground is not an object here: use ground(None).
+        """
+        index = self._index_of(name, "delete")
+        start, end = self._part_span(index)
+        del self._items[start:end]
+        del self._labels[index]
+        del self._specs[index]
+        if getattr(self, "_part_counts", None) and \
+                len(self._part_counts) == len(self._labels) + 1:
+            del self._part_counts[index]
+        return self
+
+    def duplicate(self, name, new_name=None, at_offset=(2, 0, 0)):
+        """Copy the named object (all parts), shifted by at_offset.
+
+        Without new_name the copy is auto-named ``Name.001`` (no warning:
+        that is what you asked for). An explicit new_name that is taken
+        warns DuplicateNameWarning and auto-renames instead of
+        overwriting. Returns the copy's actual name.
+        """
+        index = self._index_of(name, "duplicate")
+        offset = _vec3(at_offset, "at_offset", "at_offset=(2, 0, 0)")
+        if new_name is None:
+            actual = _unique_name(name, self._labels)
+        else:
+            if not isinstance(new_name, str) or not new_name.strip():
+                raise EasyError(f"new_name must be a non-empty string, "
+                                f"got {new_name!r}. Example: new_name='Hero2'.",
+                                code="E_BAD_NAME", what="bad object name",
+                                where="new_name", fix="pass e.g. new_name='Hero2'",
+                                try_this="new_name='Hero2'")
+            new_name = new_name.strip()
+            actual = _unique_name(new_name, self._labels)
+            if actual != new_name:
+                _warn_duplicate("object", new_name, actual)
+        start, end = self._part_span(index)
+        for mesh, mat, pos, rotate, scale, shadow in self._items[start:end]:
+            self._items.append((mesh, mat,
+                                tuple(pos[i] + offset[i] for i in range(3)),
+                                rotate, scale, shadow))
+        self._labels.append(actual)
+        if getattr(self, "_part_counts", None) and \
+                len(self._part_counts) == len(self._labels) - 1:
+            self._part_counts.append(end - start)
+        rec = dict(self._specs[index])
+        rec["name"] = actual
+        if "at" in rec:
+            rec["at"] = [rec["at"][i] + offset[i] for i in range(3)]
+        self._specs.append(rec)
+        return actual
 
     # Named shortcuts: .box(...), .sphere(...), ...
     def box(self, **kw): return self._chain("box", kw)
@@ -915,6 +1062,7 @@ class EasyScene:
             "objects": len(self._labels),
             "labels": list(self._labels),
             "ground": self._ground is not None,
+            "ground_auto_added": self.ground_auto_added,
             "shadow_catcher_ground": self._shadow_catcher_ground,
             "lighting": self._lighting,
             "camera": self._camera.get("view", "custom"),
@@ -1088,6 +1236,7 @@ class EasyScene:
         scene = Scene(sun=sun, ambient=preset["ambient"], fog=preset["fog"],
                       horizon=preset["horizon"], zenith=preset["zenith"])
         scene.shadow_catcher_ground = self._shadow_catcher_ground
+        scene.ground_auto_added = self.ground_auto_added
         if self._ground:
             mat, size = self._ground
             ground_mesh = _cached(("box", size, size, 0.2),
@@ -1206,6 +1355,9 @@ def cheat_sheet():
         f"  cameras:   {', '.join(sorted(VIEW_PRESETS))} (+ distance=, target=)\n"
         "  item 'texture': checker()/load_texture() albedo (UV-mapped, tint=color)\n"
         "  EasyScene().box(...).sphere(...).stack([...]).row(spec,count,spacing)\n"
+        "  ground auto-added (top z=0); ground=None removes it\n"
+        "  name='Hero' labels objects; a taken name warns DuplicateNameWarning\n"
+        "  and auto-renames Hero.001; .duplicate(name)/.delete(name) by label\n"
         "             .grid(spec,rows,cols,spacing).circle(spec,count,radius)\n"
         "             .sun('sunset').camera('hero').build() / .describe()\n"
         "  preset_scene('studio'|'sunset'|'colonnade'|'product')\n"

@@ -391,8 +391,8 @@ def ltc_components(point, normal, view_dir, light, roughness=0.55):
     v = _unit(_vec(view_dir, "view_dir"), "view_dir")
     zero = {"diffuse": 0.0, "specular": 0.0, "amp": (0.0, 0.0),
             "radiance": 0.0, "rgb": spec["rgb"]}
-    if not spec["enabled"] or spec["power"] <= 0:
-        return zero
+    if not spec["enabled"] or spec["power"] <= 0 or spec.get("is_portal"):
+        return zero                  # portal guides sampling, no emit
     to_p = _sub(p, spec["position"])
     if _dot(spec["direction"], to_p) <= 0.0:
         if not spec["two_sided"]:

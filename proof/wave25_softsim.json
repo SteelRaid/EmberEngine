@@ -1,0 +1,63 @@
+{
+  "wave": "wave25_softsim",
+  "checks": {
+    "cloth_thickness_rest_height": true,
+    "cloth_thickness_solidify": true,
+    "cloth_bake_cache": true,
+    "liquid_emitter": true,
+    "liquid_viscosity": true,
+    "liquid_bake": true,
+    "liquid_inflow_outflow": true
+  },
+  "all_checks": true,
+  "data": {
+    "cloth_min_z": {
+      "thickness_0": 0.0,
+      "thickness_0.08": 0.08
+    },
+    "solidify_separation": 0.07999999999999999,
+    "cloth_cache": {
+      "frames": 13,
+      "max_vertex_move_m": 1.5895040241234422,
+      "dir": "wave25_softsim_cloth_cache"
+    },
+    "emitter": {
+      "emitted": 239,
+      "alive": 239
+    },
+    "viscosity": {
+      "centroid_x_nu0": 0.3555869006132747,
+      "centroid_x_nu0.08": 0.3279313517030302,
+      "ke_nu0": 58.602732367261495,
+      "ke_nu0.08": 37.143501828782696
+    },
+    "liquid_cache": {
+      "frames": 7,
+      "frame6_particles": 2192,
+      "surface_faces": 2254,
+      "surface_watertight": true,
+      "dir": "wave25_softsim_liquid_cache"
+    },
+    "inflow_outflow": {
+      "emitted": 599,
+      "removed": 461,
+      "alive": 138
+    }
+  },
+  "timings_s": {
+    "cloth_thickness_s": 0.015,
+    "cloth_bake_cache_s": 0.009,
+    "liquid_emitter_s": 0.036,
+    "liquid_viscosity_pair_s": 0.51,
+    "liquid_bake_cache_s": 0.99,
+    "liquid_inflow_outflow_s": 0.091
+  },
+  "candidate_rows": [
+    "Cloth simulation / cloth thickness",
+    "Cloth simulation / cloth bake cache",
+    "Liquid fluid (SPH/grid) / liquid emitter",
+    "Liquid fluid (SPH/grid) / liquid viscosity",
+    "Liquid fluid (SPH/grid) / liquid bake",
+    "Liquid fluid (SPH/grid) / liquid inflow outflow"
+  ]
+}

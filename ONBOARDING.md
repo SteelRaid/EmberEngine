@@ -1,4 +1,4 @@
-> **Note:** This is the upstream Ashen visitor guide, preserved for the Core kit. For EmberEngine features/counts/speed/RAM see `README.md` and `docs/STATUS.md` (breadth candidate 740/1,038, advanced 103/120, RAM not yet below main).
+> **Note:** This is the upstream Ashen visitor guide, preserved for the Core kit. For EmberEngine features/counts/speed/RAM see `README.md` and `docs/STATUS.md` (breadth 874/1,038, advanced 104/120, RAM not yet below main).
 
 # Help the visitor direct a film
 

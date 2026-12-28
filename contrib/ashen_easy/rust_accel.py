@@ -50,7 +50,14 @@ __all__ = ["available", "status", "physics_step", "cloth_step",
 _HERE = Path(__file__).resolve().parent
 _LIB = None
 _LIB_PATH = None
+_VERSION = None
 _TRIED = False
+# Wave25 measured crossover: marshalling a tiny world costs more than
+# the Python solver (1 ball x60 = 0.70x, 3 balls ~1.0x, 10 balls
+# 1.97x, ABBA median). Below this many body-substeps per call the
+# identical Python solver runs instead, so no op is slower for Rust
+# being present. See proof_wave25_speed_rust.py.
+PHYSICS_MIN_BODY_SUBSTEPS = 8
 
 
 def _candidates():
@@ -65,7 +72,7 @@ def _candidates():
 
 
 def _load():
-    global _LIB, _LIB_PATH, _TRIED
+    global _LIB, _LIB_PATH, _VERSION, _TRIED
     if _TRIED:
         return _LIB
     _TRIED = True
@@ -107,7 +114,7 @@ def _load():
                 lib.ashen_soft_step.restype = ll
                 lib.ashen_hair_step.argtypes = [vp, vp, vp, ll, ll, vp, vp]
                 lib.ashen_hair_step.restype = ll
-            _LIB, _LIB_PATH = lib, str(path)
+            _LIB, _LIB_PATH, _VERSION = lib, str(path), version
             return lib
         except (OSError, AttributeError):
             continue
@@ -122,7 +129,7 @@ def available():
 def status():
     lib = _load()
     return {"available": lib is not None, "path": _LIB_PATH,
-            "version": lib.ashen_rust_version() if lib else None,
+            "version": _VERSION if lib else None,
             "disabled_by_env": os.environ.get("ASHEN_RUST", "1").lower()
             in ("0", "off", "no", "false")}
 
@@ -152,17 +159,20 @@ def physics_step(world, dt, substeps):
     or None when Rust is unavailable (caller runs the Python solver).
     Bodies are mutated in place exactly as the Python solver mutates
     them."""
+    bodies = world.bodies
+    if len(bodies) * substeps < PHYSICS_MIN_BODY_SUBSTEPS:
+        return None            # tiny world: Python solver is faster
     lib = _load()
     if lib is None:
         return None
-    bodies = world.bodies
     flat = []
+    extend = flat.extend
     for b in bodies:
-        flat.extend((*b.position, *b.velocity, *b.rotation,
-                     *b.angular_velocity, *b.half_extents, b.radius,
-                     b.mass, b.bounciness, b.friction, b.drag,
-                     b.gravity_scale, 1.0 if b.shape == "box" else 0.0,
-                     1.0 if b.sleeping else 0.0, 0.0))
+        extend((*b.position, *b.velocity, *b.rotation,
+                *b.angular_velocity, *b.half_extents, b.radius,
+                b.mass, b.bounciness, b.friction, b.drag,
+                b.gravity_scale, 1.0 if b.shape == "box" else 0.0,
+                1.0 if b.sleeping else 0.0, 0.0))
     coll = []
     for c in world.colliders:
         kind = type(c).__name__
@@ -325,7 +335,7 @@ def soft_step(body, dt, substeps, iterations):
     use the Python solver.  Positions/velocities/rest-lengths (plastic
     creep) are mutated in place, bit-identical to the Python solver."""
     lib = _load()
-    if lib is None or lib.ashen_rust_version() < 3:
+    if lib is None or _VERSION < 3:
         return None
     static = _soft_static(body)
     if static is None:
@@ -375,7 +385,7 @@ def hair_step(hair, dt, substeps):
     Python solver.  Guide points/prev/vel are mutated in place,
     bit-identical to the Python solver (clump neighbours included)."""
     lib = _load()
-    if lib is None or lib.ashen_rust_version() < 3:
+    if lib is None or _VERSION < 3:
         return None
     guides = hair._guides
     if not guides:
