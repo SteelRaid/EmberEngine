@@ -700,6 +700,9 @@ def _clean_profile(profile):
     if len(pts) < 3:
         raise CurveError(f"a profile needs at least 3 distinct (x, z) points, "
                          f"got {len(pts)}; e.g. rectangle_profile(2, 1)")
+    # Self-crossing first: a bow-tie has zero signed area, so checking
+    # area first would misreport it as collinear (wave22 breadth10).
+    _check_simple(pts)
     # Signed area in the (x, z) plane; normalise to CCW.
     area2 = sum(x1 * z2 - x2 * z1
                 for (x1, z1), (x2, z2) in zip(pts, pts[1:] + pts[:1]))
@@ -708,7 +711,6 @@ def _clean_profile(profile):
                          "give it width and height")
     if area2 < 0:
         pts.reverse()
-    _check_simple(pts)
     return pts
 
 

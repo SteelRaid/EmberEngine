@@ -5,7 +5,7 @@
 EmberEngine is a fork/extension of [Ashen Engine](https://github.com/nkieswetter/ashen-engine) (Apache-2.0, see `Ashen Core/LICENSE.txt`, `NOTICE`, `NOTICES.md`; upstream README preserved as `UPSTREAM-ASHEN-README.md`). Built for AI agents: no GUI, no modelling, no 2D — full 3D only.
 
 ## Honest status (2026-12-28)
-- Breadth **572/1,038 sub-features (55.1%)**, advanced **101/120 (84.2%)** — strict proof counts, not Blender parity yet.
+- Breadth **608/1,038 sub-features (58.6%)**, advanced **101/120 (84.2%)** — strict proof counts, not Blender parity yet.
 - Main render **3.06–4.41× faster than Ashen main** (720p ABBA, all scenes ≥3×).
 - RAM is **not yet below main** (+17% measured) — RAM reduction is the last phase, not claimed done.
 - ~196k lines added vs upstream ~2,251 lines. Repo kept under 100MB: proof compressed/selected in `proof/`, no feature removed.

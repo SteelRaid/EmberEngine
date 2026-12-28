@@ -1,0 +1,231 @@
+{
+  "wave": "wave22_breadth10",
+  "baseline_breadth": "577/1038",
+  "baseline_note": "481 after wave20 + 96 wave21 breadth1-8; wave22 breadth9 not counted here",
+  "excluded": "all wave21 breadth1-8 rows and every earlier breadth flip; row names absent from proof/*breadth*.json",
+  "rows": [
+    {
+      "parent": "Bezier curves",
+      "sub_feature": "sample counts",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "5/6 -> 6/6 DONE",
+      "named_test": "test_wave22_sample_counts",
+      "metrics": {
+        "counts": [
+          2,
+          5,
+          33
+        ],
+        "midpoint": [
+          1.0,
+          1.0,
+          0.0
+        ],
+        "count1_error": "count must be >= 2, got 1"
+      },
+      "proof_png": "wave22_breadth10_01_sample_counts.png"
+    },
+    {
+      "parent": "Curve through points / routes",
+      "sub_feature": "duplicate points dropped",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "5/6 -> 6/6 DONE",
+      "named_test": "test_wave22_duplicate_points_dropped",
+      "metrics": {
+        "raw": 4,
+        "kept": 2,
+        "length": 5.0,
+        "too_few_error": "a route needs at least 2 distinct points, got 1; duplicate neighbouring points do not count"
+      },
+      "proof_png": "wave22_breadth10_02_duplicate_points_dropped.png"
+    },
+    {
+      "parent": "Curve to mesh ribbon/tube",
+      "sub_feature": "ribbon flat top sized",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "1/6 -> 2/6",
+      "named_test": "test_wave22_ribbon_flat_top_sized",
+      "metrics": {
+        "bounds_lo": [
+          0.0,
+          -1.5,
+          0.02
+        ],
+        "bounds_hi": [
+          10.0,
+          1.5,
+          0.02
+        ],
+        "faces": 2
+      },
+      "proof_png": "wave22_breadth10_03_ribbon_flat_top_sized.png"
+    },
+    {
+      "parent": "Curve to mesh ribbon/tube",
+      "sub_feature": "tube volume cylinder",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "2/6 -> 3/6",
+      "named_test": "test_wave22_tube_volume_cylinder",
+      "metrics": {
+        "volume": 7.8036,
+        "cylinder": 7.854,
+        "ratio": 0.9936,
+        "faces": 124
+      },
+      "proof_png": "wave22_breadth10_04_tube_volume_cylinder.png"
+    },
+    {
+      "parent": "Curve to mesh ribbon/tube",
+      "sub_feature": "closed ribbon tube wrap",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "3/6 -> 4/6",
+      "named_test": "test_wave22_closed_ribbon_tube_wrap",
+      "metrics": {
+        "loop_length": 16.0,
+        "ribbon_faces": 8,
+        "tube_x_bounds": [
+          -0.2,
+          4.141
+        ]
+      },
+      "proof_png": "wave22_breadth10_05_closed_ribbon_tube_wrap.png"
+    },
+    {
+      "parent": "Profile extrusion",
+      "sub_feature": "sweep rectangle slab",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "4/6 -> 5/6",
+      "named_test": "test_wave22_sweep_rectangle_slab",
+      "metrics": {
+        "volume": 3.0,
+        "bounds_lo": [
+          0.0,
+          -1.5,
+          0.0
+        ],
+        "bounds_hi": [
+          10.0,
+          1.5,
+          0.1
+        ],
+        "faces": 12
+      },
+      "proof_png": "wave22_breadth10_06_sweep_rectangle_slab.png"
+    },
+    {
+      "parent": "Profile extrusion",
+      "sub_feature": "bad profile fix error",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "5/6 -> 6/6 DONE",
+      "named_test": "test_wave22_bad_profile_fix_error",
+      "metrics": {
+        "rejected": [
+          "bow-tie",
+          "collinear",
+          "too few",
+          "depth 0"
+        ],
+        "errors": [
+          "bow-tie: profile outline crosses itself near leg 0 and leg 2; trace the outline in order around the shape, without jumping across it",
+          "collinear: profile has zero area (points are collinear); give it width and height",
+          "too few: a profile needs at least 3 distinct (x, z) points, got 2; e.g. rectangle_profile(2, 1)",
+          "depth 0: depth must be > 0.0, got 0.0"
+        ]
+      },
+      "proof_png": "wave22_breadth10_07_bad_profile_fix_error.png"
+    },
+    {
+      "parent": "3D text",
+      "sub_feature": "text spec placeholder",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "3/6 -> 4/6",
+      "named_test": "test_wave22_text_spec_placeholder",
+      "metrics": {
+        "is_placeholder": true,
+        "status": "placeholder",
+        "warning": "placeholder only: glyphs are not modelled and no font is loaded; bounds are estimated, not measured",
+        "slab_volume": 5.76
+      },
+      "proof_png": "wave22_breadth10_08_text_spec_placeholder.png"
+    },
+    {
+      "parent": "3D text",
+      "sub_feature": "alignment anchor",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "4/6 -> 5/6",
+      "named_test": "test_wave22_alignment_anchor",
+      "metrics": {
+        "left_lo_x": 10.0,
+        "right_hi_x": 10.0,
+        "bad_align_error": "align must be one of ('left', 'center', 'right'), got 'centre'; did you mean 'center'?"
+      },
+      "proof_png": "wave22_breadth10_09_alignment_anchor.png"
+    },
+    {
+      "parent": "3D text",
+      "sub_feature": "multiline spacing",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "5/6 -> 6/6 DONE",
+      "named_test": "test_wave22_multiline_spacing",
+      "metrics": {
+        "lines": [
+          "AB",
+          "CDEFG"
+        ],
+        "height": 2.5,
+        "width": 3.9999999999999996,
+        "slab_vertices": 16
+      },
+      "proof_png": "wave22_breadth10_10_multiline_spacing.png"
+    },
+    {
+      "parent": "MeshData from curves",
+      "sub_feature": "mesh validation dict",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "2/6 -> 3/6",
+      "named_test": "test_wave22_mesh_validation_dict",
+      "metrics": {
+        "errors": [
+          "face (0, 1, 7) is outside the 3 vertices; indices are zero-based",
+          "face (0, 1, 2) is degenerate (zero area); check for duplicate/collinear vertices"
+        ],
+        "dict_vertices": 8,
+        "dict_faces": 12
+      },
+      "proof_png": "wave22_breadth10_11_mesh_validation_dict.png"
+    },
+    {
+      "parent": "MeshData from curves",
+      "sub_feature": "flat normals",
+      "checklist_status_before": "API+TEST, NO INSPECTED PROOF",
+      "parent_tally_if_flipped": "3/6 -> 4/6",
+      "named_test": "test_wave22_flat_normals",
+      "metrics": {
+        "normals": 20,
+        "faces": 20,
+        "cap_normals": [
+          [
+            0,
+            -1,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ]
+        ],
+        "volume": 10.000000000000002
+      },
+      "proof_png": "wave22_breadth10_12_flat_normals.png"
+    }
+  ],
+  "row_count": 12,
+  "checks_all_true": true,
+  "contact_png": "wave22_breadth10_contact.png",
+  "checklist_final_edited": false,
+  "generated_ist": "2026-12-28T07:07:43+05:30",
+  "freeze_ist": "07:40",
+  "seconds": 0.42,
+  "note": "CHECKLIST-FINAL not edited; existing API only, no shared file edited"
+}
